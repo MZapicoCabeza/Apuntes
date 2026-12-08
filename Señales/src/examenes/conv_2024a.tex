@@ -1,0 +1,1090 @@
+% =====================================================================
+% conv_2024a.tex — Apéndice C: Convocatorias Enero 2024 y Mayo 2024
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+
+% =====================================================================
+\section{Convocatoria Enero 2024}\label{sec:ex-ene2024}
+% =====================================================================
+
+% --- Enero 2024 · Cuestión 1 (4,0 p · Temas 2, 3 y 7) ----------------
+\begin{ejercicio}[Examen]{Convocatoria Enero 2024, Cuestión 1 (4,0 p · Temas 2, 3 y 7)}\label{exap:ene24-c1}
+Sean las señales continuas
+\[
+  f(x) = \rect(x-2) + \rect\!\left(\frac{x-5}{3}\right),
+  \qquad
+  g(x) = \beta\,f(x-x_0)
+  \qquad (\beta\in\C,\; x_0\in\R),
+\]
+y sea $f_0(x)=\sum_{k=-\infty}^{\infty} f(x-12k)$ la periodización de $f(x)$ con periodo $X_0=12$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la energía $E[f]$ y la energía $E[g]$.
+  \item Demuestre, partiendo de la definición, cómo se expresa la correlación cruzada $R_{gf}(x)$ en función de la autocorrelación $R_f(x)$.
+  \item Calcule analíticamente y represente $R_{gf}(x)$.
+  \item Calcule la transformada de Fourier $F(\xi)=\TF\{f(x)\}$.
+  \item A partir de $F(\xi)$, obtenga los coeficientes $a(m)$ del desarrollo en serie de Fourier ($\DSF$) de $f_0(x)$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Esta cuestión recorre de forma encadenada el bloque de señales continuas: energía (Tema~2), correlación (Tema~3) y análisis de Fourier (Temas~6 y~7). La pista fundamental está en la estructura de $f(x)$: es la suma de dos pulsos rectangulares desplazados. Antes de integrar nada, conviene dibujar $f(x)$ para comprobar si los dos pulsos se solapan o son disjuntos. Al ser disjuntos, todas las integrales se simplifican enormemente:
+\begin{itemize}
+  \item En~(a), los pulsos son ortogonales, por lo que $E[f]$ es la suma de sus áreas sin término cruzado; para $E[g]$, un simple cambio de variable $x'=x-x_0$ evita sustituir la expresión explícita de $f$.
+  \item En~(b), el enunciado pide expresamente \emph{partir de la definición} de correlación cruzada: basta sustituir $g(x+x')=\beta f(x+x'-x_0)$ y reconocer $R_f$ evaluada en $x-x_0$.
+  \item En~(c), calcular $R_f$ por bilinealidad como suma de cuatro correlaciones entre pulsos rectangulares ($R_{p_1}$, $R_{p_2}$, $R_{p_1p_2}$ y $R_{p_2p_1}$) es mucho más rápido y menos propenso a errores que evaluar una integral global a trozos. Además, como $f$ es real, $R_f$ es par: solo hay que sumar tramos para $x\ge 0$ y reflejar.
+  \item En~(d) y~(e), el camino directo es usar el par básico $\rect(x/\Delta)\leftrightarrow\Delta\sinc(\frac{\Delta}{2}\xi)$ junto con la propiedad de desplazamiento, y después aprovechar la relación $a(m)=\frac{1}{X_0}F(m\xi_0)$ (válida porque el soporte de $f$ mide $5<X_0=12$ y no hay solapamiento entre réplicas), evitando recalcular integrales de Fourier desde cero.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Determinar los soportes de los dos pulsos $p_1(x)$ y $p_2(x)$, dibujar $f(x)$ y calcular $E[f]$ y $E[g]$.
+  \item Demostrar la relación $R_{gf}(x)=\beta R_f(x-x_0)$ directamente desde la integral de definición.
+  \item Calcular las cuatro correlaciones elementales de $p_1$ y $p_2$, sumarlas tramo a tramo para $x\ge 0$, extender por paridad a $x<0$ y representar $R_{gf}(x)$.
+  \item Obtener $F(\xi)$ por linealidad y desplazamiento, y evaluarla en $m\xi_0$ (con $\xi_0=\frac{2\pi}{12}=\frac{\pi}{6}$) para obtener $a(m)$ y $a(0)$.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\emph{Análisis previo de los soportes de $f(x)$.}
+Descomponemos $f(x)=p_1(x)+p_2(x)$, con $p_1(x)=\rect(x-2)$ y $p_2(x)=\rect\!\left(\frac{x-5}{3}\right)$. Recordando que $\rect(u/\Delta)=1$ para $\abs{u}<\frac{\Delta}{2}$ y $0$ para $\abs{u}>\frac{\Delta}{2}$:
+\begin{itemize}
+  \item Para $p_1(x)=\rect(x-2)$ (centro $2$, anchura $\Delta_1=1$):
+  \[
+    \abs{x-2}<\frac{1}{2} \iff 2-\frac{1}{2}<x<2+\frac{1}{2} \iff x\in\left(\frac{3}{2},\,\frac{5}{2}\right) = (1{,}5;\,2{,}5).
+  \]
+  \item Para $p_2(x)=\rect\!\left(\frac{x-5}{3}\right)$ (centro $5$, anchura $\Delta_2=3$):
+  \[
+    \abs{\frac{x-5}{3}}<\frac{1}{2} \iff \abs{x-5}<\frac{3}{2} \iff x\in\left(\frac{7}{2},\,\frac{13}{2}\right) = (3{,}5;\,6{,}5).
+  \]
+\end{itemize}
+Entre $x=\frac{5}{2}=2{,}5$ y $x=\frac{7}{2}=3{,}5$ hay un hueco de anchura $1$ donde $f(x)=0$. Por tanto, los dos pulsos tienen \textbf{soportes disjuntos} y $f(x)$ es una señal real de soporte total $[1{,}5;\,6{,}5]$ (longitud $6{,}5-1{,}5=5$).
+
+\par\medskip
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=9.2cm, height=3.3cm, xmin=0, xmax=8, ymin=-0.25, ymax=1.45,
+  xlabel={$x$}, ylabel={$f(x)$},
+  xtick={1.5,2.5,3.5,6.5}, xticklabels={$\frac{3}{2}$,$\frac{5}{2}$,$\frac{7}{2}$,$\frac{13}{2}$},
+  ytick={1}]
+  \addplot coordinates {(0,0)(1.5,0)(1.5,1)(2.5,1)(2.5,0)(3.5,0)(3.5,1)(6.5,1)(6.5,0)(8,0)};
+  \node[font=\footnotesize, color=cdef] at (axis cs:2,1.22) {$p_1(x)$};
+  \node[font=\footnotesize, color=cdef] at (axis cs:5,1.22) {$p_2(x)$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\par\medskip
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Energía de $f(x)$ y de $g(x)$.}
+  Por definición de energía de una señal continua,
+  \[
+    E[f] = \int_{-\infty}^{\infty} \abs{f(x)}^2 \dif x
+         = \int_{-\infty}^{\infty} \abs{p_1(x)+p_2(x)}^2 \dif x
+         = E[p_1] + E[p_2] + 2\Re\prodesc{p_1}{p_2}.
+  \]
+  Como $p_1$ y $p_2$ tienen soportes disjuntos, $p_1(x)\,p_2^*(x)=0$ para todo $x\in\R$, luego $\prodesc{p_1}{p_2}=0$ (son ortogonales). Además, al tomar solo los valores $0$ y $1$, se cumple $\abs{p_i(x)}^2=p_i(x)$, de modo que la energía de cada pulso coincide con su anchura:
+  \[
+    E[f] = \int_{3/2}^{5/2} 1^2 \dif x + \int_{7/2}^{13/2} 1^2 \dif x
+         = \left(\frac{5}{2}-\frac{3}{2}\right) + \left(\frac{13}{2}-\frac{7}{2}\right)
+         = 1 + 3
+         \implies \boxed{E[f] = 4.}
+  \]
+  Para $g(x)=\beta\,f(x-x_0)$, sustituimos en la definición de energía y aplicamos $\abs{\beta z}^2=\abs{\beta}^2\abs{z}^2$:
+  \[
+    E[g] = \int_{-\infty}^{\infty} \abs{\beta\,f(x-x_0)}^2 \dif x
+         = \abs{\beta}^2 \int_{-\infty}^{\infty} \abs{f(x-x_0)}^2 \dif x.
+  \]
+  Hacemos el cambio de variable $x'=x-x_0$, con $\dif x'=\dif x$ y límites invariantes ($x\to\pm\infty \implies x'\to\pm\infty$):
+  \[
+    E[g] = \abs{\beta}^2 \int_{-\infty}^{\infty} \abs{f(x')}^2 \dif x'
+         = \abs{\beta}^2 E[f]
+         \implies \boxed{E[g] = 4\abs{\beta}^2.}
+  \]
+  El desplazamiento $x_0$ no altera la energía, mientras que el factor complejo $\beta$ la multiplica por $\abs{\beta}^2$.
+
+  \item \textbf{Relación entre $R_{gf}(x)$ y $R_f(x)$ desde la definición.}
+  Partimos de la definición de correlación cruzada para señales de energía:
+  \[
+    R_{gf}(x) = \int_{-\infty}^{\infty} g(x+x')\,f^*(x') \dif x'.
+  \]
+  Sustituimos $g(x+x') = \beta\,f(x+x'-x_0)$ y sacamos la constante $\beta$ fuera de la integral:
+  \[
+    R_{gf}(x) = \int_{-\infty}^{\infty} \beta\,f\bigl((x-x_0)+x'\bigr)\,f^*(x') \dif x'
+              = \beta \int_{-\infty}^{\infty} f\bigl((x-x_0)+x'\bigr)\,f^*(x') \dif x'.
+  \]
+  La integral resultante es exactamente la definición de la autocorrelación $R_f(\tau)=\int_{-\infty}^{\infty} f(\tau+x')f^*(x')\dif x'$ evaluada en $\tau=x-x_0$. Por tanto,
+  \[
+    \boxed{R_{gf}(x) = \beta\,R_f(x-x_0).}
+  \]
+  \emph{Observación:} si los subíndices estuvieran invertidos ($R_{fg}$), aparecería $\beta^*$ dentro de la integral y el cambio $s=x'-x_0$ daría $R_{fg}(x)=\beta^*\,R_f(x+x_0)$. Aquí, el máximo de $\abs{R_{gf}(x)}$ se alcanza en $x=x_0$, donde $R_{gf}(x_0)=\beta R_f(0)=4\beta$.
+
+  \item \textbf{Cálculo analítico y representación de $R_{gf}(x)$.}
+  Por el apartado~(b), basta calcular $R_f(x)$ y luego desplazarla a $x_0$ y escalarla por $\beta$. Como $f=p_1+p_2$ es real, la bilinealidad de la correlación nos da cuatro sumandos:
+  \[
+    R_f(x) = R_{p_1+p_2,\,p_1+p_2}(x)
+           = R_{p_1}(x) + R_{p_2}(x) + R_{p_1p_2}(x) + R_{p_2p_1}(x).
+  \]
+  Cada integral $\int p_i(x+x')p_j(x')\dif x'$ mide simplemente la \emph{longitud del intervalo de intersección} entre el soporte de $p_i(x+x')$ (desplazado $-x$ respecto al de $p_i$) y el soporte de $p_j(x')$:
+  \begin{enumerate}[label=\roman*.]
+    \item \textbf{Autocorrelación $R_{p_1}(x)$:} $p_1$ es un pulso de altura $1$ y anchura $1$. Desplazarlo $x$ respecto a sí mismo deja un solapamiento de longitud $1-\abs{x}$ si $\abs{x}\le 1$, y $0$ fuera:
+    \[
+      R_{p_1}(x) = \tri\!\left(\frac{x}{2}\right) = \begin{cases} 1-\abs{x}, & \abs{x}\le 1,\\ 0, & \abs{x}\ge 1. \end{cases}
+    \]
+    \item \textbf{Autocorrelación $R_{p_2}(x)$:} $p_2$ es un pulso de altura $1$ y anchura $3$. El solapamiento mide $3-\abs{x}$ si $\abs{x}\le 3$, y $0$ fuera:
+    \[
+      R_{p_2}(x) = 3\,\tri\!\left(\frac{x}{6}\right) = \begin{cases} 3-\abs{x}, & \abs{x}\le 3,\\ 0, & \abs{x}\ge 3. \end{cases}
+    \]
+    \item \textbf{Correlación cruzada $R_{p_1p_2}(x)$:} evaluamos
+    \[
+      R_{p_1p_2}(x) = \int_{-\infty}^{\infty} p_1(x+x')\,p_2(x') \dif x'.
+    \]
+    En la variable de integración $x'$, $p_2(x')=1$ en el intervalo fijo $I_2=[3{,}5;\,6{,}5]$ (longitud $3$), mientras que $p_1(x+x')=1$ si $1{,}5\le x+x'\le 2{,}5$, es decir, en el intervalo móvil $I_1(x)=[1{,}5-x;\,2{,}5-x]$ (longitud $1$). Estudiamos el solapamiento $I_1(x)\cap I_2$ moviendo $x$ de mayor a menor:
+    \begin{itemize}
+      \item Sin solapamiento por la izquierda de $I_2$: $2{,}5-x\le 3{,}5 \iff x\ge -1 \implies R_{p_1p_2}(x)=0$.
+      \item Entrada del extremo derecho $2{,}5-x$ en $I_2$ (solapamiento parcial): $3{,}5\le 2{,}5-x$ y $1{,}5-x\le 3{,}5 \iff -2\le x\le -1$. El intervalo de intersección es $[3{,}5;\,2{,}5-x]$, de longitud $(2{,}5-x)-3{,}5 = -1-x$.
+      \item Intervalo corto completamente contenido en $I_2$: $1{,}5-x\ge 3{,}5$ y $2{,}5-x\le 6{,}5 \iff -4\le x\le -2$. Toda la longitud de $I_1(x)$ solapa, luego $R_{p_1p_2}(x)=1$.
+      \item Salida por el extremo derecho de $I_2$: $1{,}5-x\le 6{,}5$ y $2{,}5-x\ge 6{,}5 \iff -5\le x\le -4$. La intersección es $[1{,}5-x;\,6{,}5]$, de longitud $6{,}5-(1{,}5-x) = 5+x$.
+      \item Sin solapamiento por la derecha de $I_2$: $1{,}5-x\ge 6{,}5 \iff x\le -5 \implies R_{p_1p_2}(x)=0$.
+    \end{itemize}
+    Así, $R_{p_1p_2}(x)$ es un trapecio sobre $[-5,-1]$ con meseta de altura $1$ en $[-4,-2]$.
+    \item \textbf{Correlación cruzada $R_{p_2p_1}(x)$:} por la simetría hermítica de la correlación cruzada ($R_{ba}(x)=R_{ab}^*(-x)$) y ser reales $p_1, p_2$, tenemos $R_{p_2p_1}(x)=R_{p_1p_2}(-x)$, es decir, el mismo trapecio reflejado sobre $[1,5]$:
+    \[
+      R_{p_2p_1}(x) = \begin{cases}
+        x-1, & 1\le x\le 2,\\
+        1,   & 2\le x\le 4,\\
+        5-x, & 4\le x\le 5,\\
+        0,   & \text{fuera de } [1,5].
+      \end{cases}
+    \]
+  \end{enumerate}
+
+  \emph{Suma tramo a tramo.} Como $f$ es real, $R_f(x)$ es una función par ($R_f(-x)=R_f(x)$), de modo que basta sumar las contribuciones en $x\ge 0$ (donde $R_{p_1p_2}(x)=0$):
+  \begin{itemize}
+    \item $0\le x\le 1$: $R_{p_1}+R_{p_2} = (1-x)+(3-x) = 4-2x$.
+    \item $1\le x\le 2$: $R_{p_2}+R_{p_2p_1} = (3-x)+(x-1) = 2$ (meseta horizontal).
+    \item $2\le x\le 3$: $R_{p_2}+R_{p_2p_1} = (3-x)+1 = 4-x$.
+    \item $3\le x\le 4$: solo $R_{p_2p_1} = 1$ (segunda meseta horizontal).
+    \item $4\le x\le 5$: solo $R_{p_2p_1} = 5-x$.
+    \item $x\ge 5$: todos los términos son nulos, luego $0$.
+  \end{itemize}
+  Extendiendo por paridad a todo $x\in\R$ (sustituyendo $x$ por $\abs{x}$):
+  \[
+    \boxed{R_f(x) = \begin{cases}
+      4-2\abs{x}, & \abs{x}\le 1,\\
+      2,          & 1\le\abs{x}\le 2,\\
+      4-\abs{x},  & 2\le\abs{x}\le 3,\\
+      1,          & 3\le\abs{x}\le 4,\\
+      5-\abs{x},  & 4\le\abs{x}\le 5,\\
+      0,          & \abs{x}\ge 5,
+    \end{cases}}
+    \qquad
+    \boxed{R_{gf}(x) = \beta\,R_f(x-x_0).}
+  \]
+  Gráficamente, $R_{gf}(x)$ tiene la misma forma que $R_f(x)$ centrada en $x=x_0$ (soporte $[x_0-5,\,x_0+5]$) y escalada por $\beta$ (si $\beta\in\C\setminus\R$, se representan $\Re\{R_{gf}\}$ e $\Im\{R_{gf}\}$, o bien su módulo $\abs{\beta}R_f(x-x_0)$ y fase constante $\arg\beta$). Para $\beta=1$:
+
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=10.5cm, height=3.8cm, xlabel={$x$},
+    xmin=-6, xmax=6.5, ymin=0, ymax=4.6, ytick={1,2,4},
+    xtick={-5,-4,-3,-2,-1,1,2,3,4,5},
+    xticklabels={$x_0{-}5$,,$x_0{-}3$,,$x_0{-}1$,$x_0{+}1$,,$x_0{+}3$,,$x_0{+}5$},
+    title={\small $R_{gf}(x)=R_f(x-x_0)$ para $\beta=1$ (eje vertical en $x=x_0$)}]
+    \addplot coordinates {(-6,0)(-5,0)(-4,1)(-3,1)(-2,2)(-1,2)(0,4)(1,2)(2,2)(3,1)(4,1)(5,0)(6.5,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Transformada de Fourier $F(\xi)=\TF\{f(x)\}$.}
+  Recordamos el par básico del pulso rectangular centrado (con $\sinc(u)=\frac{\sin u}{u}$ no normalizada) y la propiedad de desplazamiento en el dominio real:
+  \[
+    \rect\!\left(\frac{x}{\Delta}\right) \xleftrightarrow{\;\TF\;} \Delta\,\sinc\!\left(\frac{\Delta}{2}\xi\right),
+    \qquad
+    p(x-x_0) \xleftrightarrow{\;\TF\;} e^{-j\xi x_0}\,P(\xi).
+  \]
+  Aplicamos ambos resultados a cada uno de los dos pulsos:
+  \begin{itemize}
+    \item $p_1(x)=\rect(x-2)$ tiene $\Delta_1=1$ y $x_1=2$, luego
+    \[
+      P_1(\xi) = e^{-j2\xi}\cdot 1\cdot\sinc\!\left(\frac{1}{2}\xi\right) = e^{-j2\xi}\sinc\!\left(\frac{\xi}{2}\right).
+    \]
+    \item $p_2(x)=\rect\!\left(\frac{x-5}{3}\right)$ tiene $\Delta_2=3$ y $x_2=5$, luego
+    \[
+      P_2(\xi) = e^{-j5\xi}\cdot 3\cdot\sinc\!\left(\frac{3}{2}\xi\right) = 3\,e^{-j5\xi}\sinc\!\left(\frac{3\xi}{2}\right).
+    \]
+  \end{itemize}
+  Por linealidad de la $\TF$,
+  \[
+    \boxed{F(\xi) = e^{-j2\xi}\sinc\!\left(\frac{\xi}{2}\right) + 3\,e^{-j5\xi}\sinc\!\left(\frac{3\xi}{2}\right).}
+  \]
+
+  \item \textbf{Coeficientes $a(m)$ del $\DSF$ de $f_0(x)$ a partir de $F(\xi)$.}
+  El soporte de $f(x)$ es $[1{,}5;\,6{,}5]$, cuya longitud es $5$. Al periodizar con $X_0=12>5$, las réplicas desplazadas $f(x-12k)$ \emph{no se solapan} (el periodo $[0,12)$ contiene íntegramente el soporte de $f$ y ninguna otra réplica). Por tanto, con pulsación fundamental
+  \[
+    \xi_0 = \frac{2\pi}{X_0} = \frac{2\pi}{12} = \frac{\pi}{6},
+  \]
+  los coeficientes del $\DSF$ se obtienen muestreando $F(\xi)$:
+  \[
+    a(m) = \frac{1}{X_0}\int_{\per{X_0}} f_0(x)\,e^{-jm\xi_0 x}\dif x
+         = \frac{1}{12}\int_{-\infty}^{\infty} f(x)\,e^{-jm\xi_0 x}\dif x
+         = \frac{1}{12}\,F(m\xi_0).
+  \]
+  Sustituimos $\xi = m\xi_0 = \frac{m\pi}{6}$ en cada factor de $F(\xi)$:
+  \[
+    2\xi = \frac{m\pi}{3}, \qquad
+    \frac{\xi}{2} = \frac{m\pi}{12}, \qquad
+    5\xi = \frac{5m\pi}{6}, \qquad
+    \frac{3\xi}{2} = \frac{3m\pi}{12} = \frac{m\pi}{4}.
+  \]
+  Por consiguiente,
+  \[
+    \boxed{a(m) = \frac{1}{12}\left[e^{-jm\pi/3}\sinc\!\left(\frac{m\pi}{12}\right) + 3\,e^{-j5m\pi/6}\sinc\!\left(\frac{m\pi}{4}\right)\right],
+    \qquad a(0) = \frac{1}{3}.}
+  \]
+  En particular, para $m=0$, usando $\sinc(0)=1$ y $e^0=1$, resulta $a(0)=\frac{1+3}{12}=\frac{4}{12}=\frac{1}{3}$.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) $R_f(0)=4=E[f]$ y la función es continua en todos los empalmes ($x=1,2,3,4,5$);
+    (2) el área total bajo $R_f(x)$ es
+    \[
+      \int_{-5}^{5} R_f(x)\dif x = 2\left(\frac{4+2}{2}\cdot 1 + 2\cdot 1 + \frac{2+1}{2}\cdot 1 + 1\cdot 1 + \frac{1\cdot 1}{2}\right) = 2\left(3+2+\frac{3}{2}+1+\frac{1}{2}\right) = 16,
+    \]
+    que coincide exactamente con $\bigl(\int f\bigr)^2 = (1+3)^2 = 16$;
+    (3) $F(0)=1+3=4=\int f(x)\dif x$;
+    (4) $a(0)=\frac{1}{3}$ coincide con el valor medio de $f_0$ en un periodo ($\frac{\text{área}}{X_0}=\frac{4}{12}$).
+  \item \emph{Errores típicos:}
+    olvidar el módulo en $E[g]=\abs{\beta}^2E[f]$ (escribir $\beta^2$ falla si $\beta\in\C$);
+    confundir el signo del desplazamiento en $R_{gf}(x)=\beta R_f(x-x_0)$ con el de $R_{fg}(x)=\beta^*R_f(x+x_0)$;
+    olvidar el factor $\frac{1}{2}$ dentro del argumento de $\sinc(\frac{\Delta}{2}\xi)$ en $\TF\{\rect(x/\Delta)\}$;
+    y omitir el factor $\frac{1}{X_0}=\frac{1}{12}$ al pasar de $F(m\xi_0)$ a $a(m)$.
+\end{itemize}
+\end{solucion}
+
+% --- Enero 2024 · Cuestión 2 (2,5 p · Anexo A · Laplace) -------------
+\begin{ejercicio}[Examen]{Convocatoria Enero 2024, Cuestión 2 (2,5 p · Anexo A · Laplace)}\label{exap:ene24-c2}
+Un SLI continuo viene descrito por la ecuación diferencial ordinaria
+\[
+  g''(x) + 3g'(x) - 4g(x) = f'(x) - \frac{1}{2}\,f(x).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga la función de transferencia $H(s)$ y represente su diagrama de polos y ceros.
+  \item Calcule la respuesta al impulso $h(x)$ para las tres posibles regiones de convergencia (ROC): (i)~sistema estable; (ii)~sistema causal; (iii)~ni estable ni causal.
+  \item Justifique por qué el sistema no puede ser causal y estable a la vez.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Cuando un SLI continuo viene dado por una EDO lineal de coeficientes constantes y se piden \emph{las tres posibles ROC}, debemos usar obligatoriamente la \textbf{transformada de Laplace bilateral} (y no la unilateral ni la de Fourier): la transformada de Fourier no existiría para la ROC causal ni para la anticausal, mientras que Laplace bilateral proporciona una única expresión algebraica $H(s)$ válida para las tres franjas verticales delimitadas por los polos. Una vez descompuesta $H(s)$ en fracciones simples, la \emph{regla de signos de Laplace bilateral} permite escribir de inmediato las tres respuestas al impulso cambiando únicamente el sentido de cada exponencial ($u(x)$ frente a $-u(-x)$).
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Aplicar la propiedad de derivación en Laplace bilateral a la EDO para despejar $H(s)=G(s)/F(s)$, factorizar el denominador e identificar polos y ceros.
+  \item Dibujar el plano $s$ con polos, ceros y las tres franjas verticales de ROC.
+  \item Descomponer $H(s)$ en fracciones simples y aplicar la regla de signos en cada franja de ROC para hallar las tres $h(x)$.
+  \item Razonar la incompatibilidad entre causalidad y estabilidad BIBO a partir de la posición de los polos respecto al eje imaginario $\Re\{s\}=0$.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Función de transferencia $H(s)$ y diagrama de polos y ceros.}
+  Aplicamos la transformada de Laplace bilateral a ambos miembros de la EDO usando la propiedad $\mathcal{L}\{y^{(k)}(x)\}=s^k Y(s)$:
+  \[
+    \bigl(s^2 + 3s - 4\bigr)\,G(s) = \left(s - \frac{1}{2}\right)F(s).
+  \]
+  Despejamos $H(s)=\frac{G(s)}{F(s)}$ y factorizamos el denominador resolviendo $s^2+3s-4=0$:
+  \[
+    s = \frac{-3\pm\sqrt{3^2 - 4(1)(-4)}}{2} = \frac{-3\pm\sqrt{25}}{2} = \frac{-3\pm 5}{2}
+    \implies s_1 = -4,\quad s_2 = 1.
+  \]
+  (Comprobación inmediata: suma $-4+1=-3$ y producto $(-4)(1)=-4$.) Por tanto,
+  \[
+    \boxed{H(s) = \frac{s-\frac{1}{2}}{s^2+3s-4} = \frac{s-\frac{1}{2}}{(s+4)(s-1)}.}
+  \]
+  La función de transferencia tiene:
+  \begin{itemize}
+    \item Un \textbf{cero} finito simple en $s = \frac{1}{2}$ (anula el numerador).
+    \item Dos \textbf{polos} simples reales en $s = -4$ y $s = 1$ (anulan el denominador), situados a ambos lados del eje imaginario $\Re\{s\}=0$.
+  \end{itemize}
+  Las rectas verticales $\Re\{s\}=-4$ y $\Re\{s\}=1$ dividen el plano $s$ en tres posibles regiones de convergencia:
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}[>=Latex, scale=0.82, font=\small]
+    % Franjas de ROC suaves
+    \fill[crosa!7] (-5.8,-2.0) rectangle (-4,2.0);
+    \fill[cverde!8] (-4,-2.0) rectangle (1,2.0);
+    \fill[cazul!7] (1,-2.0) rectangle (3.4,2.0);
+    % Rectas de polos
+    \draw[dashed, cgris] (-4,-2.0) -- (-4,2.0);
+    \draw[dashed, cgris] (1,-2.0) -- (1,2.0);
+    % Ejes
+    \draw[->, thick, black!75] (-5.9,0) -- (3.6,0) node[right] {$\Re\{s\}$};
+    \draw[->, thick, black!75] (0,-2.1) -- (0,2.2) node[above] {$\Im\{s\}$};
+    % Polos y cero
+    \draw[crosa, very thick] (-4,0) node[scale=1.2] {$\times$} node[below left=2pt, tinta] {$-4$};
+    \draw[crosa, very thick] (1,0) node[scale=1.2] {$\times$} node[below right=2pt, tinta] {$1$};
+    \draw[cazul, very thick, fill=white] (0.5,0) circle (3.2pt) node[above=3pt, tinta] {$\frac{1}{2}$};
+    % Etiquetas de las tres ROC
+    \node[font=\scriptsize, color=crosa!85!black, align=center] at (-4.9,1.35) {(iii)\\$\Re\{s\}<-4$};
+    \node[font=\scriptsize, color=cverde!80!black, align=center] at (-2.0,1.35) {(i) Estable\\$-4<\Re\{s\}<1$};
+    \node[font=\scriptsize, color=cazul!85!black, align=center] at (2.25,1.35) {(ii) Causal\\$\Re\{s\}>1$};
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Descomposición en fracciones simples y cálculo de $h(x)$ para las tres ROC.}
+  Como el grado del numerador ($1$) es estrictamente menor que el del denominador ($2$) y los polos son simples, planteamos
+  \[
+    H(s) = \frac{s-\frac{1}{2}}{(s+4)(s-1)} = \frac{A}{s+4} + \frac{B}{s-1}.
+  \]
+  Calculamos los residuos $A$ y $B$ mediante la regla de cobertura (Heaviside):
+  \[
+    \begin{aligned}
+      A &= \left.(s+4)\,H(s)\right|_{s=-4} = \left.\frac{s-\frac{1}{2}}{s-1}\right|_{s=-4}
+         = \frac{-4-\frac{1}{2}}{-4-1} = \frac{-\frac{9}{2}}{-5} = \frac{9}{10},\\
+      B &= \left.(s-1)\,H(s)\right|_{s=1} = \left.\frac{s-\frac{1}{2}}{s+4}\right|_{s=1}
+         = \frac{1-\frac{1}{2}}{1+4} = \frac{\frac{1}{2}}{5} = \frac{1}{10}.
+    \end{aligned}
+  \]
+  Comprobamos recombinando: $\frac{9}{10}(s-1)+\frac{1}{10}(s+4) = \frac{10s-5}{10} = s-\frac{1}{2}$. Así,
+  \[
+    H(s) = \frac{9/10}{s+4} + \frac{1/10}{s-1}.
+  \]
+  Aplicamos ahora la regla de signos de la transformada de Laplace bilateral a cada polo $p$:
+  \[
+    \frac{1}{s-p} \;\xleftrightarrow{\;\mathcal{L}\;}\;
+    \begin{cases}
+      +e^{px}u(x),  & \text{si la ROC queda a la derecha del polo } (\Re\{s\}>\Re\{p\}),\\[2pt]
+      -e^{px}u(-x), & \text{si la ROC queda a la izquierda del polo } (\Re\{s\}<\Re\{p\}).
+    \end{cases}
+  \]
+  Evaluamos las tres franjas posibles:
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Sistema estable BIBO:} la ROC debe contener al eje imaginario $\Re\{s\}=0$, luego es la franja central $-4<\Re\{s\}<1$.
+    Esta ROC queda a la \emph{derecha} de $p_1=-4$ ($\Re\{s\}>-4$, señal derecha $+e^{-4x}u(x)$) y a la \emph{izquierda} de $p_2=1$ ($\Re\{s\}<1$, señal izquierda $-e^{x}u(-x)$). Por tanto,
+    \[
+      \boxed{h(x) = \frac{9}{10}\,e^{-4x}u(x) - \frac{1}{10}\,e^{x}u(-x)}
+      \qquad (-4<\Re\{s\}<1).
+    \]
+    \item \textbf{Sistema causal:} la ROC debe ser un semiplano derecho a la derecha de todos los polos, es decir, $\Re\{s\}>1$.
+    Queda a la derecha tanto de $p_1=-4$ como de $p_2=1$, por lo que ambos términos son señales derechas:
+    \[
+      \boxed{h(x) = \left(\frac{9}{10}\,e^{-4x} + \frac{1}{10}\,e^{x}\right)u(x)}
+      \qquad (\Re\{s\}>1).
+    \]
+    \item \textbf{Sistema ni estable ni causal:} es la franja restante $\Re\{s\}<-4$ (sistema anticausal, no contiene $\Re\{s\}=0$).
+    Queda a la izquierda tanto de $p_1=-4$ como de $p_2=1$, por lo que ambos términos son señales izquierdas con signo menos:
+    \[
+      \boxed{h(x) = -\left(\frac{9}{10}\,e^{-4x} + \frac{1}{10}\,e^{x}\right)u(-x)}
+      \qquad (\Re\{s\}<-4).
+    \]
+  \end{enumerate}
+
+  \item \textbf{Incompatibilidad entre causalidad y estabilidad BIBO.}
+  Para que un SLI con función de transferencia racional $H(s)$ sea \textbf{causal}, su ROC debe ser el semiplano a la derecha del polo de mayor parte real: aquí $\Re\{s\}>1$. Para que sea \textbf{estable BIBO}, su ROC debe contener el eje imaginario $\Re\{s\}=0$.
+  Como el sistema posee un polo en el semiplano derecho ($p_2=1>0$), el semiplano causal $\Re\{s\}>1$ no puede contener el eje $\Re\{s\}=0$ (de hecho, la respuesta causal contiene el término $\frac{1}{10}e^x u(x)$, que diverge exponencialmente cuando $x\to+\infty$). Recíprocamente, la única ROC que contiene $\Re\{s\}=0$ es la franja $-4<\Re\{s\}<1$, que al tener un polo a su derecha produce una respuesta bilateral no nula para $x<0$ (no causal). En resumen, un SLI racional es causal y estable simultáneamente si y solo si \emph{todos} sus polos tienen parte real estrictamente negativa, condición que falla por el polo en $s=1$.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) Suma de residuos: como $\lim_{s\to\infty} s H(s)=1$, necesariamente $A+B=1$ ($\frac{9}{10}+\frac{1}{10}=1$, correcto), y además el salto de $h(x)$ en $x=0$ debe ser $h(0^+)-h(0^-)=1$ en las \emph{tres} respuestas:
+    en~(i) $\frac{9}{10}-(-\frac{1}{10})=1$; en~(ii) $1-0=1$; en~(iii) $0-(-1)=1$.
+    (2) Comprobación de convergencia de~(i): $e^{-4x}u(x)$ decae cuando $x\to+\infty$ y $e^{x}u(-x)$ decae cuando $x\to-\infty$, luego $\int_{-\infty}^{\infty}\abs{h(x)}\dif x = \frac{9}{40}+\frac{1}{10}=\frac{13}{40}<\infty$.
+  \item \emph{Errores típicos:}
+    olvidar el signo menos delante de $e^{px}u(-x)$ al antitransformar polos a la derecha de la ROC;
+    confundir el cero $s=\frac{1}{2}$ con un polo al trazar las franjas de ROC (los ceros \emph{no} restringen la ROC);
+    o afirmar que el sistema es inestable solo por tener un polo en $s=1$ sin especificar si es causal (recuérdese que existe la solución estable no causal).
+\end{itemize}
+\end{solucion}
+
+% --- Enero 2024 · Cuestión 3 (3,5 p · Tema 11) -----------------------
+\begin{ejercicio}[Examen]{Convocatoria Enero 2024, Cuestión 3 (3,5 p · Tema 11)}\label{exap:ene24-c3}
+Una señal $f(x)$ limitada en banda a $\abs{\xi}\le\xi_m$ se multiplica por el tren periódico de deltas de signo alterno
+\[
+  p(x) = \sum_{n=-\infty}^{\infty} (-1)^n\,\delta(x-nX_s)
+  \qquad \left(X_s < \frac{\pi}{\xi_m}\right),
+\]
+dando $f_s(x)=f(x)\,p(x)$, que a continuación atraviesa un SLI con respuesta al impulso
+\[
+  h(x) = 2\sinc(\pi x)\,\cos\!\left(\frac{2\pi}{X_s}x\right),
+\]
+produciendo la salida $g(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule y esboce $H(\xi)$.
+  \item Calcule y esboce $F_s(\xi)$ y $G(\xi)$ (suponiendo $\pi$ menor que la distancia entre réplicas cuando proceda).
+  \item Diseñe un sistema para recuperar $f(x)$ a partir de $f_s(x)$ y determine el $X_s$ máximo sin solapamiento.
+  \item Indique cuándo es posible recuperar $f(x)$ a partir de $g(x)$ y diseñe el sistema correspondiente.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este es un problema clásico de \textbf{muestreo generalizado y modulación en frecuencia} (Tema~11) con una trampa muy elegante: el tren de deltas $p(x)$ tiene \emph{signos alternos} $(-1)^n$. Eso significa que su periodo real no es $X_s$, sino $X_0=2X_s$, y que su valor medio es cero ($c(0)=0$). Por tanto, al multiplicar $f(x)$ por $p(x)$ \textbf{desaparece la réplica en banda base ($\xi=0$)} y las réplicas quedan situadas en los múltiplos \emph{impares} de $\frac{\pi}{X_s}$ ($\pm\frac{\pi}{X_s},\,\pm\frac{3\pi}{X_s},\,\dots$).
+En cambio, el filtro $h(x)$ está modulado por $\cos(\frac{2\pi}{X_s}x)$, es decir, centrado en $\pm\frac{2\pi}{X_s}$: ¡justo en los huecos donde \emph{no} hay réplicas de $F_s(\xi)$! Trabajar íntegramente en el dominio de la frecuencia ($\xi$) y dibujar ambos espectros alineados hace que los cuatro apartados salgan de manera transparente.
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Calcular $H(\xi)$ transformando primero $2\sinc(\pi x)$ y aplicando después la propiedad de modulación por $\cos(\xi_s x)$ (con $\xi_s=\frac{2\pi}{X_s}$).
+  \item Calcular el $\DSF$ de $p(x)$ con periodo $X_0=2X_s$ para obtener $P(\xi)$ y, por convolución en frecuencia, $F_s(\xi)$ y $G(\xi)=H(\xi)F_s(\xi)$.
+  \item Determinar el $X_s$ máximo sin solapamiento en $F_s(\xi)$ y diseñar un demodulador por $\cos(\frac{\pi}{X_s}x)$ seguido de filtro paso bajo para recuperar $f(x)$ desde $f_s(x)$.
+  \item Analizar las desigualdades geométricas bajo las cuales $H(\xi)$ captura íntegramente al menos una réplica de $F_s(\xi)$ para poder recuperar $f(x)$ desde $g(x)$.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Cálculo y esbozo de $H(\xi)$.}
+  Llamamos $\xi_s = \frac{2\pi}{X_s}$. Partimos del par de Fourier del filtro paso bajo ideal:
+  \[
+    \frac{W}{\pi}\sinc(Wx) \xleftrightarrow{\;\TF\;} \rect\!\left(\frac{\xi}{2W}\right).
+  \]
+  Para $W=\pi$, resulta $\sinc(\pi x)\leftrightarrow\rect\!\left(\frac{\xi}{2\pi}\right)$, luego
+  \[
+    h_0(x) = 2\sinc(\pi x) \xleftrightarrow{\;\TF\;} H_0(\xi) = 2\rect\!\left(\frac{\xi}{2\pi}\right),
+  \]
+  que vale $2$ en $[-\pi,\pi]$ y $0$ fuera. Ahora multiplicamos por $\cos(\xi_s x)=\frac{1}{2}\bigl(e^{j\xi_s x}+e^{-j\xi_s x}\bigr)$ y aplicamos la propiedad de modulación ($h_0(x)e^{\pm j\xi_s x}\leftrightarrow H_0(\xi\mp\xi_s)$):
+  \[
+    H(\xi) = \frac{1}{2}H_0(\xi-\xi_s) + \frac{1}{2}H_0(\xi+\xi_s)
+           = \frac{1}{2}\cdot 2\rect\!\left(\frac{\xi-\xi_s}{2\pi}\right)
+           + \frac{1}{2}\cdot 2\rect\!\left(\frac{\xi+\xi_s}{2\pi}\right).
+  \]
+  Por tanto,
+  \[
+    \boxed{H(\xi) = \rect\!\left(\frac{\xi-\xi_s}{2\pi}\right) + \rect\!\left(\frac{\xi+\xi_s}{2\pi}\right),
+    \qquad \xi_s = \frac{2\pi}{X_s}.}
+  \]
+  Se trata de un \textbf{filtro paso banda ideal} de ganancia unidad y anchura $2\pi$ en cada banda, centrado en $+\xi_s$ y $-\xi_s$, es decir, con bandas pasantes $[-\xi_s-\pi,\,-\xi_s+\pi]$ y $[\xi_s-\pi,\,\xi_s+\pi]$ (disjuntas siempre que $\xi_s>\pi$, es decir, $X_s<2$).
+
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=10cm, height=3.2cm, xmin=-6, xmax=6, ymin=-0.2, ymax=1.45,
+    xlabel={$\xi$}, ylabel={$H(\xi)$},
+    xtick={-4.6,-3.6,-2.6,2.6,3.6,4.6},
+    xticklabels={$-\xi_s{-}\pi$,$-\xi_s$,$-\xi_s{+}\pi$,$\xi_s{-}\pi$,$\xi_s$,$\xi_s{+}\pi$},
+    ytick={1}]
+    \addplot coordinates {(-6,0)(-4.6,0)(-4.6,1)(-2.6,1)(-2.6,0)(2.6,0)(2.6,1)(4.6,1)(4.6,0)(6,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Cálculo y esbozo de $F_s(\xi)$ y $G(\xi)$.}
+  El tren de deltas alterno $p(x)=\sum_{n=-\infty}^{\infty}(-1)^n\delta(x-nX_s)$ es periódico de periodo $X_0 = 2X_s$ (pulsación fundamental $\xi_0 = \frac{2\pi}{2X_s} = \frac{\pi}{X_s} = \frac{\xi_s}{2}$). En el periodo $\left[-\frac{X_s}{2},\,\frac{3X_s}{2}\right)$ solo caen dos deltas: $+\delta(x)$ en $x=0$ y $-\delta(x-X_s)$ en $x=X_s$. Sus coeficientes del $\DSF$ son:
+  \[
+    \begin{aligned}
+      c(m) &= \frac{1}{2X_s}\int_{-X_s/2}^{3X_s/2}\bigl[\delta(x)-\delta(x-X_s)\bigr]\,e^{-jm\frac{\pi}{X_s}x}\dif x \\
+           &= \frac{1}{2X_s}\bigl(1 - e^{-jm\pi}\bigr)
+            = \frac{1 - (-1)^m}{2X_s}
+            = \begin{cases}
+                0, & m \text{ par},\\[3pt]
+                \dfrac{1}{X_s}, & m \text{ impar}.
+              \end{cases}
+    \end{aligned}
+  \]
+  Así, $p(x) = \sum_{k=-\infty}^{\infty}\frac{1}{X_s}\,e^{j(2k+1)\frac{\pi}{X_s}x}$, cuya transformada de Fourier es un tren de deltas en los múltiplos \emph{impares} de $\frac{\pi}{X_s}$:
+  \[
+    P(\xi) = 2\pi\sum_{m=-\infty}^{\infty} c(m)\,\delta(\xi-m\xi_0)
+           = \frac{2\pi}{X_s}\sum_{k=-\infty}^{\infty} \delta\!\left(\xi - (2k+1)\frac{\pi}{X_s}\right).
+  \]
+  Al multiplicar $f_s(x)=f(x)\,p(x)$, los espectros se convolucionan con el factor $\frac{1}{2\pi}$:
+  \[
+    F_s(\xi) = \frac{1}{2\pi}\bigl(F\conv P\bigr)(\xi)
+             = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F\!\left(\xi - (2k+1)\frac{\pi}{X_s}\right),
+  \]
+  es decir,
+  \[
+    \boxed{F_s(\xi) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F\!\left(\xi - (2k+1)\frac{\pi}{X_s}\right).}
+  \]
+  \emph{Estructura de $F_s(\xi)$:} contiene copias de $\frac{1}{X_s}F(\xi)$ centradas en $\pm\frac{\pi}{X_s},\,\pm\frac{3\pi}{X_s},\,\pm\frac{5\pi}{X_s},\,\dots$ \textbf{No hay réplica en $\xi=0$ ni en $\pm\frac{2\pi}{X_s}=\pm\xi_s$}. La distancia entre centros de réplicas consecutivas es $\frac{3\pi}{X_s}-\frac{\pi}{X_s} = \frac{2\pi}{X_s} = \xi_s$. Como el enunciado garantiza $X_s<\frac{\pi}{\xi_m}$, se cumple $2\xi_m<\frac{2\pi}{X_s}=\xi_s$, de modo que las réplicas de $F_s(\xi)$ \emph{no se solapan entre sí}.
+
+  \emph{Cálculo de $G(\xi)$:} al atravesar el SLI, $G(\xi)=H(\xi)\,F_s(\xi)$. Las bandas pasantes de $H(\xi)$ están centradas en $\pm\xi_s=\pm\frac{2\pi}{X_s}$, justo \emph{en el punto medio entre las réplicas de $\pm\frac{\pi}{X_s}$ y $\pm\frac{3\pi}{X_s}$}:
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=11cm, height=3.6cm, xmin=-7.2, xmax=7.2, ymin=-0.2, ymax=1.55,
+    xlabel={$\xi$}, ylabel={$F_s(\xi),\; H(\xi)$},
+    xtick={-5.4,-3.6,-1.8,0,1.8,3.6,5.4},
+    xticklabels={$-\frac{3\pi}{X_s}$,$-\frac{2\pi}{X_s}$,$-\frac{\pi}{X_s}$,$0$,$\frac{\pi}{X_s}$,$\frac{2\pi}{X_s}$,$\frac{3\pi}{X_s}$},
+    ytick={1}, yticklabels={$1$}]
+    % Réplicas de Fs(xi) en +-pi/Xs y +-3pi/Xs (triángulos representativos de F(xi))
+    \addplot[cdef, thick] coordinates {(-6.2,0)(-5.4,1.0)(-4.6,0)};
+    \addplot[cdef, thick] coordinates {(-2.6,0)(-1.8,1.0)(-1.0,0)};
+    \addplot[cdef, thick] coordinates {(1.0,0)(1.8,1.0)(2.6,0)};
+    \addplot[cdef, thick] coordinates {(4.6,0)(5.4,1.0)(6.2,0)};
+    % Filtro H(xi) centrado en +-2pi/Xs (discontinuo rosa)
+    \addplot[crosa, dashed, thick] coordinates {(-4.35,0)(-4.35,1.2)(-2.85,1.2)(-2.85,0)};
+    \addplot[crosa, dashed, thick] coordinates {(2.85,0)(2.85,1.2)(4.35,1.2)(4.35,0)};
+    \node[font=\scriptsize, color=cdef] at (axis cs:1.8,1.22) {$\frac{1}{X_s}F(\xi-\frac{\pi}{X_s})$};
+    \node[font=\scriptsize, color=crosa] at (axis cs:3.6,1.38) {$H(\xi)$};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+  Como se aprecia en el esquema, $G(\xi)=H(\xi)\,F_s(\xi)$ únicamente deja pasar los fragmentos de las réplicas centradas en $\pm\frac{\pi}{X_s}$ y $\pm\frac{3\pi}{X_s}$ que entren en las ventanas $[\frac{2\pi}{X_s}-\pi,\,\frac{2\pi}{X_s}+\pi]$ y $[-\frac{2\pi}{X_s}-\pi,\,-\frac{2\pi}{X_s}+\pi]$:
+  \begin{itemize}
+    \item Si la ventana de $H(\xi)$ cabe en el hueco libre entre réplicas —es decir, si el borde superior de la réplica en $\frac{\pi}{X_s}$ no alcanza el borde inferior de $H(\xi)$:
+    \[
+      \frac{\pi}{X_s}+\xi_m \le \frac{2\pi}{X_s}-\pi \iff \xi_m+\pi \le \frac{\pi}{X_s}
+    \]
+    (lo que ocurre siempre que la frecuencia de muestreo $\frac{\pi}{X_s}$ sea suficientemente grande frente a $\xi_m+\pi$)—, los soportes de $H(\xi)$ y $F_s(\xi)$ son completamente disjuntos y la salida es idénticamente nula:
+    \[
+      \boxed{G(\xi) = 0 \qquad \text{si } \xi_m + \pi \le \frac{\pi}{X_s}.}
+    \]
+    \item En caso contrario ($\xi_m+\pi>\frac{\pi}{X_s}$), $G(\xi)=H(\xi)F_s(\xi)$ conserva solo las colas (o las réplicas parciales/completas) de $\pm\frac{\pi}{X_s}$ y $\pm\frac{3\pi}{X_s}$ que caen dentro de las bandas $[\pm\frac{2\pi}{X_s}-\pi,\,\pm\frac{2\pi}{X_s}+\pi]$.
+  \end{itemize}
+
+  \item \textbf{Recuperación de $f(x)$ a partir de $f_s(x)$ y valor máximo de $X_s$.}
+  \emph{Condición de no solapamiento.} Las réplicas de $F_s(\xi)$ ocupan intervalos de anchura $2\xi_m$ cuyos centros están separados una distancia $\frac{2\pi}{X_s}$. Para evitar solapamiento entre réplicas adyacentes (por ejemplo, entre $-\frac{\pi}{X_s}$ y $+\frac{\pi}{X_s}$), el extremo superior de una debe quedar por debajo del extremo inferior de la siguiente:
+  \[
+    -\frac{\pi}{X_s} + \xi_m < \frac{\pi}{X_s} - \xi_m
+    \iff 2\xi_m < \frac{2\pi}{X_s}
+    \iff \boxed{X_s < \frac{\pi}{\xi_m}}
+  \]
+  (que coincide con el límite clásico de Nyquist $X_{s,\max}=\frac{\pi}{\xi_m}$).
+
+  \emph{Sistema de recuperación.} Un filtro paso bajo directo sobre $f_s(x)$ daría salida cero porque no hay réplica en $\xi=0$. Para devolver una réplica al origen, \textbf{demodulamos} multiplicando $f_s(x)$ por $\cos\!\left(\frac{\pi}{X_s}x\right)$:
+  \[
+    w(x) = f_s(x)\,\cos\!\left(\frac{\pi}{X_s}x\right)
+    \;\xleftrightarrow{\;\TF\;}\;
+    W(\xi) = \frac{1}{2}F_s\!\left(\xi - \frac{\pi}{X_s}\right) + \frac{1}{2}F_s\!\left(\xi + \frac{\pi}{X_s}\right).
+  \]
+  Al desplazar $F_s$ en $+\frac{\pi}{X_s}$, la réplica que estaba en $-\frac{\pi}{X_s}$ cae en $\xi=0$ con amplitud $\frac{1}{2X_s}$; al desplazar en $-\frac{\pi}{X_s}$, la réplica que estaba en $+\frac{\pi}{X_s}$ cae también en $\xi=0$ con amplitud $\frac{1}{2X_s}$. Ambas se suman constructivamente en banda base:
+  \[
+    W(\xi) = \underbrace{\left(\frac{1}{2X_s}+\frac{1}{2X_s}\right)}_{=\,\frac{1}{X_s}} F(\xi)
+           + \frac{1}{X_s}\sum_{m\neq 0} F\!\left(\xi - m\frac{2\pi}{X_s}\right).
+  \]
+  Las réplicas residuales quedan en $\pm\frac{2\pi}{X_s},\,\pm\frac{4\pi}{X_s},\,\dots$ y no solapan con la de $\xi=0$ (pues $X_s<\frac{\pi}{\xi_m}$). Basta entonces pasar $w(x)$ por un \textbf{filtro paso bajo ideal} de ganancia $X_s$ y frecuencia de corte $\xi_c\in\left[\xi_m,\,\frac{2\pi}{X_s}-\xi_m\right]$ (por ejemplo, $\xi_c=\frac{\pi}{X_s}$):
+  \[
+    \boxed{f_s(x) \xrightarrow{\;\times\,\cos\left(\frac{\pi}{X_s}x\right)\;} w(x)
+           \xrightarrow{\;\text{FPB ideal: } H_{\text{rec}}(\xi)=X_s\rect\left(\frac{\xi}{2\xi_c}\right)\;} f(x).}
+  \]
+  \emph{Nota:} en términos del dominio real, multiplicar $f_s(x)$ por $\cos(\frac{\pi}{X_s}x)$ simplemente corrige el signo alterno $(-1)^n$, pues $\cos(\frac{\pi}{X_s}nX_s)=\cos(n\pi)=(-1)^n$ y $(-1)^n\cdot(-1)^n=+1$, convirtiendo $f_s(x)$ en el muestreo estándar positivo $\sum_n f(nX_s)\delta(x-nX_s)$!
+
+  \item \textbf{Recuperación de $f(x)$ a partir de $g(x)$.}
+  Para poder recuperar $f(x)$ sin distorsión a partir de $g(x)$ es imprescindible que el filtro $H(\xi)$ deje pasar \textbf{íntegramente} al menos una réplica completa (en realidad su par conjugado en $\pm\frac{\pi}{X_s}$, o en $\pm\frac{3\pi}{X_s}$). Para capturar entera la réplica de $+\frac{\pi}{X_s}$, cuyo soporte es $\left[\frac{\pi}{X_s}-\xi_m,\,\frac{\pi}{X_s}+\xi_m\right]$, dentro de la banda $\left[\frac{2\pi}{X_s}-\pi,\,\frac{2\pi}{X_s}+\pi\right]$, deben cumplirse simultáneamente:
+  \[
+    \begin{cases}
+      \dfrac{2\pi}{X_s} - \pi \le \dfrac{\pi}{X_s} - \xi_m
+      \;\iff\; \dfrac{\pi}{X_s} + \xi_m \le \pi,\\[8pt]
+      \dfrac{\pi}{X_s} + \xi_m \le \dfrac{2\pi}{X_s} + \pi
+      \;\iff\; \xi_m \le \dfrac{\pi}{X_s} + \pi \quad (\text{automática pues } \xi_m<\frac{\pi}{X_s}).
+    \end{cases}
+  \]
+  Por tanto, la condición necesaria para que la réplica de $\pm\frac{\pi}{X_s}$ pase íntegra es
+  \[
+    \boxed{\frac{\pi}{X_s} + \xi_m \le \pi \quad \left(\text{junto con } \xi_m < \frac{\pi}{X_s}\right).}
+  \]
+  (Esta condición exige $\xi_m<\frac{\pi}{2}$ y $X_s>\frac{1}{1-\xi_m/\pi}>1$, por lo que es imposible si el muestreo es rápido, $\frac{\pi}{X_s}>\pi$, donde $G(\xi)=0$.) Cuando se cumple $\frac{\pi}{X_s}+\xi_m\le\pi$, la réplica de $+\frac{\pi}{X_s}$ pasa entera dentro de $H(\xi)$ (y simétricamente la de $-\frac{\pi}{X_s}$ en la banda negativa). Además, como $\frac{3\pi}{X_s}-\xi_m > \frac{\pi}{X_s}+\xi_m$ por no solapamiento, si se demodula $g(x)$ multiplicando por $\cos\!\left(\frac{\pi}{X_s}x\right)$ —trasladando $\pm\frac{\pi}{X_s}$ al origen con amplitud $\frac{1}{X_s}$— y se aplica el mismo \textbf{filtro paso bajo ideal de corte $\xi_m$ y ganancia $X_s$}, cualquier resto de las réplicas de $\pm\frac{3\pi}{X_s}$ queda desplazado a $\pm\frac{2\pi}{X_s}$ (fuera de $[-\xi_m,\xi_m]$) y se elimina, recuperándose exactamente $f(x)$.
+
+  \emph{Comentario adicional:} si en el enunciado el filtro $H(\xi)$ se hubiera centrado en $\pm\frac{\pi}{X_s}$ (usando $\cos(\frac{\pi}{X_s}x)$ en lugar de $\cos(\frac{2\pi}{X_s}x)$), capturaría siempre las réplicas de $\pm\frac{\pi}{X_s}$ con la condición mucho más natural $\xi_m\le\pi$, y el sistema de recuperación sería idéntico: multiplicar por $\cos(\frac{\pi}{X_s}x)$ y filtrar paso bajo con ganancia $X_s$.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) En el dominio real, $p(x)\cos(\frac{\pi}{X_s}x) = \sum_n (-1)^n \cos(n\pi)\delta(x-nX_s) = \sum_n \delta(x-nX_s)$: esto confirma al instante que el demodulador $\cos(\frac{\pi}{X_s}x)$ recupera el muestreo estándar y que la ganancia del FPB es $X_s$ (y no $2X_s$).
+    (2) Comprobar los coeficientes $c(m)$ de $p(x)$ en $m=0$: el valor medio de un tren alterno $+1,-1,+1,-1,\dots$ es obviamente $0$, luego $c(0)=0$.
+  \item \emph{Errores típicos:}
+    suponer que $p(x)$ tiene periodo $X_s$ en lugar de $2X_s$ (lo que haría olvidar el signo alterno);
+    multiplicar por un FPB de ganancia $2X_s$ tras demodular con $\cos(\frac{\pi}{X_s}x)$, olvidando que \emph{dos} réplicas ($+\frac{\pi}{X_s}$ y $-\frac{\pi}{X_s}$) caen sobre $\xi=0$ y suman $\frac{1}{2X_s}+\frac{1}{2X_s}=\frac{1}{X_s}$;
+    y no advertir que $H(\xi)$ está centrado en $\frac{2\pi}{X_s}$ (hueco entre réplicas) y no en $\frac{\pi}{X_s}$.
+\end{itemize}
+\end{solucion}
+
+
+% =====================================================================
+\section{Convocatoria Mayo 2024}\label{sec:ex-may2024}
+% =====================================================================
+
+% --- Mayo 2024 · Ejercicio 1 (Tema 7 / Tema 6) -----------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024, Ejercicio 1 (Temas 6 y 7)}\label{exap:may24-e1}
+La señal periódica $f_0(x)$ de periodo $X_0=5$ vale $\abs{x-1}$ en $0\le x<2$ y $0$ en $2\le x<5$; es una «uve» de altura $1$ seguida de un tramo nulo:
+\par\medskip
+\begin{center}
+\begin{tikzpicture}
+  \begin{axis}[senal, width=10cm, height=3.3cm, xmin=-5.8, xmax=8.2, ymin=-0.3, ymax=1.4,
+    xlabel={$x$}, ylabel={$f_0(x)$}, xtick={-5,-4,-3,1,2,5,6,7}, ytick={1}]
+    \addplot coordinates {(-5.8,0) (-5,0) (-5,1) (-4,0) (-3,1) (-3,0) (0,0) (0,1) (1,0) (2,1) (2,0) (5,0) (5,1) (6,0) (7,1) (7,0) (8.2,0)};
+  \end{axis}
+\end{tikzpicture}
+\end{center}
+\par\medskip
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la transformada de Fourier de un periodo enventanado, $f(x)=f_0(x)\,\rect\!\left(\frac{x-1}{5}\right)$.
+  \item Calcule $\TF\{f_0(x)\}$.
+  \item Calcule la salida $g(x)$ cuando $f_0(x)$ atraviesa el SLI de respuesta al impulso $h(x)=2\sinc(\pi x)$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este ejercicio conecta la transformada de Fourier de un pulso aperiódico con el espectro de una señal periódica y su filtrado por un SLI ideal. La clave para resolver~(a) en dos líneas —en lugar de integrar por partes $\int_0^1 (1-x)e^{-j\xi x}\dif x + \int_1^2 (x-1)e^{-j\xi x}\dif x$— es reconocer la geometría de la «uve»: sobre el intervalo $[0,2]$, un pulso rectangular de altura $1$ menos un pulso triangular de altura $1$ produce exactamente $\abs{x-1}$! A partir de $F(\xi)$, el apartado~(b) es inmediato mediante $a(m)=\frac{1}{X_0}F(m\xi_0)$, y el apartado~(c) se reduce a comprobar qué armónicos $m\xi_0$ caen dentro de la banda pasante del filtro paso bajo ideal $H(\xi)$.
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Verificar el soporte de la ventana $\rect\!\left(\frac{x-1}{5}\right)$ y expresar $f(x)$ como diferencia de un pulso rectangular y un pulso triangular centrados en $x=1$.
+  \item Calcular $F(\xi)$ con los pares de Fourier de $\rect$ y $\tri$ y la propiedad de desplazamiento.
+  \item Obtener $a(m)=\frac{1}{5}F(m\xi_0)$ (con $\xi_0=\frac{2\pi}{5}$) y escribir $F_0(\xi)=2\pi\sum_m a(m)\delta(\xi-m\xi_0)$.
+  \item Transformar $h(x)$ para obtener $H(\xi)$, seleccionar los armónicos que pasan el filtro y sintetizar $g(x)$ agrupando pares conjugados en forma de cosenos reales.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Transformada de Fourier de un periodo enventanado $f(x)$.}
+  Primero comprobamos qué recorta la ventana $\rect\!\left(\frac{x-1}{5}\right)$:
+  \[
+    \abs{\frac{x-1}{5}} < \frac{1}{2}
+    \iff \abs{x-1} < \frac{5}{2}
+    \iff -\frac{3}{2} < x < \frac{7}{2}
+    \iff x\in(-1{,}5;\,3{,}5).
+  \]
+  Como los periodos vecinos de $f_0(x)$ tienen soporte en $[-5,-3]$ y $[5,7]$, la ventana $(-1{,}5;\,3{,}5)$ encierra exclusivamente la «uve» de $[0,2]$ y es nula fuera de ella:
+  \[
+    f(x) = \begin{cases}
+      \abs{x-1}, & 0\le x\le 2,\\
+      0,         & \text{resto}.
+    \end{cases}
+  \]
+  Recordamos las definiciones del pulso rectangular y del pulso triangular de base $\Delta=2$ centrados en $x=1$:
+  \[
+    \rect\!\left(\frac{x-1}{2}\right) = \begin{cases} 1, & \abs{x-1}<1,\\ 0, & \abs{x-1}>1, \end{cases}
+    \qquad
+    \tri\!\left(\frac{x-1}{2}\right) = \begin{cases} 1-\abs{x-1}, & \abs{x-1}\le 1,\\ 0, & \abs{x-1}>1. \end{cases}
+  \]
+  Restándolos punto a punto en $\abs{x-1}<1$ (es decir, $0<x<2$) se obtiene $1-(1-\abs{x-1})=\abs{x-1}$, y fuera de $[0,2]$ ambos son cero. Por tanto,
+  \[
+    f(x) = \rect\!\left(\frac{x-1}{2}\right) - \tri\!\left(\frac{x-1}{2}\right).
+  \]
+  Aplicamos los pares básicos del formulario con $\Delta=2$:
+  \[
+    \rect\!\left(\frac{x}{2}\right) \xleftrightarrow{\;\TF\;} 2\sinc(\xi),
+    \qquad
+    \tri\!\left(\frac{x}{2}\right) \xleftrightarrow{\;\TF\;} \frac{2}{2}\sinc^2\!\left(\frac{2}{4}\xi\right) = \sinc^2\!\left(\frac{\xi}{2}\right).
+  \]
+  Por linealidad y desplazamiento en $x_0=1$ (factor $e^{-j\xi}$):
+  \[
+    \boxed{F(\xi) = e^{-j\xi}\left[2\sinc(\xi) - \sinc^2\!\left(\frac{\xi}{2}\right)\right].}
+  \]
+
+  \item \textbf{Transformada de Fourier de la señal periódica $f_0(x)$.}
+  Como $f_0(x)=\sum_{k=-\infty}^{\infty}f(x-5k)$ es la periodización sin solapamiento de $f(x)$ con periodo $X_0=5$, su pulsación fundamental es
+  \[
+    \xi_0 = \frac{2\pi}{X_0} = \frac{2\pi}{5},
+  \]
+  y los coeficientes de su $\DSF$ valen $a(m) = \frac{1}{X_0}F(m\xi_0) = \frac{1}{5}F\!\left(\frac{2\pi m}{5}\right)$:
+  \[
+    a(m) = \frac{1}{5}\,e^{-j2\pi m/5}\left[2\sinc\!\left(\frac{2\pi m}{5}\right) - \sinc^2\!\left(\frac{\pi m}{5}\right)\right],
+    \qquad m\in\Z.
+  \]
+  En particular, para $m=0$, usando $\sinc(0)=1$, resulta $a(0)=\frac{1}{5}(2-1)=\frac{1}{5}$.
+  Finalmente, la transformada de Fourier de una señal periódica es el tren de deltas ponderado por $2\pi a(m)$:
+  \[
+    \boxed{
+      \begin{aligned}
+        F_0(\xi) &= 2\pi\sum_{m=-\infty}^{\infty} a(m)\,\delta\!\left(\xi - \frac{2\pi m}{5}\right),\\[4pt]
+        a(m) &= \frac{e^{-j2\pi m/5}}{5}\left[2\sinc\!\left(\frac{2\pi m}{5}\right) - \sinc^2\!\left(\frac{\pi m}{5}\right)\right].
+      \end{aligned}
+    }
+  \]
+
+  \item \textbf{Salida $g(x)$ del SLI con $h(x)=2\sinc(\pi x)$.}
+  Calculamos primero la respuesta en frecuencia $H(\xi)=\TF\{h(x)\}$. Como $\frac{W}{\pi}\sinc(Wx)\leftrightarrow\rect\!\left(\frac{\xi}{2W}\right)$, tomando $W=\pi$ se tiene $\sinc(\pi x)\leftrightarrow\rect\!\left(\frac{\xi}{2\pi}\right)$, y por linealidad:
+  \[
+    H(\xi) = 2\rect\!\left(\frac{\xi}{2\pi}\right) = \begin{cases} 2, & \abs{\xi}<\pi,\\ 0, & \abs{\xi}>\pi. \end{cases}
+  \]
+  Es un \textbf{filtro paso bajo ideal} de ganancia $2$ y frecuencia de corte $\xi_c=\pi$.
+  Cuando la señal periódica $f_0(x)=\sum_{m=-\infty}^{\infty}a(m)e^{jm\xi_0 x}$ atraviesa este SLI, cada armónico $e^{jm\xi_0 x}$ queda multiplicado por $H(m\xi_0)$:
+  \[
+    g(x) = \sum_{m=-\infty}^{\infty} H(m\xi_0)\,a(m)\,e^{jm\xi_0 x}.
+  \]
+  Buscamos los enteros $m$ cuya frecuencia cae dentro de la banda pasante $\abs{m\xi_0}<\pi$:
+  \[
+    \abs{m}\,\frac{2\pi}{5} < \pi \iff \abs{m} < \frac{5}{2} = 2{,}5 \iff m\in\{-2,\,-1,\,0,\,1,\,2\}.
+  \]
+  Ningún armónico cae exactamente sobre el corte ($\abs{m}=2$ está en $\frac{4\pi}{5}<\pi$, y $\abs{m}=3$ en $\frac{6\pi}{5}>\pi$). Por tanto, para $\abs{m}\le 2$ se tiene $H(m\xi_0)=2$, y para $\abs{m}\ge 3$, $H(m\xi_0)=0$:
+  \[
+    g(x) = 2\sum_{m=-2}^{2} a(m)\,e^{jm\frac{2\pi}{5}x}.
+  \]
+  Para expresar $g(x)$ en forma real explícita, observamos que $a(m)=\frac{c_m}{5}\,e^{-jm\frac{2\pi}{5}}$ donde
+  \[
+    c_m = 2\sinc\!\left(\frac{2\pi m}{5}\right) - \sinc^2\!\left(\frac{\pi m}{5}\right)
+  \]
+  es \textbf{real y par} ($c_{-m}=c_m$, pues $\sinc$ es par). Sustituyendo $a(m)e^{jm\xi_0 x} = \frac{c_m}{5}e^{jm\xi_0(x-1)}$ y agrupando $m$ con $-m$ mediante $e^{j\theta}+e^{-j\theta}=2\cos\theta$:
+  \[
+    \begin{aligned}
+      g(x) &= 2a(0) + 2\sum_{m=1}^{2}\frac{c_m}{5}\left[e^{jm\frac{2\pi}{5}(x-1)} + e^{-jm\frac{2\pi}{5}(x-1)}\right] \\
+           &= \frac{2}{5} + \frac{4}{5}\left[c_1\cos\!\left(\frac{2\pi}{5}(x-1)\right) + c_2\cos\!\left(\frac{4\pi}{5}(x-1)\right)\right].
+    \end{aligned}
+  \]
+  Calculamos los valores numéricos de $c_1$ y $c_2$ (recordando $\sinc(u)=\frac{\sin u}{u}$):
+  \[
+    \begin{aligned}
+      c_1 &= 2\frac{\sin(2\pi/5)}{2\pi/5} - \left(\frac{\sin(\pi/5)}{\pi/5}\right)^2
+           = \frac{5\sin(72^\circ)}{\pi} - \frac{25\sin^2(36^\circ)}{\pi^2} \approx 1{,}5137 - 0{,}8751 \approx 0{,}6385,\\
+      c_2 &= 2\frac{\sin(4\pi/5)}{4\pi/5} - \left(\frac{\sin(2\pi/5)}{2\pi/5}\right)^2
+           = \frac{5\sin(144^\circ)}{2\pi} - \frac{25\sin^2(72^\circ)}{4\pi^2} \approx 0{,}4677 - 0{,}5727 \approx -0{,}1050.
+    \end{aligned}
+  \]
+  Multiplicando por $\frac{4}{5}=0{,}8$ obtenemos $\frac{4}{5}c_1\approx 0{,}511$ y $\frac{4}{5}c_2\approx -0{,}084$:
+  \[
+    \boxed{
+      \begin{aligned}
+        g(x) &= \frac{2}{5} + \frac{4}{5}\left[c_1\cos\!\left(\frac{2\pi}{5}(x-1)\right) + c_2\cos\!\left(\frac{4\pi}{5}(x-1)\right)\right]\\
+             &\approx 0{,}4 + 0{,}511\cos\!\left(\frac{2\pi}{5}(x-1)\right) - 0{,}084\cos\!\left(\frac{4\pi}{5}(x-1)\right),
+      \end{aligned}
+    }
+  \]
+  con $c_1 = 2\sinc\!\left(\frac{2\pi}{5}\right)-\sinc^2\!\left(\frac{\pi}{5}\right)\approx 0{,}6385$ y $c_2 = 2\sinc\!\left(\frac{4\pi}{5}\right)-\sinc^2\!\left(\frac{2\pi}{5}\right)\approx -0{,}1050$.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) $F(0) = 1\cdot[2(1)-1^2] = 1$, que coincide exactamente con el área de la «uve» (dos triángulos rectángulos de base $1$ y altura $1$: $\frac{1}{2}+\frac{1}{2}=1$).
+    (2) La componente continua de la salida es $\frac{2}{5} = H(0)\,a(0) = 2\cdot\frac{1}{5}$, es decir, ganancia $2$ por el valor medio de $f_0$ ($\frac{\text{área}}{X_0}=\frac{1}{5}$).
+    (3) Como $f_0(x)$ es simétrica respecto a $x=1$ ($f_0(1+u)=f_0(1-u)$), su salida filtrada $g(x)$ también debe ser par respecto a $x=1$, y en efecto solo contiene cosenos de argumento proporcional a $(x-1)$!
+  \item \emph{Errores típicos:}
+    usar $\tri(x/\Delta)\leftrightarrow\Delta\sinc^2(\dots)$ sin el factor $\frac{1}{2}$ (recuérdese que el área de $\tri(x/2)$ es $1$, no $2$: $\tri(x/2)\leftrightarrow\sinc^2(\xi/2)$);
+    confundir $\sinc(u)$ no normalizada con $\frac{\sin(\pi u)}{\pi u}$ al evaluar $c_1$ y $c_2$;
+    o olvidar el factor $2$ al pasar de la suma de exponenciales $m=\pm 1, \pm 2$ a cosenos ($\frac{2}{5}\cdot 2 = \frac{4}{5}$).
+\end{itemize}
+\end{solucion}
+
+% --- Mayo 2024 · Ejercicio 2 (Anexo A · Laplace) ---------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024, Ejercicio 2 (Anexo A · Laplace)}\label{exap:may24-e2}
+Considere el SLI \textbf{causal} representado por el diagrama de bloques siguiente (ambos sumadores con signo $+$):
+\par\medskip
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.35cm, minimum height=0.6cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[sum, right=0.65cm of f] (s1) {$+$};
+  \node[blk, right=0.75cm of s1] (b1) {$\frac{1}{s+1}$};
+  \node[sum, right=0.75cm of b1] (s2) {$+$};
+  \node[blk, right=0.75cm of s2] (b2) {$\frac{1}{s+2}$};
+  \coordinate[right=0.8cm of b2] (tap);
+  \node[right=0.75cm of tap] (g) {$g(x)$};
+  \node[blk, below=0.75cm of b2] (fb1) {$-\frac{1}{s}$};
+  \node[blk, below=1.65cm of $(b1)!0.5!(s2)$] (fb2) {$\frac{1}{s}$};
+  \draw[->] (f) -- (s1);
+  \draw[->] (s1) -- (b1);
+  \draw[->] (b1) -- (s2);
+  \draw[->] (s2) -- (b2);
+  \draw[->] (b2) -- (g);
+  \draw[->] (tap) |- (fb1);
+  \draw[->] (fb1) -| (s2);
+  \draw[->] (tap) |- (fb2);
+  \draw[->] (fb2) -| (s1);
+\end{tikzpicture}
+\end{center}
+\par\medskip
+Determine:
+\begin{enumerate}[label=(\alph*)]
+  \item La función de transferencia $H(s)$ y su región de convergencia (ROC).
+  \item Si el sistema es estable BIBO en el dominio $s$.
+  \item La respuesta al impulso $h(x)$.
+  \item Compruebe la estabilidad BIBO directamente en el dominio real.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Tenemos dos lazos de realimentación anidados (uno interior alrededor de $\frac{1}{s+2}$ y otro exterior alrededor del conjunto) y ambos sumadores son \emph{positivos} ($+$). En un sumador con signo $+$, la fórmula de lazo cerrado para rama directa $G_0(s)$ y rama de realimentación $K(s)$ es
+\[
+  H_{\text{cerr}}(s) = \frac{G_0(s)}{1 - G_0(s)\,K(s)}
+\]
+(con signo \emph{menos} en el denominador, porque $Y = G_0(X + KY) \implies Y(1-G_0K)=G_0X$). Reducir el diagrama de dentro hacia fuera —primero el lazo interior, luego la cascada con $\frac{1}{s+1}$ y por último el lazo exterior— evita sistemas de ecuaciones largos y además hace aparecer una cancelación polo-cero en $s=0$ que deja un denominador cuadrático irreducible. Como el enunciado indica que el sistema es \textbf{causal}, la ROC queda fijada automáticamente a la derecha de los polos.
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Reducir el lazo interior, multiplicar en cascada por $\frac{1}{s+1}$ y cerrar el lazo exterior para obtener $H(s)$ simplificada; completar cuadrados para localizar los polos y fijar la ROC causal.
+  \item Comprobar si el eje imaginario $\Re\{s\}=0$ pertenece a la ROC para decidir la estabilidad BIBO en el dominio $s$.
+  \item Antitransformar $H(s)$ mediante el par de la sinusoide amortiguada causal.
+  \item Acotar $\int_{-\infty}^{\infty}\abs{h(x)}\dif x$ en el dominio real para confirmar la estabilidad BIBO.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Reducción del diagrama de bloques, $H(s)$ y ROC.}
+  \emph{Paso 1: Lazo interior.} La rama directa es $G_2(s)=\frac{1}{s+2}$ y la realimentación al segundo sumador ($+$) es $K_1(s)=-\frac{1}{s}$. Llamando $W(s)$ a la entrada del segundo sumador (salida de $\frac{1}{s+1}$), tenemos $G(s)=\frac{1}{s+2}\bigl[W(s)-\frac{1}{s}G(s)\bigr]$, de donde:
+  \[
+    H_{\text{int}}(s) = \frac{G(s)}{W(s)}
+                      = \frac{\frac{1}{s+2}}{1 - \frac{1}{s+2}\bigl(-\frac{1}{s}\bigr)}
+                      = \frac{\frac{1}{s+2}}{1 + \frac{1}{s(s+2)}}
+                      = \frac{s}{s(s+2)+1}
+                      = \frac{s}{s^2+2s+1}
+                      = \frac{s}{(s+1)^2}.
+  \]
+  \emph{Paso 2: Cascada con el bloque $\frac{1}{s+1}$.} La rama directa total del lazo exterior es el producto:
+  \[
+    A(s) = \frac{1}{s+1}\,H_{\text{int}}(s) = \frac{1}{s+1}\cdot\frac{s}{(s+1)^2} = \frac{s}{(s+1)^3}.
+  \]
+  \emph{Paso 3: Lazo exterior.} La realimentación al primer sumador ($+$) es $K_2(s)=+\frac{1}{s}$. Aplicando $H(s)=\frac{A(s)}{1-A(s)K_2(s)}$:
+  \[
+    \begin{aligned}
+      H(s) &= \frac{\frac{s}{(s+1)^3}}{1 - \frac{s}{(s+1)^3}\cdot\frac{1}{s}}
+            = \frac{\frac{s}{(s+1)^3}}{1 - \frac{1}{(s+1)^3}}
+            = \frac{s}{(s+1)^3 - 1} \\[4pt]
+           &= \frac{s}{(s^3 + 3s^2 + 3s + 1) - 1}
+            = \frac{s}{s^3 + 3s^2 + 3s}
+            = \frac{\cancel{s}}{\cancel{s}\,(s^2 + 3s + 3)}
+            = \frac{1}{s^2 + 3s + 3}.
+    \end{aligned}
+  \]
+  (Nótese la simplificación del factor $s$ en numerador y denominador.) Completamos cuadrados en el denominador para localizar los polos y preparar la transformada inversa:
+  \[
+    s^2 + 3s + 3 = \left(s+\frac{3}{2}\right)^2 - \frac{9}{4} + 3
+                 = \left(s+\frac{3}{2}\right)^2 + \frac{3}{4}
+                 = \left(s+\frac{3}{2}\right)^2 + \left(\frac{\sqrt{3}}{2}\right)^2.
+  \]
+  Igualando a cero, los polos son complejos conjugados:
+  \[
+    \left(s+\frac{3}{2}\right)^2 = -\frac{3}{4}
+    \implies s_{1,2} = -\frac{3}{2} \pm j\frac{\sqrt{3}}{2}.
+  \]
+  Ambos tienen parte real $\Re\{s_{1,2}\}=-\frac{3}{2}$. Al ser el sistema \textbf{causal}, su ROC es el semiplano a la derecha del polo de mayor parte real:
+  \[
+    \boxed{H(s) = \frac{1}{s^2+3s+3} = \frac{1}{\left(s+\frac{3}{2}\right)^2+\left(\frac{\sqrt{3}}{2}\right)^2},
+    \qquad \text{ROC: } \Re\{s\} > -\frac{3}{2}.}
+  \]
+
+  \item \textbf{Estabilidad BIBO en el dominio $s$.}
+  Un SLI continuo es estable BIBO si y solo si su ROC contiene al eje imaginario $\Re\{s\}=0$. Como $-\frac{3}{2}<0$, el eje $\Re\{s\}=0$ está estrictamente contenido en la ROC $\Re\{s\}>-\frac{3}{2}$ (equivalentemente, al ser causal, todos sus polos están en el semiplano izquierdo abierto $\Re\{s\}<0$). Por tanto, el sistema \textbf{sí es estable BIBO}.
+
+  \item \textbf{Respuesta al impulso $h(x)$.}
+  Recordamos el par de Laplace causal de la sinusoide exponencialmente amortiguada:
+  \[
+    e^{-\alpha x}\sin(\omega_0 x)\,u(x)
+    \;\xleftrightarrow{\;\mathcal{L}\;}\;
+    \frac{\omega_0}{(s+\alpha)^2 + \omega_0^2},
+    \qquad \Re\{s\} > -\alpha.
+  \]
+  En nuestro caso $\alpha = \frac{3}{2}$ y $\omega_0 = \frac{\sqrt{3}}{2}$. Multiplicamos y dividimos $H(s)$ por $\omega_0=\frac{\sqrt{3}}{2}$ para ajustar el numerador:
+  \[
+    H(s) = \frac{2}{\sqrt{3}}\,\frac{\frac{\sqrt{3}}{2}}{\left(s+\frac{3}{2}\right)^2 + \left(\frac{\sqrt{3}}{2}\right)^2}
+    \qquad \left(\Re\{s\}>-\frac{3}{2}\right).
+  \]
+  Antitransformando directamente por linealidad,
+  \[
+    \boxed{h(x) = \frac{2}{\sqrt{3}}\,e^{-\frac{3}{2}x}\sin\!\left(\frac{\sqrt{3}}{2}x\right)u(x).}
+  \]
+
+  \item \textbf{Comprobación de la estabilidad BIBO en el dominio real.}
+  En el dominio real, un SLI es estable BIBO si y solo si su respuesta al impulso es absolutamente integrable, es decir, $\int_{-\infty}^{\infty}\abs{h(x)}\dif x < \infty$. Sustituyendo $h(x)$ y acotando $\abs{\sin\!\left(\frac{\sqrt{3}}{2}x\right)}\le 1$ para todo $x\ge 0$:
+  \[
+    \begin{aligned}
+      \int_{-\infty}^{\infty}\abs{h(x)}\dif x
+        &= \frac{2}{\sqrt{3}}\int_0^{\infty} e^{-\frac{3}{2}x}\abs{\sin\!\left(\frac{\sqrt{3}}{2}x\right)}\dif x \\
+        &\le \frac{2}{\sqrt{3}}\int_0^{\infty} e^{-\frac{3}{2}x}\dif x
+         = \frac{2}{\sqrt{3}}\left[-\frac{2}{3}\,e^{-\frac{3}{2}x}\right]_0^{\infty}
+         = \frac{2}{\sqrt{3}}\cdot\frac{2}{3}
+         = \frac{4}{3\sqrt{3}} < \infty.
+    \end{aligned}
+  \]
+  Como la integral converge (está acotada por $\frac{4}{3\sqrt{3}}\approx 0{,}770$), se confirma en el dominio real que el sistema es \textbf{estable BIBO}.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) \emph{Teorema del valor inicial:} $h(0^+)=\lim_{s\to\infty} s H(s) = \lim_{s\to\infty}\frac{s}{s^2+3s+3}=0$, y en efecto $\sin(0)=0$; además $h'(0^+)=\lim_{s\to\infty} s^2 H(s) = 1$, y derivando nuestra respuesta en $x=0^+$ obtenemos $\frac{2}{\sqrt{3}}\cdot\frac{\sqrt{3}}{2}\cos(0)=1$ (¡exacto!).
+    (2) \emph{Ganancia en continua:} $H(0)=\frac{1}{3}$, que debe coincidir con $\int_0^{\infty} h(x)\dif x$ (y es menor que nuestra cota $\frac{4}{3\sqrt{3}}\approx 0{,}77$, coherente con $\int h \le \int\abs{h}$).
+    (3) \emph{Verificación del bloque sin fórmulas de lazo:} escribiendo $G=\frac{1}{s+2}\bigl[\frac{1}{s+1}(F+\frac{1}{s}G)-\frac{1}{s}G\bigr]$ y despejando $G/F$ se vuelve a obtener $\frac{1}{s^2+3s+3}$.
+  \item \emph{Errores típicos:}
+    usar $1+G_0K$ en el denominador de ambos lazos por inercia cuando los sumadores tienen signo $+$ (lo correcto es $1-G_0K$: con $K_1=-1/s$ resulta $1+\frac{1}{s(s+2)}$, mientras que con $K_2=+1/s$ resulta $1-\frac{1}{(s+1)^3}$);
+    olvidar el factor $\frac{2}{\sqrt{3}}$ al ajustar $\omega_0$ en el numerador de $H(s)$;
+    o intentar calcular $\int_0^\infty\abs{h(x)}\dif x$ sin acotar $\abs{\sin(\cdot)}\le 1$ (perdiendo tiempo en una serie geométrica innecesaria).
+\end{itemize}
+\end{solucion}
+
+% --- Mayo 2024 · Ejercicio 3 (Tema 11) -------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024, Ejercicio 3 (Tema 11)}\label{exap:may24-e3}
+Una señal $f(x)$ limitada en banda a $\abs{\xi}\le\xi_m$ se multiplica por la onda cuadrada \textbf{bipolar} periódica $p_0(x)$ de periodo $X_0$ ($\xi_0=\frac{2\pi}{X_0}$) que vale $+1$ en $\abs{x}<\frac{\Delta}{2}$ y $-1$ en $\frac{\Delta}{2}<\abs{x}<\frac{X_0}{2}$, obteniéndose $f_s(x)=f(x)\,p_0(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule y represente $P_0(\xi)$ para los dos ciclos de trabajo: (i)~$\Delta=\dfrac{2X_0}{3}$ y (ii)~$\Delta=\dfrac{X_0}{2}$. \textit{(Nota: en el manuscrito de Mayo 2024 aparece escrito «$\Delta=2/X_0$» por errata en lugar de $\Delta=X_0/2$.)}
+  \item En ambos casos, halle el periodo máximo $X_0$ (y el $\Delta$ asociado) para poder recuperar $f(x)$ sin solapamiento a partir de $f_s(x)$, e indique el sistema de recuperación exacto.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Esta pregunta (repetida casi literalmente en la convocatoria de Mayo 2025) estudia el \textbf{muestreo por pulsos bipolares} ($\pm 1$) y compara dos regímenes muy distintos según si el valor medio $c(0)$ de la portadora es nulo o no:
+\begin{itemize}
+  \item Escribir la onda bipolar $p_0(x)$ en función del tren unipolar $0/1$ como $p_0(x)=2\rect_{0,\Delta}(x)-1$ permite calcular de golpe los coeficientes $c(m)$ para \emph{cualquier} ciclo de trabajo $\Delta/X_0$, y después sustituir los dos casos particulares.
+  \item En el caso~(i) ($\Delta=\frac{2X_0}{3}$), la señal pasa más tiempo en $+1$ que en $-1$, luego $c(0)=\frac{1}{3}\neq 0$: habrá réplica en $\xi=0$ y en $\pm\xi_0$, así que bastará un filtro paso bajo ideal, con condición estándar $\xi_0\ge 2\xi_m$.
+  \item En el caso~(ii) ($\Delta=\frac{X_0}{2}$), la onda es simétrica ($50\text{\,\%}$ en $+1$ y $50\text{\,\%}$ en $-1$), luego $c(0)=0$ y \emph{todos los armónicos pares se anulan}. Al desaparecer las réplicas pares, las réplicas restantes ($\pm\xi_0,\,\pm 3\xi_0,\,\dots$) quedan separadas el \textbf{doble} ($2\xi_0$), lo que permite duplicar el periodo máximo $X_0$ a cambio de recuperar $f(x)$ mediante demodulación por $\cos(\xi_0 x)$ + filtro paso bajo.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Expresar $p_0(x)=2\rect_{0,\Delta}(x)-1$ y calcular sus coeficientes $\DSF$ generales $c(0)$ y $c(m)$ ($m\neq 0$).
+  \item Especializar $c(m)$ y $P_0(\xi)=2\pi\sum_m c(m)\delta(\xi-m\xi_0)$ para $\Delta=\frac{2X_0}{3}$ y $\Delta=\frac{X_0}{2}$, y representar ambos espectros.
+  \item Escribir $F_s(\xi)=\sum_m c(m)F(\xi-m\xi_0)$ en cada caso, deducir la condición de no solapamiento para $X_{0,\max}$ (y $\Delta_{\max}$), y diseñar el sistema exacto de recuperación (ganancia y frecuencia de corte).
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\emph{Cálculo general del $\DSF$ de la onda cuadrada bipolar $p_0(x)$.}
+En un periodo $\left[-\frac{X_0}{2},\,\frac{X_0}{2}\right]$, la onda vale $+1$ en $\abs{x}<\frac{\Delta}{2}$ y $-1$ fuera, lo cual se escribe como
+\[
+  p_0(x) = 2\rect_{0,\Delta}(x) - 1,
+\]
+donde $\rect_{0,\Delta}(x)=\sum_{k=-\infty}^{\infty}\rect\!\left(\frac{x-kX_0}{\Delta}\right)$ es el tren de pulsos rectangulares de altura $1$, anchura $\Delta$ y periodo $X_0$. Calculamos los coeficientes del $\DSF$ con $\xi_0=\frac{2\pi}{X_0}$:
+\begin{itemize}
+  \item Para $m=0$ (valor medio en un periodo):
+  \[
+    c(0) = \frac{1}{X_0}\int_{-X_0/2}^{X_0/2}\left[2\rect\!\left(\frac{x}{\Delta}\right)-1\right]\dif x
+         = \frac{2\Delta}{X_0} - 1.
+  \]
+  \item Para $m\neq 0$ (la constante $-1$ tiene integral nula frente a $e^{-jm\xi_0 x}$ en un periodo):
+  \[
+    \begin{aligned}
+      c(m) &= \frac{2}{X_0}\int_{-\Delta/2}^{\Delta/2} e^{-jm\xi_0 x}\dif x
+            = \frac{2}{X_0}\left[\frac{e^{-jm\xi_0 x}}{-jm\xi_0}\right]_{-\Delta/2}^{\Delta/2}
+            = \frac{2}{X_0}\cdot\frac{2\sin\!\left(m\xi_0\frac{\Delta}{2}\right)}{m\xi_0} \\
+           &= \frac{2\Delta}{X_0}\,\frac{\sin\!\left(m\pi\frac{\Delta}{X_0}\right)}{m\pi\frac{\Delta}{X_0}}
+            = \frac{2\Delta}{X_0}\,\sinc\!\left(m\pi\frac{\Delta}{X_0}\right)
+            = \frac{2}{\pi m}\sin\!\left(m\pi\frac{\Delta}{X_0}\right).
+    \end{aligned}
+  \]
+\end{itemize}
+La transformada de Fourier de $p_0(x)$ es entonces
+\[
+  P_0(\xi) = 2\pi\sum_{m=-\infty}^{\infty} c(m)\,\delta(\xi - m\xi_0),
+\]
+y al multiplicar $f_s(x)=f(x)\,p_0(x)$, el espectro muestreado resulta
+\[
+  F_s(\xi) = \frac{1}{2\pi}\bigl(F\conv P_0\bigr)(\xi) = \sum_{m=-\infty}^{\infty} c(m)\,F(\xi - m\xi_0).
+\]
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Cálculo y representación de $P_0(\xi)$ en los dos casos.}
+
+  \emph{Caso (i): $\Delta = \dfrac{2X_0}{3}$ (ciclo de trabajo $\frac{\Delta}{X_0}=\frac{2}{3}$).}
+  Sustituimos $\frac{\Delta}{X_0}=\frac{2}{3}$ en las fórmulas generales:
+  \[
+    c(0) = \frac{4}{3} - 1 = \frac{1}{3},
+    \qquad
+    c(m) = \frac{4}{3}\sinc\!\left(\frac{2\pi m}{3}\right)
+         = \frac{2}{\pi m}\sin\!\left(\frac{2\pi m}{3}\right)
+         \quad (m\neq 0).
+  \]
+  Cuando $m$ es múltiplo de $3$ ($m=3k$, $k\neq 0$), $\sin(2\pi k)=0$, luego $c(3k)=0$. Para los primeros armónicos no nulos (usando $\sin(\frac{2\pi}{3})=\frac{\sqrt{3}}{2}$, $\sin(\frac{4\pi}{3})=-\frac{\sqrt{3}}{2}$, $\sin(\frac{8\pi}{3})=\frac{\sqrt{3}}{2}$):
+  \[
+    c(\pm 1) = \frac{\sqrt{3}}{\pi}, \qquad
+    c(\pm 2) = -\frac{\sqrt{3}}{2\pi}, \qquad
+    c(\pm 3) = 0, \qquad
+    c(\pm 4) = \frac{\sqrt{3}}{4\pi}.
+  \]
+  Multiplicando por $2\pi$ obtenemos los pesos de las deltas de $P_0(\xi)$ ($2\pi c(0)=\frac{2\pi}{3}$, $2\pi c(\pm 1)=2\sqrt{3}\approx 3{,}464$, $2\pi c(\pm 2)=-\sqrt{3}\approx -1{,}732$, $2\pi c(\pm 4)=\frac{\sqrt{3}}{2}\approx 0{,}866$):
+  \[
+    \boxed{P_0(\xi) = \frac{2\pi}{3}\,\delta(\xi) + 4\sum_{\substack{m\neq 0\\ 3\nmid m}} \frac{\sin(2\pi m/3)}{m}\,\delta(\xi - m\xi_0).}
+  \]
+
+  \emph{Caso (ii): $\Delta = \dfrac{X_0}{2}$ (ciclo de trabajo $\frac{\Delta}{X_0}=\frac{1}{2}$).}
+  Sustituimos $\frac{\Delta}{X_0}=\frac{1}{2}$:
+  \[
+    c(0) = 2\cdot\frac{1}{2} - 1 = \mathbf{0},
+    \qquad
+    c(m) = \sinc\!\left(\frac{\pi m}{2}\right) = \frac{2}{\pi m}\sin\!\left(\frac{\pi m}{2}\right) \quad (m\neq 0).
+  \]
+  Si $m$ es par ($m=2k\neq 0$), $\sin(k\pi)=0$, luego $c(m)=0$. Si $m$ es impar ($m=2k+1$, $k\in\Z$), $\sin\!\left(\frac{\pi(2k+1)}{2}\right)=(-1)^k$, así que
+  \[
+    c(m) = \begin{cases}
+      0, & m \text{ par (incluido } m=0\text{)},\\[3pt]
+      \dfrac{2(-1)^k}{\pi(2k+1)}, & m = 2k+1 \text{ impar}.
+    \end{cases}
+  \]
+  Desaparece la delta en el origen y sobreviven únicamente los armónicos impares ($2\pi c(\pm 1)=4$, $2\pi c(\pm 3)=-\frac{4}{3}$, $2\pi c(\pm 5)=\frac{4}{5}$, \dots):
+  \[
+    \boxed{P_0(\xi) = 4\sum_{k=-\infty}^{\infty} \frac{(-1)^k}{2k+1}\,\delta\bigl(\xi - (2k+1)\xi_0\bigr).}
+  \]
+
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=6.1cm, height=3.3cm, xmin=-4.5, xmax=4.5, ymin=-2.6, ymax=4.3,
+    xlabel={$\xi/\xi_0$}, ylabel={$P_0(\xi)$},
+    title={\footnotesize Caso (i): $\Delta=\frac{2X_0}{3}$ ($c(0)=\frac{1}{3}$)},
+    xtick={-4,-3,-2,-1,0,1,2,3,4},
+    ytick={-1.732,0,2.094,3.464}, yticklabels={$-\sqrt{3}$,$0$,$\frac{2\pi}{3}$,$2\sqrt{3}$}]
+    \addplot coordinates {(-4,0.866) (-3,0) (-2,-1.732) (-1,3.464) (0,2.094) (1,3.464) (2,-1.732) (3,0) (4,0.866)};
+  \end{axis}
+  \end{tikzpicture}\qquad
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=6.1cm, height=3.3cm, xmin=-4.5, xmax=4.5, ymin=-2.2, ymax=4.6,
+    xlabel={$\xi/\xi_0$}, ylabel={$P_0(\xi)$},
+    title={\footnotesize Caso (ii): $\Delta=\frac{X_0}{2}$ ($c(0)=0$)},
+    xtick={-3,-1,0,1,3},
+    ytick={-1.333,0,4}, yticklabels={$-\frac{4}{3}$,$0$,$4$}]
+    \addplot coordinates {(-3,-1.333) (-2,0) (-1,4) (0,0) (1,4) (2,0) (3,-1.333)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Periodo máximo $X_0$, $\Delta$ asociado y sistema de recuperación.}
+
+  \emph{Caso (i): $\Delta=\frac{2X_0}{3}$.}
+  El espectro muestreado $F_s(\xi)=\sum_m c(m)F(\xi-m\xi_0)$ contiene réplicas en $\xi=0$ (amplitud $c(0)=\frac{1}{3}$) y en $\pm\xi_0,\,\pm 2\xi_0,\,\dots$ La separación mínima entre centros de réplicas adyacentes es $\xi_0$ (entre $0$ y $\pm\xi_0$, o entre $\xi_0$ y $2\xi_0$). Para que la réplica central $[-\xi_m,\xi_m]$ no se solape con la de $\pm\xi_0$ ($[\xi_0-\xi_m,\xi_0+\xi_m]$):
+  \[
+    \xi_m \le \xi_0 - \xi_m \iff \xi_0 \ge 2\xi_m
+    \iff \frac{2\pi}{X_0} \ge 2\xi_m
+    \iff \boxed{X_0 \le \frac{\pi}{\xi_m}, \qquad \Delta_{\max} = \frac{2}{3}X_{0,\max} = \frac{2\pi}{3\xi_m}.}
+  \]
+  Como $c(0)=\frac{1}{3}\neq 0$, la réplica en banda base es $\frac{1}{3}F(\xi)$ y está aislada en $[-\xi_m,\xi_m]$. Se recupera exactamente $f(x)$ haciendo pasar $f_s(x)$ por un \textbf{filtro paso bajo ideal} de frecuencia de corte $\xi_c\in[\xi_m,\,\xi_0-\xi_m]$ (por ejemplo $\xi_c=\xi_m$) y ganancia $\frac{1}{c(0)}=3$:
+  \[
+    \boxed{H_{\text{rec,(i)}}(\xi) = 3\rect\!\left(\frac{\xi}{2\xi_m}\right)
+    \;\Longleftrightarrow\;
+    h_{\text{rec,(i)}}(x) = \frac{3\xi_m}{\pi}\sinc(\xi_m x).}
+  \]
+
+  \emph{Caso (ii): $\Delta=\frac{X_0}{2}$.}
+  Aquí $c(0)=0$ y $c(2k)=0$, de modo que las réplicas de $F_s(\xi)$ aparecen \emph{únicamente} en los múltiplos impares $\pm\xi_0,\,\pm 3\xi_0,\,\pm 5\xi_0,\,\dots$ La distancia entre centros de réplicas consecutivas (por ejemplo, $-\xi_0$ y $+\xi_0$, o $+\xi_0$ y $+3\xi_0$) es $2\xi_0$. La condición de no solapamiento exige ahora:
+  \[
+    -\xi_0 + \xi_m \le \xi_0 - \xi_m
+    \iff 2\xi_0 \ge 2\xi_m
+    \iff \xi_0 \ge \xi_m
+    \iff \frac{2\pi}{X_0} \ge \xi_m
+    \iff \boxed{X_0 \le \frac{2\pi}{\xi_m}, \qquad \Delta_{\max} = \frac{1}{2}X_{0,\max} = \frac{\pi}{\xi_m}.}
+  \]
+  ¡El periodo máximo se \textbf{duplica} respecto al caso~(i)! Sin embargo, un filtro paso bajo directo daría salida cero (no hay réplica en $\xi=0$). Para recuperar $f(x)$ debemos \textbf{demodular} primero multiplicando $f_s(x)$ por $\cos(\xi_0 x)$:
+  \[
+    w(x) = f_s(x)\,\cos(\xi_0 x)
+    \;\xleftrightarrow{\;\TF\;}\;
+    W(\xi) = \frac{1}{2}F_s(\xi-\xi_0) + \frac{1}{2}F_s(\xi+\xi_0).
+  \]
+  En $\xi=0$, la réplica de $-\xi_0$ desplazada $+\xi_0$ aporta $\frac{1}{2}c(-1)F(\xi)$ y la de $+\xi_0$ desplazada $-\xi_0$ aporta $\frac{1}{2}c(1)F(\xi)$. Como $c(-1)=c(1)=\frac{2}{\pi}$, ambas se suman dando:
+  \[
+    W(\xi)\Big|_{\abs{\xi}\le\xi_m}
+    = \left(\frac{1}{2}c(-1) + \frac{1}{2}c(1)\right)F(\xi)
+    = c(1)\,F(\xi)
+    = \frac{2}{\pi}\,F(\xi),
+  \]
+  mientras que las demás réplicas quedan en los múltiplos pares no nulos $\pm 2\xi_0,\,\pm 4\xi_0,\,\dots$ (fuera de $[-\xi_m,\xi_m]$ porque $2\xi_0-\xi_m\ge\xi_m$). Por último, aplicamos un \textbf{filtro paso bajo ideal} de corte $\xi_c=\xi_m$ (o en $[\xi_m,\,2\xi_0-\xi_m]$) y ganancia $\frac{1}{c(1)}=\frac{\pi}{2}$:
+  \[
+    \boxed{f_s(x) \xrightarrow{\;\times\,\cos(\xi_0 x)\;} w(x)
+           \xrightarrow{\;\text{FPB ideal: } H_{\text{rec,(ii)}}(\xi) = \frac{\pi}{2}\rect\left(\frac{\xi}{2\xi_m}\right)\;} f(x).}
+  \]
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeos de 10 segundos:}
+    (1) Identidad de Parseval para $p_0(x)$: como $\abs{p_0(x)}^2\equiv 1$, la potencia media es $1$ en ambos casos, luego $\sum_{m=-\infty}^{\infty}\abs{c(m)}^2 = 1$. En~(ii), $2\cdot\frac{4}{\pi^2}\bigl(1+\frac{1}{9}+\frac{1}{25}+\cdots\bigr) = \frac{8}{\pi^2}\cdot\frac{\pi^2}{8} = 1$ (¡exacto!).
+    (2) Comprobar $c(0)$ geométricamente: en~(i), dos tercios del periodo vale $+1$ y un tercio vale $-1$, luego la media es $\frac{2}{3}-\frac{1}{3}=\frac{1}{3}$; en~(ii), medio periodo $+1$ y medio $-1$, media $0$.
+  \item \emph{Errores típicos:}
+    tratar $p_0(x)$ como un tren \emph{unipolar} $0/1$ (olvidando el factor $2$ y el $-1$, que duplica todos los $c(m)$ con $m\neq 0$ y cambia $c(0)$ de $\frac{\Delta}{X_0}$ a $\frac{2\Delta}{X_0}-1$);
+    en el caso~(ii), exigir $\xi_0\ge 2\xi_m$ por costumbre sin darse cuenta de que faltan los armónicos pares y la separación es $2\xi_0$;
+    y poner ganancia $\pi$ en lugar de $\frac{\pi}{2}$ en el FPB de~(ii) por olvidar que en $\xi=0$ se suman las contribuciones de $c(+1)$ y $c(-1)$.
+\end{itemize}
+\end{solucion}

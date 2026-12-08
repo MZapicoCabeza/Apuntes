@@ -1,0 +1,21 @@
+% Paquetes comunes a los 5 estilos (cargar DESPUÉS de las fuentes y colores).
+\usepackage{amsmath,amssymb,mathtools}
+\csname despuesdeams\endcsname
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows,decorations.pathreplacing}
+\input{comun_macros}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{xparse}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage[spanish]{cleveref}
+\newif\ifsoluciones \solucionestrue
+\newcounter{ejercicio}[chapter]
+\renewcommand{\theejercicio}{\thechapter.\arabic{ejercicio}}
+\crefname{table}{tabla}{tablas}\Crefname{table}{Tabla}{Tablas}
+% Fórmula clave destacada: \[ \destacar{...} \]  (cada estilo puede cambiar el aspecto)
+\tcbset{highlight math style={enhanced, colframe=cacento, colback=cacento!5, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=3pt, bottom=3pt}}
+\newcommand{\destacar}[1]{\tcbhighmath{#1}}

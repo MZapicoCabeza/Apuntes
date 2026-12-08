@@ -1,0 +1,217 @@
+% =====================================================================
+% preambulo.tex — Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% Estilo «minimalista con jerarquía por importancia» (estilos/estilo5b_minimal_color.tex).
+% Paquetes, entornos y macros. Notación: ver CLAUDE.md.
+% Copia del preámbulo anterior: estilos/preambulo_original.tex
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}                       % Helvética (TeX Gyre Heros) para todo el texto
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[letterspace=120]{microtype}    % \textls para las etiquetas espaciadas
+\linespread{1.05}
+\usepackage[a4paper,top=2cm,bottom=2.2cm,inner=2.5cm,outer=1.7cm,headheight=14pt]{geometry}
+
+% --- Colores ---------------------------------------------------------
+\usepackage{xcolor}
+\definecolor{tinta}{RGB}{17,24,39}         % texto
+\definecolor{gris}{RGB}{107,114,128}       % rótulos secundarios
+\definecolor{fondo}{RGB}{244,245,248}
+% Jerarquía de bloques
+\definecolor{crosa}{RGB}{225,29,72}        % nivel 1: teorema, propiedad, fórmula clave (demostración en rosa claro)
+\definecolor{cazul}{RGB}{37,99,235}        % nivel 2: definición; estructura (títulos, enlaces)
+\definecolor{cverde}{RGB}{5,150,105}       % ejemplo; dificultad «Básico»
+\definecolor{cambar}{RGB}{217,119,6}       % nota; dificultad «Medio»
+\definecolor{cvioleta}{RGB}{99,83,168}     % ejercicio y solución
+\definecolor{cgris}{RGB}{100,116,139}
+% Nombres usados en las figuras de los temas (se mantienen; paleta de gráficas)
+\colorlet{cdef}{cazul}                     % serie 1 (azul)
+\colorlet{cteo}{crosa}                     % serie 2 (rosa)
+\colorlet{cprop}{cverde}                   % serie 3 (verde)
+\colorlet{cej}{cverde}
+\colorlet{cnota}{cambar}
+\colorlet{cejer}{cvioleta}
+\colorlet{cplot}{cdef}\colorlet{cplotb}{cteo}\colorlet{cplotc}{cprop}\colorlet{cplotd}{cgris}
+
+% --- Matemáticas -----------------------------------------------------
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{amsthm}
+\usepackage{stmaryrd}            % \circledast alternativo, \llbracket
+\usepackage{cancel}
+\usepackage[italic,defaultmathsizes]{mathastext}   % letras de las fórmulas en Heros (cargar el último)
+
+% --- Gráficos --------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{pgfplots}
+% Por defecto todas las curvas de un eje van en azul (muchas figuras dibujan una señal a trozos).
+% Para varias señales distintas, añade la opción «series» al eje y usa \addplot (sin opciones) o \addplot+[...]:
+%   serie 1 azul continua · serie 2 rosa discontinua · serie 3 verde punteada · serie 4 gris raya-punto.
+\pgfplotscreateplotcyclelist{unico}{{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot}}
+\pgfplotscreateplotcyclelist{series}{
+  {cplot, solid, thick},
+  {cplotb, dashed, thick},
+  {cplotc, densely dotted, very thick},
+  {cplotd, dashdotted, thick}}
+\pgfplotscreateplotcyclelist{seriesd}{
+  {cplot, mark=*, solid},
+  {cplotb, mark=square*, solid},
+  {cplotc, mark=triangle*, solid}}
+\pgfplotsset{compat=1.17,
+  % El texto va a 10 pt; las gráficas conservan los rótulos de 11 pt
+  every axis/.append style={font=\fontsize{10.95}{13.6}\selectfont},
+  senal/.style={axis lines=middle, axis line style={-Latex, black!70}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, width=7cm, height=4.2cm,
+    tick label style={font=\fontsize{8}{9.5}\selectfont},
+    legend style={font=\fontsize{8}{9.5}\selectfont, draw=none, fill=none},
+    cycle list name=unico, every axis plot/.append style={thick, cplot}},
+  discreta/.style={senal, every axis plot/.append style={ycomb, mark=*, mark size=1.3pt}},
+  series/.style={cycle list name=series},
+  seriesd/.style={cycle list name=seriesd}}
+
+% --- Tablas, listas, enlaces ----------------------------------------
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\labelitemi}{\textcolor{cazul}{\rule[0.25ex]{0.8ex}{0.8ex}}}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\captionsetup{font={small,color=gris}, labelfont={bf,color=tinta}, labelsep=quad}
+\usepackage{hyperref}
+\hypersetup{colorlinks, linkcolor=cazul, citecolor=cazul, urlcolor=cazul}
+\usepackage[spanish,noabbrev]{cleveref}
+\crefname{table}{tabla}{tablas}\Crefname{table}{Tabla}{Tablas}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\makeatletter
+% Número de capítulo con dos cifras («06»); en los apéndices, la letra
+\newcommand{\numcapitulo}{\ifnum\value{chapter}<10 0\fi\thechapter}
+\g@addto@macro\appendix{\gdef\numcapitulo{\thechapter}}
+\makeatother
+\titleformat{\chapter}[display]{\raggedright}
+  {\color{black!12}\fontsize{90}{80}\selectfont\bfseries\numcapitulo}{-14pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titleformat{name=\chapter,numberless}[display]{\raggedright}{}{0pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{0pt}{27pt}
+\titleformat{\section}{\Large\bfseries\color{tinta}}{\textcolor{cazul}{\thesection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{19.5pt}{7.5pt}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\textcolor{gris}{\thesubsection}}{0.8em}{}
+\titleformat{\part}[display]{\centering}{\large\bfseries\color{gris}\textls{\MakeUppercase{\partname}}~\thepart}{12pt}
+  {\color{tinta}\fontsize{30}{36}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+
+% --- Cabeceras (pie de página) -------------------------------------------
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[LE]{\footnotesize\bfseries\color{cazul}\thepage\quad\mdseries\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[RO]{\footnotesize\color{gris}\nouppercase{\rightmark}\quad\bfseries\color{cazul}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[RO,LE]{\footnotesize\bfseries\color{cazul}\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Cajas -----------------------------------------------------------
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\newcommand{\etiqueta}[1]{{\footnotesize\bfseries\textls{\MakeUppercase{#1}}}}
+\tcbset{
+  base/.style={enhanced, breakable, before skip=10pt, after skip=10pt,
+    fonttitle=\footnotesize\bfseries, separator sign={\quad}, description font=\mdseries,
+    description delimiters={}{}, terminator sign={}},
+  % Tarjeta con contorno fino y título separado por una línea
+  tarjeta/.style={colframe=#1!45, colback=white, boxrule=0.6pt, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+    colbacktitle=white, coltitle=#1, titlerule=0.4pt, titlerule style={#1!30}, toptitle=4pt, bottomtitle=3pt,
+    description color=gris},
+  % Nivel 1 (teorema, propiedad): borde rosa grueso y fondo apenas teñido
+  tarjetaclave/.style={tarjeta=crosa, colframe=crosa, boxrule=1.1pt, colback=crosa!3, colbacktitle=crosa!3,
+    description font=\bfseries},
+  % Título sobre el borde (nota y demostración)
+  sobreborde/.style={colframe=#1, colback=white, boxrule=0.6pt, arc=4pt, left=10pt, right=10pt, top=10pt, bottom=7pt,
+    attach boxed title to top left={xshift=10pt, yshift=-\tcboxedtitleheight/2},
+    boxed title style={frame hidden, colback=white, left=4pt, right=4pt, top=0pt, bottom=0pt},
+    colbacktitle=white, coltitle=#1, description color=gris},
+  % Fórmula clave: \[ \destacar{...} \]
+  highlight math style={enhanced, frame hidden, colback=crosa!5, borderline={0.8pt}{0pt}{crosa!70}, arc=3pt,
+    left=8pt, right=8pt, top=4pt, bottom=4pt}}
+
+% Uso (sin cambios respecto al preámbulo anterior):
+%   \begin{definicion}{Señal}{senal} ... \end{definicion}  ->  \cref{def:senal}
+%   \begin{definicion}{Señal}{}      ... \end{definicion}  (sin etiqueta)
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{\textls{DEFINICIÓN}}{base, tarjeta=cazul}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{base, tarjetaclave}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{base, tarjetaclave}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{\textls{EJEMPLO}}{base, tarjeta=cverde}{ex}
+
+\newtcolorbox{demostracion}{base, sobreborde=crosa, colframe=crosa!40, coltitle=crosa!65,
+  title={\textls{DEMOSTRACIÓN}}, after upper={\par\hfill{\color{crosa!55}\rule{5pt}{5pt}}}}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[base, sobreborde=cambar, fontupper=\small,
+  title={\textls{NOTA}\IfValueT{#1}{\ifx\relax#1\relax\else\quad\mdseries #1\fi}}]}{\end{tcolorbox}}
+
+\newcommand{\destacar}[1]{\tcbhighmath{#1}}
+% Resultado final recuadrado (\boxed{...}): violeta muy claro, borde fino y esquinas redondeadas
+\renewcommand{\boxed}[1]{\tcbhighmath[enhanced, frame hidden, no borderline, colback=cvioleta!4,
+  borderline={0.5pt}{0pt}{cvioleta!30}, arc=4pt, left=4pt, right=4pt, top=2pt, bottom=2pt]{#1}}
+
+% --- Ejercicios y soluciones -----------------------------------------
+\newcounter{ejercicio}[chapter]
+\renewcommand{\theejercicio}{\thechapter.\arabic{ejercicio}}
+\newcommand{\fuente}[1]{{\footnotesize\mdseries\color{gris}#1}}
+% Dificultad: píldora clara sin borde (Básico verde · Medio ámbar · Examen rosa)
+\tikzset{dif/.style={rounded corners=5pt, inner xsep=6pt, inner ysep=2pt, font=\scriptsize\bfseries},
+  difB/.style={dif, fill=cverde!12, text=cverde!85!black},
+  difM/.style={dif, fill=cambar!15, text=cambar!85!black},
+  difE/.style={dif, fill=crosa!12, text=crosa!85!black}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\def\dsty{difB}\else\ifx\tmpA\tmpM\def\dsty{difM}\else\def\dsty{difE}\fi\fi
+  \tikz[baseline=(b.base)]\node[\dsty](b){#1};}
+% \begin{ejercicio}[Medio]{Hoja T2, Ej. 3 (Oppenheim 1.10)} ... \end{ejercicio}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}%
+  \begin{tcolorbox}[base, tarjeta=cvioleta,
+    title={\textls{EJERCICIO}\enspace\theejercicio\quad\dificultad{#1}\hfill\quad\fuente{#2}}]}{\end{tcolorbox}}
+
+% Solución sin caja: etiqueta violeta, texto y cuadradito final
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=4pt, bottom=4pt,
+  before skip=4pt, after skip=12pt, coltitle=cvioleta, detach title, before upper={\tcbtitle\par\smallskip},
+  title={\textls{SOLUCIÓN}}, after upper={\par\hfill{\color{cvioleta!60}\rule{5pt}{5pt}}}]}{\end{tcolorbox}}
+
+
+% --- Macros de notación del curso (ver CLAUDE.md) --------------------
+\newcommand{\dif}{\mathop{}\!\mathrm{d}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\sinc}{\operatorname{sinc}}           % sinc(u) = sin(u)/u (NO normalizada)
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\rect}{\Pi}                            % pulso rectangular
+\newcommand{\tri}{\Lambda}                         % pulso triangular
+\newcommand{\TF}{\mathbf{TF}}
+\newcommand{\ITF}{\mathbf{TF}^{-1}}
+\newcommand{\DSF}{\mathbf{DSF}}
+\newcommand{\conv}{\ast}
+\newcommand{\convc}{\circledast}                   % convolución circular
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Sesp}{\mathcal{S}}                    % S(a,b), S(-inf,inf)
+\newcommand{\Pesp}{\mathcal{P}}                    % P(X0)
+\newcommand{\Desp}{\mathcal{D}}                    % D(N0), D(Z)
+\newcommand{\Ldos}{L^2}
+\newcommand{\per}[1]{\langle #1\rangle}           % intervalo de un periodo: \per{X_0}
+\newcommand{\prodesc}[2]{\left\langle #1,\, #2\right\rangle}
+\newcommand{\norma}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\media}[1]{\left\langle #1\right\rangle}
+\newcommand{\vect}[1]{\vec{#1}}
+\newcommand{\gen}{\operatorname{gen}}
+\newcommand{\supp}{\operatorname{sop}}
+\newcommand{\Ev}{\operatorname{Par}}
+\newcommand{\Od}{\operatorname{Impar}}
+\DeclareMathOperator*{\lmi}{l.i.m.}
+
+\color{tinta}
+\setlength{\parskip}{4.5pt}
+\setlength{\parindent}{0pt}
+\raggedbottom

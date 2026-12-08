@@ -1,0 +1,53 @@
+% =====================================================================
+% Seguridad/main.tex — Libro Maestro de Seguridad Informática (SLGD)
+% Licencia: Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openright]{book}
+
+\input{preambulo}
+
+\hypersetup{
+  pdftitle={Seguridad Informática — Teoría, Criptografía, Protocolos, Tests y Casos Prácticos},
+  pdfauthor={Grado en Ciencia e Ingeniería de Datos · Universidad de Oviedo}
+}
+
+\begin{document}
+\frontmatter
+\portadaasignatura{cazul}{GRADO EN CIENCIA E INGENIERÍA DE DATOS \quad\textbullet\quad SLGD}{\ifsoluciones EDICIÓN COMPLETA\else AUTOEVALUACIÓN\fi}
+  {Seguridad Informática}
+  {Gestión de riesgos, criptografía moderna, protocolos seguros, autenticación, monitorización y auditoría}
+  {TEORÍA RIGUROSA \quad\textbullet\quad BANCOS DE TEST \quad\textbullet\quad CASOS REALES RESUELTOS}
+  {
+    % Esquema vectorial TikZ de defensa en profundidad y ciclo de seguridad
+    \node[nodoclave, minimum width=34mm] (cia) at (0,0) {Activos y Datos\\{\scriptsize\mdseries Confidencialidad · Integridad · Disponibilidad}};
+    \node[nodoconcepto, minimum width=32mm] (sgsi) at (-5.2, 1.5) {1. Gobierno y SGSI\\{\scriptsize\mdseries ISO 27001 · Políticas · Riesgos}};
+    \node[nodoconcepto, minimum width=32mm] (crip) at (5.2, 1.5) {2. Criptografía y PKI\\{\scriptsize\mdseries AES · RSA · SHA · X.509 · Firma}};
+    \node[nodoconcepto, minimum width=32mm] (prot) at (-5.2, -1.5) {3. Red e Identidad\\{\scriptsize\mdseries TLS · 802.11i · Kerberos · OAuth}};
+    \node[nodoconcepto, minimum width=32mm] (mon) at (5.2, -1.5) {4. Defensa Activa\\{\scriptsize\mdseries ENS · SIEM · IDS/IPS · Auditoría}};
+    \draw[flechaconcepto] (sgsi.east) -- (cia.north west);
+    \draw[flechaconcepto] (crip.west) -- (cia.north east);
+    \draw[flechaconcepto] (prot.east) -- (cia.south west);
+    \draw[flechaconcepto] (mon.west) -- (cia.south east);
+  }
+  {
+    \textbf{Bloque I:} Fundamentos, SGSI, Normativa ISO 27000, Políticas y Análisis de Riesgos (MAGERIT).\par\smallskip
+    \textbf{Bloque II:} Criptografía Simétrica (AES), Asimétrica (RSA), Hash (SHA), Certificados X.509 y Firma Digital (DSA/PSS).\par\smallskip
+    \textbf{Bloque III:} Protocolos Seguros (SSL/TLS 1.3, Wi-Fi 802.11i/802.1X) y Autenticación Local, Distribuida y Federada (Kerberos, SAML, OpenID, OAuth 2.0).\par\smallskip
+    \textbf{Bloque IV:} Monitorización de Seguridad (ENS, SIEM, IDS/IPS) y Auditoría Técnica (X.816, Windows, Linux, Syslog).
+  }
+
+\thispagestyle{empty}
+\vspace*{\fill}
+\noindent\small
+Este documento se distribuye bajo la licencia
+\emph{Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional} (CC BY-SA 4.0).
+La teoría, los diagramas de protocolos, los bancos de preguntas tipo test y los casos prácticos son de redacción propia a partir del programa oficial de la asignatura.
+\clearpage
+
+\tableofcontents
+
+\mainmatter
+\part{Gobierno, Políticas y Gestión de Riesgos}
+\include{src/tema01}
+
+\end{document}

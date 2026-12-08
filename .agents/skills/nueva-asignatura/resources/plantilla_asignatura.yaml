@@ -1,0 +1,35 @@
+nombre: "<Nombre de la Asignatura>"
+codigo: "<Código opcional>"
+titulacion: "<Grado / Máster>"
+universidad: "<Universidad>"
+licencia: "CC BY-SA 4.0"
+idioma: "es"
+
+# Combinación de módulos activos: stem | teorico | test | casos
+modulos:
+  - teorico
+  - test
+  - casos
+
+evaluacion:
+  examenes_reales: false
+  directorio_examenes: "examenes"
+  guia_examenes: "INDISPENSABLES_EXAMEN.md"
+  modo_dual_soluciones: true    # true = compila edición con soluciones y cuaderno de simulacro sin soluciones
+
+fuentes:
+  apuntes_profesor: "apuntes"
+  bibliografia: "bibliografia"
+  mapa_paginas: "scripts/mapa_fuentes.yaml"
+
+compilacion:
+  principal:
+    archivo: "main.tex"
+    jobname_con_soluciones: "Libro_con_soluciones"
+    jobname_sin_soluciones: "Cuaderno_autoevaluacion"
+    outdir: "build"
+
+verificacion:
+  # sympy (si incluye módulo stem) | documental (si es teórica/test/casos sin cálculo simbólico)
+  tipo: "documental"
+  directorio_tests: "scripts/verificacion"

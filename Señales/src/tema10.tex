@@ -1,0 +1,2298 @@
+% =====================================================================
+% tema10.tex — Señales aperiódicas: TF en variable discreta, DFT y FFT
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Señales aperiódicas: transformada de Fourier (VD), DFT y FFT}
+\label{cap:tema10}
+
+\begin{quote}\itshape
+\textbf{Objetivos del tema.} Al terminar este capítulo el estudiante será capaz de:
+(i) derivar la Transformada de Fourier de señales de variable discreta (TF en VD) como límite del DSF discreto, justificar la periodicidad $2\pi$ de $X(\Omega)$ y explotar la dualidad exacta con el DSF en variable continua (Tema~\ref{cap:tema06});
+(ii) aplicar los criterios de convergencia ($\ell^1$ y $\ell^2$), demostrar la existencia e invertibilidad bajo $\ell^1$ y reconocer cuándo una señal carece de TF en VD;
+(iii) manejar todas las propiedades operacionales (en particular la \emph{convolución periódica en frecuencia}, la suma acumulativa con el término $\pi X(0)\sum_k\delta(\Omega-2\pi k)$, Parseval y las simetrías) y los pares aperiódicos y periódicos fundamentales;
+(iv) analizar SLI discretos y ecuaciones en diferencias mediante $H(\Omega)$, fracciones simples en $e^{-j\Omega}$, filtros ideales, fase lineal y sistemas paso-todo;
+y (v) relacionar DSF, TF en VD y DFT ($X_d(m)=X(m\Omega_0)=Na(m)$), aplicar la interpolación espectral por núcleo de Dirichlet y el \emph{zero padding}, y diseñar la convolución lineal rápida mediante FFT ($N\ge L_1+L_2-1$).
+\end{quote}
+
+% =====================================================================
+\section{Introducción y ecuaciones de análisis y síntesis}
+\label{sec:tema10-def}
+
+De forma completamente paralela al paso del DSF continuo (Tema~\ref{cap:tema06}) a la Transformada de Fourier en variable continua (Tema~\ref{cap:tema07}), en este capítulo extendemos el DSF de variable discreta (Tema~\ref{cap:tema09}) a \textbf{señales discretas aperiódicas} $x(n)\in\Desp(\Z)$. Además, al igual que en variable continua, el uso de distribuciones permitirá incluir también las señales discretas periódicas dentro de un marco espectral unificado.
+
+\begin{nota}[Terminología]
+En la literatura anglosajona esta transformación suele denominarse \emph{DTFT} (\emph{Discrete-Time Fourier Transform}) y su espectro suele escribirse $X(e^{j\omega})$. En este curso preferimos hablar de \textbf{Transformada de Fourier de señales de variable discreta} (TF en VD) y escribir simplemente $X(\Omega)$, tanto porque la variable independiente $n$ no siempre representa tiempo (puede ser índice espacial o de muestra) como para mantener la coherencia notacional con el DSF discreto.
+\end{nota}
+
+\subsection{Derivación como límite del DSF discreto}
+
+Consideremos en primer lugar una señal aperiódica $x(n)$ de duración finita, nula fuera de $\{0,1,\dots,N_1-1\}$, y formemos su extensión periódica $x_0(n)=\sum_{r=-\infty}^{\infty} x(n-rN_0)\in\Desp(N_0)$ con un periodo $N_0\ge N_1$ y pulsación fundamental $\Omega_0=\frac{2\pi}{N_0}$. Por el Tema~\ref{cap:tema09}, el DSF de $x_0(n)$ viene dado por
+\[
+  x_0(n) = \sum_{m=0}^{N_0-1} a(m)\,e^{jm\Omega_0 n}, \qquad
+  a(m) = \frac{1}{N_0}\sum_{n=0}^{N_0-1} x_0(n)\,e^{-jm\Omega_0 n}.
+\]
+Como $x_0(n)=x(n)$ en el periodo $0\le n\le N_0-1$ y $x(n)=0$ fuera de él, podemos extender los límites del sumatorio de análisis a todo $\Z$:
+\[
+  a(m) = \frac{1}{N_0}\sum_{n=-\infty}^{\infty} x(n)\,e^{-jm\Omega_0 n} = \frac{1}{N_0}\,X(m\Omega_0),
+\]
+donde hemos introducido la función de variable continua $\Omega\in\R$:
+\begin{equation}
+  X(\Omega) = \sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n}.
+  \label{eq:tema10-env}
+\end{equation}
+Como $e^{-j(\Omega+2\pi)n}=e^{-j\Omega n}\,e^{-j2\pi n}=e^{-j\Omega n}$ para todo $n\in\Z$, la función $X(\Omega)$ es automáticamente \textbf{periódica de periodo $2\pi$}: $X(\Omega+2\pi)=X(\Omega)$, es decir, $X(\Omega)\in\Pesp(2\pi)$.
+
+Sustituyendo $a(m)=\frac{1}{N_0}X(m\Omega_0)=\frac{\Omega_0}{2\pi}X(m\Omega_0)$ en la ecuación de síntesis del DSF se obtiene
+\[
+  x_0(n) = \frac{1}{2\pi}\sum_{m=0}^{N_0-1} X(m\Omega_0)\,e^{jm\Omega_0 n}\,\Omega_0.
+\]
+Esta suma es una suma de Riemann de la función $X(\Omega)e^{j\Omega n}$ sobre el intervalo $[0,2\pi)$ con paso $\Delta\Omega=\Omega_0=\frac{2\pi}{N_0}$. Al hacer $N_0\to\infty$ ($\Omega_0\to 0$), las réplicas periódicas de $x_0(n)$ se alejan hacia $\pm\infty$, $x_0(n)\to x(n)$ y la suma de Riemann converge a la integral definida:
+\[
+  x(n) = \lim_{N_0\to\infty} x_0(n) = \frac{1}{2\pi}\int_{0}^{2\pi} X(\Omega)\,e^{j\Omega n}\dif\Omega.
+\]
+Puesto que el integrando $X(\Omega)e^{j\Omega n}$ es $2\pi$-periódico en $\Omega$, la integral puede evaluarse sobre cualquier intervalo de longitud $2\pi$, habitualmente $[-\pi,\pi]$ o $[0,2\pi]$. El mismo par de ecuaciones se extiende a señales de duración infinita bajo los criterios de convergencia de la Sección~\ref{sec:tema10-conv}.
+
+\begin{definicion}{Transformada de Fourier en variable discreta (TF en VD)}{tf-vd}
+Dada una señal discreta $x(n)\in\Desp(\Z)$, su \textbf{Transformada de Fourier} (ecuación de análisis) y su \textbf{Transformada Inversa} (ecuación de síntesis) vienen dadas por:
+\begin{align}
+  \destacar{X(\Omega) = \TF\{x(n)\} = \sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n} \in \Pesp(2\pi)} &&\text{(ecuación de análisis),} \label{eq:tema10-analisis}\\
+  \destacar{x(n) = \ITF\{X(\Omega)\} = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,e^{j\Omega n}\dif\Omega} &&\text{(ecuación de síntesis).} \label{eq:tema10-sintesis}
+\end{align}
+El espectro $X(\Omega)$ es siempre \textbf{periódico de periodo $2\pi$}: $X(\Omega+2\pi)=X(\Omega)$ para todo $\Omega\in\R$.
+\end{definicion}
+
+En el marco general de transformadas entre espacios vectoriales (Tema~\ref{cap:tema02}), la TF en VD es el operador $\TF:\Desp(\Z)\to\Pesp(2\pi)$ asociado a la familia de exponenciales imaginarias $\phi(n;\Omega)=e^{j\Omega n}$:
+\[
+  X(\Omega) = \prodesc{x(n)}{\phi(n;\Omega)}_{\Desp(\Z)}, \qquad
+  x(n) = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,\phi(n;\Omega)\dif\Omega.
+\]
+Las frecuencias bajas en variable discreta corresponden a $\Omega$ próxima a $0$ (y a los múltiplos pares $2\pi k$), mientras que las frecuencias altas corresponden a $\Omega$ próxima a $\pm\pi$ (y a los múltiplos impares $(2k+1)\pi$), donde $e^{j\pi n}=(-1)^n$ oscila al ritmo máximo posible entre muestras consecutivas.
+
+\subsection{Dualidad exacta con el DSF de variable continua}
+
+Al ser $X(\Omega)\in\Pesp(2\pi)$ una función continua periódica de periodo $X_0=2\pi$ (frecuencia fundamental $\xi_0=\frac{2\pi}{2\pi}=1$), admite un Desarrollo en Serie de Fourier en variable continua (Tema~\ref{cap:tema06}):
+\[
+  c(m) = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,e^{-jm\Omega}\dif\Omega, \qquad
+  X(\Omega) = \sum_{m=-\infty}^{\infty} c(m)\,e^{jm\Omega}.
+\]
+Comparando término a término con~\eqref{eq:tema10-sintesis} y~\eqref{eq:tema10-analisis}, se aprecia que $c(m)=x(-m)$.
+
+\begin{propiedad}{Dualidad exacta entre TF en VD y DSF en VC}{dualidad-tfvd-dsfvc}
+Para toda pareja $x(n)\longleftrightarrow X(\Omega)$ de la TF en VD, interpretando $X(\Omega)$ como una señal periódica continua de periodo $X_0=2\pi$:
+\begin{equation}
+  \destacar{x(-n) = \DSF_{\text{VC}}\{X(\Omega)\}, \qquad X(\Omega) = \DSF_{\text{VC}}^{-1}\{x(-n)\},}
+  \label{eq:tema10-dualidad}
+\end{equation}
+o equivalentemente $x(n)=\DSF_{\text{VC}}\{X(-\Omega)\}$.
+\end{propiedad}
+
+Esta dualidad permite trasladar de inmediato resultados ya demostrados en el Tema~\ref{cap:tema06} —como la convergencia en $\Ldos$, el par pulso rectangular $\leftrightarrow$ $\sinc$ o la convolución periódica— sin necesidad de repetir las derivaciones desde cero.
+
+% =====================================================================
+\section{Criterios de convergencia}
+\label{sec:tema10-conv}
+
+La ecuación de síntesis~\eqref{eq:tema10-sintesis} es una integral sobre un intervalo \emph{finito} de longitud $2\pi$, por lo que una vez que existe $X(\Omega)$ (como función integrable o distribución periódica) la síntesis no presenta problemas de convergencia en el infinito. El punto delicado reside en la ecuación de análisis~\eqref{eq:tema10-analisis}, que es una serie infinita. Denotando por $X_N(\Omega)=\sum_{n=-N}^{N} x(n)\,e^{-j\Omega n}$ sus sumas parciales simétricas, rigen dos criterios fundamentales.
+
+\begin{teorema}{Criterios de convergencia de la TF en VD}{conv-tf-vd}
+\begin{enumerate}[label=\textbf{Criterio \arabic*.}, leftmargin=*]
+  \item \textbf{Secuencia cuadrado sumable ($x\in\ell^2(\Z)$):} si la señal tiene energía finita,
+  \[
+    \sum_{n=-\infty}^{\infty} \abs{x(n)}^2 < \infty,
+  \]
+  entonces existe $X(\Omega)\in\Ldos(2\pi)$ tal que las sumas parciales convergen en norma cuadrática:
+  \[
+    \lim_{N\to\infty} \frac{1}{2\pi}\int_{\per{2\pi}} \abs{X(\Omega) - X_N(\Omega)}^2 \dif\Omega = 0.
+  \]
+  En discontinuidades de salto de $X(\Omega)$ (por ejemplo, filtros ideales) aparece el \emph{fenómeno de Gibbs} en las aproximaciones truncadas $X_N(\Omega)$ (exactamente dual al DSF continuo del Tema~\ref{cap:tema06}).
+  \item \textbf{Secuencia absolutamente sumable ($x\in\ell^1(\Z)$):} si
+  \[
+    \sum_{n=-\infty}^{\infty} \abs{x(n)} < \infty,
+  \]
+  entonces la serie~\eqref{eq:tema10-analisis} converge \textbf{absoluta y uniformemente} para todo $\Omega\in\R$, $X(\Omega)$ es una función \textbf{acotada y continua} en $\R$ ($\abs{X(\Omega)}\le\sum_{n}\abs{x(n)}<\infty$) y la ecuación de síntesis recupera exactamente $x(n)$ para todo $n\in\Z$: $x(n)=\ITF\{X(\Omega)\}$.
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+Demostramos el Criterio~2 (corrigiendo las erratas de índices $m\leftrightarrow n$ de la diapositiva 11/48 y del apéndice 48/48 de \texttt{Tema10\_jm.pdf}). En primer lugar, por la desigualdad triangular y $\abs{e^{-j\Omega n}}=1$:
+\[
+  \abs{X(\Omega)} = \abs{\sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n}}
+  \le \sum_{n=-\infty}^{\infty} \abs{x(n)}\,\abs{e^{-j\Omega n}}
+  = \sum_{n=-\infty}^{\infty} \abs{x(n)} < \infty.
+\]
+Por el criterio $M$ de Weierstrass (con $M_n=\abs{x(n)}$), la serie de funciones continuas $x(n)e^{-j\Omega n}$ converge uniformemente en $\R$, luego su suma $X(\Omega)$ es \textbf{continua} y acotada en todo $\R$.
+
+Para verificar la inversión exacta, sustituimos~\eqref{eq:tema10-analisis} en~\eqref{eq:tema10-sintesis} (usando el índice $m$ en la suma):
+\[
+  \hat{x}(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} \left(\sum_{m=-\infty}^{\infty} x(m)\,e^{-j\Omega m}\right) e^{j\Omega n}\dif\Omega.
+\]
+Como $\int_{-\pi}^{\pi}\sum_{m=-\infty}^{\infty}\abs{x(m)e^{j\Omega(n-m)}}\dif\Omega = 2\pi\sum_{m=-\infty}^{\infty}\abs{x(m)} < \infty$, el teorema de Fubini--Tonelli (o la convergencia uniforme en $[-\pi,\pi]$) permite intercambiar la integral y el sumatorio:
+\[
+  \hat{x}(n) = \sum_{m=-\infty}^{\infty} x(m)\left[\frac{1}{2\pi}\int_{-\pi}^{\pi} e^{j\Omega(n-m)}\dif\Omega\right].
+\]
+La integral entre corchetes vale $1$ si $m=n$ y $\frac{e^{j\pi(n-m)}-e^{-j\pi(n-m)}}{2\pi j(n-m)}=\frac{\sin[\pi(n-m)]}{\pi(n-m)}=0$ si $m\neq n$, es decir, $\delta(n-m)$. Por tanto:
+\[
+  \hat{x}(n) = \sum_{m=-\infty}^{\infty} x(m)\,\delta(n-m) = x(n) \qquad \forall n\in\Z.
+\]
+\end{demostracion}
+
+Como $\sum_n\abs{h(n)}<\infty$ es precisamente la condición necesaria y suficiente de estabilidad BIBO para un SLI discreto (Tema~\ref{cap:tema08}), el Criterio~2 tiene una consecuencia inmediata:
+
+\begin{propiedad}{Existencia de $H(\Omega)$ en SLI estables}{sli-estable-h}
+Todo SLI discreto estable BIBO posee una respuesta en frecuencia $H(\Omega)=\TF\{h(n)\}$ que existe para todo $\Omega\in\R$ y es una función \textbf{continua} y $2\pi$-periódica.
+\end{propiedad}
+
+\begin{nota}[Clave de examen: cuándo NO existe la TF en VD]
+Si una secuencia crece exponencialmente, como $x(n)=2^n u(n)$ o $x(n)=(-3)^n u(n)$, la serie $\sum_n x(n)e^{-j\Omega n}$ diverge para todo $\Omega\in\R$ y la señal ni siquiera es temperada: \textbf{no posee Transformada de Fourier en VD} (ni siquiera en el sentido de las distribuciones). Para analizar sistemas o entradas con crecimiento exponencial se recurre a la \textbf{Transformada Z} (Anexo~\ref{cap:anexo02}), que introduce un factor de amortiguamiento $r^{-n}$ y coincide con la TF en VD únicamente cuando la circunferencia unidad $\abs{z}=1$ pertenece a la región de convergencia (ROC). Por el contrario, señales acotadas no sumables como $1$, $e^{j\Omega_0 n}$, $\cos(\Omega_0 n)$ o $u(n)$ sí admiten TF en VD incorporando deltas periódicas $\delta_0(\Omega)$.
+\end{nota}
+
+% =====================================================================
+\section{Propiedades de la TF en variable discreta}
+\label{sec:tema10-prop}
+
+La Tabla~\ref{tab:tema10-propiedades} recoge todas las propiedades operacionales y de simetría de la TF en VD. Todas se deducen directamente de~\eqref{eq:tema10-analisis}--\eqref{eq:tema10-sintesis} o por dualidad con el DSF continuo.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Propiedad} & \textbf{Dominio discreto $x(n)$} & \textbf{Dominio espectral $X(\Omega)$} \\
+\midrule
+Periodicidad & — & $X(\Omega+2\pi)=X(\Omega)$ \\
+Linealidad & $\alpha x(n)+\beta y(n)$ & $\alpha X(\Omega)+\beta Y(\Omega)$ \\
+Desplazamiento & $x(n-n_0)$ \ ($n_0\in\Z$) & $e^{-j\Omega n_0}X(\Omega)$ \\
+Modulación exponencial & $x(n)\,e^{j\Omega_0 n}$ & $X(\Omega-\Omega_0)$ \\
+Conjugación & $x^*(n)$ & $X^*(-\Omega)$ \\
+Reflexión & $x(-n)$ & $X(-\Omega)$ \\
+Dualidad con DSF-VC & $x(n)=\DSF_{\text{VC}}\{X(-\Omega)\}$ & $X(\Omega)=\DSF_{\text{VC}}^{-1}\{x(-n)\}$ \\
+Relleno con ceros ($p\in\Z^+$) & $x_{(p)}(n)=\begin{cases}x(n/p),& p\mid n\\0,& p\nmid n\end{cases}$ & $X(p\Omega)$ \\
+Convolución lineal & $(x\conv y)(n)=\sum_{k} x(k)y(n-k)$ & $X(\Omega)\,Y(\Omega)$ \\
+Producto (modulación) & $x(n)\,y(n)$ & $\dfrac{1}{2\pi}(X\convc Y)(\Omega)=\dfrac{1}{2\pi}\displaystyle\int_{\per{2\pi}} X(\theta)Y(\Omega-\theta)\dif\theta$ \\
+Primera diferencia & $x(n)-x(n-1)$ & $(1-e^{-j\Omega})\,X(\Omega)$ \\
+Suma acumulativa & $\displaystyle\sum_{k=-\infty}^{n} x(k)$ & $\dfrac{1}{1-e^{-j\Omega}}\,X(\Omega)+\pi X(0)\displaystyle\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ \\
+Diferenciación en $\Omega$ & $n\,x(n)$ & $j\dfrac{\dif X(\Omega)}{\dif\Omega}$ \\
+Producto escalar / Parseval & $\displaystyle\sum_{n=-\infty}^{\infty} x(n)y^*(n)$ & $\dfrac{1}{2\pi}\displaystyle\int_{\per{2\pi}} X(\Omega)Y^*(\Omega)\dif\Omega$ \\
+\midrule
+Señal real & $x(n)=x^*(n)$ & $X(\Omega)=X^*(-\Omega)$ \ ($\abs{X}$ par, $\arg X$ impar) \\
+Partes par / impar ($x$ real) & $x_e(n)\ ;\ x_o(n)$ & $\Re\{X(\Omega)\}\ ;\ j\Im\{X(\Omega)\}$ \\
+Señal par / impar & $x(n)=\pm x(-n)$ & $X(\Omega)=\pm X(-\Omega)$ \\
+\bottomrule
+\end{tabular}
+\caption{Propiedades fundamentales de la Transformada de Fourier en variable discreta.}
+\label{tab:tema10-propiedades}
+\end{table}
+
+Conviene retener en particular la propiedad de desplazamiento, indispensable al analizar ecuaciones en diferencias y señales desplazadas:
+\begin{equation}
+  \destacar{x(n-n_0) \;\longleftrightarrow\; e^{-j\Omega n_0}\,X(\Omega), \qquad n_0\in\Z.}
+  \label{eq:tema10-desplazamiento}
+\end{equation}
+
+\begin{nota}[Errata en las diapositivas: factor $X(0)$ en la suma acumulativa]
+En la diapositiva 13/48 de \texttt{Tema10\_jm.pdf} falta el factor \textbf{$X(0)$} delante del tren de deltas en la propiedad de la suma acumulativa. La fórmula correcta, obtenida como convolución $y(n)=\sum_{k=-\infty}^{n}x(k)=(x\conv u)(n)$ multiplicando $X(\Omega)$ por $U(\Omega)=\frac{1}{1-e^{-j\Omega}}+\pi\sum_k\delta(\Omega-2\pi k)$ y usando $X(\Omega)\delta(\Omega-2\pi k)=X(2\pi k)\delta(\Omega-2\pi k)=X(0)\delta(\Omega-2\pi k)$, es:
+\[
+  \sum_{k=-\infty}^{n} x(k) \;\longleftrightarrow\; \frac{1}{1-e^{-j\Omega}}\,X(\Omega) + \pi\,X(0)\sum_{k=-\infty}^{\infty} \delta(\Omega-2\pi k).
+\]
+Obsérvese que si $X(0)=\sum_n x(n)=0$ (suma total nula), el tren de deltas desaparece y el espectro queda $\frac{X(\Omega)}{1-e^{-j\Omega}}$.
+\end{nota}
+
+\subsection{Teorema de Parseval--Plancherel y convolución periódica en frecuencia}
+
+\begin{teorema}{Teorema de Parseval--Plancherel para la TF en VD}{parseval-tf-vd}
+Si $x,y\in\ell^2(\Z)$ con transformadas $X(\Omega),Y(\Omega)\in\Ldos(2\pi)$, se verifica la conservación del producto escalar:
+\begin{equation}
+  \destacar{
+    \prodesc{x}{y}_{\Desp(\Z)} = \sum_{n=-\infty}^{\infty} x(n)\,y^*(n)
+    = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,Y^*(\Omega)\dif\Omega
+    = \frac{1}{2\pi}\prodesc{X}{Y}_{\Pesp(2\pi)}.
+  }
+  \label{eq:tema10-parseval-prod}
+\end{equation}
+En particular, tomando $y=x$, la energía de la señal puede calcularse indistintamente en cualquiera de los dos dominios:
+\begin{equation}
+  \destacar{
+    E[x(n)] = \sum_{n=-\infty}^{\infty} \abs{x(n)}^2 = \frac{1}{2\pi}\int_{\per{2\pi}} \abs{X(\Omega)}^2\dif\Omega.
+  }
+  \label{eq:tema10-parseval}
+\end{equation}
+\end{teorema}
+
+\begin{demostracion}
+Sustituimos $y^*(n)=\frac{1}{2\pi}\int_{\per{2\pi}} Y^*(\Omega)\,e^{-j\Omega n}\dif\Omega$ en el producto escalar e intercambiamos suma e integral:
+\[
+  \sum_{n=-\infty}^{\infty} x(n)\,y^*(n)
+  = \frac{1}{2\pi}\int_{\per{2\pi}} Y^*(\Omega)\left(\sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n}\right)\dif\Omega
+  = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,Y^*(\Omega)\dif\Omega.
+\]
+Poniendo $y(n)=x(n)$ se obtiene inmediatamente~\eqref{eq:tema10-parseval}.
+\end{demostracion}
+
+Una diferencia crucial respecto a la TF en variable continua (Tema~\ref{cap:tema07}) es que el producto de dos secuencias discretas se transforma en una \textbf{convolución periódica} de periodo $2\pi$ en el dominio frecuencial:
+\[
+  x(n)\,y(n) \;\longleftrightarrow\; \frac{1}{2\pi}\int_{\per{2\pi}} X(\theta)\,Y(\Omega-\theta)\dif\theta.
+\]
+Debido a la periodicidad $2\pi$ de ambos espectros, las réplicas contiguas situadas en $\pm 2\pi$ pueden solaparse en torno a $\Omega=\pm\pi$ si la suma de los semianchos de banda supera $\pi$. El ejemplo siguiente (diapositiva 15/48) ilustra este fenómeno con precisión.
+
+\begin{ejemplo}{Convolución periódica en frecuencia con solapamiento en $\pm\pi$}{conv-per-freq}
+Calcule y represente el espectro $X(\Omega)$ del producto $x(n)=x_1(n)\,x_2(n)$, donde
+\[
+  x_1(n) = \frac{\sin(\pi n/2)}{\pi n} = \frac{1}{2}\sinc\!\left(\frac{\pi}{2}n\right), \qquad
+  x_2(n) = \frac{\sin(3\pi n/4)}{\pi n} = \frac{3}{4}\sinc\!\left(\frac{3\pi}{4}n\right).
+\]
+\textbf{Solución.} Por el Par~II (Sección~\ref{sec:tema10-pares}), en el periodo fundamental $[-\pi,\pi]$ los espectros son dos pulsos rectangulares unitarios de semianchos $\Omega_1=\frac{\pi}{2}$ y $\Omega_2=\frac{3\pi}{4}$:
+\[
+  X_1(\Omega) = \rect\!\left(\frac{\Omega}{\pi}\right) \text{ en } [-\pi,\pi], \qquad
+  X_2(\Omega) = \rect\!\left(\frac{\Omega}{3\pi/2}\right) \text{ en } [-\pi,\pi],
+\]
+repetidos periódicamente cada $2\pi$. Como $\Omega_1+\Omega_2=\frac{5\pi}{4}>\pi$, al convolucionar periódicamente $\frac{1}{2\pi}\int_{-\pi}^{\pi} X_1(\theta)X_2(\Omega-\theta)\dif\theta$, el pulso de $X_2(\Omega-\theta)$ centrado en $\Omega$ y su réplica centrada en $\Omega-2\pi$ se superponen simultáneamente con $[-\frac{\pi}{2},\frac{\pi}{2}]$ cuando $\abs{\Omega}>\frac{3\pi}{4}$:
+\begin{itemize}
+  \item En $\abs{\Omega}\le\frac{\pi}{4}$: el intervalo $[-\frac{\pi}{2},\frac{\pi}{2}]$ queda íntegramente contenido en $[\Omega-\frac{3\pi}{4},\,\Omega+\frac{3\pi}{4}]$, luego la longitud de solape es $\pi$ y $X(\Omega)=\frac{\pi}{2\pi}=\frac{1}{2}$.
+  \item En $\frac{\pi}{4}\le\abs{\Omega}\le\frac{3\pi}{4}$: el solape decrece linealmente desde $\pi$ hasta $\frac{\pi}{2}$, dando $X(\Omega)=\frac{5}{8}-\frac{\abs{\Omega}}{2\pi}$.
+  \item En $\frac{3\pi}{4}\le\abs{\Omega}\le\pi$: mientras la copia principal de $X_2$ sale por un extremo de $[-\frac{\pi}{2},\frac{\pi}{2}]$, la réplica adyacente entra a la misma velocidad por el extremo opuesto; la longitud total de solape permanece constante e igual a $\frac{\pi}{2}$, luego $X(\Omega)=\frac{1}{4}$ (nunca se anula).
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=12cm, height=4.4cm,
+  xmin=-7.2, xmax=7.2, ymin=-0.1, ymax=1.22,
+  xlabel={$\Omega$}, ylabel={},
+  xtick={-6.283,-4.712,-3.142,-2.356,-1.571,-0.785,0.785,1.571,2.356,3.142,4.712,6.283},
+  xticklabels={$-2\pi$,$-\frac{3\pi}{2}$,$-\pi$,$-\frac{3\pi}{4}$,$-\frac{\pi}{2}$,$-\frac{\pi}{4}$,$\frac{\pi}{4}$,$\frac{\pi}{2}$,$\frac{3\pi}{4}$,$\pi$,$\frac{3\pi}{2}$,$2\pi$},
+  ytick={0.25,0.5,1}, yticklabels={$\frac14$,$\frac12$,$1$},
+  legend style={at={(0.99,0.98)}, anchor=north east}]
+  % X1(Omega)
+  \addplot coordinates {(-7.2,1) (-4.712,1) (-4.712,0) (-1.571,0) (-1.571,1) (1.571,1) (1.571,0) (4.712,0) (4.712,1) (7.2,1)};
+  \addlegendentry{$X_1(\Omega)$}
+  % X2(Omega)
+  \addplot coordinates {(-7.2,1) (-3.927,1) (-3.927,0) (-2.356,0) (-2.356,1) (2.356,1) (2.356,0) (3.927,0) (3.927,1) (7.2,1)};
+  \addlegendentry{$X_2(\Omega)$}
+  % X(Omega) = (1/2pi)(X1 *c X2)
+  \addplot coordinates {(-7.068,0.5) (-5.498,0.5) (-3.927,0.25) (-2.356,0.25) (-0.785,0.5) (0.785,0.5) (2.356,0.25) (3.927,0.25) (5.498,0.5) (7.068,0.5)};
+  \addlegendentry{$X(\Omega)=\frac{1}{2\pi}(X_1\convc X_2)(\Omega)$}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Convolución periódica en frecuencia de dos espectros rectangulares ($\Omega_1=\frac{\pi}{2}$, $\Omega_2=\frac{3\pi}{4}$): el solapamiento con las réplicas adyacentes crea una meseta no nula de altura $\frac{1}{4}$ en torno a $\Omega=\pm\pi$.}
+\label{fig:tema10-conv-per}
+\end{center}
+\end{ejemplo}
+
+% =====================================================================
+\section{Pares transformados fundamentales}
+\label{sec:tema10-pares}
+
+Recorremos ahora los seis pares fundamentales del tema, con sus demostraciones y consecuencias directas para el análisis espectral y el filtrado discreto.
+
+\subsection{Par I: Exponencial compleja, constante y ortogonalidad de la base}
+
+Por dualidad (Propiedad~\ref{prop:dualidad-tfvd-dsfvc}) con el tren de deltas continuo $\delta_0(x)=\sum_m\delta(x-2\pi m)$ de periodo $X_0=2\pi$, cuyos coeficientes DSF valen $a(m)=\frac{1}{2\pi}$ para todo $m$, resulta $1\longleftrightarrow 2\pi\sum_{m=-\infty}^{\infty}\delta(\Omega-2\pi m)=2\pi\delta_0(\Omega)$. Aplicando la propiedad de modulación exponencial:
+\begin{equation}
+  e^{j\Omega_0 n} \;\longleftrightarrow\; 2\pi\sum_{m=-\infty}^{\infty} \delta(\Omega-\Omega_0-2\pi m) = 2\pi\,\delta_0(\Omega-\Omega_0).
+  \label{eq:tema10-par-exp}
+\end{equation}
+Esto demuestra inmediatamente la \textbf{ortogonalidad distribucional} de la base $\phi(n;\Omega)=e^{j\Omega n}$:
+\[
+  \prodesc{\phi(n;\Omega')}{\phi(n;\Omega)}_{\Desp(\Z)}
+  = \sum_{n=-\infty}^{\infty} e^{j\Omega' n}\,e^{-j\Omega n}
+  = \TF\{e^{j\Omega' n}\}(\Omega)
+  = 2\pi\,\delta_0(\Omega-\Omega').
+\]
+Por linealidad (fórmulas de Euler), las sinusoides puras tienen como TF pares de trenes de deltas:
+\[
+  \cos(\Omega_0 n) \;\longleftrightarrow\; \pi\bigl[\delta_0(\Omega-\Omega_0)+\delta_0(\Omega+\Omega_0)\bigr], \qquad
+  \sin(\Omega_0 n) \;\longleftrightarrow\; \frac{\pi}{j}\bigl[\delta_0(\Omega-\Omega_0)-\delta_0(\Omega+\Omega_0)\bigr].
+\]
+
+\subsection{Par II: Filtro paso bajo ideal y función $\sinc$ discreta}
+
+En el Tema~\ref{cap:tema06} demostramos que el tren periódico de pulsos rectangulares $\rect_{0,\Delta}(x)$ de anchura $\Delta<X_0$ y periodo $X_0$ tiene coeficientes DSF $a(m)=\frac{\Delta}{X_0}\sinc\bigl(\frac{\pi m\Delta}{X_0}\bigr)$. Tomando $X_0=2\pi$, $\Delta=2\Omega_c<2\pi$ ($0<\Omega_c<\pi$) y aplicando la dualidad~\eqref{eq:tema10-dualidad} (con $m=-n$ y paridad de $\sinc$), obtenemos el par del \textbf{filtro paso bajo ideal discreto}:
+\begin{equation}
+  \destacar{
+    \frac{\Omega_c}{\pi}\sinc(\Omega_c n) = \frac{\sin(\Omega_c n)}{\pi n}
+    \;\longleftrightarrow\;
+    \rect_{0,2\Omega_c}(\Omega) = \rect\!\left(\frac{\Omega}{2\Omega_c}\right) \ \text{en } [-\pi,\pi], \qquad 0<\Omega_c<\pi.
+  }
+  \label{eq:tema10-par-sinc}
+\end{equation}
+Con la notación $\Delta=2\Omega_c$ de las diapositivas, se escribe $\frac{\Delta}{2\pi}\sinc\bigl(n\frac{\Delta}{2}\bigr)\longleftrightarrow\rect_{0,\Delta}(\Omega)$. Por linealidad y desplazamiento en frecuencia se obtienen al instante los filtros ideales \textbf{paso alto} (corte $\Omega_c$) y \textbf{paso banda} (banda $[\Omega_1,\Omega_2]\subset(0,\pi)$):
+\begin{equation}
+  \destacar{
+    \delta(n)-\frac{\Omega_c}{\pi}\sinc(\Omega_c n) \;\longleftrightarrow\; 1-\rect\!\left(\frac{\Omega}{2\Omega_c}\right)\ \text{en } [-\pi,\pi]
+    \quad\text{(paso alto de corte $\Omega_c$)},
+  }
+  \label{eq:tema10-par-hpf}
+\end{equation}
+y en particular $\delta(n)-\frac{1}{2}\sinc\bigl(\frac{\pi}{2}n\bigr)\longleftrightarrow 1-\rect\bigl(\frac{\Omega}{\pi}\bigr)$ en $[-\pi,\pi]$ (paso alto de corte $\frac{\pi}{2}$, usado en el Examen de Junio 2024, Ej.~4).
+
+\begin{nota}[Aliasing espectral cuando $\Delta>2\pi$]
+La igualdad~\eqref{eq:tema10-par-sinc} exige $\Delta=2\Omega_c\le 2\pi$ ($\Omega_c\le\pi$). Si se evalúa $x(n)=\frac{\Delta}{2\pi}\sinc\bigl(n\frac{\Delta}{2}\bigr)$ con $\Delta>2\pi$, por ejemplo $\Delta=2\pi+\Delta'$ ($0<\Delta'<2\pi$), las réplicas de los pulsos rectangulares de anchura $\Delta$ centrados en $2\pi k$ se \textbf{solapan}: en la zona de solape las alturas se suman (resultando valor $2$ donde coinciden dos réplicas y $1$ en el resto, como muestra la síntesis directa de $x(n)=\delta(n)+\frac{\Delta'}{2\pi}\sinc(n\frac{\Delta'}{2})(-1)^n$). En variable discreta no existen frecuencias distintas fuera de un periodo de longitud $2\pi$.
+\end{nota}
+
+\subsection{Par III: Pulso discreto $\rect_{2N+1}(n)$ y función de Dirichlet}
+
+Para el pulso discreto simétrico de longitud $2N+1$, $\rect_{2N+1}(n)=1$ si $\abs{n}\le N$ y $0$ en otro caso, sumando la serie geométrica finita:
+\begin{equation}
+  \rect_{2N+1}(n) \;\longleftrightarrow\;
+  \sum_{n=-N}^{N} e^{-j\Omega n}
+  = e^{j\Omega N}\frac{1-e^{-j\Omega(2N+1)}}{1-e^{-j\Omega}}
+  = \frac{e^{j\Omega(N+\frac12)}-e^{-j\Omega(N+\frac12)}}{e^{j\Omega/2}-e^{-j\Omega/2}}
+  = \frac{\sin\bigl[(N+\frac12)\Omega\bigr]}{\sin(\Omega/2)},
+  \label{eq:tema10-par-pulso}
+\end{equation}
+con valor límite $2N+1$ en $\Omega=2\pi k$ (corrigiendo la etiqueta $N\to 2N+1$ del pico en la diapositiva 21/48). Dividiendo por la longitud $L=2N+1$ (o en general para cualquier entero $L\ge 1$) se define la \textbf{función de Dirichlet} (o $\sinc$ periódica):
+\begin{equation}
+  D_L(\Omega) = \begin{cases}
+    \dfrac{\sin(L\Omega/2)}{L\sin(\Omega/2)}, & \Omega\neq 2\pi k,\\[6pt]
+    (-1)^{k(L-1)}, & \Omega=2\pi k,
+  \end{cases}
+  \label{eq:tema10-dirichlet}
+\end{equation}
+de modo que $\TF\{\rect_{2N+1}(n)\}=(2N+1)D_{2N+1}(\Omega)$. La función $D_L(\Omega)$ es periódica de periodo $2\pi$ si $L$ es impar (y antiperiódica de semiperiodo $2\pi$ si $L$ es par), vale $1$ en $\Omega=0$, se anula en $\Omega=\frac{2\pi m}{L}$ ($m\notin L\Z$) y desempeña en la interpolación espectral (Sección~\ref{sec:tema10-dft}) el mismo papel que $\sinc$ en variable continua.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=11.5cm, height=4.1cm,
+  xmin=-3.2, xmax=3.2, ymin=-2.6, ymax=9.8,
+  xlabel={$\Omega$}, ylabel={$X(\Omega)$},
+  xtick={-3.142,-1.571,0,1.571,3.142},
+  xticklabels={$-\pi$,$-\frac{\pi}{2}$,$0$,$\frac{\pi}{2}$,$\pi$},
+  ytick={0,5,9},
+  legend style={at={(0.98,0.98)}, anchor=north east}]
+  \addplot[domain=-3.1416:3.1416, samples=260] {abs(x)<1e-3 ? 5 : sin(deg(2.5*x))/sin(deg(0.5*x))};
+  \addlegendentry{$N=2$ ($2N+1=5$)}
+  \addplot[domain=-3.1416:3.1416, samples=260] {abs(x)<1e-3 ? 9 : sin(deg(4.5*x))/sin(deg(0.5*x))};
+  \addlegendentry{$N=4$ ($2N+1=9$)}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Espectro del pulso discreto $\rect_{2N+1}(n)$ en $[-\pi,\pi]$: al aumentar $N$ el lóbulo principal crece ($2N+1$) y se estrecha (primeros ceros en $\pm\frac{2\pi}{2N+1}$).}
+\label{fig:tema10-dirichlet}
+\end{center}
+
+\subsection{Par IV: Exponenciales unilaterales, polos múltiples y exponencial bilateral}
+
+Para cualquier $a\in\C$ con $\abs{a}<1$, la serie geométrica infinita converge absolutamente ($\sum_{n=0}^{\infty}\abs{a}^n=\frac{1}{1-\abs{a}}<\infty$):
+\begin{equation}
+  \destacar{
+    a^n u(n) \;\longleftrightarrow\; \frac{1}{1-ae^{-j\Omega}}, \qquad \abs{a}<1.
+  }
+  \label{eq:tema10-par-exp-uni}
+\end{equation}
+Su módulo es $\abs{X(\Omega)}=\frac{1}{\sqrt{1-2\abs{a}\cos(\Omega-\angle a)+\abs{a}^2}}$, que alcanza un máximo igual a $\frac{1}{1-\abs{a}}$ en $\Omega=\angle a$ y un mínimo igual a $\frac{1}{1+\abs{a}}$ en $\Omega=\angle a\pm\pi$. Por ello, $a=0{,}7$ produce un filtro \emph{paso bajo} (máximo en $0$), $a=-0{,}7$ un \emph{paso alto} (máximo en $\pm\pi$) y $a=0{,}7j$ un \emph{paso banda} centrado en $\Omega=\frac{\pi}{2}$ (Figura~\ref{fig:tema10-exp-mod}).
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=11.5cm, height=4.0cm,
+  xmin=-3.2, xmax=3.2, ymin=0, ymax=3.8,
+  xlabel={$\Omega$}, ylabel={$\abs{X(\Omega)}$},
+  xtick={-3.142,-1.571,0,1.571,3.142},
+  xticklabels={$-\pi$,$-\frac{\pi}{2}$,$0$,$\frac{\pi}{2}$,$\pi$},
+  ytick={0.588,1,3.333}, yticklabels={$\frac{1}{1{,}7}$,$1$,$\frac{10}{3}$},
+  legend style={at={(0.99,0.98)}, anchor=north east}]
+  \addplot[domain=-3.1416:3.1416, samples=200] {1/sqrt(1.49 - 1.4*cos(deg(x)))};
+  \addlegendentry{$a=0{,}7$ (paso bajo)}
+  \addplot[domain=-3.1416:3.1416, samples=200] {1/sqrt(1.49 + 1.4*cos(deg(x)))};
+  \addlegendentry{$a=-0{,}7$ (paso alto)}
+  \addplot[domain=-3.1416:3.1416, samples=200] {1/sqrt(1.49 - 1.4*sin(deg(x)))};
+  \addlegendentry{$a=0{,}7j$ (paso banda en $\frac{\pi}{2}$)}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Módulo $\abs{X(\Omega)}$ de $a^n u(n)$ para $a=0{,}7$, $a=-0{,}7$ y $a=0{,}7j$: el argumento $\angle a$ fija la frecuencia del máximo $\frac{1}{1-\abs{a}}=\frac{10}{3}$.}
+\label{fig:tema10-exp-mod}
+\end{center}
+
+Derivando~\eqref{eq:tema10-par-exp-uni} reiteradamente respecto a $\Omega$ (propiedad $nx(n)\leftrightarrow j\frac{\dif X}{\dif\Omega}$) o por inducción sobre $p\in\Z^+$, se obtiene el par para \textbf{polos múltiples}, esencial en la descomposición en fracciones simples:
+\begin{equation}
+  (n+1)a^n u(n) \;\longleftrightarrow\; \frac{1}{(1-ae^{-j\Omega})^2}, \qquad
+  \binom{n+p-1}{p-1}a^n u(n) \;\longleftrightarrow\; \frac{1}{(1-ae^{-j\Omega})^p}, \qquad \abs{a}<1.
+  \label{eq:tema10-par-polo-mult}
+\end{equation}
+Por último, separando $x(n)=a^{\abs{n}}$ ($\abs{a}<1$) en su rama causal $a^n u(n)$ y su rama estrictamente anticausal $a^{-n}u(-n-1)=\sum_{m=1}^{\infty}(ae^{j\Omega})^m\leftrightarrow\frac{ae^{j\Omega}}{1-ae^{j\Omega}}$, resulta el par de la \textbf{exponencial bilateral} (real, par y estrictamente positiva si $a\in(-1,1)$):
+\begin{equation}
+  \destacar{
+    a^{\abs{n}} \;\longleftrightarrow\; \frac{1}{1-ae^{-j\Omega}}+\frac{ae^{j\Omega}}{1-ae^{j\Omega}} = \frac{1-a^2}{1-2a\cos\Omega+a^2}, \qquad \abs{a}<1.
+  }
+  \label{eq:tema10-par-bilateral}
+\end{equation}
+Con $a=\frac{1}{3}$ resulta $\frac{8/9}{10/9-\frac{2}{3}\cos\Omega}=\frac{4}{5-3\cos\Omega}$, exactamente el espectro que aparece en el Examen de Junio 2024 (Datos), Ej.~4 (resuelto en el Ejercicio~\ref{ej:tema09-ex-j24d-4} del Tema~\ref{cap:tema09}).
+
+\subsection{Par V: Escalón unitario discreto $u(n)$}
+
+\begin{propiedad}{Transformada de Fourier del escalón discreto $u(n)$}{tf-escalon-vd}
+La TF en VD del escalón unitario $u(n)$ viene dada por
+\begin{equation}
+  \destacar{
+    u(n) \;\longleftrightarrow\; U(\Omega) = \frac{1}{1-e^{-j\Omega}} + \pi\sum_{k=-\infty}^{\infty} \delta(\Omega-2\pi k).
+  }
+  \label{eq:tema10-par-escalon}
+\end{equation}
+\end{propiedad}
+
+\begin{demostracion}
+Procedemos en dos pasos (diapositivas 25--26/48):
+\begin{enumerate}
+  \item \emph{Primera diferencia.} Como $u(n)-u(n-1)=\delta(n)$, transformando ambos miembros resulta
+  \[
+    (1-e^{-j\Omega})\,U(\Omega) = 1.
+  \]
+  El factor $1-e^{-j\Omega}$ se anula exactamente en $\Omega=2\pi k$ ($k\in\Z$). Al dividir por $1-e^{-j\Omega}$ en el sentido de las distribuciones $2\pi$-periódicas aparece una constante indeterminada $C$ multiplicando al tren de deltas en esos ceros:
+  \[
+    U(\Omega) = \frac{1}{1-e^{-j\Omega}} + C\sum_{k=-\infty}^{\infty} \delta(\Omega-2\pi k).
+  \]
+  \item \emph{Determinación de $C$ por simetría impar.} Construimos la secuencia real e \textbf{impar} $x(n)=u(n)-\frac{1}{2}-\frac{1}{2}\delta(n)$ (que vale $+\frac{1}{2}$ en $n>0$, $0$ en $n=0$ y $-\frac{1}{2}$ en $n<0$). Usando $1\leftrightarrow 2\pi\sum_k\delta(\Omega-2\pi k)$ y $\delta(n)\leftrightarrow 1$, su TF es
+  \[
+    X(\Omega) = \left(\frac{1}{1-e^{-j\Omega}} - \frac{1}{2}\right) + (C-\pi)\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k).
+  \]
+  El primer paréntesis vale $\frac{1+e^{-j\Omega}}{2(1-e^{-j\Omega})}=\frac{1}{2j}\cot(\Omega/2)$, que ya es una función \emph{impar} de $\Omega$. Como $x(n)$ es impar, $X(\Omega)$ debe ser impar; sin embargo, el tren $\sum_k\delta(\Omega-2\pi k)$ es \emph{par}. Por consiguiente su coeficiente debe anularse: $C-\pi=0 \implies C=\pi$.
+\end{enumerate}
+\end{demostracion}
+
+\subsection{Par VI: Señales periódicas discretas}
+
+Si $x_0(n)=\sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}\in\Desp(N_0)$ ($\Omega_0=\frac{2\pi}{N_0}$), aplicando el Par~I término a término:
+\[
+  X_0(\Omega) = 2\pi\sum_{m=0}^{N_0-1} a(m)\sum_{k=-\infty}^{\infty} \delta(\Omega-m\Omega_0-2\pi k).
+\]
+Como $2\pi k = kN_0\Omega_0$ y los coeficientes $a(m)$ son periódicos de periodo $N_0$ ($a(m+kN_0)=a(m)$), el índice $r=m+kN_0$ recorre todo $\Z$ una sola vez cuando $m\in\{0,\dots,N_0-1\}$ y $k\in\Z$:
+\begin{equation}
+  \destacar{
+    x_0(n) = \sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}
+    \;\longleftrightarrow\;
+    X_0(\Omega) = 2\pi\sum_{m=-\infty}^{\infty} a(m)\,\delta(\Omega-m\Omega_0).
+  }
+  \label{eq:tema10-par-periodica}
+\end{equation}
+En particular, para el tren de impulsos $\delta_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$ (con $a(m)=\frac{1}{N_0}$):
+\[
+  \delta_0(n) = \sum_{k=-\infty}^{\infty} \delta(n-kN_0) \;\longleftrightarrow\; \frac{2\pi}{N_0}\sum_{m=-\infty}^{\infty} \delta(\Omega-m\Omega_0).
+\]
+La Tabla~\ref{tab:tema10-pares} resume los pares aperiódicos y periódicos (corrigiendo los límites $m=\infty\to m=-\infty$ de la diapositiva 30/48).
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Señal $x(n)$} & \textbf{Transformada $X(\Omega)$} & \textbf{Condición / Observación} \\
+\midrule
+$\delta(n)$ & $1$ & Todo $\Omega$ \\
+$\delta(n-n_0)$ & $e^{-j\Omega n_0}$ & $n_0\in\Z$ \\
+$u(n)$ & $\dfrac{1}{1-e^{-j\Omega}}+\pi\displaystyle\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ & Distribucional \\
+$a^n u(n)$ & $\dfrac{1}{1-ae^{-j\Omega}}$ & $\abs{a}<1$ \\
+$-a^n u(-n-1)$ & $\dfrac{1}{1-ae^{-j\Omega}}$ & $\abs{a}>1$ \\
+$\dbinom{n+p-1}{p-1}a^n u(n)$ & $\dfrac{1}{(1-ae^{-j\Omega})^p}$ & $\abs{a}<1,\ p\in\Z^+$ \\
+$a^{\abs{n}}$ & $\dfrac{1-a^2}{1-2a\cos\Omega+a^2}$ & $\abs{a}<1$ \\
+$\rect_{2N+1}(n)$ & $\dfrac{\sin[(N+\frac12)\Omega]}{\sin(\Omega/2)}=(2N+1)D_{2N+1}(\Omega)$ & $N\in\Z_{\ge 0}$ \\
+$\dfrac{\Omega_c}{\pi}\sinc(\Omega_c n)$ & $\rect\!\left(\dfrac{\Omega}{2\Omega_c}\right)$ en $[-\pi,\pi]$ (periódica $2\pi$) & $0<\Omega_c<\pi$ \\
+\midrule
+$1$ & $2\pi\displaystyle\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ & Constante \\
+$e^{j\Omega_0 n}$ & $2\pi\displaystyle\sum_{k=-\infty}^{\infty}\delta(\Omega-\Omega_0-2\pi k)$ & $\Omega_0\in\R$ \\
+$\cos(\Omega_0 n)$ & $\pi\displaystyle\sum_{k=-\infty}^{\infty}\bigl[\delta(\Omega-\Omega_0-2\pi k)+\delta(\Omega+\Omega_0-2\pi k)\bigr]$ & $\Omega_0\in\R$ \\
+$\sin(\Omega_0 n)$ & $\dfrac{\pi}{j}\displaystyle\sum_{k=-\infty}^{\infty}\bigl[\delta(\Omega-\Omega_0-2\pi k)-\delta(\Omega+\Omega_0-2\pi k)\bigr]$ & $\Omega_0\in\R$ \\
+$x_0(n)=\displaystyle\sum_{m=\per{N_0}}a(m)e^{jm\Omega_0 n}$ & $2\pi\displaystyle\sum_{m=-\infty}^{\infty}a(m)\,\delta(\Omega-m\Omega_0)$ & $\Omega_0=\dfrac{2\pi}{N_0}$ \\
+$\delta_0(n)=\displaystyle\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$ & $\dfrac{2\pi}{N_0}\displaystyle\sum_{m=-\infty}^{\infty}\delta(\Omega-m\Omega_0)$ & Tren de deltas \\
+\bottomrule
+\end{tabular}
+\caption{Tabla resumen de pares transformados de la TF en variable discreta.}
+\label{tab:tema10-pares}
+\end{table}
+
+% =====================================================================
+\section{La TF en variable discreta y los SLI}
+\label{sec:tema10-sli}
+
+Por la propiedad de convolución lineal, un SLI discreto estable de respuesta al impulso $h(n)$ y respuesta en frecuencia $H(\Omega)=\TF\{h(n)\}$ transforma la relación $y(n)=(x\conv h)(n)$ en el producto algebraico:
+\begin{equation}
+  \destacar{Y(\Omega) = H(\Omega)\,X(\Omega).}
+  \label{eq:tema10-sli-producto}
+\end{equation}
+Si el SLI viene descrito por una ecuación lineal en diferencias de coeficientes constantes
+\[
+  \sum_{k=0}^{N} a_k\,y(n-k) = \sum_{m=0}^{M} b_m\,x(n-m),
+\]
+y es estable (existe $H(\Omega)$), tomando TF en ambos miembros mediante la propiedad de desplazamiento~\eqref{eq:tema10-desplazamiento} resulta una función racional en la variable $w=e^{-j\Omega}$:
+\begin{equation}
+  H(\Omega) = \frac{Y(\Omega)}{X(\Omega)} = \frac{\sum_{m=0}^{M} b_m\,e^{-j\Omega m}}{\sum_{k=0}^{N} a_k\,e^{-j\Omega k}}.
+  \label{eq:tema10-ec-dif}
+\end{equation}
+Factorizando el denominador en factores $(1-p_i e^{-j\Omega})^{r_i}$ (con $\abs{p_i}<1$ para causalidad y estabilidad, o $\abs{p_i}>1$ para términos anticausales estables) y descomponiendo en \textbf{fracciones simples en $e^{-j\Omega}$}, se recupera $h(n)$ —o la salida $y(n)$ a partir de $Y(\Omega)=H(\Omega)X(\Omega)$— aplicando los pares~\eqref{eq:tema10-par-exp-uni} y~\eqref{eq:tema10-par-polo-mult}.
+
+\subsection{Módulo, fase lineal, retardo de grupo y sistemas paso-todo}
+
+Escribiendo $H(\Omega)=\abs{H(\Omega)}e^{j\theta(\Omega)}$, la distorsión de fase se caracteriza mediante el \textbf{retardo de grupo} $\tau_g(\Omega)=-\frac{\dif\theta(\Omega)}{\dif\Omega}$. Un filtro con \textbf{fase lineal} $\theta(\Omega)=-\Omega n_0$ ($n_0\in\R$) introduce un retardo de grupo constante $\tau_g(\Omega)=n_0$ sin deformar las envolventes; en particular, todo filtro FIR real simétrico ($h(n)=h(N-1-n)$) o antisimétrico ($h(n)=-h(N-1-n)$) de longitud $N$ tiene fase lineal generalizada con retardo exacto $n_0=\frac{N-1}{2}$. Por su parte, un sistema \textbf{paso-todo} verifica $\abs{H(\Omega)}=1$ para todo $\Omega$ (por ejemplo, $H(\Omega)=\frac{a^*-e^{-j\Omega}}{1-ae^{-j\Omega}}$ con $\abs{a}<1$): no altera el módulo espectral, pero modifica la fase y el retardo de grupo.
+
+\begin{nota}[Clave de examen: doble vía con exponenciales desplazadas]
+En exámenes (como Mayo 2024 Datos, Ej.~3, Ejercicio~\ref{ej:tema10-ex-m24d-3}) se pide calcular $y(n)=(x\conv h)(n)$ \emph{por separado} en el dominio real y en el espectral cuando $h(n)$ y $x(n)$ son exponenciales desplazadas, p.\,ej.\ $h(n)=3^{2-n}u(n)$ y $x(n)=2^{-n}u(n+2)$.
+\begin{itemize}
+  \item En el \textbf{dominio real}, el error más frecuente es fijar mal los límites del sumatorio de convolución: $h(k)u(k)$ exige $k\ge 0$ y $u(n-k+2)$ exige $k\le n+2$, luego la salida comienza en $n=-2$ (no en $n=0$) y los límites son $k=0\dots n+2$.
+  \item En el \textbf{dominio espectral}, escribir primero los factores constantes y desplazamientos: $x(n)=4\cdot 2^{-(n+2)}u(n+2)\leftrightarrow \frac{4e^{j2\Omega}}{1-\frac12 e^{-j\Omega}}$, multiplicar por $H(\Omega)$ y descomponer en fracciones simples en $e^{-j\Omega}$ conservando el factor $e^{j2\Omega}$ hasta el paso final. Ambos caminos deben arrojar exactamente la misma expresión cerrada.
+\end{itemize}
+\end{nota}
+
+\begin{nota}[Clave de examen: interconexiones de filtros con gráficas]
+Cuando el enunciado combina filtros dados gráficamente en $[-\pi,\pi]$ con alguno dado por su respuesta al impulso (como $h_4(n)=\delta(n)-\frac12\sinc(\frac\pi2 n)$ en el Examen de Junio 2024, Ej.~4, Ejercicio~\ref{ej:tema10-ex-j24-4}), conviene: (1) transformar primero $h_4(n)$ al dominio $\Omega$ identificando el paso alto ideal $1-\rect(\Omega/\pi)$; (2) reducir el diagrama de bloques algebraicamente en $H_i(\Omega)$ antes de sustituir gráficas; (3) evaluar $H_{\text{eq}}(\Omega)$ \emph{tramo a tramo} en $[-\pi,\pi]$; y (4) obtener $h_{\text{eq}}(n)$ usando pares conocidos (como $\tri\leftrightarrow\sinc^2$ por dualidad) o la integral de síntesis.
+\end{nota}
+
+\begin{ejemplo}{Análisis completo de un SLI discreto de 2.º orden (Diapositiva 32/48)}{sli-slide32}
+Considere el sistema SLI discreto causal del diagrama de bloques siguiente (los bloques $\delta(n-1)$ son retardadores de una muestra):
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=1.3cm, thick, font=\small]
+  \tikzset{
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1.5pt, minimum size=16pt, font=\bfseries},
+    gain/.style={isosceles triangle, draw=cdef, fill=cdef!6, shape border rotate=0, minimum height=16pt, inner sep=1.5pt},
+    gainup/.style={isosceles triangle, draw=cdef, fill=cdef!6, shape border rotate=90, minimum height=16pt, inner sep=1pt},
+    delay/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.6cm, minimum height=0.6cm}
+  }
+  \node (x) {$x(n)$};
+  \node[gain, right=0.8cm of x] (g2) {$2$};
+  \node[sum, right=0.8cm of g2] (s1) {$+$};
+  \node[sum, right=1.8cm of s1] (s2) {$+$};
+  \coordinate[right=1.6cm of s2] (tap);
+  \node[right=0.9cm of tap] (y) {$y(n)$};
+  \node[gainup, below=0.9cm of s2] (g34) {$\frac34$};
+  \node[gainup, below=0.9cm of s1] (g18) {$\frac18$};
+  \node[delay, below=1.85cm of $(s2)!0.5!(tap)$] (d1) {$\delta(n-1)$};
+  \node[delay, left=0.85cm of d1] (d2) {$\delta(n-1)$};
+  \draw[->] (x) -- (g2);
+  \draw[->] (g2) -- (s1);
+  \draw[->] (s1) -- (s2);
+  \draw[->] (s2) -- (y);
+  \draw[->] (tap) |- (d1);
+  \draw[->] (d1) -- (d2);
+  \coordinate (mid) at ($(d1.west)!0.5!(d2.east)$);
+  \draw[->] (mid) |- (g34.south) -- (g34.south);
+  \draw[->] (g34.apex) -- (s2.south);
+  \draw[->] (d2.west) -| (g18.south);
+  \draw[->] (g18.apex) -- node[right, pos=0.75, font=\bfseries]{$-$} (s1.south);
+\end{tikzpicture}
+\end{center}
+Halle: (a) la ecuación en diferencias; (b) $H(\Omega)$; (c) $h(n)$; y (d) la salida $y(n)$ ante $x(n)=\bigl(\frac14\bigr)^n u(n)$.
+
+\textbf{Solución.}
+\begin{enumerate}[label=(\alph*)]
+  \item Leyendo el diagrama desde la salida: el primer retardador entrega $y(n-1)$ y el segundo $y(n-2)$, por lo que el primer sumador produce $2x(n)-\frac18 y(n-2)$ y el segundo suma $\frac34 y(n-1)$:
+  \[
+    y(n) = 2x(n) + \frac34 y(n-1) - \frac18 y(n-2)
+    \;\Longleftrightarrow\;
+    \boxed{y(n) - \frac34 y(n-1) + \frac18 y(n-2) = 2x(n).}
+  \]
+  \item Aplicando la TF en VD (con $y(n-k)\leftrightarrow e^{-j\Omega k}Y(\Omega)$) y factorizando el denominador:
+  \[
+    H(\Omega) = \frac{2}{1 - \frac34 e^{-j\Omega} + \frac18 e^{-j2\Omega}}
+    = \boxed{\frac{2}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac14 e^{-j\Omega}\bigr)}.}
+  \]
+  Como ambos polos tienen módulo $<1$ ($\frac12$ y $\frac14$), el sistema causal es estable BIBO y su TF existe.
+  \item Descomponiendo en fracciones simples en $w=e^{-j\Omega}$:
+  \[
+    \frac{2}{(1-\frac12 w)(1-\frac14 w)} = \frac{A}{1-\frac12 w} + \frac{B}{1-\frac14 w}
+    \implies A = \frac{2}{1-\frac14\cdot 2}=4, \quad B = \frac{2}{1-\frac12\cdot 4}=-2.
+  \]
+  Antitransformando con~\eqref{eq:tema10-par-exp-uni}:
+  \[
+    \boxed{h(n) = \left[4\left(\frac12\right)^n - 2\left(\frac14\right)^n\right]u(n).}
+  \]
+  \item Para $x(n)=\bigl(\frac14\bigr)^n u(n)$, $X(\Omega)=\frac{1}{1-\frac14 e^{-j\Omega}}$, luego aparece un \textbf{polo doble} en $\frac14$:
+  \[
+    Y(\Omega) = \frac{2}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac14 e^{-j\Omega}\bigr)^2}
+    = \frac{C_1}{1-\frac12 e^{-j\Omega}} + \frac{C_2}{1-\frac14 e^{-j\Omega}} + \frac{C_3}{\bigl(1-\frac14 e^{-j\Omega}\bigr)^2}.
+  \]
+  Evaluando en $w=2$ se obtiene $C_1=\frac{2}{(1/2)^2}=8$; en $w=4$ se obtiene $C_3=\frac{2}{1-2}=-2$; y en $w=0$, $2=C_1+C_2+C_3=8+C_2-2\implies C_2=-4$. Antitransformando con~\eqref{eq:tema10-par-exp-uni} y~\eqref{eq:tema10-par-polo-mult}:
+  \[
+    \boxed{y(n) = \left[8\left(\frac12\right)^n - 4\left(\frac14\right)^n - 2(n+1)\left(\frac14\right)^n\right]u(n)
+    = \left[8\left(\frac12\right)^n - (2n+6)\left(\frac14\right)^n\right]u(n).}
+  \]
+\end{enumerate}
+\end{ejemplo}
+
+% =====================================================================
+\section{Transformada Discreta de Fourier (DFT) y FFT}
+\label{sec:tema10-dft}
+
+La TF en VD produce un espectro $X(\Omega)$ de variable \emph{continua} $\Omega\in[0,2\pi)$, que un ordenador no puede almacenar ni calcular en infinitos puntos. El puente hacia el cálculo numérico nace de muestrear $X(\Omega)$ en $N$ frecuencias equiespaciadas.
+
+\subsection{Relación entre DSF, TF en VD y DFT}
+
+Si $x(n)$ es una secuencia de duración finita contenida en $\{0,1,\dots,N-1\}$ y $x_0(n)$ es su extensión periódica de periodo $N$ ($\Omega_0=\frac{2\pi}{N}$), ya vimos en la Sección~\ref{sec:tema10-def} que los coeficientes del DSF de $x_0(n)$ son muestras escaladas de la TF en VD de $x(n)$:
+\begin{equation}
+  a(m) = \frac{1}{N}\,X(m\Omega_0) = \frac{1}{N}\,X\!\left(\frac{2\pi m}{N}\right).
+  \label{eq:tema10-dsf-dtft}
+\end{equation}
+Por tanto, una secuencia de longitud $N$ queda completamente determinada por solo $N$ muestras equiespaciadas de su espectro $X(\Omega)$. Trasladando el factor $\frac{1}{N}$ de la ecuación de análisis a la de síntesis para que los coeficientes coincidan directamente con las muestras de $X(\Omega)$, se obtiene la \textbf{Transformada Discreta de Fourier (DFT)}.
+
+\begin{definicion}{Transformada Discreta de Fourier (DFT) e inversa (IDFT)}{dft}
+Dada una secuencia finita $x(n)$ de longitud $N$ ($n=0,1,\dots,N-1$), con $\Omega_0=\frac{2\pi}{N}$, su \textbf{DFT} $X_d(m)$ y su \textbf{IDFT} se definen mediante:
+\begin{align}
+  \destacar{X_d(m) = \sum_{n=0}^{N-1} x(n)\,e^{-jm\Omega_0 n} = X(m\Omega_0), \qquad m=0,1,\dots,N-1,} \label{eq:tema10-dft}\\
+  \destacar{x(n) = \frac{1}{N}\sum_{m=0}^{N-1} X_d(m)\,e^{jm\Omega_0 n}, \qquad n=0,1,\dots,N-1.} \label{eq:tema10-idft}
+\end{align}
+\end{definicion}
+
+\begin{nota}[Convenciones y errata en la diapositiva 36/48]
+En la diapositiva 36/48 de \texttt{Tema10\_jm.pdf} el sumatorio de síntesis de la DFT lleva el índice $n=0$ en lugar de $m=0$; el índice correcto es $m=0,\dots,N-1$, como en~\eqref{eq:tema10-idft}. Conviene recordar además que distintas bibliotecas y textos adoptan convenciones distintas: \textsc{MATLAB} y \texttt{numpy.fft} siguen exactamente~\eqref{eq:tema10-dft}--\eqref{eq:tema10-idft} (factor $\frac{1}{N}$ en la inversa); la librería \texttt{FFTW} omite el factor $\frac{1}{N}$; y \emph{Numerical Recipes} invierte el signo de las exponenciales. A nivel operacional, la DFT coincide con el DSF discreto salvo el factor $N$ ($X_d(m)=Na(m)$), de modo que el producto $X_d(m)Y_d(m)$ equivale a la \textbf{convolución circular} de longitud $N$ de $x(n)$ e $y(n)$.
+\end{nota}
+
+\subsection{Interpolación exacta del espectro y \emph{zero padding}}
+
+Puesto que $x(n)$ (soportada en $0\le n\le N-1$) coincide con el producto de su extensión periódica $x_0(n)$ por una ventana rectangular de longitud $N$, para longitud impar $N=2M+1$ tenemos $x(n)=x_0(n)\,\rect_{2M+1}(n-M)$. Transformando este producto mediante convolución periódica en frecuencia con~\eqref{eq:tema10-par-periodica} y~\eqref{eq:tema10-par-pulso} desplazado $M=\frac{N-1}{2}$ muestras, se recupera el espectro continuo $X(\Omega)$ de forma exacta a partir de sus $N$ muestras DFT:
+\begin{equation}
+  X(\Omega) = \frac{1}{N}\sum_{m=0}^{N-1} X_d(m)\,\frac{\sin\!\left[\frac{N}{2}(\Omega-m\Omega_0)\right]}{\sin\!\left[\frac{1}{2}(\Omega-m\Omega_0)\right]}\,e^{-j(\Omega-m\Omega_0)\frac{N-1}{2}}.
+  \label{eq:tema10-interp-dirichlet}
+\end{equation}
+Evaluar~\eqref{eq:tema10-interp-dirichlet} directamente es costoso. Una alternativa computacionalmente muy eficiente consiste en el \textbf{relleno por ceros (\emph{zero padding})}: añadir $M$ ceros al final de $x(n)$ para formar $x'(n)$ de longitud $N'=N+M$. Su DFT de $N'$ puntos es
+\[
+  X'_d(m) = \sum_{n=0}^{N'-1} x'(n)\,e^{-jm\frac{2\pi}{N'}n} = \sum_{n=0}^{N-1} x(n)\,e^{-jm\frac{2\pi}{N'}n} = X\!\left(m\frac{2\pi}{N'}\right).
+\]
+Así, el \emph{zero padding} evalúa la \textbf{misma} TF continua $X(\Omega)$ sobre una rejilla más fina de paso $\frac{2\pi}{N'}$, interpolando la envolvente espectral (Figura~\ref{fig:tema10-zpad}). Es esencial destacar que añadir ceros \textbf{no añade información nueva} ni mejora la resolución frecuencial real (anchura del lóbulo principal, que solo depende de la longitud útil $N$). Por dualidad, el esquema \textbf{DFT $+$ \emph{zero padding} en frecuencia $+$ IDFT} permite interpolar de manera rápida una secuencia periódica a partir de sus muestras mediante el núcleo de Dirichlet.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=11.5cm, height=4.0cm,
+  xmin=-0.15, xmax=6.45, ymin=-0.2, ymax=5.5,
+  xlabel={$\Omega$}, ylabel={$\abs{X(\Omega)}$},
+  xtick={0,1.571,3.142,4.712,6.283},
+  xticklabels={$0$,$\frac{\pi}{2}$,$\pi$,$\frac{3\pi}{2}$,$2\pi$},
+  ytick={0,1,2,3,4,5},
+  legend style={at={(0.5,0.98)}, anchor=north}]
+  % Envolvente continua |X(Omega)| de rect_5(n-2)
+  \addplot[cplot, thick, domain=0:6.2832, samples=260] {abs(x)<1e-3 || abs(x-6.2832)<1e-3 ? 5 : abs(sin(deg(2.5*x))/sin(deg(0.5*x)))};
+  \addlegendentry{$\abs{X(\Omega)}$ continua}
+  % Muestras DFT N=5
+  \addplot[only marks, mark=*, mark size=2.4pt, cplotb] coordinates {(0,5) (1.2566,0) (2.5133,0) (3.7699,0) (5.0265,0)};
+  \addlegendentry{DFT $N=5$}
+  % Muestras DFT con zero padding N'=16
+  \addplot[only marks, mark=square, mark size=2.1pt, cplotc] coordinates {
+    (0,5) (0.3927,4.262) (0.7854,2.414) (1.1781,0.340) (1.5708,1.0) (1.9635,1.497)
+    (2.3562,0.414) (2.7489,0.848) (3.1416,1.0) (3.5343,0.848) (3.9270,0.414)
+    (4.3197,1.497) (4.7124,1.0) (5.1051,0.340) (5.4978,2.414) (5.8905,4.262)};
+  \addlegendentry{DFT con \emph{zero padding} ($N'=16$)}
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Efecto del \emph{zero padding} en el pulso $\rect_5(n-2)$ ($N=5$): con $N=5$ todas las muestras no nulas caen en los ceros de $\abs{X(\Omega)}$; con $N'=16$ se revela la envolvente exacta sin alterar $X(\Omega)$.}
+\label{fig:tema10-zpad}
+\end{center}
+
+\subsection{Transformada Rápida de Fourier (FFT) y convolución lineal rápida}
+
+Evaluar la DFT~\eqref{eq:tema10-dft} directamente equivale a un producto matriz--vector de dimensión $N\times N$, con complejidad computacional $O(N^2)$ (en torno a $N^2$ multiplicaciones complejas). Los algoritmos de \textbf{Transformada Rápida de Fourier (FFT)} aprovechan la simetría y periodicidad de los factores $W_N^{mn}=e^{-j\frac{2\pi}{N}mn}$ para factorizar recursivamente el cálculo en subtransformadas más pequeñas (de manera óptima cuando $N=2^\nu$ es potencia de $2$, dividiendo en muestras pares e impares), reduciendo el coste a:
+\begin{equation}
+  \destacar{\text{Complejidad de la FFT: } O(N\log_2 N) \quad\text{(frente a } O(N^2)\text{ de la DFT directa).}}
+  \label{eq:tema10-fft-comp}
+\end{equation}
+Para $N=1024$, $N^2\approx 10^6$ frente a $\frac{N}{2}\log_2 N=5120$ multiplicaciones complejas (una aceleración superior a dos órdenes de magnitud).
+
+Esta ganancia convierte también la convolución en una operación rápida. Para calcular la \textbf{convolución lineal (aperiódica)} $y(n)=(x_1\conv x_2)(n)$ de dos secuencias finitas de longitudes $L_1$ y $L_2$ mediante FFT (Ejercicio de la diapositiva 44/48):
+\begin{enumerate}
+  \item La convolución lineal tiene longitud exacta $L_y = L_1 + L_2 - 1$. Se elige una longitud de transformada $N\ge L_1 + L_2 - 1$ (habitualmente la primera potencia de $2$ que cumple $N\ge L_1+L_2-1$).
+  \item Se aplica \emph{zero padding} a $x_1(n)$ (añadiendo $N-L_1$ ceros) y a $x_2(n)$ (añadiendo $N-L_2$ ceros) hasta longitud $N$, evitando así cualquier solapamiento (\emph{aliasing} temporal) en la convolución circular.
+  \item Se calculan $X_{1,d}=\operatorname{FFT}_N(x_1)$ y $X_{2,d}=\operatorname{FFT}_N(x_2)$ (coste $O(N\log N)$), se multiplican punto a punto $Y_d(m)=X_{1,d}(m)X_{2,d}(m)$ (coste $O(N)$) y se aplica $y=\operatorname{IFFT}_N(Y_d)$ (coste $O(N\log N)$). Las primeras $L_1+L_2-1$ muestras coinciden exactamente con la convolución lineal.
+\end{enumerate}
+
+% =====================================================================
+\section{Resumen y errores frecuentes}
+\label{sec:tema10-resumen}
+
+\begin{itemize}
+  \item \textbf{Espectro siempre $2\pi$-periódico:} $X(\Omega+2\pi)=X(\Omega)$. Nunca evaluar filtros ideales en $\R$ sin restringir a $[-\pi,\pi]$ (o repetir cada $2\pi$).
+  \item \textbf{Convolución periódica en $\Omega$:} el producto $x(n)y(n)$ corresponde a $\frac{1}{2\pi}(X\convc Y)(\Omega)$ en un periodo de longitud $2\pi$, \emph{no} a una convolución lineal; vigilar siempre el solapamiento en $\pm\pi$.
+  \item \textbf{Suma acumulativa:} no olvidar el término $\pi X(0)\sum_k\delta(\Omega-2\pi k)$ (omitido por errata en las diapositivas).
+  \item \textbf{Existencia de la TF en VD:} $a^n u(n)$ solo tiene TF si $\abs{a}<1$; para $\abs{a}>1$ hay que usar la Transformada Z (Anexo~\ref{cap:anexo02}).
+  \item \textbf{DFT y \emph{zero padding}:} $X_d(m)=X(2\pi m/N)=Na(m)$; añadir ceros aumenta la densidad de muestreo del espectro pero no mejora la resolución frecuencial real; para convolución lineal sin aliasing, $N\ge L_1+L_2-1$.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema10-ejercicios}
+
+% =====================================================================
+% Bloque I: Análisis y síntesis directa, pares fundamentales y convergencia
+% =====================================================================
+\subsection*{Bloque I: Análisis y síntesis directa de la TF en VD y pares fundamentales}
+
+% --- Ej. 1: Soliman 7.10 ---
+\begin{ejercicio}[Básico]{Soliman, 7.10}
+\label{ej:tema10-01}
+Demuestre la identidad de ortogonalidad de las exponenciales complejas en $[-\pi,\pi]$:
+\[
+  \frac{1}{2\pi}\int_{-\pi}^{\pi} e^{j\Omega(n-k)}\dif\Omega = \delta(n-k), \qquad n,k\in\Z.
+\]
+\end{ejercicio}
+\begin{solucion}
+Sea $r=n-k\in\Z$:
+\begin{itemize}
+  \item Si $r=0$ ($n=k$), el integrando vale $1$, luego $\frac{1}{2\pi}\int_{-\pi}^{\pi} 1\dif\Omega = \frac{2\pi}{2\pi}=1$.
+  \item Si $r\neq 0$ ($n\neq k$), integrando directamente:
+  \[
+    \frac{1}{2\pi}\int_{-\pi}^{\pi} e^{j\Omega r}\dif\Omega
+    = \frac{1}{2\pi}\left[\frac{e^{j\Omega r}}{jr}\right]_{-\pi}^{\pi}
+    = \frac{e^{j\pi r}-e^{-j\pi r}}{2\pi j r}
+    = \frac{\sin(\pi r)}{\pi r} = 0,
+  \]
+  puesto que $\sin(\pi r)=0$ para todo entero $r\neq 0$.
+\end{itemize}
+Reuniendo ambos casos se obtiene exactamente $\boxed{\delta(n-k)}$.
+\end{solucion}
+
+% --- Ej. 2: Hoja T10, Opp 5.1 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.1)}
+\label{ej:tema10-02}
+Calcule mediante la ecuación de análisis~\eqref{eq:tema10-analisis} la TF en VD de las señales siguientes y describa un periodo de $\abs{X(\Omega)}$:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=\bigl(\frac12\bigr)^{n-1}u(n-1)$;
+  \item $x_2(n)=\bigl(\frac12\bigr)^{\abs{n-1}}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con el cambio $m=n-1$ ($n=m+1$, $m\ge 0$):
+  \[
+    X_1(\Omega) = \sum_{n=1}^{\infty} \left(\frac12\right)^{n-1} e^{-j\Omega n}
+    = e^{-j\Omega}\sum_{m=0}^{\infty}\left(\frac12 e^{-j\Omega}\right)^m
+    = \boxed{\frac{e^{-j\Omega}}{1-\frac12 e^{-j\Omega}}.}
+  \]
+  Su módulo es $\abs{X_1(\Omega)}=\frac{1}{\sqrt{\frac54-\cos\Omega}}$, función par y $2\pi$-periódica con máximo $2$ en $\Omega=0$ y mínimo $\frac23$ en $\Omega=\pm\pi$.
+  \item Con el mismo cambio $m=n-1$:
+  \[
+    X_2(\Omega) = \sum_{n=-\infty}^{\infty} \left(\frac12\right)^{\abs{n-1}} e^{-j\Omega n}
+    = e^{-j\Omega}\sum_{m=-\infty}^{\infty} \left(\frac12\right)^{\abs{m}} e^{-j\Omega m}
+    = e^{-j\Omega}\frac{1-\frac14}{1-\cos\Omega+\frac14}
+    = \boxed{\frac{3e^{-j\Omega}}{5-4\cos\Omega}.}
+  \]
+  Su módulo es $\abs{X_2(\Omega)}=\frac{3}{5-4\cos\Omega}$, par y $2\pi$-periódica con máximo $3$ en $\Omega=0$ y mínimo $\frac13$ en $\Omega=\pm\pi$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 3: Hoja T10, Opp 5.2 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.2)}
+\label{ej:tema10-03}
+Calcule mediante la ecuación de análisis la TF en VD y describa $\abs{X(\Omega)}$ en $[-\pi,\pi]$ para:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=\delta(n-1)+\delta(n+1)$;
+  \item $x_2(n)=\delta(n+2)-\delta(n-2)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(\Omega) = e^{-j\Omega} + e^{j\Omega} = \boxed{2\cos\Omega}$, con $\abs{X_1(\Omega)}=2\abs{\cos\Omega}$ (máximo $2$ en $0,\pm\pi$; ceros en $\pm\frac{\pi}{2}$).
+  \item $X_2(\Omega) = e^{j2\Omega} - e^{-j2\Omega} = \boxed{2j\sin(2\Omega)}$, con $\abs{X_2(\Omega)}=2\abs{\sin(2\Omega)}$ (máximo $2$ en $\pm\frac{\pi}{4},\pm\frac{3\pi}{4}$; ceros en $0,\pm\frac{\pi}{2},\pm\pi$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 4: Hsu 6.11, 6.12, 6.65, 6.66 ---
+\begin{ejercicio}[Básico]{Hsu, 6.11, 6.12, 6.65 y 6.66}
+\label{ej:tema10-04}
+Halle la TF en VD de las señales siguientes, indicando las condiciones de convergencia cuando proceda:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n) = a^n u(-n-1)$ ($a\in\R$);
+  \item $x_2(n) = u(n) - u(n-N)$ ($N\in\Z^+$);
+  \item $x_3(n) = u(-n-1)$;
+  \item $x_4(n) = \delta(n-1) + 2\delta(n-2) - \delta(n+1) - 2\delta(n+2)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $m=-n$ ($m\ge 1$), la serie $\sum_{m=1}^{\infty}(a^{-1}e^{j\Omega})^m$ converge si y solo si $\boxed{\abs{a}>1}$:
+  \[
+    X_1(\Omega) = \frac{a^{-1}e^{j\Omega}}{1-a^{-1}e^{j\Omega}} = \boxed{\frac{1}{ae^{-j\Omega}-1} = -\frac{1}{1-ae^{-j\Omega}}, \qquad \abs{a}>1.}
+  \]
+  \item Serie geométrica finita de $N$ términos:
+  \[
+    X_2(\Omega) = \sum_{n=0}^{N-1} e^{-j\Omega n} = \frac{1-e^{-j\Omega N}}{1-e^{-j\Omega}}
+    = \boxed{e^{-j\Omega\frac{N-1}{2}}\,\frac{\sin(N\Omega/2)}{\sin(\Omega/2)}.}
+  \]
+  \item Como $u(-n-1)=1-u(n)$ (en efecto, para $n\ge 0$ da $0$ y para $n\le -1$ da $1$), usando $1\leftrightarrow 2\pi\sum_k\delta(\Omega-2\pi k)$ y~\eqref{eq:tema10-par-escalon}:
+  \[
+    X_3(\Omega) = 2\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k) - \frac{1}{1-e^{-j\Omega}} - \pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)
+    = \boxed{-\frac{1}{1-e^{-j\Omega}} + \pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k).}
+  \]
+  \item Agrupando los pares antisimétricos:
+  \[
+    X_4(\Omega) = (e^{-j\Omega}-e^{j\Omega}) + 2(e^{-j2\Omega}-e^{j2\Omega}) = \boxed{-2j\sin\Omega - 4j\sin(2\Omega)}
+  \]
+  (puramente imaginaria e impar, como corresponde a una secuencia real e impar).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 5: Diapositivas T10, págs. 18, 19, 22 ---
+\begin{ejercicio}[Básico]{Diapositivas T10, págs.\ 18--19 y 22}
+\label{ej:tema10-05}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre mediante el teorema de Parseval--Plancherel que las señales $x(n)=\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)$ e $y(n)=\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)(-1)^n$ son ortogonales en $\Desp(\Z)$.
+  \item Estudie el espectro de $z(n)=\frac{\Delta}{2\pi}\sinc\bigl(n\frac{\Delta}{2}\bigr)$ cuando $\Delta=3\pi>2\pi$.
+  \item Para $w(n)=a^n u(n)$, halle las posiciones y valores de los máximos y mínimos de $\abs{W(\Omega)}$ en $[-\pi,\pi]$ para $a=0{,}7$, $a=-0{,}7$ y $a=0{,}7j$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por el Par~II, $X(\Omega)=\rect(\Omega/\pi)$ en $[-\pi,\pi]$ (soporte $[-\frac{\pi}{2},\frac{\pi}{2}]$). Como $(-1)^n=e^{j\pi n}$, la modulación desplaza el espectro en $\pi$: $Y(\Omega)=X(\Omega-\pi)$, que en $[-\pi,\pi]$ vale $1$ únicamente en $\frac{\pi}{2}<\abs{\Omega}\le\pi$. Los soportes de $X(\Omega)$ e $Y(\Omega)$ son disjuntos (salvo dos puntos de medida nula), luego por~\eqref{eq:tema10-parseval-prod}:
+  \[
+    \prodesc{x}{y} = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\Omega)Y^*(\Omega)\dif\Omega = \boxed{0.}
+  \]
+  \item Con $\Delta=3\pi=2\pi+\pi$, podemos escribir $\sin(\frac{3\pi}{2}n)=\sin(\pi n+\frac{\pi}{2}n)=(-1)^n\sin(\frac{\pi}{2}n)$ para $n\neq 0$, y en $n=0$ vale $\frac{3}{2}=1+\frac{1}{2}$:
+  \[
+    z(n) = \delta(n) + \frac{1}{2}\sinc\!\left(\frac{\pi}{2}n\right)(-1)^n
+    \;\Longrightarrow\;
+    \boxed{Z(\Omega) = 1 + \bigl[1-\rect(\Omega/\pi)\bigr] = \begin{cases} 1, & \abs{\Omega}<\frac{\pi}{2},\\ 2, & \frac{\pi}{2}<\abs{\Omega}\le\pi, \end{cases}}
+  \]
+  confirmando la superposición (aliasing espectral) de los pulsos rectangulares de anchura $3\pi$ centrados en $2\pi k$.
+  \item Con $a=re^{j\phi}$ ($r=0{,}7$), $\abs{W(\Omega)}=\bigl(1-2r\cos(\Omega-\phi)+r^2\bigr)^{-1/2}$ alcanza su máximo $\frac{1}{1-r}=\frac{10}{3}\approx 3{,}333$ en $\Omega=\phi$ y su mínimo $\frac{1}{1+r}=\frac{10}{17}\approx 0{,}588$ en $\Omega=\phi\pm\pi$:
+  \begin{itemize}
+    \item $a=0{,}7$ ($\phi=0$): máximo $\frac{10}{3}$ en $\Omega=0$, mínimo $\frac{10}{17}$ en $\Omega=\pm\pi$ (paso bajo).
+    \item $a=-0{,}7$ ($\phi=\pi$): máximo $\frac{10}{3}$ en $\Omega=\pm\pi$, mínimo $\frac{10}{17}$ en $\Omega=0$ (paso alto).
+    \item $a=0{,}7j$ ($\phi=\frac{\pi}{2}$): máximo $\frac{10}{3}$ en $\Omega=\frac{\pi}{2}$, mínimo $\frac{10}{17}$ en $\Omega=-\frac{\pi}{2}$ (paso banda).
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 6: Hoja T10, Opp 5.3 y Hsu 6.17-6.19 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.3) y Hsu, 6.17--6.19}
+\label{ej:tema10-06}
+Determine la TF en VD para $-\pi\le\Omega<\pi$ de las señales periódicas siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n) = \sin\bigl(\frac{\pi}{3}n+\frac{\pi}{4}\bigr)$;
+  \item $x_2(n) = 2 + \cos\bigl(\frac{\pi}{6}n+\frac{\pi}{8}\bigr)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Desarrollando por Euler y usando $e^{j\Omega_0 n}\leftrightarrow 2\pi\delta(\Omega-\Omega_0)$ dentro del periodo $[-\pi,\pi)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n) = \frac{1}{2j}e^{j\pi/4}e^{j\frac{\pi}{3}n} - \frac{1}{2j}e^{-j\pi/4}e^{-j\frac{\pi}{3}n}$, luego en $[-\pi,\pi)$:
+  \[
+    \boxed{X_1(\Omega) = -j\pi e^{j\pi/4}\,\delta\!\left(\Omega-\frac{\pi}{3}\right) + j\pi e^{-j\pi/4}\,\delta\!\left(\Omega+\frac{\pi}{3}\right).}
+  \]
+  \item $x_2(n) = 2 + \frac{1}{2}e^{j\pi/8}e^{j\frac{\pi}{6}n} + \frac{1}{2}e^{-j\pi/8}e^{-j\frac{\pi}{6}n}$, luego en $[-\pi,\pi)$:
+  \[
+    \boxed{X_2(\Omega) = 4\pi\,\delta(\Omega) + \pi e^{j\pi/8}\,\delta\!\left(\Omega-\frac{\pi}{6}\right) + \pi e^{-j\pi/8}\,\delta\!\left(\Omega+\frac{\pi}{6}\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 7: Soliman 7.12 y 7.13 ---
+\begin{ejercicio}[Básico]{Soliman, 7.12 y 7.13}
+\label{ej:tema10-07}
+Calcule la TF en VD de las secuencias siguientes ($\abs{a}<1$):
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n) = \{-1, 2, \underline{3}, 2, -1\}$ (subrayado $n=0$);
+  \item $x_2(n) = a^n\cos(\Omega_0 n)\,u(n)$;
+  \item $x_3(n) = n\,a^n u(n)$;
+  \item $x_4(n) = \bigl(\frac12\bigr)^n \sin\bigl(\frac{\pi}{4}n\bigr)\,u(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Secuencia real y par: $X_1(\Omega) = 3 + 2(e^{j\Omega}+e^{-j\Omega}) - (e^{j2\Omega}+e^{-j2\Omega}) = \boxed{3 + 4\cos\Omega - 2\cos(2\Omega)}$.
+  \item Por Euler y modulación sobre $\frac{1}{1-ae^{-j\Omega}}$:
+  \[
+    X_2(\Omega) = \frac{1}{2}\left[\frac{1}{1-ae^{-j(\Omega-\Omega_0)}} + \frac{1}{1-ae^{-j(\Omega+\Omega_0)}}\right]
+    = \boxed{\frac{1-a\cos\Omega_0\,e^{-j\Omega}}{1-2a\cos\Omega_0\,e^{-j\Omega}+a^2 e^{-j2\Omega}}.}
+  \]
+  \item Por diferenciación en frecuencia $nx(n)\leftrightarrow j\frac{\dif}{\dif\Omega}\bigl(\frac{1}{1-ae^{-j\Omega}}\bigr)$:
+  \[
+    X_3(\Omega) = j\frac{-j a e^{-j\Omega}}{(1-ae^{-j\Omega})^2} = \boxed{\frac{ae^{-j\Omega}}{(1-ae^{-j\Omega})^2}.}
+  \]
+  \item Por Euler con $a=\frac12$, $\Omega_0=\frac{\pi}{4}$:
+  \[
+    X_4(\Omega) = \frac{1}{2j}\left[\frac{1}{1-\frac12 e^{-j(\Omega-\pi/4)}} - \frac{1}{1-\frac12 e^{-j(\Omega+\pi/4)}}\right]
+    = \boxed{\frac{\frac{\sqrt{2}}{4}e^{-j\Omega}}{1-\frac{\sqrt{2}}{2}e^{-j\Omega}+\frac14 e^{-j2\Omega}}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 8: Hoja T10, Opp 5.21 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.21)}
+\label{ej:tema10-08}
+Calcule la TF en VD de cada una de las once señales siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n) = u(n-2) - u(n-6)$;
+  \item $x(n) = \bigl(\frac12\bigr)^{-n}u(-n-1)$;
+  \item $x(n) = \bigl(\frac13\bigr)^{\abs{n}}u(-n-2)$;
+  \item $x(n) = 2^n\sin\bigl(\frac{\pi}{4}n\bigr)u(-n)$;
+  \item $x(n) = \bigl(\frac12\bigr)^{\abs{n}}\cos\bigl(\frac{\pi}{8}(n-1)\bigr)$;
+  \item $x(n) = n$ para $-3\le n\le 3$ y $0$ fuera;
+  \item $x(n) = \sin\bigl(\frac{\pi}{2}n\bigr) + \cos(n)$;
+  \item $x(n) = \sin\bigl(\frac{5\pi}{3}n\bigr) + \cos\bigl(\frac{7\pi}{3}n\bigr)$;
+  \item $x(n)$ periódica de periodo $6$ tal que $x(n)=u(n)-u(n-5)$ para $0\le n\le 5$;
+  \item $x(n) = (n-1)\bigl(\frac13\bigr)^{\abs{n}}$;
+  \item $x(n) = \dfrac{\sin(\pi n/5)}{\pi n}\cos\bigl(\frac{7\pi}{2}n\bigr)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $X(\Omega)=\sum_{n=2}^{5} e^{-j\Omega n} = e^{-j2\Omega}\frac{1-e^{-j4\Omega}}{1-e^{-j\Omega}} = \boxed{e^{-j\frac{7}{2}\Omega}\,\frac{\sin(2\Omega)}{\sin(\Omega/2)}}$.
+  \item Con $m=-n\ge 1$: $X(\Omega)=\sum_{m=1}^{\infty}\bigl(\frac12 e^{j\Omega}\bigr)^m = \boxed{\frac{\frac12 e^{j\Omega}}{1-\frac12 e^{j\Omega}}}$.
+  \item Para $n\le -2$, $\abs{n}=-n$, luego con $m=-n\ge 2$: $X(\Omega)=\sum_{m=2}^{\infty}\bigl(\frac13 e^{j\Omega}\bigr)^m = \boxed{\frac{\frac19 e^{j2\Omega}}{1-\frac13 e^{j\Omega}}}$.
+  \item Escribiendo $x(n)=\frac{1}{2j}\bigl[(2e^{j\pi/4})^n - (2e^{-j\pi/4})^n\bigr]u(-n)$ y poniendo $m=-n\ge 0$:
+  \[
+    X(\Omega) = \frac{1}{2j}\left[\frac{1}{1-\frac12 e^{j(\Omega-\pi/4)}} - \frac{1}{1-\frac12 e^{j(\Omega+\pi/4)}}\right]
+    = \boxed{\frac{-\frac{\sqrt{2}}{4}e^{j\Omega}}{1-\frac{\sqrt{2}}{2}e^{j\Omega}+\frac14 e^{j2\Omega}}.}
+  \]
+  \item Sea $G(\Omega)=\TF\{(\frac12)^{\abs{n}}\}=\frac{3}{5-4\cos\Omega}$. Por Euler y modulación:
+  \[
+    \boxed{X(\Omega) = \frac{e^{-j\pi/8}}{2}\,\frac{3}{5-4\cos(\Omega-\frac{\pi}{8})} + \frac{e^{j\pi/8}}{2}\,\frac{3}{5-4\cos(\Omega+\frac{\pi}{8})}.}
+  \]
+  \item Secuencia real e impar:
+  \[
+    X(\Omega) = \sum_{n=1}^{3} n\bigl(e^{-j\Omega n}-e^{j\Omega n}\bigr)
+    = \boxed{-2j\bigl[\sin\Omega + 2\sin(2\Omega) + 3\sin(3\Omega)\bigr].}
+  \]
+  \item En $[-\pi,\pi)$ (repetida cada $2\pi$; nótese que $1\in(0,\pi)$):
+  \[
+    \boxed{X(\Omega) = \frac{\pi}{j}\delta\!\left(\Omega-\frac{\pi}{2}\right) - \frac{\pi}{j}\delta\!\left(\Omega+\frac{\pi}{2}\right) + \pi\delta(\Omega-1) + \pi\delta(\Omega+1), \quad \Omega\in[-\pi,\pi).}
+  \]
+  \item Reduciendo las frecuencias módulo $2\pi$: $\frac{5\pi}{3}\equiv -\frac{\pi}{3}$ y $\frac{7\pi}{3}\equiv\frac{\pi}{3}$, luego $x(n)=-\sin(\frac{\pi}{3}n)+\cos(\frac{\pi}{3}n)$. En $[-\pi,\pi)$:
+  \[
+    \boxed{X(\Omega) = \pi(1+j)\,\delta\!\left(\Omega-\frac{\pi}{3}\right) + \pi(1-j)\,\delta\!\left(\Omega+\frac{\pi}{3}\right), \quad \Omega\in[-\pi,\pi).}
+  \]
+  \item Los coeficientes DSF con $N_0=6$, $\Omega_0=\frac{\pi}{3}$ son $a(m)=\frac16\sum_{n=0}^{4}e^{-jm\frac{\pi}{3}n}$: $a(0)=\frac56$ y, para $m\not\equiv 0\pmod 6$, $a(m)=\frac16 e^{-j2m\frac{\pi}{3}}\frac{\sin(5m\pi/6)}{\sin(m\pi/6)}=-\frac16 e^{jm\frac{\pi}{3}}$ (ya que $x(n)=1-\delta(n-5)$ en un periodo). Así:
+  \[
+    \boxed{X(\Omega) = 2\pi\sum_{m=-\infty}^{\infty} a(m)\,\delta\!\left(\Omega-\frac{m\pi}{3}\right), \qquad a(m)=\begin{cases}\frac56,& 6\mid m,\\ -\frac16 e^{jm\pi/3},& 6\nmid m.\end{cases}}
+  \]
+  \item Sea $G(\Omega)=\TF\{(\frac13)^{\abs{n}}\}=\frac{4}{5-3\cos\Omega}$. Por linealidad y diferenciación en $\Omega$:
+  \[
+    X(\Omega) = j\frac{\dif G(\Omega)}{\dif\Omega} - G(\Omega)
+    = \boxed{-\frac{12j\sin\Omega}{(5-3\cos\Omega)^2} - \frac{4}{5-3\cos\Omega}.}
+  \]
+  \item Como $\frac{7\pi}{2}\equiv -\frac{\pi}{2}\pmod{2\pi}$, $\cos(\frac{7\pi}{2}n)=\cos(\frac{\pi}{2}n)$. Si $G(\Omega)=\rect(\frac{\Omega}{2\pi/5})$ en $[-\pi,\pi]$, entonces $X(\Omega)=\frac12\bigl[G(\Omega-\frac{\pi}{2})+G(\Omega+\frac{\pi}{2})\bigr]$, es decir, en $[-\pi,\pi]$:
+  \[
+    \boxed{X(\Omega) = \begin{cases}\frac12, & \frac{3\pi}{10}<\abs{\Omega}<\frac{7\pi}{10},\\ 0, & \text{en el resto de }[-\pi,\pi].\end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 9: Hoja T10, Opp 5.4 y Hsu 6.67 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.4) y Hsu, 6.67}
+\label{ej:tema10-09}
+Determine mediante la ecuación de síntesis~\eqref{eq:tema10-sintesis} la señal $x(n)$ correspondiente a cada espectro:
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(\Omega) = \sum_{k=-\infty}^{\infty}\bigl[2\pi\delta(\Omega-2\pi k) + \pi\delta(\Omega-\frac{\pi}{2}-2\pi k) + \pi\delta(\Omega+\frac{\pi}{2}-2\pi k)\bigr]$;
+  \item $X_2(\Omega) = 2j$ en $0<\Omega\le\pi$ y $-2j$ en $-\pi<\Omega\le 0$;
+  \item $X_3(\Omega) = \cos(2\Omega)$;
+  \item $X_4(\Omega) = j\Omega$ en $-\pi<\Omega<\pi$ (diferenciador ideal discreto).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Integrando en $[-\pi,\pi]$ solo interviene $k=0$:
+  \[
+    x_1(n) = \frac{1}{2\pi}\bigl[2\pi + \pi e^{j\frac{\pi}{2}n} + \pi e^{-j\frac{\pi}{2}n}\bigr] = \boxed{1 + \cos\!\left(\frac{\pi}{2}n\right).}
+  \]
+  \item Separando $[-\pi,0]$ y $[0,\pi]$:
+  \[
+    x_2(n) = \frac{1}{2\pi}\left[\int_{-\pi}^{0}(-2j)e^{j\Omega n}\dif\Omega + \int_{0}^{\pi} 2j\,e^{j\Omega n}\dif\Omega\right]
+    = \frac{-2}{\pi}\int_{0}^{\pi}\sin(\Omega n)\dif\Omega.
+  \]
+  Para $n=0$ vale $0$; para $n\neq 0$ da $\frac{-2}{\pi}\bigl[\frac{-\cos(\Omega n)}{n}\bigr]_{0}^{\pi}=\frac{2}{\pi n}\bigl(\cos(\pi n)-1\bigr)$, esto es:
+  \[
+    \boxed{x_2(n) = \begin{cases} 0, & n\text{ par},\\ -\dfrac{4}{\pi n}, & n\text{ impar}.\end{cases}}
+  \]
+  \item $X_3(\Omega)=\frac12(e^{j2\Omega}+e^{-j2\Omega}) \implies \boxed{x_3(n) = \frac12\delta(n+2) + \frac12\delta(n-2)}$.
+  \item Integrando por partes en $(-\pi,\pi)$: para $n=0$ es $x_4(0)=0$ (integrando impar); para $n\neq 0$:
+  \[
+    x_4(n) = \frac{j}{2\pi}\int_{-\pi}^{\pi} \Omega\,e^{j\Omega n}\dif\Omega
+    = \frac{j}{2\pi}\left[\frac{\Omega e^{j\Omega n}}{jn} - \frac{e^{j\Omega n}}{(jn)^2}\right]_{-\pi}^{\pi}
+    = \frac{1}{2\pi n}\bigl[\pi e^{j\pi n} + \pi e^{-j\pi n}\bigr]
+    = \boxed{\begin{cases}0, & n=0,\\ \dfrac{(-1)^n}{n}, & n\neq 0.\end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 10: Hoja T10, Opp 5.5 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.5)}
+\label{ej:tema10-10}
+Use la ecuación de síntesis para hallar $x(n)$ cuando $\abs{X(\Omega)}=1$ en $0\le\abs{\Omega}<\frac{\pi}{4}$ ($0$ en $\frac{\pi}{4}\le\abs{\Omega}\le\pi$) y $\arg X(\Omega)=-\frac{3\Omega}{2}$ en $[-\pi,\pi]$. Determine todos los valores de $n\in\Z$ para los que $x(n)=0$.
+\end{ejercicio}
+\begin{solucion}
+Sustituyendo $X(\Omega)=e^{-j\frac{3}{2}\Omega}$ en $(-\frac{\pi}{4},\frac{\pi}{4})$:
+\[
+  x(n) = \frac{1}{2\pi}\int_{-\pi/4}^{\pi/4} e^{j\Omega(n-3/2)}\dif\Omega
+  = \left[\frac{e^{j\Omega(n-3/2)}}{2\pi j(n-3/2)}\right]_{-\pi/4}^{\pi/4}
+  = \boxed{\frac{\sin\!\bigl[\frac{\pi}{4}(n-\frac32)\bigr]}{\pi(n-\frac32)}.}
+\]
+Como $n\in\Z$, el denominador $n-\frac32$ nunca se anula. Para que $x(n)=0$ hace falta $\frac{\pi}{4}(n-\frac32)=k\pi$ ($k\in\Z$), es decir, $n-\frac32=4k \iff n=4k+\frac32$, que \textbf{no es entero} para ningún $k\in\Z$. Por tanto, \textbf{$x(n)\neq 0$ para todo $n\in\Z$} (no existe ningún $n$ donde se anule).
+\end{solucion}
+
+% --- Ej. 11: Hoja T10, Opp 5.8 y Hsu 6.25 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.8) y Hsu, 6.25}
+\label{ej:tema10-11}
+Obtenga las transformadas inversas usando tablas y propiedades:
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(\Omega) = \dfrac{1}{1-e^{-j\Omega}}\left(\dfrac{\sin(3\Omega/2)}{\sin(\Omega/2)}\right) + 5\pi\delta(\Omega)$ para $-\pi<\Omega\le\pi$;
+  \item $X_2(\Omega) = \dfrac{1}{(1-ae^{-j\Omega})^2}$ ($\abs{a}<1$), mediante el teorema de convolución.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Reconocemos $G(\Omega)=\frac{\sin(3\Omega/2)}{\sin(\Omega/2)}=\TF\{\rect_3(n)\}=\TF\{\delta(n+1)+\delta(n)+\delta(n-1)\}$, con $G(0)=3$. Por la propiedad de suma acumulativa,
+  \[
+    \TF\left\{\sum_{k=-\infty}^{n} \rect_3(k)\right\} = \frac{G(\Omega)}{1-e^{-j\Omega}} + 3\pi\delta(\Omega) \quad\text{en }(-\pi,\pi].
+  \]
+  Como $X_1(\Omega)$ tiene $5\pi\delta(\Omega)=3\pi\delta(\Omega)+2\pi\delta(\Omega)$, la diferencia $2\pi\delta(\Omega)$ corresponde a la constante $1$. Así:
+  \[
+    \boxed{x_1(n) = 1 + \sum_{k=-\infty}^{n}\rect_3(k) = \begin{cases} 1, & n\le -2,\\ 2, & n=-1,\\ 3, & n=0,\\ 4, & n\ge 1.\end{cases}}
+  \]
+  \item Como $X_2(\Omega)=H(\Omega)H(\Omega)$ con $h(n)=a^n u(n)$, por convolución lineal:
+  \[
+    x_2(n) = (h\conv h)(n) = \sum_{k=-\infty}^{\infty} a^k u(k)\,a^{n-k}u(n-k) = a^n\sum_{k=0}^{n} 1 = \boxed{(n+1)a^n u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 12: Opp 5.22 ---
+\begin{ejercicio}[Medio]{Oppenheim, 5.22}
+\label{ej:tema10-12}
+Halle la señal $x(n)$ correspondiente a cada una de las ocho TF siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $X(\Omega)=1$ si $\frac{\pi}{4}\le\abs{\Omega}\le\frac{3\pi}{4}$ y $0$ en el resto de $[-\pi,\pi]$;
+  \item $X(\Omega)=1+3e^{-j\Omega}+2e^{-j2\Omega}-4e^{-j3\Omega}+e^{-j10\Omega}$;
+  \item $X(\Omega)=e^{-j\Omega/2}$ para $-\pi\le\Omega\le\pi$;
+  \item $X(\Omega)=\cos^2\Omega+\sin^2(3\Omega)$;
+  \item $X(\Omega)=\sum_{k=-\infty}^{\infty} (-1)^k\delta\bigl(\Omega-\frac{\pi}{2}k\bigr)$;
+  \item $X(\Omega)=\dfrac{e^{-j\Omega}-\frac15}{1-\frac15 e^{-j\Omega}}$;
+  \item $X(\Omega)=\dfrac{1-\frac13 e^{-j\Omega}}{1-\frac14 e^{-j\Omega}-\frac18 e^{-j2\Omega}}$;
+  \item $X(\Omega)=\dfrac{1-\bigl(\frac13\bigr)^6 e^{-j6\Omega}}{1-\frac13 e^{-j\Omega}}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Diferencia de dos filtros paso bajo ideales de cortes $\frac{3\pi}{4}$ y $\frac{\pi}{4}$:
+  \[
+    \boxed{x(n) = \frac{\sin(3\pi n/4)-\sin(\pi n/4)}{\pi n} = \frac34\sinc\!\left(\frac{3\pi}{4}n\right) - \frac14\sinc\!\left(\frac{\pi}{4}n\right).}
+  \]
+  \item Por inspección directa de la ecuación de análisis:
+  \[
+    \boxed{x(n) = \delta(n)+3\delta(n-1)+2\delta(n-2)-4\delta(n-3)+\delta(n-10).}
+  \]
+  \item Por síntesis directa (retardo de media muestra):
+  \[
+    x(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} e^{j\Omega(n-1/2)}\dif\Omega
+    = \frac{\sin[\pi(n-\frac12)]}{\pi(n-\frac12)} = \boxed{\frac{(-1)^{n-1}}{\pi(n-\frac12)}.}
+  \]
+  \item Usando $\cos^2\Omega=\frac{1+\cos(2\Omega)}{2}$ y $\sin^2(3\Omega)=\frac{1-\cos(6\Omega)}{2}$:
+  \[
+    X(\Omega) = 1 + \frac14(e^{j2\Omega}+e^{-j2\Omega}) - \frac14(e^{j6\Omega}+e^{-j6\Omega})
+    \implies \boxed{x(n) = \delta(n) + \frac14\bigl[\delta(n+2)+\delta(n-2)-\delta(n+6)-\delta(n-6)\bigr].}
+  \]
+  \item Dentro de $[-\pi,\pi)$ intervienen $k=-2,-1,0,1$ (las deltas en $-\pi$ y $\pi$ son la misma por periodicidad $2\pi$):
+  \[
+    x(n) = \frac{1}{2\pi}\left[e^{-j\pi n} - e^{-j\frac{\pi}{2}n} + 1 - e^{j\frac{\pi}{2}n}\right]
+    = \boxed{\frac{1}{2\pi}\left[1 + (-1)^n - 2\cos\!\left(\frac{\pi}{2}n\right)\right].}
+  \]
+  (Vale $0$ si $n\equiv 0,1,3\pmod 4$ y $\frac{2}{\pi}$ si $n\equiv 2\pmod 4$.)
+  \item Separando el numerador: $X(\Omega)=e^{-j\Omega}\frac{1}{1-\frac15 e^{-j\Omega}}-\frac15\frac{1}{1-\frac15 e^{-j\Omega}}$, luego
+  \[
+    \boxed{x(n) = \left(\frac15\right)^{n-1}u(n-1) - \frac15\left(\frac15\right)^n u(n) = -\frac15\delta(n) + \frac{24}{25}\left(\frac15\right)^{n-1}u(n-1).}
+  \]
+  \item Factorizando $1-\frac14 w-\frac18 w^2=(1-\frac12 w)(1+\frac14 w)$ y descomponiendo en fracciones simples:
+  \[
+    X(\Omega) = \frac{\frac29}{1-\frac12 e^{-j\Omega}} + \frac{\frac79}{1+\frac14 e^{-j\Omega}}
+    \implies \boxed{x(n) = \left[\frac29\left(\frac12\right)^n + \frac79\left(-\frac14\right)^n\right]u(n).}
+  \]
+  \item Es exactamente la suma geométrica finita de $6$ términos $\sum_{n=0}^{5}\bigl(\frac13 e^{-j\Omega}\bigr)^n$:
+  \[
+    \boxed{x(n) = \left(\frac13\right)^n\bigl[u(n)-u(n-6)\bigr].}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 13: Hoja T10, Opp 5.46 y Hsu 6.28, 6.30 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.46) y Hsu, 6.28 y 6.30}
+\label{ej:tema10-13}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre por inducción sobre $p\in\Z^+$ que, para $\abs{a}<1$,
+  \[
+    \frac{(n+p-1)!}{n!(p-1)!}\,a^n u(n) \;\longleftrightarrow\; \frac{1}{(1-ae^{-j\Omega})^p}.
+  \]
+  \item Obtenga la TF en VD del escalón unitario $u(n)$ aplicando directamente la propiedad de suma acumulativa a $x(n)=\delta(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Caso base ($p=1$):} $\frac{n!}{n!\,0!}a^n u(n)=a^n u(n)\leftrightarrow\frac{1}{1-ae^{-j\Omega}}$, probado por serie geométrica.
+  \emph{Paso inductivo:} suponemos cierto el par para $p$, llamando $x_p(n)=\binom{n+p-1}{p-1}a^n u(n)\leftrightarrow X_p(\Omega)=(1-ae^{-j\Omega})^{-p}$. Derivando $X_p(\Omega)$ respecto a $\Omega$:
+  \[
+    j\frac{\dif X_p(\Omega)}{\dif\Omega} = j(-p)(1-ae^{-j\Omega})^{-p-1}(jae^{-j\Omega})
+    = \frac{p\,ae^{-j\Omega}}{(1-ae^{-j\Omega})^{p+1}}.
+  \]
+  Por la propiedad de diferenciación en frecuencia, el miembro izquierdo es $\TF\{n\,x_p(n)\}$. Multiplicando por $e^{j\Omega}$ (adelanto en una muestra) y dividiendo por $pa$:
+  \[
+    \frac{1}{(1-ae^{-j\Omega})^{p+1}} = \TF\left\{\frac{n+1}{pa}\,x_p(n+1)\right\}.
+  \]
+  Como $(n+1)x_p(n+1)=0$ para $n=-1$ (el factor $n+1$ anula la muestra en $n=-1$, de modo que el soporte sigue siendo $n\ge 0$), para $n\ge 0$ resulta:
+  \[
+    \frac{n+1}{pa}\frac{(n+p)!}{(n+1)!(p-1)!}\,a^{n+1} u(n) = \frac{(n+p)!}{n!\,p!}\,a^n u(n) = x_{p+1}(n),
+  \]
+  lo que completa la inducción.
+  \item Como $u(n)=\sum_{k=-\infty}^{n}\delta(k)$ y $\delta(n)\leftrightarrow\Delta(\Omega)=1$ (con $\Delta(0)=1$), la propiedad de suma acumulativa da de forma inmediata:
+  \[
+    U(\Omega) = \frac{\Delta(\Omega)}{1-e^{-j\Omega}} + \pi\Delta(0)\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)
+    = \boxed{\frac{1}{1-e^{-j\Omega}} + \pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Propiedades operacionales, simetrías, Parseval y dualidad
+% =====================================================================
+\subsection*{Bloque II: Propiedades operacionales, simetrías, evaluación rápida, Parseval y dualidad}
+
+% --- Ej. 14: Demostraciones de propiedades (Hsu / Soliman / Opp 5.38-5.40) ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.38--5.40); Hsu, 6.13, 6.16, 6.20--6.24, 6.26--6.27, 6.29, 6.70; Soliman, 7.11 y 7.14}
+\label{ej:tema10-14}
+Demuestre directamente a partir de las ecuaciones de análisis y síntesis de la TF en VD las propiedades siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item Desplazamiento $x(n-n_0)\leftrightarrow e^{-j\Omega n_0}X(\Omega)$ y modulación $x(n)e^{j\Omega_0 n}\leftrightarrow X(\Omega-\Omega_0)$.
+  \item Relleno con ceros ($p\in\Z^+$): $x_{(p)}(n)\leftrightarrow X(p\Omega)$, donde $x_{(p)}(n)=x(n/p)$ si $p\mid n$ y $0$ en otro caso.
+  \item Derivación $k$-ésima en frecuencia: $n^k x(n)\leftrightarrow j^k\dfrac{\dif^k X(\Omega)}{\dif\Omega^k}$.
+  \item Convolución lineal $(x\conv h)(n)\leftrightarrow X(\Omega)H(\Omega)$, y deduzca a partir de $(x\conv h)(0)$ la identidad de Parseval $\sum_n x(n)z^*(n)=\frac{1}{2\pi}\int_{-\pi}^{\pi} X(\Omega)Z^*(\Omega)\dif\Omega$.
+  \item Producto $x(n)y(n)\leftrightarrow\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\theta)Y(\Omega-\theta)\dif\theta$ (convolución periódica en $\Omega$).
+  \item Para $x(n)$ real, escriba la síntesis en forma trigonométrica real $x(n)=\int_{0}^{\pi}[B(\Omega)\cos(\Omega n)+C(\Omega)\sin(\Omega n)]\dif\Omega$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $m=n-n_0$: $\sum_n x(n-n_0)e^{-j\Omega n}=\sum_m x(m)e^{-j\Omega(m+n_0)}=e^{-j\Omega n_0}X(\Omega)$. Para la modulación: $\sum_n x(n)e^{j\Omega_0 n}e^{-j\Omega n}=\sum_n x(n)e^{-j(\Omega-\Omega_0)n}=X(\Omega-\Omega_0)$.
+  \item Solo contribuyen los índices $n=pk$ ($k\in\Z$):
+  \[
+    \sum_{n=-\infty}^{\infty} x_{(p)}(n)\,e^{-j\Omega n} = \sum_{k=-\infty}^{\infty} x(k)\,e^{-j\Omega(pk)} = X(p\Omega).
+  \]
+  \item Derivando $k$ veces respecto a $\Omega$ la ecuación de análisis $X(\Omega)=\sum_n x(n)e^{-j\Omega n}$:
+  \[
+    \frac{\dif^k X(\Omega)}{\dif\Omega^k} = \sum_{n=-\infty}^{\infty} (-jn)^k x(n)\,e^{-j\Omega n} = (-j)^k \TF\{n^k x(n)\}.
+  \]
+  Multiplicando ambos miembros por $j^k$ (como $j(-j)=1$) resulta $\boxed{n^k x(n)\leftrightarrow j^k\frac{\dif^k X(\Omega)}{\dif\Omega^k}}$.
+  \item Sea $y(n)=\sum_k x(k)h(n-k)$. Transformando e intercambiando sumas con $r=n-k$:
+  \[
+    Y(\Omega) = \sum_{k=-\infty}^{\infty} x(k)\sum_{n=-\infty}^{\infty} h(n-k)e^{-j\Omega n}
+    = \sum_{k=-\infty}^{\infty} x(k)e^{-j\Omega k}H(\Omega) = X(\Omega)H(\Omega).
+  \]
+  Evaluando $y(0)$ por la convolución y por la síntesis: $\sum_k x(k)h(-k)=\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\Omega)H(\Omega)\dif\Omega$. Eligiendo $h(n)=z^*(-n)$ (cuya TF es $H(\Omega)=Z^*(\Omega)$) resulta exactamente $\sum_k x(k)z^*(k)=\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\Omega)Z^*(\Omega)\dif\Omega$, y con $z=x$ se obtiene $\sum_n\abs{x(n)}^2=\frac{1}{2\pi}\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega$.
+  \item Sustituyendo $x(n)=\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\theta)e^{j\theta n}\dif\theta$ en $\sum_n x(n)y(n)e^{-j\Omega n}$:
+  \[
+    \TF\{x(n)y(n)\} = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\theta)\left(\sum_{n=-\infty}^{\infty} y(n)e^{-j(\Omega-\theta)n}\right)\dif\theta
+    = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\theta)\,Y(\Omega-\theta)\dif\theta.
+  \]
+  \item Como $x(n)$ es real, $X(-\Omega)=X^*(\Omega)$, de modo que $\Re\{X(\Omega)\}$ es par e $\Im\{X(\Omega)\}$ es impar. En la síntesis sobre $[-\pi,\pi]$, las partes impares se anulan y las pares se duplican sobre $[0,\pi]$:
+  \[
+    x(n) = \frac{1}{\pi}\int_{0}^{\pi}\bigl[\Re\{X(\Omega)\}\cos(\Omega n) - \Im\{X(\Omega)\}\sin(\Omega n)\bigr]\dif\Omega,
+  \]
+  es decir, $\boxed{B(\Omega)=\frac{1}{\pi}\Re\{X(\Omega)\}}$ y $\boxed{C(\Omega)=-\frac{1}{\pi}\Im\{X(\Omega)\}}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 15: Hoja T10, Opp 5.6 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.6)}
+\label{ej:tema10-15}
+Dada $x(n)\leftrightarrow X(\Omega)$, exprese en términos de $X(\Omega)$ las TF en VD de:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n) = x(1-n) + x(-1-n)$;
+  \item $x_2(n) = \dfrac{x^*(-n) + x(n)}{2}$;
+  \item $x_3(n) = (n-1)^2 x(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $x(k-n)$ es la reflexión de $x(n+k)$ (o desplazamiento de $x(-n)$ en $+k$): $\TF\{x(1-n)\}=e^{-j\Omega}X(-\Omega)$ y $\TF\{x(-1-n)\}=e^{j\Omega}X(-\Omega)$. Sumando:
+  \[
+    \boxed{X_1(\Omega) = (e^{-j\Omega}+e^{j\Omega})X(-\Omega) = 2\cos(\Omega)\,X(-\Omega).}
+  \]
+  \item Como $x^*(-n)\leftrightarrow X^*(\Omega)$, resulta $\boxed{X_2(\Omega) = \frac{X^*(\Omega)+X(\Omega)}{2} = \Re\{X(\Omega)\}}$.
+  \item Desarrollando $(n-1)^2 x(n)=n^2 x(n)-2nx(n)+x(n)$ y aplicando $nx(n)\leftrightarrow jX'(\Omega)$, $n^2 x(n)\leftrightarrow -X''(\Omega)$:
+  \[
+    \boxed{X_3(\Omega) = -\frac{\dif^2 X(\Omega)}{\dif\Omega^2} - 2j\frac{\dif X(\Omega)}{\dif\Omega} + X(\Omega).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 16: Hoja T10, Opp 5.7 ---
+\begin{ejercicio}[Básico]{Hoja T10 (Oppenheim, 5.7)}
+\label{ej:tema10-16}
+Sin calcular la transformada inversa, determine si la señal $x(n)$ es (i) real, imaginaria pura o ninguna de las dos, y (ii) par, impar o ninguna de las dos:
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(\Omega) = e^{-j\Omega}\sum_{k=1}^{10}\sin(k\Omega)$;
+  \item $X_2(\Omega) = j\sin(\Omega)\cos(5\Omega)$;
+  \item $X_3(\Omega) = A(\Omega) + e^{jB(\Omega)}$, donde $A(\Omega)=1$ si $\abs{\Omega}\le\frac{\pi}{8}$ ($0$ en $\frac{\pi}{8}<\abs{\Omega}\le\pi$) y $B(\Omega)=-\frac32\Omega+\pi$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $S(\Omega)=\sum_{k=1}^{10}\sin(k\Omega)$, que es real e impar ($S(-\Omega)=-S(\Omega)$). Entonces $X_1^*(-\Omega)=e^{-j\Omega}(-S(\Omega))=-X_1(\Omega)$, luego $x_1(n)$ es \textbf{imaginaria pura}. Además $X_1(-\Omega)=-e^{j\Omega}S(\Omega)\neq\pm X_1(\Omega)$, luego \textbf{ni par ni impar}.
+  \item $X_2(\Omega)$ es imaginaria pura e impar ($X_2(-\Omega)=-X_2(\Omega)$), de modo que $X_2^*(-\Omega)=X_2(\Omega)$. Por tanto $x_2(n)$ es \textbf{real e impar}.
+  \item $A(\Omega)$ es real y par. Para el segundo término, como $e^{j\pi}=-1$, es $e^{jB(\Omega)}=-e^{-j\frac32\Omega}$, que cumple $\bigl(-e^{-j\frac32(-\Omega)}\bigr)^*=-e^{-j\frac32\Omega}$ (hermítico), pero no es par ni impar. Por tanto $X_3^*(-\Omega)=X_3(\Omega)$, luego $x_3(n)$ es \textbf{real} y \textbf{ni par ni impar}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 17: Hoja T10, Opp 5.9 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.9)}
+\label{ej:tema10-17}
+Se conocen cuatro datos sobre una señal real $x(n)$: (1) $x(n)=0$ para $n>0$; (2) $x(0)>0$; (3) $\Im\{X(\Omega)\}=\sin\Omega-\sin(2\Omega)$; y (4) $\frac{1}{2\pi}\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega=3$. Determine $x(n)$.
+\end{ejercicio}
+\begin{solucion}
+Al ser $x(n)$ real, $j\Im\{X(\Omega)\}\longleftrightarrow x_o(n)=\frac{x(n)-x(-n)}{2}$. Escribiendo:
+\[
+  j\Im\{X(\Omega)\} = j\sin\Omega - j\sin(2\Omega)
+  = \frac{1}{2}(e^{j\Omega}-e^{-j\Omega}) - \frac{1}{2}(e^{j2\Omega}-e^{-j2\Omega}),
+\]
+obtenemos $x_o(n)=\frac12\delta(n+1)-\frac12\delta(n-1)-\frac12\delta(n+2)+\frac12\delta(n-2)$. Como $x(n)=0$ para $n>0$, para todo $n<0$ se cumple $x(n)=2x_o(n)$:
+\[
+  x(-1) = 1, \qquad x(-2) = -1, \qquad x(n) = 0 \ \text{ para } n\le -3 \text{ y } n>0.
+\]
+Solo falta $x(0)$, que no aparece en $x_o(n)$. Por el teorema de Parseval (dato 4):
+\[
+  \sum_{n=-\infty}^{\infty} \abs{x(n)}^2 = x(0)^2 + 1^2 + (-1)^2 = 3 \implies x(0)^2 = 1.
+\]
+Como $x(0)>0$ (dato 2), $x(0)=1$. Por tanto:
+\[
+  \boxed{x(n) = \delta(n) + \delta(n+1) - \delta(n+2).}
+\]
+\end{solucion}
+
+% --- Ej. 18: Hoja T10, Opp 5.10 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.10)}
+\label{ej:tema10-18}
+Use $X(0)=\sum_{n=-\infty}^{\infty} x(n)$ y las propiedades de la TF en VD para hallar el valor numérico exacto de $A=\sum_{n=0}^{\infty} n\bigl(\frac12\bigr)^n$.
+\end{ejercicio}
+\begin{solucion}
+Tomamos $x(n)=n\bigl(\frac12\bigr)^n u(n)$, cuya TF por diferenciación en frecuencia es $X(\Omega)=j\frac{\dif}{\dif\Omega}\bigl(\frac{1}{1-\frac12 e^{-j\Omega}}\bigr)=\frac{\frac12 e^{-j\Omega}}{(1-\frac12 e^{-j\Omega})^2}$. Evaluando en $\Omega=0$:
+\[
+  A = \sum_{n=0}^{\infty} n\left(\frac12\right)^n = X(0) = \frac{1/2}{(1-1/2)^2} = \boxed{2.}
+\]
+\end{solucion}
+
+% --- Ej. 19: Hoja T10, Opp 5.11 y Hsu 6.22, 6.68, 6.69 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.11) y Hsu, 6.22, 6.68 y 6.69}
+\label{ej:tema10-19}
+\begin{enumerate}[label=(\alph*)]
+  \item Si $g(n)=x_{(2)}(n)$ (relleno con ceros de factor $2$), halle $\alpha\in(0,2\pi)$ tal que $G(\Omega)=G(\Omega-\alpha)$ para todo $\Omega$.
+  \item Sea $y(n)=x(n)$ para $n$ par y $y(n)=0$ para $n$ impar. Demuestre que $Y(\Omega)=\frac12\bigl[X(\Omega)+X(\Omega-\pi)\bigr]$.
+  \item Para el pulso $p(n)=\rect_3(n)=\delta(n+1)+\delta(n)+\delta(n-1)$, halle la TF de su autoconvolución $z(n)=(p\conv p)(n)$ y compruebe directamente los valores de $z(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por la propiedad de relleno con ceros, $G(\Omega)=X(2\Omega)$. Como $X$ es $2\pi$-periódica, $G(\Omega-\pi)=X(2\Omega-2\pi)=X(2\Omega)=G(\Omega)$, luego $\boxed{\alpha=\pi}$.
+  \item Podemos escribir $y(n)=x(n)\,\frac{1+(-1)^n}{2}=\frac12 x(n)+\frac12 x(n)e^{j\pi n}$. Aplicando linealidad y modulación en $\pi$:
+  \[
+    \boxed{Y(\Omega) = \frac12\bigl[X(\Omega) + X(\Omega-\pi)\bigr].}
+  \]
+  \item $P(\Omega)=1+2\cos\Omega=\frac{\sin(3\Omega/2)}{\sin(\Omega/2)}$, luego por convolución:
+  \[
+    \boxed{Z(\Omega) = P^2(\Omega) = \left(\frac{\sin(3\Omega/2)}{\sin(\Omega/2)}\right)^2 = 3 + 4\cos\Omega + 2\cos(2\Omega),}
+  \]
+  que corresponde a la secuencia triangular $z(n)=\delta(n+2)+2\delta(n+1)+3\delta(n)+2\delta(n-1)+\delta(n-2)$, coincidente con $(p\conv p)(n)$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 20: Hoja T10, Opp 5.23 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.23)}
+\label{ej:tema10-20}
+Sea $x(n)$ la secuencia finita de muestras no nulas $x(-3)=-1$, $x(-1)=1$, $x(0)=2$, $x(1)=1$, $x(3)=1$, $x(4)=2$, $x(5)=1$, $x(7)=-1$. Sin calcular explícitamente $X(\Omega)$, halle:
+\begin{enumerate}[label=(\alph*)]
+  \item $X(0)$; \quad (b) $\arg X(\Omega)$; \quad (c) $\int_{-\pi}^{\pi} X(\Omega)\dif\Omega$; \quad (d) $X(\pi)$;
+  \item la secuencia cuya TF es $\Re\{X(\Omega)\}$;
+  \item (i) $\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega$ \ y \ (ii) $\int_{-\pi}^{\pi}\abs{\frac{\dif X(\Omega)}{\dif\Omega}}^2\dif\Omega$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $X(0)=\sum_n x(n) = -1+1+2+1+1+2+1-1 = \boxed{6}$.
+  \item Observamos que $x(n)$ es \textbf{simétrica respecto a $n=2$} ($x(2+k)=x(2-k)$ para todo $k\in\Z$: $x(2)=0$, $x(1)=x(3)=1$, $x(0)=x(4)=2$, $x(-1)=x(5)=1$, $x(-3)=x(7)=-1$). Así $x_0(n)=x(n+2)$ es real y par, luego $X_0(\Omega)$ es real y $X(\Omega)=e^{-j2\Omega}X_0(\Omega)$, por lo que $\boxed{\arg X(\Omega) = -2\Omega}$ (módulo $\pi$ cuando $X_0(\Omega)<0$).
+  \item Por síntesis en $n=0$: $\int_{-\pi}^{\pi} X(\Omega)\dif\Omega = 2\pi\,x(0) = \boxed{4\pi}$.
+  \item $X(\pi)=\sum_n (-1)^n x(n) = (-1)(-1) + (-1)(1) + (1)(2) + (-1)(1) + (-1)(1) + (1)(2) + (-1)(1) + (-1)(-1) = 1-1+2-1-1+2-1+1 = \boxed{2}$.
+  \item Como $x(n)$ es real, $\ITF\{\Re\{X(\Omega)\}\} = x_e(n) = \frac{x(n)+x(-n)}{2}$, cuyas muestras no nulas son:
+  \[
+    \boxed{x_e(0)=2,\quad x_e(\pm 1)=1,\quad x_e(\pm 3)=0,\quad x_e(\pm 4)=1,\quad x_e(\pm 5)=\tfrac12,\quad x_e(\pm 7)=-\tfrac12.}
+  \]
+  (Nótese la cancelación en $n=\pm 3$: $\frac{x(3)+x(-3)}{2}=\frac{1-1}{2}=0$.)
+  \item Por Parseval:
+  \begin{enumerate}[label=(\roman*)]
+    \item $\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega = 2\pi\sum_n x^2(n) = 2\pi\bigl[(-1)^2+1^2+2^2+1^2+1^2+2^2+1^2+(-1)^2\bigr] = 2\pi(14) = \boxed{28\pi}$.
+    \item Como $j\frac{\dif X}{\dif\Omega}\leftrightarrow nx(n)$, $\int_{-\pi}^{\pi}\abs{\frac{\dif X}{\dif\Omega}}^2\dif\Omega = 2\pi\sum_n n^2 x^2(n) = 2\pi\bigl[9(1)+1(1)+0+1(1)+9(1)+16(4)+25(1)+49(1)\bigr] = 2\pi(158) = \boxed{316\pi}$.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 21: Hoja T10, Opp 5.24 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.24)}
+\label{ej:tema10-21}
+Indique cuáles de las señales siguientes satisfacen cada condición sobre $X(\Omega)$: (1) $\Re\{X\}=0$; (2) $\Im\{X\}=0$; (3) existe $\alpha\in\R$ tal que $e^{j\alpha\Omega}X(\Omega)$ es real; (4) $\int_{-\pi}^{\pi}X(\Omega)\dif\Omega=0$; (5) $X(\Omega)$ periódica; (6) $X(0)=0$.
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n)=\{\frac12,1,\frac32,2,\frac32,1,\frac12\}$ en $n=-1,\dots,5$ (simétrica en $n=2$);
+  \item $x(n)$ periódica de periodo $4$ con $x(-1)=1,x(0)=0,x(1)=-1,x(2)=0$;
+  \item $x(n)=(\frac12)^n u(n)$; \quad (d) $x(n)=(\frac12)^{\abs{n}}$;
+  \item $x(n)=\delta(n-1)+\delta(n+2)$; \quad (f) $x(n)=\delta(n-1)+\delta(n+3)$;
+  \item $x(n)=\delta(n-3)-\delta(n-1)+2\delta(n)-\delta(n+2)-\delta(n+3)$;
+  \item $x(n)$ par con $x(\pm 1)=1$, $x(\pm 3)=-1$, $x(\pm 4)=-1$, $x(\pm 6)=2$ y $x(0)=0$;
+  \item $x(n)=\delta(n-1)-\delta(n+1)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Recordemos las equivalencias para señales reales: (1) $\iff x$ impar; (2) $\iff x$ par; (3) $\iff x$ simétrica respecto a algún punto $n=\alpha$ (entero o semientero); (4) $\iff x(0)=0$; (5) siempre cierta para toda TF en VD; (6) $\iff \sum_n x(n)=0$. Aplicándolas:
+\begin{itemize}
+  \item \textbf{(a)} (3) con $\alpha=2$, (5).
+  \item \textbf{(b)} Impar, $x(0)=0$, suma por periodo $0$: (1), (4), (5), (6).
+  \item \textbf{(c)} Solo (5).
+  \item \textbf{(d)} Par: (2), (3) con $\alpha=0$, (5).
+  \item \textbf{(e)} Simétrica en $-\frac12$, $x(0)=0$: (3) con $\alpha=-\frac12$, (4), (5).
+  \item \textbf{(f)} Simétrica en $-1$, $x(0)=0$: (3) con $\alpha=-1$, (4), (5).
+  \item \textbf{(g)} Suma $1-1+2-1-1=0$: (5), (6).
+  \item \textbf{(h)} Par, $x(0)=0$, suma $2(1-1-1+2)=2\neq 0$: (2), (3) con $\alpha=0$, (4), (5).
+  \item \textbf{(i)} Impar, $x(0)=0$, suma $0$: (1), (4), (5), (6).
+\end{itemize}
+\end{solucion}
+
+% --- Ej. 22: Hoja T10, Opp 5.25 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.25)}
+\label{ej:tema10-22}
+Sea $x(n)$ la señal real de muestras no nulas $x(-3)=1$, $x(-1)=-1$, $x(0)=2$, $x(1)=3$, $x(2)=-2$, $x(5)=-1$, con TF $X(\Omega)=A(\Omega)+jB(\Omega)$ ($A,B$ reales). Determine $y(n)$ si $Y(\Omega)=B(\Omega)+A(\Omega)e^{j\Omega}$.
+\end{ejercicio}
+\begin{solucion}
+Como $x$ es real, $A(\Omega)=\Re\{X(\Omega)\}\leftrightarrow x_e(n)$ y $jB(\Omega)=j\Im\{X(\Omega)\}\leftrightarrow x_o(n)$, luego $B(\Omega)\leftrightarrow -j\,x_o(n)$ y $A(\Omega)e^{j\Omega}\leftrightarrow x_e(n+1)$. Por tanto:
+\[
+  \boxed{y(n) = x_e(n+1) - j\,x_o(n).}
+\]
+Calculando $x_e(n)=\frac{x(n)+x(-n)}{2}$ y $x_o(n)=\frac{x(n)-x(-n)}{2}$:
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+$n$ & $-5$ & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $5$ \\
+\midrule
+$x_e(n)$ & $-\frac12$ & $\frac12$ & $-1$ & $1$ & $2$ & $1$ & $-1$ & $\frac12$ & $-\frac12$ \\
+$x_o(n)$ & $\frac12$ & $\frac12$ & $1$ & $-2$ & $0$ & $2$ & $-1$ & $-\frac12$ & $-\frac12$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Desplazando $x_e(n+1)$ una muestra a la izquierda y restando $jx_o(n)$, las muestras no nulas de $y(n)$ son:
+$y(-6)=-\frac12$, $y(-5)=-\frac12 j$, $y(-4)=\frac12$, $y(-3)=-1-\frac12 j$, $y(-2)=1-j$, $y(-1)=2+2j$, $y(0)=1$, $y(1)=-1-2j$, $y(2)=\frac12+j$, $y(3)=\frac12 j$, $y(4)=-\frac12$, $y(5)=\frac12 j$.
+\end{solucion}
+
+% --- Ej. 23: Hoja T10, Opp 5.26 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.26)}
+\label{ej:tema10-23}
+La señal $x_1(n)$ tiene espectro $X_1(\Omega)$ soportado en $[-\frac{\pi}{3},\frac{\pi}{3}]$ (repetido cada $2\pi$), donde $\Re\{X_1(\Omega)\}$ es un trapecio par de altura $1$ en $[-\frac{\pi}{6},\frac{\pi}{6}]$ que cae linealmente a $0$ en $\pm\frac{\pi}{3}$, e $\Im\{X_1(\Omega)\}$ es impar y vale $-1$ en $[\frac{\pi}{6},\frac{\pi}{3}]$ con rampa lineal $-\frac{6}{\pi}\Omega$ en $[-\frac{\pi}{6},\frac{\pi}{6}]$ (y $+1$ en $[-\frac{\pi}{3},-\frac{\pi}{6}]$).
+\begin{enumerate}[label=(\alph*)]
+  \item Exprese $x_2(n)$ en función de $x_1(n)$ si $X_2(\Omega)=\Re\{X_1(\Omega)\}+\Re\{X_1(\Omega-\frac{2\pi}{3})\}+\Re\{X_1(\Omega+\frac{2\pi}{3})\}$.
+  \item Exprese $x_3(n)$ en función de $x_1(n)$ si $X_3(\Omega)=\Im\{X_1(\Omega-\pi)\}$.
+  \item Halle el tiempo de retardo $\alpha=\dfrac{\sum_{n} n x_1(n)}{\sum_{n} x_1(n)}$ sin calcular $x_1(n)$.
+  \item Describa $X_4(\Omega)$ para $x_4(n)=x_1(n)\conv\dfrac{\sin(\pi n/6)}{\pi n}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Como $\Re\{X_1\}$ es par e $\Im\{X_1\}$ es impar, $x_1(n)$ es real, con $x_{1e}(n)\leftrightarrow\Re\{X_1(\Omega)\}$ y $x_{1o}(n)\leftrightarrow j\Im\{X_1(\Omega)\}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Los tres trapecios desplazados en $0$ y $\pm\frac{2\pi}{3}$ equivalen a multiplicar $x_{1e}(n)$ por $1+e^{j\frac{2\pi}{3}n}+e^{-j\frac{2\pi}{3}n}=1+2\cos(\frac{2\pi}{3}n)$:
+  \[
+    \boxed{x_2(n) = \frac{x_1(n)+x_1(-n)}{2}\left[1+2\cos\!\left(\frac{2\pi}{3}n\right)\right].}
+  \]
+  \item Como $\Im\{X_1(\Omega)\}\leftrightarrow -jx_{1o}(n)$, desplazar en $\pi$ multiplica por $e^{j\pi n}=(-1)^n$:
+  \[
+    \boxed{x_3(n) = -j(-1)^n\,\frac{x_1(n)-x_1(-n)}{2}.}
+  \]
+  \item Usando $\sum_n x_1(n)=X_1(0)=1$ y $\sum_n nx_1(n)=jX'_1(0)=j\bigl(\Re X'_1(0)+j\Im X'_1(0)\bigr)=-\Im X'_1(0)$ (ya que $\Re X'_1(0)=0$ en la meseta): en $\Omega=0$ la pendiente de $\Im\{X_1\}$ es $-\frac{6}{\pi}$, luego:
+  \[
+    \boxed{\alpha = \frac{jX'_1(0)}{X_1(0)} = \frac{-(-6/\pi)}{1} = \frac{6}{\pi}.}
+  \]
+  \item El filtro paso bajo ideal recorta $X_1(\Omega)$ a $\abs{\Omega}<\frac{\pi}{6}$, dejando $\Re\{X_4(\Omega)\}=1$ e $\Im\{X_4(\Omega)\}=-\frac{6}{\pi}\Omega$ en $(-\frac{\pi}{6},\frac{\pi}{6})$ y $0$ fuera.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 24: Hoja T10, Opp 5.17, 5.18 y 5.45 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.17, 5.18 y 5.45)}
+\label{ej:tema10-24}
+\begin{enumerate}[label=(\alph*)]
+  \item La señal $x(n)=(-1)^n$ tiene periodo $N_0=2$ y coeficientes DSF $a(m)$. Use la autodualidad del DSF discreto para hallar los coeficientes $b(k)$ de $g(n)=a(n)$.
+  \item Usando la dualidad DTFT--DSF continuo y el par $a^{\abs{n}}\leftrightarrow\frac{1-a^2}{1-2a\cos\Omega+a^2}$ ($\abs{a}<1$), calcule los coeficientes DSF de la señal continua periódica $f_0(x)=\dfrac{1}{5-4\cos(2\pi x)}$ de periodo $X_0=1$.
+  \item Si $x(n)\leftrightarrow X(\Omega)$ en TF en VD, exprese en función de $X(\Omega)$ las señales continuas periódicas $f_1(x)=\sum_{n=-\infty}^{\infty} x(n)e^{j\frac{2\pi}{10}nx}$ y $f_2(x)=\sum_{n=-\infty}^{\infty} x(-n)e^{j\frac{2\pi}{10}nx}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Para $x(n)=(-1)^n=e^{j\pi n}$ ($N_0=2$), $a(0)=0$ y $a(1)=1$ (periódico de periodo $2$). Por autodualidad ($a(m)\leftrightarrow\frac{1}{N_0}x(-m)$):
+  \[
+    \boxed{b(k) = \frac{1}{2}x(-k) = \frac{1}{2}(-1)^k.}
+  \]
+  \item Observamos que para $a=\frac12$, $\frac{1-a^2}{1-2a\cos\Omega+a^2}=\frac{3/4}{5/4-\cos\Omega}=\frac{3}{5-4\cos\Omega}$, luego
+  \[
+    \frac{1}{5-4\cos\Omega} = \frac{1}{3}\sum_{m=-\infty}^{\infty} \left(\frac12\right)^{\abs{m}} e^{-jm\Omega}
+    = \sum_{m=-\infty}^{\infty} \frac{1}{3}\left(\frac12\right)^{\abs{m}} e^{jm\Omega}.
+  \]
+  Sustituyendo $\Omega=2\pi x$ ($\xi_0=2\pi$ para $X_0=1$), leemos directamente los coeficientes DSF de $f_0(x)$:
+  \[
+    \boxed{c(m) = \frac{1}{3}\left(\frac12\right)^{\abs{m}}, \qquad m\in\Z.}
+  \]
+  \item Comparando con $X(\Omega)=\sum_n x(n)e^{-j\Omega n}$:
+  \[
+    \boxed{f_1(x) = X\!\left(-\frac{2\pi}{10}x\right) = X\!\left(-\frac{\pi}{5}x\right), \qquad
+    f_2(x) = X\!\left(\frac{\pi}{5}x\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 25: Hoja T10, Opp 5.42, 5.43 y 5.44 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.42, 5.43 y 5.44)}
+\label{ej:tema10-25}
+\begin{enumerate}[label=(\alph*)]
+  \item Deduzca la propiedad de modulación $g(n)=e^{j\Omega_0 n}x(n)\leftrightarrow X(\Omega-\Omega_0)$ aplicando la propiedad de multiplicación (convolución periódica en $\Omega$) a $p(n)=e^{j\Omega_0 n}$.
+  \item Sea $g(n)=x(2n)$ (diezmado por $2$). Introduciendo $v(n)=\frac{e^{-j\pi n}x(n)+x(n)}{2}$, demuestre que
+  \[
+    G(\Omega) = \frac{1}{2}\left[X\!\left(\frac{\Omega}{2}\right) + X\!\left(\frac{\Omega}{2}-\pi\right)\right].
+  \]
+  \item Sea $x_1(n)=\cos(\frac{\pi}{3}n)+\sin(\frac{\pi}{2}n)=w(nT)$, donde $w(t)=\cos(\frac{\pi t}{3T})+\sin(\frac{\pi t}{2T})$. Halle las señales $x_2(n)$ y $x_3(n)$ con espectros $X_2(\Omega)=X_1(\Omega)e^{j\Omega}$ y $X_3(\Omega)=X_1(\Omega)e^{-j\frac32\Omega}$ en $\abs{\Omega}<\pi$, y expréselas como $w(nT-\alpha)$ y $w(nT-\beta)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $P(\Omega)=2\pi\sum_k\delta(\Omega-\Omega_0-2\pi k)$, en un periodo de longitud $2\pi$ solo cae una delta en $\theta=\Omega-\Omega_0$:
+  \[
+    G(\Omega) = \frac{1}{2\pi}\int_{\per{2\pi}} X(\theta)\,2\pi\delta(\Omega-\theta-\Omega_0)\dif\theta = \boxed{X(\Omega-\Omega_0).}
+  \]
+  \item Por linealidad y modulación en $-\pi$, $V(\Omega)=\frac12[X(\Omega+\pi)+X(\Omega)]=\frac12[X(\Omega)+X(\Omega-\pi)]$. Como $v(n)=0$ para $n$ impar y $v(2k)=x(2k)=g(k)$ para $n=2k$ par, tenemos $v(n)=g_{(2)}(n)$ (relleno con ceros de $g$), luego $V(\Omega)=G(2\Omega)$, es decir:
+  \[
+    \boxed{G(\Omega) = V\!\left(\frac{\Omega}{2}\right) = \frac{1}{2}\left[X\!\left(\frac{\Omega}{2}\right) + X\!\left(\frac{\Omega}{2}-\pi\right)\right].}
+  \]
+  \item En $\abs{\Omega}<\pi$, las líneas de $X_1(\Omega)$ están en $\pm\frac{\pi}{3}$ y $\pm\frac{\pi}{2}$. Multiplicar por $e^{j\Omega}$ adelanta una muestra entera ($\alpha=-T$): $x_2(n)=x_1(n+1)=w\bigl((n+1)T\bigr)$. Multiplicar por $e^{-j\frac32\Omega}$ añade la fase $-\frac32\Omega_0$ a cada sinusoide de frecuencia $\Omega_0\in(0,\pi)$:
+  \[
+    x_3(n) = \cos\!\left(\frac{\pi}{3}\Bigl(n-\frac32\Bigr)\right) + \sin\!\left(\frac{\pi}{2}\Bigl(n-\frac32\Bigr)\right)
+    = w\!\left(nT - \frac{3T}{2}\right),
+  \]
+  luego $\boxed{\alpha=-T}$ y $\boxed{\beta=\frac{3T}{2}}$: un desplazamiento de fase lineal no entero en $\abs{\Omega}<\pi$ equivale exactamente a muestrear la señal continua subyacente desplazada en un retardo fraccionario.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 26: Hoja T10, Opp 5.47 ---
+\begin{ejercicio}[Examen]{Hoja T10 (Oppenheim, 5.47)}
+\label{ej:tema10-26}
+Determine si cada afirmación es verdadera o falsa y justifíquelo:
+\begin{enumerate}[label=(\alph*)]
+  \item Si $X(\Omega)=X(\Omega-1)$ para todo $\Omega$, entonces $x(n)=0$ para todo $\abs{n}>0$.
+  \item Si $X(\Omega)=X(\Omega-\pi)$ para todo $\Omega$, entonces $x(n)=0$ para todo $\abs{n}>0$.
+  \item Si $X(\Omega)=X(\Omega/2)$ para todo $\Omega$, entonces $x(n)=0$ para todo $\abs{n}>0$.
+  \item Si $X(\Omega)=X(2\Omega)$ para todo $\Omega$, entonces $x(n)=0$ para todo $\abs{n}>0$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Verdadera.} $X(\Omega-1)\leftrightarrow e^{jn}x(n)$, luego $x(n)(1-e^{jn})=0\ \forall n$. Como $n\in\Z$ y $\frac{1}{2\pi}\notin\Q$, $e^{jn}=1$ solo para $n=0$; por tanto $x(n)=0$ para todo $n\neq 0$.
+  \item \textbf{Falsa.} $X(\Omega-\pi)\leftrightarrow (-1)^n x(n)$, luego $x(n)[1-(-1)^n]=0$, que solo obliga a anular los $n$ \emph{impares}. Contraejemplo: $x(n)=\delta(n-2)$ tiene $X(\Omega)=e^{-j2\Omega}=X(\Omega-\pi)$ y $x(2)=1\neq 0$.
+  \item \textbf{Verdadera.} Sustituyendo $\Omega\mapsto 2\Omega$ se tiene $X(2\Omega)=X(\Omega)$, es decir, $x_{(2)}(n)=x(n)$ para todo $n$. Para cualquier $n\neq 0$ impar es $x(n)=x_{(2)}(n)=0$; luego para $n=2m$ con $m$ impar es $x(2m)=x(m)=0$, y por inducción en la potencia de $2$ que divide a $n$, $x(n)=0$ para todo $n\neq 0$.
+  \item \textbf{Verdadera.} Es exactamente la misma condición que en (c): $x(2k)=x(k)$ y $x(2k+1)=0$ implican $x(n)=0$ para todo $n\neq 0$ (solo puede sobrevivir $x(0)$).
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque III: Convolución periódica en frecuencia, modulación y filtros ideales
+% =====================================================================
+\subsection*{Bloque III: Convolución periódica en frecuencia, modulación y filtros ideales}
+
+% --- Ej. 27: Hoja T10, Opp 5.12 y 5.15 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.12 y 5.15)}
+\label{ej:tema10-27}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $y(n)=\left(\dfrac{\sin(\pi n/4)}{\pi n}\right)^2 \conv \dfrac{\sin(\Omega_c n)}{\pi n}$ con $\abs{\Omega_c}\le\pi$. Halle la condición más estricta sobre $\Omega_c$ que garantiza $y(n)=\left(\dfrac{\sin(\pi n/4)}{\pi n}\right)^2$.
+  \item Sea $y(n)=\left(\dfrac{\sin(\Omega_c n)}{\pi n}\right)^2$ con $0<\Omega_c<\pi$. Determine el valor de $\Omega_c$ para el cual $Y(\pi)=\frac12$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $g(n)=\frac{\sin(\pi n/4)}{\pi n}\leftrightarrow G(\Omega)=\rect(\frac{\Omega}{\pi/2})$ en $[-\pi,\pi]$ (soporte $[-\frac{\pi}{4},\frac{\pi}{4}]$). Por la propiedad de producto, el espectro de $g^2(n)$ es la convolución periódica $\frac{1}{2\pi}(G\convc G)(\Omega)$: un triángulo de soporte $[-\frac{\pi}{2},\frac{\pi}{2}]$ (no hay solapamiento porque $\frac{\pi}{2}<\pi$). Para que el filtro paso bajo ideal de corte $\abs{\Omega_c}$ deje pasar íntegro ese triángulo se requiere $\boxed{\frac{\pi}{2}\le\abs{\Omega_c}\le\pi}$.
+  \item Con $G(\Omega)=\rect(\frac{\Omega}{2\Omega_c})$ en $[-\pi,\pi]$, $Y(\Omega)=\frac{1}{2\pi}\int_{-\pi}^{\pi}G(\theta)G(\Omega-\theta)\dif\theta$. En $\Omega=\pi$, $G(\pi-\theta)$ vale $1$ en $[\pi-\Omega_c,\pi]\cup[-\pi,-\pi+\Omega_c]$ (pues es $2\pi$-periódica). Si $\Omega_c\le\frac{\pi}{2}$, los soportes $[-\Omega_c,\Omega_c]$ y $[\pi-\Omega_c,\pi]\cup[-\pi,-\pi+\Omega_c]$ son disjuntos y $Y(\pi)=0$. Si $\frac{\pi}{2}<\Omega_c<\pi$, la intersección consiste en dos intervalos de longitud $2\Omega_c-\pi$ cada uno (en $[\pi-\Omega_c,\Omega_c]$ y su simétrico), luego:
+  \[
+    Y(\pi) = \frac{2(2\Omega_c-\pi)}{2\pi} = \frac{2\Omega_c-\pi}{\pi}.
+  \]
+  Imponiendo $\frac{2\Omega_c-\pi}{\pi}=\frac12 \implies 2\Omega_c=\frac{3\pi}{2} \implies \boxed{\Omega_c = \frac{3\pi}{4}}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 28: Hoja T10, Opp 5.16 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.16)}
+\label{ej:tema10-28}
+El espectro de una señal $x(n)$ es
+\[
+  X(\Omega) = \sum_{k=0}^{3} \frac{(1/2)^k}{1 - \frac14 e^{-j(\Omega - \frac{\pi}{2}k)}}.
+\]
+Sabiendo que $x(n)=g(n)\,q(n)$ con $g(n)=\alpha^n u(n)$ y $q(n)$ periódica de periodo $N$: (a) halle $\alpha$; (b) halle $N$; (c) ¿es $x(n)$ real?
+\end{ejercicio}
+\begin{solucion}
+Antitransformando cada sumando con la propiedad de modulación sobre $\frac{1}{1-\frac14 e^{-j\Omega}}\leftrightarrow(\frac14)^n u(n)$:
+\[
+  x(n) = \left(\frac14\right)^n u(n)\sum_{k=0}^{3} \left(\frac12\right)^k e^{j k\frac{2\pi}{4}n}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Por inspección directa, $\boxed{\alpha=\frac14}$.
+  \item La suma $q(n)=\sum_{k=0}^{3}(\frac12)^k e^{jk\frac{2\pi}{4}n}$ tiene pulsación fundamental $\frac{2\pi}{4}=\frac{\pi}{2}$ y coeficientes $a(k)=(\frac12)^k$ ($k=0,1,2,3$), todos distintos, luego su periodo fundamental es $\boxed{N=4}$.
+  \item Para que $q(n)$ sea real debe cumplirse $a(4-k)=a^*(k)$, pero $a(1)=\frac12\neq a^*(3)=\frac18$ (de hecho $q(1)=1+\frac12 j-\frac14-\frac18 j=\frac34+\frac38 j\notin\R$). Por tanto \textbf{$x(n)$ no es real}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 29: Hoja T10, Opp 5.27 y 5.28 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.27 y 5.28)}
+\label{ej:tema10-29}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $x(n)$ una señal cuyo espectro en $[-\pi,\pi]$ es un triángulo unitario $\tri(\Omega/\pi)$ (soporte $[-\frac{\pi}{2},\frac{\pi}{2}]$). Halle la salida $y(n)$ cuando $w(n)=x(n)p(n)$ atraviesa el filtro paso bajo ideal $h(n)=\frac{\sin(\pi n/2)}{\pi n}$ para: (i) $p(n)=\cos(\pi n)$; (ii) $p(n)=\cos(\frac{\pi}{2}n)$; (iii) $p(n)=\sin(\frac{\pi}{2}n)$; (iv) $p(n)=\sum_k\delta(n-2k)$; (v) $p(n)=\sum_k\delta(n-4k)$.
+  \item Dos espectros $X(\Omega)$ y $G(\Omega)$ satisfacen $\frac{1}{2\pi}\int_{-\pi}^{\pi}X(\theta)G(\Omega-\theta)\dif\theta = 1+e^{-j\Omega}$. Halle una secuencia $g(n)$ (e indique si es única) cuando: (i) $x(n)=(-1)^n$; (ii) $x(n)=(\frac12)^n u(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)=\rect(\Omega/\pi)$ en $[-\pi,\pi]$ conserva únicamente las frecuencias en $(-\frac{\pi}{2},\frac{\pi}{2})$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $p(n)=(-1)^n$ desplaza $X(\Omega)$ a $\Omega=\pm\pi$ (soporte $[\frac{\pi}{2},\frac{3\pi}{2}]$), completamente fuera de $(-\frac{\pi}{2},\frac{\pi}{2})$: $\boxed{y(n)=0}$.
+    \item $W(\Omega)=\frac12[X(\Omega-\frac{\pi}{2})+X(\Omega+\frac{\pi}{2})]$ tiene dos triángulos de altura $\frac12$ en $[0,\pi]$ y $[-\pi,0]$. Dentro de $[-\frac{\pi}{2},\frac{\pi}{2}]$ queda $Y(\Omega)=\frac12(1-\frac{2}{\pi}\abs{\abs{\Omega}-\frac{\pi}{2}})=\frac{\abs{\Omega}}{\pi}$, que es la mitad complementaria del triángulo: $Y(\Omega)=\frac12[1-X(\Omega)]$ en $\abs{\Omega}<\frac{\pi}{2}$, es decir, $\boxed{y(n)=\frac12\frac{\sin(\pi n/2)}{\pi n}-\frac12 x(n)}$.
+    \item $W(\Omega)=\frac{1}{2j}[X(\Omega-\frac{\pi}{2})-X(\Omega+\frac{\pi}{2})]$: en $[-\frac{\pi}{2},\frac{\pi}{2}]$, $Y(\Omega)=\frac{1}{2j}\sgn(\Omega)\frac{2\abs{\Omega}}{\pi}=\frac{\Omega}{j\pi}$.
+    \item $P(\Omega)=\pi[\delta_0(\Omega)+\delta_0(\Omega-\pi)]$, luego $W(\Omega)=\frac12[X(\Omega)+X(\Omega-\pi)]$. El filtro rechaza la réplica en $\pi$ y deja $\boxed{y(n)=\frac12 x(n)}$.
+    \item $P(\Omega)=\frac{\pi}{2}\sum_{m=0}^{3}\delta_0(\Omega-m\frac{\pi}{2})$, luego $W(\Omega)=\frac14[X(\Omega)+X(\Omega-\frac{\pi}{2})+X(\Omega-\pi)+X(\Omega+\frac{\pi}{2})]$. En $(-\frac{\pi}{2},\frac{\pi}{2})$ la suma de los tres triángulos activos es constante e igual a $\frac14\bigl[1-\frac{2\abs{\Omega}}{\pi}+\frac{2\abs{\Omega}}{\pi}\bigr]=\frac14$, luego $Y(\Omega)=\frac14\rect(\Omega/\pi)$ y $\boxed{y(n)=\frac14\frac{\sin(\pi n/2)}{\pi n}}$.
+  \end{enumerate}
+  \item La ecuación equivale en el dominio discreto a $x(n)g(n)=\delta(n)+\delta(n-1)$:
+  \begin{enumerate}[label=(\roman*)]
+    \item Con $x(n)=(-1)^n\neq 0$ para todo $n$, podemos dividir en todo $\Z$: $\boxed{g(n)=\delta(n)-\delta(n-1)}$ (\textbf{única}).
+    \item Con $x(n)=(\frac12)^n u(n)$, la condición fija $g(0)=1$, $g(1)=2$ y $g(n)=0$ para $n\ge 2$, pero deja \textbf{totalmente libres} los valores de $g(n)$ para $n<0$ (donde $x(n)=0$). Por tanto \textbf{no es única}: cualquier $g(n)=\delta(n)+2\delta(n-1)+g_-(n)$ con $g_-(n)=0$ para $n\ge 0$ (y con TF existente) es solución.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 30: Hoja T10, Opp 5.30; Soliman 7.17-7.18 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.30); Soliman, 7.17 y 7.18}
+\label{ej:tema10-30}
+\begin{enumerate}[label=(\alph*)]
+  \item Para la entrada $x(n)=\sin(\frac{\pi}{8}n)-2\cos(\frac{\pi}{4}n)$, halle la salida de cada SLI discreto:
+  (i) $h_1(n)=\frac{\sin(\pi n/6)}{\pi n}$;
+  (ii) $h_2(n)=\frac{\sin(\pi n/6)}{\pi n}+\frac{\sin(\pi n/2)}{\pi n}$;
+  (iii) $h_3(n)=\frac{\sin(\pi n/6)\sin(\pi n/3)}{\pi^2 n^2}$;
+  (iv) $h_4(n)=\frac{\sin(\pi n/6)\sin(\pi n/3)}{\pi n}$.
+  \item Un filtro paso bajo ideal $h(n)=\frac{\sin(\pi n/3)}{\pi n}$ recibe: (i) el tren periódico $x(n)=\sum_k\delta(n-8k)$; (ii) la onda cuadrada periódica de periodo $8$ con $x(n)=1$ en $\abs{n}\le 2$ y $0$ en $n=\pm 3,4$; (iii) $x(n)=\delta(n+1)+\delta(n-1)$. Halle la salida en cada caso.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Las frecuencias presentes en $x(n)$ son $\Omega_1=\frac{\pi}{8}$ y $\Omega_2=\frac{\pi}{4}$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $H_1(\Omega)=\rect(\frac{\Omega}{\pi/3})$ (corte $\frac{\pi}{6}$): pasa $\frac{\pi}{8}<\frac{\pi}{6}$, rechaza $\frac{\pi}{4}>\frac{\pi}{6}\implies \boxed{y_1(n)=\sin(\frac{\pi}{8}n)}$.
+    \item $H_2(\Omega)=\rect(\frac{\Omega}{\pi/3})+\rect(\frac{\Omega}{\pi})$: ganancia $2$ en $\frac{\pi}{8}$ y $1$ en $\frac{\pi}{4}\implies \boxed{y_2(n)=2\sin(\frac{\pi}{8}n)-2\cos(\frac{\pi}{4}n)}$.
+    \item $H_3(\Omega)=\frac{1}{2\pi}\bigl(\rect(\frac{\Omega}{\pi/3})\convc\rect(\frac{\Omega}{2\pi/3})\bigr)$ es un trapecio con meseta $\frac{\pi/3}{2\pi}=\frac16$ en $\abs{\Omega}\le\frac{\pi}{6}$ y rampa lineal hasta $0$ en $\pm\frac{\pi}{2}$. En $\frac{\pi}{8}\le\frac{\pi}{6}$ vale $\frac16$; en $\frac{\pi}{4}$ (a $\frac14$ del descenso entre $\frac{\pi}{6}$ y $\frac{\pi}{2}$) vale $\frac16\cdot\frac34=\frac18$. Luego $\boxed{y_3(n)=\frac16\sin(\frac{\pi}{8}n)-\frac14\cos(\frac{\pi}{4}n)}$.
+    \item Como $h_4(n)=\frac{1}{2\pi n}[\cos(\frac{\pi}{6}n)-\cos(\frac{\pi}{2}n)]$, no es $\ell^1$ ni $\ell^2$ (diverge como $1/n$ en $n=0$ si no se especifica $h_4(0)=0$; en realidad en $n=0$ vale $0$ por paridad del seno al cuadrado dividido por $n$, y $h_4(n)=\frac{\sin(\pi n/6)}{\pi n}\sin(\frac{\pi}{3}n)$ es la modulación por $\sin(\frac{\pi}{3}n)$ del filtro $\frac{\sin(\pi n/6)}{\pi n}$!): así
+    \[
+      H_4(\Omega) = \frac{1}{2j}\left[\rect\!\left(\frac{\Omega-\pi/3}{\pi/3}\right) - \rect\!\left(\frac{\Omega+\pi/3}{\pi/3}\right)\right] \quad\text{en }[-\pi,\pi],
+    \]
+    soportada en $\frac{\pi}{6}<\abs{\Omega}<\frac{\pi}{2}$ con $H_4(\frac{\pi}{4})=\frac{1}{2j}=-\frac{j}{2}= \frac12 e^{-j\pi/2}$ y $H_4(\frac{\pi}{8})=0$. Por tanto $\boxed{y_4(n)=-2\cdot\frac12\cos(\frac{\pi}{4}n-\frac{\pi}{2})=-\sin(\frac{\pi}{4}n)}$.
+  \end{enumerate}
+  \item $H(\Omega)=\rect(\frac{\Omega}{2\pi/3})$ en $[-\pi,\pi]$ (corte $\frac{\pi}{3}$). Para $N_0=8$, $\Omega_0=\frac{\pi}{4}$: solo pasan los armónicos con $\abs{m}\frac{\pi}{4}<\frac{\pi}{3}$, es decir, $\abs{m}\le 1$ ($m=0,\pm 1$):
+  \begin{enumerate}[label=(\roman*)]
+    \item $a(m)=\frac18\ \forall m \implies \boxed{y(n)=\frac18+\frac14\cos(\frac{\pi}{4}n)}$.
+    \item $a(0)=\frac58$, $a(\pm 1)=\frac18\frac{\sin(5\pi/8)}{\sin(\pi/8)}=\frac{1+\sqrt{2}}{8}\implies \boxed{y(n)=\frac58+\frac{1+\sqrt{2}}{4}\cos(\frac{\pi}{4}n)}$.
+    \item Por invarianza, $\boxed{y(n)=h(n+1)+h(n-1)=\frac{\sin(\pi(n+1)/3)}{\pi(n+1)}+\frac{\sin(\pi(n-1)/3)}{\pi(n-1)}}$.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 31: Transformación LPF <-> HPF y filtros ideales (Hsu / Opp Cap 6) ---
+\begin{ejercicio}[Básico]{Hsu, 6.36--6.38, 6.73--6.74; Oppenheim, 6.6, 6.8, 6.38, 6.40, 6.43 y 6.44}
+\label{ej:tema10-31}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que si $h_{\text{lp}}(n)$ es la respuesta al impulso de un filtro paso bajo con respuesta en frecuencia $H_{\text{lp}}(\Omega)$, entonces $h_{\text{hp}}(n)=(-1)^n h_{\text{lp}}(n)$ define un filtro paso alto con $H_{\text{hp}}(\Omega)=H_{\text{lp}}(\Omega-\pi)$. Compruebe que en una ecuación en diferencias $\sum_k a_k y(n-k)=\sum_m b_m x(n-m)$ esto equivale a cambiar el signo de los coeficientes de índice impar ($a_k\mapsto(-1)^k a_k$, $b_m\mapsto(-1)^m b_m$).
+  \item Aplique (a) al filtro paso bajo $y(n)=x(n)+x(n-1)$ para obtener su versión paso alto.
+  \item Si a $h(n)=\frac{\sin(\Omega_c n)}{\pi n}$ ($0<\Omega_c<\frac{\pi}{2}$) se le insertan ceros formando $h_1(n)=h_{(2)}(n)$, ¿qué tipo de filtro resulta?
+  \item Demuestre que la interconexión de modular la entrada por $(-1)^n$, filtrar con $H_{\text{lp}}(\Omega)$ y volver a modular la salida por $(-1)^n$ es un SLI equivalente al filtro paso alto $H_{\text{lp}}(\Omega-\pi)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $(-1)^n=e^{j\pi n}$, la propiedad de modulación da $H_{\text{hp}}(\Omega)=H_{\text{lp}}(\Omega-\pi)$, que traslada la banda de paso centrada en $\Omega=0$ hacia $\Omega=\pm\pi$. Sustituyendo $\Omega\mapsto\Omega-\pi$ en $H_{\text{lp}}(\Omega)=\frac{\sum_m b_m e^{-j\Omega m}}{\sum_k a_k e^{-j\Omega k}}$, como $e^{-j(\Omega-\pi)k}=(-1)^k e^{-j\Omega k}$, resulta:
+  \[
+    \boxed{H_{\text{hp}}(\Omega) = \frac{\sum_m (-1)^m b_m e^{-j\Omega m}}{\sum_k (-1)^k a_k e^{-j\Omega k}}.}
+  \]
+  \item Cambiando el signo del término $x(n-1)$: $\boxed{y(n)=x(n)-x(n-1)}$, con $H_{\text{hp}}(\Omega)=1-e^{-j\Omega}=2j e^{-j\Omega/2}\sin(\Omega/2)$ (nulo en $\Omega=0$, máximo $2$ en $\Omega=\pm\pi$).
+  \item $H_1(\Omega)=H(2\Omega)$ comprime el espectro en factor $2$, creando en $[-\pi,\pi]$ una banda paso bajo en $[-\frac{\Omega_c}{2},\frac{\Omega_c}{2}]$ y dos bandas paso alto en $[\pi-\frac{\Omega_c}{2},\pi]$ y $[-\pi,-\pi+\frac{\Omega_c}{2}]$: es un filtro \textbf{multibanda (paso bajo $+$ paso alto / elimina banda)}.
+  \item En frecuencia: $W(\Omega)=X(\Omega-\pi)\to V(\Omega)=H_{\text{lp}}(\Omega)X(\Omega-\pi)\to Y(\Omega)=V(\Omega-\pi)=H_{\text{lp}}(\Omega-\pi)X(\Omega-2\pi)=H_{\text{lp}}(\Omega-\pi)X(\Omega)$ (por periodicidad $2\pi$). Es un SLI con $\boxed{H_{\text{eq}}(\Omega)=H_{\text{lp}}(\Omega-\pi)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 32: EXAMEN JUNIO 2024, EJ. 4 ---
+\begin{ejercicio}[Examen]{Examen Junio 2024, Ej.\ 4}
+\label{ej:tema10-ex-j24-4}
+Considere el SLI discreto formado por la interconexión de los cuatro subsistemas $H_1(\Omega), H_2(\Omega), H_3(\Omega)$ y $H_4(\Omega)$ del diagrama siguiente:
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=1.1cm, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.4cm, minimum height=0.7cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (x) {$x(n)$};
+  \coordinate[right=0.6cm of x] (split);
+  \node[blk, above right=0.55cm and 0.9cm of split] (h1) {$H_1(\Omega)$};
+  \node[blk, below right=0.55cm and 0.9cm of split] (h2) {$H_2(\Omega)$};
+  \coordinate[right=1.0cm of h1] (tap1);
+  \node[sum, right=1.0cm of h2] (s1) {$+$};
+  \node[blk, right=1.1cm of tap1] (h3) {$H_3(\Omega)$};
+  \node[blk, right=1.1cm of s1] (h4) {$H_4(\Omega)$};
+  \node[sum, right=1.2cm of $(h3)!0.5!(h4)$] (s2) {$+$};
+  \node[right=0.8cm of s2] (y) {$y(n)$};
+  \draw (x) -- (split);
+  \draw[->] (split) |- (h1);
+  \draw[->] (split) |- (h2);
+  \draw[->] (h1) -- (h3);
+  \draw[->] (tap1) -- (s1);
+  \draw[->] (h2) -- (s1);
+  \draw[->] (s1) -- (h4);
+  \draw[->] (h3) -| (s2);
+  \draw[->] (h4) -| (s2);
+  \draw[->] (s2) -- (y);
+\end{tikzpicture}
+\end{center}
+Las respuestas en frecuencia $H_1(\Omega), H_2(\Omega), H_3(\Omega)$ en el periodo $[-\pi,\pi]$ vienen dadas por las gráficas siguientes (todas de altura máxima $1$, y $H_3(\Omega)=-1$ en $\frac{\pi}{2}<\abs{\Omega}\le\pi$), mientras que el cuarto subsistema tiene respuesta al impulso $h_4(n)=\delta(n)-\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)$:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.25, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_1(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={1}]
+  \addplot coordinates {(-3.142,1) (-1.571,1) (0,0) (1.571,1) (3.142,1)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.25, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_2(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={1}]
+  \addplot coordinates {(-3.142,0) (-1.571,1) (1.571,1) (3.142,0)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-1.3, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_3(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={-1,1}]
+  \addplot coordinates {(-3.142,-1) (-1.571,-1) (-1.571,1) (1.571,1) (1.571,-1) (3.142,-1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+Se pide:
+\begin{enumerate}[label=(\alph*)]
+  \item Calcular y representar $H_4(\Omega)$ en $[-\pi,\pi]$.
+  \item Calcular y representar la respuesta en frecuencia equivalente $H_{\text{eq}}(\Omega)$ en $[-\pi,\pi]$.
+  \item Determinar la respuesta al impulso equivalente $h_{\text{eq}}(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Usando $\delta(n)\leftrightarrow 1$ y el Par~II~\eqref{eq:tema10-par-sinc} con $\Omega_c=\frac{\pi}{2}$, $\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)\leftrightarrow\rect\bigl(\frac{\Omega}{\pi}\bigr)$ en $[-\pi,\pi]$:
+  \[
+    \boxed{H_4(\Omega) = 1 - \rect\!\left(\frac{\Omega}{\pi}\right) = \begin{cases} 0, & \abs{\Omega}<\frac{\pi}{2},\\ 1, & \frac{\pi}{2}<\abs{\Omega}\le\pi, \end{cases}}
+  \]
+  es decir, un filtro \textbf{paso alto ideal} de frecuencia de corte $\frac{\pi}{2}$.
+  \item Leyendo el diagrama de bloques en frecuencia: la rama superior entrega $H_1(\Omega)H_3(\Omega)X(\Omega)$; al sumador inferior llegan $H_2(\Omega)X(\Omega)$ y $H_1(\Omega)X(\Omega)$, luego la rama inferior entrega $[H_1(\Omega)+H_2(\Omega)]H_4(\Omega)X(\Omega)$. Sumando ambas ramas:
+  \[
+    H_{\text{eq}}(\Omega) = H_1(\Omega)H_3(\Omega) + \bigl[H_1(\Omega)+H_2(\Omega)\bigr]H_4(\Omega).
+  \]
+  Evaluamos tramo a tramo en $[-\pi,\pi]$:
+  \begin{itemize}
+    \item En $\abs{\Omega}<\frac{\pi}{2}$: $H_1(\Omega)=\frac{2}{\pi}\abs{\Omega}$, $H_3(\Omega)=1$, $H_4(\Omega)=0$, luego
+    \[
+      H_{\text{eq}}(\Omega) = H_1(\Omega)\cdot 1 + 0 = \frac{2}{\pi}\abs{\Omega}.
+    \]
+    \item En $\frac{\pi}{2}<\abs{\Omega}\le\pi$: $H_1(\Omega)=1$, $H_2(\Omega)=2-\frac{2}{\pi}\abs{\Omega}$, $H_3(\Omega)=-1$, $H_4(\Omega)=1$, luego los términos de $H_1$ se cancelan exactamente:
+    \[
+      H_{\text{eq}}(\Omega) = 1\cdot(-1) + \bigl[1+H_2(\Omega)\bigr]\cdot 1 = H_2(\Omega) = 2 - \frac{2}{\pi}\abs{\Omega}.
+    \]
+  \end{itemize}
+  Por tanto $H_{\text{eq}}(\Omega)$ consiste en dos triángulos unitarios simétricos centrados en $\pm\frac{\pi}{2}$ de base $\pi$:
+  \[
+    \boxed{H_{\text{eq}}(\Omega) = \tri\!\left(\frac{\Omega-\pi/2}{\pi}\right) + \tri\!\left(\frac{\Omega+\pi/2}{\pi}\right) \quad\text{en }[-\pi,\pi].}
+  \]
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=10.5cm, height=3.4cm, xmin=-3.4, xmax=3.4, ymin=-0.15, ymax=1.25,
+    xlabel={$\Omega$}, ylabel={},
+    xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={0.5,1},
+    legend style={at={(0.5,0.98)}, anchor=north}]
+    \addplot coordinates {(-3.142,0) (-1.571,1) (0,0) (1.571,1) (3.142,0)};
+    \addlegendentry{$H_{\text{eq}}(\Omega)$}
+    \addplot coordinates {(-3.142,1) (-1.571,1) (-1.571,0) (1.571,0) (1.571,1) (3.142,1)};
+    \addlegendentry{$H_4(\Omega)$}
+  \end{axis}
+  \end{tikzpicture}
+  \captionof{figure}{Respuestas $H_4(\Omega)$ y $H_{\text{eq}}(\Omega)$ en $[-\pi,\pi]$ del Examen de Junio 2024, Ej.~4.}
+  \label{fig:tema10-ex-j24-4}
+  \end{center}
+  \item Para el triángulo unitario centrado en el origen $T(\Omega)=\tri(\Omega/\pi)$ en $[-\pi,\pi]$ (soporte $[-\frac{\pi}{2},\frac{\pi}{2}]$), observamos que $T(\Omega)=\frac{2}{\pi}\bigl(\rect(\frac{\Omega}{\pi/2})\conv\rect(\frac{\Omega}{\pi/2})\bigr)=4\cdot\frac{1}{2\pi}\bigl(\rect(\frac{\Omega}{\pi/2})\convc\rect(\frac{\Omega}{\pi/2})\bigr)$, cuya transformada inversa es $4\bigl(\frac14\sinc(\frac{\pi}{4}n)\bigr)^2 = \frac14\sinc^2\bigl(\frac{\pi}{4}n\bigr)$. Al desplazar a $\pm\frac{\pi}{2}$ y sumar ($T(\Omega-\frac{\pi}{2})+T(\Omega+\frac{\pi}{2})\leftrightarrow 2\cos(\frac{\pi}{2}n)\,t(n)$), obtenemos:
+  \[
+    \boxed{h_{\text{eq}}(n) = \frac{1}{2}\sinc^2\!\left(\frac{\pi}{4}n\right)\cos\!\left(\frac{\pi}{2}n\right).}
+  \]
+  (Comprobación directa: $h_{\text{eq}}(0)=\frac12=\frac{1}{2\pi}\int_{-\pi}^{\pi}H_{\text{eq}}(\Omega)\dif\Omega=\frac{\pi}{2\pi}$, $h_{\text{eq}}(n)=0$ para todo $n$ impar, y para $n=2k\neq 0$, $h_{\text{eq}}(2k)=\frac{(-1)^k}{2}\bigl(\frac{\sin(k\pi/2)}{k\pi/2}\bigr)^2$, que solo es no nulo cuando $k$ es impar: $h_{\text{eq}}(\pm 2)=-\frac{2}{\pi^2}$, $h_{\text{eq}}(\pm 6)=-\frac{2}{9\pi^2}$, etc.)
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: SLI discretos, ecuaciones en diferencias y fracciones simples
+% =====================================================================
+\subsection*{Bloque IV: SLI discretos, ecuaciones en diferencias y fracciones simples en $e^{-j\Omega}$}
+
+% --- Ej. 33: Opp 5.13, 5.19; Hsu 6.31, 6.32, 6.71; Soliman 7.19, 7.20 ---
+\begin{ejercicio}[Básico]{Oppenheim, 5.13 y 5.19; Hsu, 6.31, 6.32 y 6.71; Soliman, 7.19 y 7.20}
+\label{ej:tema10-33}
+\begin{enumerate}[label=(\alph*)]
+  \item Un SLI causal estable viene dado por $y(n)-\frac16 y(n-1)-\frac16 y(n-2)=x(n)$. Halle $H(\Omega)$ y $h(n)$.
+  \item Un SLI con $h_1(n)=(\frac13)^n u(n)$ se conecta en paralelo con otro SLI causal $h_2(n)$, obteniéndose la respuesta global $H(\Omega)=\dfrac{-12+5e^{-j\Omega}}{12-7e^{-j\Omega}+e^{-j2\Omega}}$. Halle $h_2(n)$.
+  \item Para la ecuación en diferencias $y(n)-\frac34 y(n-1)+\frac18 y(n-2)=x(n)$, halle $H(\Omega)$, $h(n)$ y la salida ante $x(n)=(\frac14)^n u(n)$ (compare con el Ejemplo~\ref{ex:sli-slide32}).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando la ecuación en diferencias y factorizando $1-\frac16 w-\frac16 w^2=(1-\frac12 w)(1+\frac13 w)$:
+  \[
+    H(\Omega) = \frac{1}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1+\frac13 e^{-j\Omega}\bigr)}
+    = \frac{\frac35}{1-\frac12 e^{-j\Omega}} + \frac{\frac25}{1+\frac13 e^{-j\Omega}}
+    \implies \boxed{h(n) = \left[\frac35\left(\frac12\right)^n + \frac25\left(-\frac13\right)^n\right]u(n).}
+  \]
+  \item Dividiendo numerador y denominador de $H(\Omega)$ por $12$:
+  \[
+    H(\Omega) = \frac{-1+\frac{5}{12}e^{-j\Omega}}{\bigl(1-\frac13 e^{-j\Omega}\bigr)\bigl(1-\frac14 e^{-j\Omega}\bigr)}
+    = \frac{1}{1-\frac13 e^{-j\Omega}} - \frac{2}{1-\frac14 e^{-j\Omega}}.
+  \]
+  Como $H(\Omega)=H_1(\Omega)+H_2(\Omega)$ y $H_1(\Omega)=\frac{1}{1-\frac13 e^{-j\Omega}}$, resulta $H_2(\Omega)=\frac{-2}{1-\frac14 e^{-j\Omega}}$, luego $\boxed{h_2(n) = -2\bigl(\frac14\bigr)^n u(n)}$.
+  \item Es la mitad exacta del sistema del Ejemplo~\ref{ex:sli-slide32}:
+  \[
+    H(\Omega) = \frac{1}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac14 e^{-j\Omega}\bigr)}, \qquad
+    \boxed{h(n) = \left[2\left(\frac12\right)^n - \left(\frac14\right)^n\right]u(n),}
+  \]
+  y ante $x(n)=(\frac14)^n u(n)$: $\boxed{y(n) = \left[4\bigl(\frac12\bigr)^n - (n+3)\bigl(\frac14\bigr)^n\right]u(n)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 34: Hoja T10, Opp 5.14 y 5.20 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.14 y 5.20)}
+\label{ej:tema10-34}
+\begin{enumerate}[label=(\alph*)]
+  \item De un SLI discreto $S$ se sabe que: (1) $(\frac14)^n u(n)\to g(n)$ con $g(n)=0$ para $n\ge 2$ y $n<0$; (2) $H(\pi/2)=1$; (3) $H(\Omega)=H(\Omega-\pi)$. Determine $h(n)$.
+  \item Un SLI causal y estable transforma $(\frac45)^n u(n)\longrightarrow n\bigl(\frac45\bigr)^n u(n)$. Halle $H(\Omega)$ y la ecuación en diferencias que relaciona $x(n)$ con $y(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por (1), $g(n)=g(0)\delta(n)+g(1)\delta(n-1)$, luego $G(\Omega)=g(0)+g(1)e^{-j\Omega}$. Como $X(\Omega)=\frac{1}{1-\frac14 e^{-j\Omega}}$:
+  \[
+    H(\Omega) = \frac{G(\Omega)}{X(\Omega)} = \bigl(g(0)+g(1)e^{-j\Omega}\bigr)\left(1-\frac14 e^{-j\Omega}\right)
+    = g(0) + \left(g(1)-\frac{g(0)}{4}\right)e^{-j\Omega} - \frac{g(1)}{4}e^{-j2\Omega}.
+  \]
+  Por (3), $H(\Omega)=H(\Omega-\pi)$ implica $h(n)=0$ para todo $n$ impar, luego $h(1)=g(1)-\frac{g(0)}{4}=0\implies g(1)=\frac{g(0)}{4}$ y $H(\Omega)=g(0)\bigl(1-\frac{1}{16}e^{-j2\Omega}\bigr)$. Por (2), $H(\pi/2)=g(0)(1+\frac{1}{16})=1\implies g(0)=\frac{16}{17}$. Así:
+  \[
+    \boxed{h(n) = \frac{16}{17}\delta(n) - \frac{1}{17}\delta(n-2).}
+  \]
+  \item Tenemos $X(\Omega)=\frac{1}{1-\frac45 e^{-j\Omega}}$ e $Y(\Omega)=\frac{\frac45 e^{-j\Omega}}{(1-\frac45 e^{-j\Omega})^2}$ (por diferenciación en $\Omega$). Dividiendo:
+  \[
+    \boxed{H(\Omega) = \frac{Y(\Omega)}{X(\Omega)} = \frac{\frac45 e^{-j\Omega}}{1-\frac45 e^{-j\Omega}},}
+  \]
+  que corresponde a la ecuación en diferencias $\boxed{y(n)-\frac45 y(n-1)=\frac45 x(n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 35: Hoja T10, Opp 5.29; Soliman 7.15-7.16 ---
+\begin{ejercicio}[Medio]{Hoja T10 (Oppenheim, 5.29); Soliman, 7.15 y 7.16}
+\label{ej:tema10-35}
+Use la TF en VD para hallar la salida $y(n)$ en cada caso:
+\begin{enumerate}[label=(\alph*)]
+  \item $h(n)=(\frac12)^n u(n)$ con entradas: (i) $x(n)=(\frac34)^n u(n)$; (ii) $x(n)=(n+1)(\frac14)^n u(n)$; (iii) $x(n)=(-1)^n$.
+  \item $h(n)=(\frac12)^n\cos(\frac{\pi}{2}n)u(n)$ con entradas: (i) $x(n)=(\frac12)^n u(n)$; (ii) $x(n)=\cos(\frac{\pi}{2}n)$.
+  \item $X(\Omega)=3e^{j\Omega}+1-e^{-j\Omega}+2e^{-j3\Omega}$ y $H(\Omega)=-e^{j\Omega}+2e^{-j2\Omega}+e^{j4\Omega}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)=\frac{1}{1-\frac12 e^{-j\Omega}}$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $Y(\Omega)=\frac{1}{(1-\frac12 e^{-j\Omega})(1-\frac34 e^{-j\Omega})}=\frac{-2}{1-\frac12 e^{-j\Omega}}+\frac{3}{1-\frac34 e^{-j\Omega}} \implies \boxed{y(n)=\bigl[3(\frac34)^n-2(\frac12)^n\bigr]u(n)}$.
+    \item $Y(\Omega)=\frac{1}{(1-\frac12 w)(1-\frac14 w)^2}=\frac{4}{1-\frac12 w}-\frac{2}{1-\frac14 w}-\frac{1}{(1-\frac14 w)^2} \implies \boxed{y(n)=\bigl[4(\frac12)^n-(n+3)(\frac14)^n\bigr]u(n)}$.
+    \item $(-1)^n=e^{j\pi n}$ es autofunción de $H$ con valor propio $H(\pi)=\frac{1}{1+\frac12}=\frac23 \implies \boxed{y(n)=\frac23(-1)^n}$.
+  \end{enumerate}
+  \item Como $\cos(\frac{\pi}{2}n)$ se anula en $n$ impar y vale $(-1)^k$ en $n=2k$, $H(\Omega)=\sum_{k=0}^{\infty}\bigl(-\frac14 e^{-j2\Omega}\bigr)^k=\frac{1}{1+\frac14 e^{-j2\Omega}}$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $Y(\Omega)=\frac{1}{(1+\frac14 w^2)(1-\frac12 w)}=\frac{\frac12}{1-\frac12 w}+\frac{\frac12+\frac14 w}{1+\frac14 w^2}$. Como $\frac{1}{1+\frac14 e^{-j2\Omega}}\leftrightarrow (\frac12)^n\cos(\frac{\pi}{2}n)u(n)$ y $\frac{\frac12 e^{-j\Omega}}{1+\frac14 e^{-j2\Omega}}\leftrightarrow (\frac12)^n\sin(\frac{\pi}{2}n)u(n)$, resulta
+    \[
+      \boxed{y(n) = \frac12\left(\frac12\right)^n\left[1 + \cos\!\left(\frac{\pi}{2}n\right) + \sin\!\left(\frac{\pi}{2}n\right)\right]u(n).}
+    \]
+    \item Evaluando $H(\pm\frac{\pi}{2})=\frac{1}{1-\frac14}=\frac43$ (real y par): $\boxed{y(n)=\frac43\cos(\frac{\pi}{2}n)}$.
+  \end{enumerate}
+  \item Multiplicando los polinomios en $e^{j\Omega}$:
+  \[
+    Y(\Omega) = 3e^{j5\Omega} + e^{j4\Omega} - e^{j3\Omega} - 3e^{j2\Omega} + e^{j\Omega} + 1 + 6e^{-j\Omega} + 2e^{-j2\Omega} - 2e^{-j3\Omega} + 4e^{-j5\Omega},
+  \]
+  es decir,
+  \[
+    \boxed{\begin{aligned}
+      y(n) &= 3\delta(n+5)+\delta(n+4)-\delta(n+3)-3\delta(n+2)+\delta(n+1)\\
+           &\quad +\delta(n)+6\delta(n-1)+2\delta(n-2)-2\delta(n-3)+4\delta(n-5).
+    \end{aligned}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 36: Opp 5.33 y 5.34 ---
+\begin{ejercicio}[Medio]{Oppenheim, 5.33 y 5.34}
+\label{ej:tema10-36}
+\begin{enumerate}[label=(\alph*)]
+  \item Para el SLI causal $y(n)+\frac12 y(n-1)=x(n)$, halle $H(\Omega)$ y la salida para: (i) $x(n)=(\frac12)^n u(n)$; (ii) $x(n)=(-\frac12)^n u(n)$; (iii) $x(n)=\delta(n)+\frac12\delta(n-1)$; (iv) $X(\Omega)=\frac{1-\frac14 e^{-j\Omega}}{1+\frac12 e^{-j\Omega}}$; (v) $X(\Omega)=\frac{1}{(1-\frac14 e^{-j\Omega})(1+\frac12 e^{-j\Omega})}$.
+  \item Dos SLI en cascada tienen $H_1(\Omega)=\dfrac{2-e^{-j\Omega}}{1+\frac12 e^{-j\Omega}}$ y $H_2(\Omega)=\dfrac{1}{1-\frac12 e^{-j\Omega}+\frac14 e^{-j2\Omega}}$. Halle la ecuación en diferencias global y la respuesta al impulso $h(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)=\frac{1}{1+\frac12 e^{-j\Omega}}$, $h(n)=(-\frac12)^n u(n)$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $Y=\frac{1}{(1+\frac12 w)(1-\frac12 w)}=\frac{1/2}{1+\frac12 w}+\frac{1/2}{1-\frac12 w} \implies \boxed{y(n)=\frac12\bigl[(-\frac12)^n+(\frac12)^n\bigr]u(n)}$.
+    \item $Y=\frac{1}{(1+\frac12 w)^2}\implies \boxed{y(n)=(n+1)(-\frac12)^n u(n)}$.
+    \item $X(\Omega)=1+\frac12 e^{-j\Omega}$ cancela el denominador de $H$: $Y(\Omega)=1\implies \boxed{y(n)=\delta(n)}$.
+    \item $Y=\frac{1-\frac14 w}{(1+\frac12 w)^2}=\frac{-\frac12}{1+\frac12 w}+\frac{\frac32}{(1+\frac12 w)^2}\implies \boxed{y(n)=\bigl(\frac32 n+1\bigr)(-\frac12)^n u(n)}$.
+    \item $Y=\frac{1}{(1-\frac14 w)(1+\frac12 w)^2}=\frac{1/9}{1-\frac14 w}+\frac{2/9}{1+\frac12 w}+\frac{2/3}{(1+\frac12 w)^2}\implies \boxed{y(n)=\bigl[\frac19(\frac14)^n+\bigl(\frac23 n+\frac89\bigr)(-\frac12)^n\bigr]u(n)}$.
+  \end{enumerate}
+  \item Observamos que $(1+\frac12 w)(1-\frac12 w+\frac14 w^2)=1+\frac18 w^3$ (suma de cubos), luego:
+  \[
+    H(\Omega) = H_1(\Omega)H_2(\Omega) = \frac{2-e^{-j\Omega}}{1+\frac18 e^{-j3\Omega}}
+    \;\Longleftrightarrow\;
+    \boxed{y(n)+\frac18 y(n-3) = 2x(n)-x(n-1).}
+  \]
+  Expandiendo $\frac{1}{1+\frac18 e^{-j3\Omega}}=\sum_{k=0}^{\infty}\bigl(-\frac18\bigr)^k e^{-j3k\Omega}$, la respuesta al impulso solo tiene muestras en $n=3k$ y $n=3k+1$:
+  \[
+    \boxed{h(n) = \sum_{k=0}^{\infty}\left(-\frac18\right)^k \bigl[2\delta(n-3k)-\delta(n-3k-1)\bigr].}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 37: Hoja T10, Opp 5.31 y 5.32 ---
+\begin{ejercicio}[Examen]{Hoja T10 (Oppenheim, 5.31 y 5.32)}
+\label{ej:tema10-37}
+\begin{enumerate}[label=(\alph*)]
+  \item Un SLI discreto satisface $\cos(\Omega_0 n)\longrightarrow\Omega_0\cos(\Omega_0 n)$ para todo $\Omega_0\in[0,\pi]$ (y por paridad del coseno, $H(-\Omega)=H(\Omega)$). Determine $H(\Omega)$ y $h(n)$.
+  \item Sean $h_1(n)$ y $h_2(n)$ las respuestas al impulso de dos SLI discretos \textbf{causales}. Demuestre si es cierta en general la identidad:
+  \[
+    \left[\frac{1}{2\pi}\int_{-\pi}^{\pi} H_1(\Omega)\dif\Omega\right]\left[\frac{1}{2\pi}\int_{-\pi}^{\pi} H_2(\Omega)\dif\Omega\right]
+    = \frac{1}{2\pi}\int_{-\pi}^{\pi} H_1(\Omega)H_2(\Omega)\dif\Omega.
+  \]
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $\cos(\Omega_0 n)=\cos(-\Omega_0 n)$ y la ganancia $\Omega_0$ es real y par en $[-\pi,\pi]$, debe ser $\boxed{H(\Omega)=\abs{\Omega}}$ en $[-\pi,\pi]$ (repetida cada $2\pi$). Integrando por partes:
+  \[
+    h(n) = \frac{1}{\pi}\int_{0}^{\pi} \Omega\cos(\Omega n)\dif\Omega
+    = \begin{cases}
+      \dfrac{\pi}{2}, & n=0,\\[6pt]
+      \dfrac{\cos(\pi n)-1}{\pi n^2}, & n\neq 0
+    \end{cases}
+    = \boxed{\begin{cases}\dfrac{\pi}{2}, & n=0,\\ 0, & n\neq 0\text{ par},\\ -\dfrac{2}{\pi n^2}, & n\text{ impar}.\end{cases}}
+  \]
+  \item \textbf{Es verdadera.} Por la ecuación de síntesis evaluada en $n=0$, el miembro izquierdo es $h_1(0)\,h_2(0)$ y el miembro derecho es $(h_1\conv h_2)(0)=\sum_{k=-\infty}^{\infty} h_1(k)h_2(-k)$. Como ambos sistemas son \textbf{causales}, $h_1(k)=0$ para $k<0$ y $h_2(-k)=0$ para $-k<0$ (es decir, $k>0$). Así el único término no nulo del sumatorio es $k=0$:
+  \[
+    (h_1\conv h_2)(0) = \sum_{k=-\infty}^{\infty} h_1(k)h_2(-k) = h_1(0)\,h_2(0),
+  \]
+  quedando probada la identidad. (Sin causalidad sería falsa en general.)
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 38: Opp 5.36 ---
+\begin{ejercicio}[Examen]{Oppenheim, 5.36}
+\label{ej:tema10-38}
+\begin{enumerate}[label=(\alph*)]
+  \item ¿Qué relación liga $H(\Omega)$ y $G(\Omega)$ si dos SLI estables son inversos entre sí?
+  \item Halle la ecuación en diferencias y la respuesta al impulso $g(n)$ del sistema inverso (estable) para:
+  (i) $y(n)=x(n)-\frac14 x(n-1)$;
+  (ii) $y(n)+\frac12 y(n-1)=x(n)$;
+  (iii) $y(n)+\frac12 y(n-1)=x(n)-\frac14 x(n-1)$;
+  (iv) $y(n)+\frac54 y(n-1)-\frac18 y(n-2)=x(n)-\frac14 x(n-1)-\frac18 x(n-2)$.
+  \item Para el SLI causal $y(n)+y(n-1)+\frac14 y(n-2)=x(n-1)-\frac12 x(n-2)$, demuestre que su inverso exacto no es causal y halle un SLI causal \emph{inverso con retardo de una muestra} ($w(n)=x(n-1)$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)G(\Omega)=1 \implies \boxed{G(\Omega)=1/H(\Omega)}$ (exige $H(\Omega)\neq 0\ \forall\Omega$).
+  \item Invirtiendo $H(\Omega)$ (intercambiando los papeles de entrada y salida en la ecuación en diferencias):
+  \begin{enumerate}[label=(\roman*)]
+    \item $G(\Omega)=\frac{1}{1-\frac14 e^{-j\Omega}}\implies \boxed{g(n)=(\frac14)^n u(n)}$, \ $w(n)-\frac14 w(n-1)=y(n)$.
+    \item $G(\Omega)=1+\frac12 e^{-j\Omega}\implies \boxed{g(n)=\delta(n)+\frac12\delta(n-1)}$, \ $w(n)=y(n)+\frac12 y(n-1)$.
+    \item $G(\Omega)=\frac{1+\frac12 e^{-j\Omega}}{1-\frac14 e^{-j\Omega}}=1+\frac{\frac34 e^{-j\Omega}}{1-\frac14 e^{-j\Omega}}\implies \boxed{g(n)=\delta(n)+3(\frac14)^n u(n-1)}$, \ $w(n)-\frac14 w(n-1)=y(n)+\frac12 y(n-1)$.
+    \item Factorizando $1-\frac14 w-\frac18 w^2=(1-\frac12 w)(1+\frac14 w)$:
+    \[
+      G(\Omega) = \frac{1+\frac54 w-\frac18 w^2}{(1-\frac12 w)(1+\frac14 w)}
+      = 1 + \frac{\frac32 w}{(1-\frac12 w)(1+\frac14 w)}
+      = 1 + \frac{2}{1-\frac12 w} - \frac{2}{1+\frac14 w},
+    \]
+    luego $\boxed{g(n)=\delta(n)+\bigl[2(\frac12)^n-2(-\frac14)^n\bigr]u(n)}$.
+  \end{enumerate}
+  \item $H(\Omega)=\frac{e^{-j\Omega}(1-\frac12 e^{-j\Omega})}{(1+\frac12 e^{-j\Omega})^2}$, cuyo inverso exacto $H^{-1}(\Omega)=e^{j\Omega}\frac{(1+\frac12 e^{-j\Omega})^2}{1-\frac12 e^{-j\Omega}}$ contiene el factor de adelanto $e^{j\Omega}$, luego $h^{-1}(-1)=1\neq 0$ (\textbf{no causal}). Si permitimos un retardo de una muestra ($W(\Omega)=e^{-j\Omega}X(\Omega)$), basta multiplicar por $e^{-j\Omega}$:
+  \[
+    G_{\text{ret}}(\Omega) = e^{-j\Omega}H^{-1}(\Omega) = \frac{1+e^{-j\Omega}+\frac14 e^{-j2\Omega}}{1-\frac12 e^{-j\Omega}}
+    = -3 - \frac12 e^{-j\Omega} + \frac{4}{1-\frac12 e^{-j\Omega}},
+  \]
+  que es \textbf{causal y estable}, con ecuación $\boxed{w(n)-\frac12 w(n-1)=y(n)+y(n-1)+\frac14 y(n-2)}$ y respuesta al impulso $\boxed{g_{\text{ret}}(n)=-3\delta(n)-\frac12\delta(n-1)+4(\frac12)^n u(n)=\delta(n)+\frac32\delta(n-1)+(\frac12)^{n-2}u(n-2)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 39: Hoja T10, Opp 5.48 y 5.49 ---
+\begin{ejercicio}[Examen]{Hoja T10 (Oppenheim, 5.48 y 5.49)}
+\label{ej:tema10-39}
+\begin{enumerate}[label=(\alph*)]
+  \item Un SLI causal se describe mediante dos ecuaciones acopladas con una señal intermedia $w(n)$:
+  \[
+    y(n)+\frac14 y(n-1)+w(n)+\frac12 w(n-1) = \frac23 x(n), \qquad
+    y(n)-\frac54 y(n-1)+2w(n)-2w(n-1) = -\frac53 x(n).
+  \]
+  Elimine $w(n)$ en el dominio de Fourier para hallar $H(\Omega)$, $h(n)$ y una única ecuación en diferencias entre $x(n)$ e $y(n)$.
+  \item Un sistema discreto relaciona sus transformadas mediante $Y(\Omega)=2X(\Omega)+e^{-j\Omega}X(\Omega)-\dfrac{\dif X(\Omega)}{\dif\Omega}$. Determine si es lineal, si es invariante y cuál es su salida ante $x(n)=\delta(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $z^{-1}=e^{-j\Omega}$, transformamos ambas ecuaciones:
+  \[
+    \left(1+\frac14 z^{-1}\right)Y + \left(1+\frac12 z^{-1}\right)W = \frac23 X, \qquad
+    \left(1-\frac54 z^{-1}\right)Y + 2(1-z^{-1})W = -\frac53 X.
+  \]
+  Multiplicando la primera por $2(1-z^{-1})$, la segunda por $(1+\frac12 z^{-1})$ y restando para eliminar $W$:
+  \[
+    \bigl[2(1-z^{-1})(1+\tfrac14 z^{-1}) - (1+\tfrac12 z^{-1})(1-\tfrac54 z^{-1})\bigr]Y
+    = \bigl[\tfrac43(1-z^{-1}) + \tfrac53(1+\tfrac12 z^{-1})\bigr]X.
+  \]
+  Simplificando ambos corchetes:
+  \[
+    \left(1 - \frac34 z^{-1} + \frac18 z^{-2}\right)Y(\Omega) = \left(3 - \frac12 z^{-1}\right)X(\Omega),
+  \]
+  de donde la ecuación única es $\boxed{y(n)-\frac34 y(n-1)+\frac18 y(n-2)=3x(n)-\frac12 x(n-1)}$ y
+  \[
+    H(\Omega) = \frac{3-\frac12 e^{-j\Omega}}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac14 e^{-j\Omega}\bigr)}
+    = \frac{4}{1-\frac12 e^{-j\Omega}} - \frac{1}{1-\frac14 e^{-j\Omega}}
+    \implies \boxed{h(n) = \left[4\left(\frac12\right)^n - \left(\frac14\right)^n\right]u(n).}
+  \]
+  \item Antitransformando mediante $nx(n)\leftrightarrow j\frac{\dif X}{\dif\Omega}$ ($-\frac{\dif X}{\dif\Omega}\leftrightarrow jnx(n)$):
+  \[
+    y(n) = 2x(n) + x(n-1) + jn\,x(n) = (2+jn)x(n) + x(n-1).
+  \]
+  \begin{itemize}
+    \item \textbf{Lineal:} sí, es combinación lineal de operadores lineales (multiplicación por $(2+jn)$ y retardo).
+    \item \textbf{No invariante:} el coeficiente $(2+jn)$ depende explícitamente de $n$. Contraejemplo: para $x_1(n)=\delta(n)$, $y_1(n)=2\delta(n)+\delta(n-1)$; para $x_2(n)=\delta(n-1)$, $y_2(n)=(2+j)\delta(n-1)+\delta(n-2)\neq y_1(n-1)$.
+    \item Para $x(n)=\delta(n)$: $\boxed{y(n)=2\delta(n)+\delta(n-1)}$.
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 40: Hoja T10, Opp 5.52 y Hsu 6.72 ---
+\begin{ejercicio}[Examen]{Hoja T10 (Oppenheim, 5.52) y Hsu, 6.72}
+\label{ej:tema10-40}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que la respuesta al impulso $h(n)$ de un SLI discreto real y causal queda completamente determinada por $\Re\{H(\Omega)\}$.
+  \item Halle $h(n)$ y $H(\Omega)$ para el SLI real y causal con $\Re\{H(\Omega)\}=1+\alpha\cos(2\Omega)$ ($\alpha\in\R$).
+  \item Demuestre que $h(n)$ queda determinada por $\Im\{H(\Omega)\}$ junto con $h(0)$, y dé dos SLI reales causales distintos con $\Im\{H(\Omega)\}=\sin\Omega$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $h(n)$ es real, $h_e(n)=\frac{h(n)+h(-n)}{2}\leftrightarrow\Re\{H(\Omega)\}$. Por causalidad ($h(n)=0$ para $n<0$), para $n=0$ es $h(0)=h_e(0)$ y para $n>0$ es $h(n)=2h_e(n)$, es decir:
+  \[
+    \boxed{h(n) = h_e(0)\delta(n) + 2h_e(n)u(n-1).}
+  \]
+  Así $\Re\{H(\Omega)\}$ determina unívocamente $h_e(n)$ y, por tanto, todo $h(n)$.
+  \item $\ITF\{1+\alpha\cos(2\Omega)\}=\delta(n)+\frac{\alpha}{2}\delta(n-2)+\frac{\alpha}{2}\delta(n+2)=h_e(n)$. Aplicando (a):
+  \[
+    \boxed{h(n) = \delta(n) + \alpha\delta(n-2), \qquad H(\Omega) = 1 + \alpha e^{-j2\Omega}.}
+  \]
+  \item De $j\Im\{H(\Omega)\}\leftrightarrow h_o(n)=\frac{h(n)-h(-n)}{2}$ y causalidad, para $n>0$ es $h(n)=2h_o(n)$, mientras que $h_o(0)=0$ no aporta información sobre $h(0)$; basta pues añadir $h(0)$: $h(n)=h(0)\delta(n)+2h_o(n)u(n-1)$. Para $\Im\{H(\Omega)\}=\sin\Omega$, $j\sin\Omega=\frac12(e^{j\Omega}-e^{-j\Omega})\implies h_o(n)=\frac12\delta(n+1)-\frac12\delta(n-1)$, luego $h(n)=c\,\delta(n)-\delta(n-1)$ ($c\in\R$ arbitrario). Dos ejemplos: $\boxed{h_1(n)=-\delta(n-1)}$ y $\boxed{h_2(n)=\delta(n)-\delta(n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 41: EXAMEN MAYO 2024 (DATOS), EJ. 3 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2024 (Datos), Ej.\ 3}
+\label{ej:tema10-ex-m24d-3}
+Considere un SLI discreto $L$ cuya respuesta al impulso $h(n)$ y señal de entrada $x(n)$ son
+\[
+  h(n) = 3^{2-n}\,u(n), \qquad x(n) = 2^{-n}\,u(n+2).
+\]
+Se pide:
+\begin{enumerate}[label=(\alph*)]
+  \item Obtener, operando \emph{exclusivamente en el dominio real}, la señal de salida $y(n)=L[x(n)]$.
+  \item Determinar, operando \emph{únicamente en el dominio espectral} (TF en VD), la señal de salida $y(n)=L[x(n)]$, y comprobar que coincide con (a).
+\end{enumerate}
+\textit{(Nota: véase también el Ejercicio~\ref{ej:tema09-ex-j24d-4} del Tema~\ref{cap:tema09} para el problema de doble vía del Examen de Junio 2024 Datos, Ej.~4, con $h(n)=(\frac13)^{\abs{n+2}}$.)}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Dominio real (suma de convolución):}
+  \[
+    y(n) = \sum_{k=-\infty}^{\infty} h(k)\,x(n-k) = \sum_{k=-\infty}^{\infty} 3^{2-k}u(k)\,2^{-(n-k)}u(n-k+2).
+  \]
+  Los escalones imponen simultáneamente $k\ge 0$ y $n-k+2\ge 0 \iff k\le n+2$. Por tanto la suma es vacía para $n+2<0$ ($n<-2$), y para $n\ge -2$ los límites son $k=0,\dots,n+2$:
+  \[
+    y(n) = 9\cdot 2^{-n}\sum_{k=0}^{n+2} \left(\frac23\right)^k
+    = 9\cdot 2^{-n}\,\frac{1-\bigl(\frac23\bigr)^{n+3}}{1-\frac23}
+    = 27\cdot 2^{-n}\left[1 - \frac{8}{27}\left(\frac23\right)^n\right]
+    = \boxed{\bigl(27\cdot 2^{-n} - 8\cdot 3^{-n}\bigr)\,u(n+2).}
+  \]
+  Comprobación en las primeras muestras: $y(-2)=9\cdot 4=36$ ($27\cdot 4-8\cdot 9=36$), $y(-1)=9\cdot 2+3\cdot 4=30$ ($54-24=30$), $y(0)=9+6+4=19$ ($27-8=19$).
+
+  \item \textbf{Dominio espectral (TF en VD):}
+  Reescribimos $h(n)=9\bigl(\frac13\bigr)^n u(n)$ y $x(n)=4\bigl(\frac12\bigr)^{n+2}u(n+2)$. Ambas son absolutamente sumables ($\frac13<1$, $\frac12<1$), luego existen sus TF en VD:
+  \[
+    H(\Omega) = \frac{9}{1-\frac13 e^{-j\Omega}}, \qquad
+    X(\Omega) = \frac{4e^{j2\Omega}}{1-\frac12 e^{-j\Omega}}.
+  \]
+  Multiplicando y descomponiendo en fracciones simples en $w=e^{-j\Omega}$ (conservando el factor $e^{j2\Omega}$):
+  \[
+    Y(\Omega) = H(\Omega)X(\Omega) = \frac{36\,e^{j2\Omega}}{\bigl(1-\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac13 e^{-j\Omega}\bigr)}
+    = e^{j2\Omega}\left[\frac{A}{1-\frac12 e^{-j\Omega}} + \frac{B}{1-\frac13 e^{-j\Omega}}\right],
+  \]
+  donde $A=\frac{36}{1-\frac13\cdot 2}=108$ y $B=\frac{36}{1-\frac12\cdot 3}=-72$. Antitransformando con el desplazamiento $e^{j2\Omega}\leftrightarrow n+2$:
+  \[
+    y(n) = \left[108\left(\frac12\right)^{n+2} - 72\left(\frac13\right)^{n+2}\right]u(n+2)
+    = \left[\frac{108}{4}\,2^{-n} - \frac{72}{9}\,3^{-n}\right]u(n+2)
+    = \boxed{\bigl(27\cdot 2^{-n} - 8\cdot 3^{-n}\bigr)\,u(n+2),}
+  \]
+  que coincide exactamente con el resultado de (a).
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque V: Módulo, fase lineal, retardo de grupo y sistemas paso-todo
+% =====================================================================
+\subsection*{Bloque V: Módulo, fase lineal, retardo de grupo, filtros FIR simétricos y sistemas paso-todo}
+
+% --- Ej. 42: Hsu 6.34-6.35; Opp 6.2, 6.4, 6.47-6.48 ---
+\begin{ejercicio}[Básico]{Hsu, 6.34 y 6.35; Oppenheim, 6.2, 6.4, 6.47 y 6.48}
+\label{ej:tema10-42}
+\begin{enumerate}[label=(\alph*)]
+  \item Para el filtro FIR de media móvil $y(n)=x(n)+x(n-1)$, halle $H(\Omega)$, $\abs{H(\Omega)}$, $\arg H(\Omega)$, el retardo de grupo $\tau_g(\Omega)$ y la frecuencia de corte a $3\text{ dB}$ ($\abs{H(\Omega_{3\text{dB}})}=\frac{\abs{H(0)}}{\sqrt{2}}$).
+  \item Para el filtro recursivo de 1.er orden $y(n)-ay(n-1)=x(n)$ ($0<a<1$), calcule la relación $\abs{H(0)}/\abs{H(\pi)}$ para $a=0{,}5$ y $a=0{,}9$.
+  \item Un SLI discreto real tiene $\abs{H(\frac{\pi}{2})}=2$, $\arg H(\frac{\pi}{2})=-\frac{\pi}{3}$ y retardo de grupo $\tau_g(\frac{\pi}{2})=4$. Halle la salida ante $x(n)=\cos(\frac{\pi}{2}n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)=1+e^{-j\Omega}=2e^{-j\Omega/2}\cos(\Omega/2)$. En $[-\pi,\pi]$ es $\cos(\Omega/2)\ge 0$, luego:
+  \[
+    \boxed{\abs{H(\Omega)} = 2\cos(\Omega/2), \qquad \arg H(\Omega) = -\frac{\Omega}{2}, \qquad \tau_g(\Omega) = -\frac{\dif}{\dif\Omega}\left(-\frac{\Omega}{2}\right) = \frac12.}
+  \]
+  Para el corte a $3\text{ dB}$: $2\cos(\Omega_{3\text{dB}}/2)=\frac{2}{\sqrt{2}}\implies \cos(\Omega_{3\text{dB}}/2)=\frac{\sqrt{2}}{2}\implies \boxed{\Omega_{3\text{dB}}=\frac{\pi}{2}}$.
+  \item $H(\Omega)=\frac{1}{1-ae^{-j\Omega}}$, con $\abs{H(0)}=\frac{1}{1-a}$ y $\abs{H(\pi)}=\frac{1}{1+a}$, luego $\frac{\abs{H(0)}}{\abs{H(\pi)}}=\frac{1+a}{1-a}$: vale $\boxed{3}$ para $a=0{,}5$ y $\boxed{19}$ para $a=0{,}9$ (a mayor $a\to 1^-$, mayor selectividad paso bajo).
+  \item Al ser una única sinusoide pura en $\Omega_0=\frac{\pi}{2}$, solo interviene el valor puntual $H(\frac{\pi}{2})=2e^{-j\pi/3}$ (el retardo de grupo afecta a la envolvente de paquetes de banda estrecha):
+  \[
+    \boxed{y(n) = 2\cos\!\left(\frac{\pi}{2}n - \frac{\pi}{3}\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 43: Hsu 6.40-6.42; Soliman 10.12; Opp 6.20, 6.46 ---
+\begin{ejercicio}[Medio]{Hsu, 6.40, 6.41 y 6.42; Soliman, 10.12; Oppenheim, 6.20 y 6.46}
+\label{ej:tema10-43}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que todo filtro FIR causal real de longitud $N$ con simetría par $h(n)=h(N-1-n)$ o impar $h(n)=-h(N-1-n)$ ($0\le n\le N-1$) posee \textbf{fase lineal generalizada} con retardo de grupo constante $\tau_g=\frac{N-1}{2}$.
+  \item Calcule $H(\Omega)$, módulo y fase para: (i) promedio móvil causal de 3 puntos $h(n)=\frac13[\delta(n)+\delta(n-1)+\delta(n-2)]$; (ii) FIR antisimétrico causal $h(n)=\{1,2,-2,-1\}$ ($n=0,1,2,3$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $M=\frac{N-1}{2}$, factorizando $e^{-j\Omega M}$ en $H(\Omega)=\sum_{n=0}^{N-1} h(n)e^{-j\Omega n}$ y emparejando $n$ con $N-1-n$:
+  \begin{itemize}
+    \item Si $h(n)=h(N-1-n)$: $H(\Omega) = e^{-j\Omega M}\left[\sum_{n<\frac{N-1}{2}} 2h(n)\cos\!\bigl(\Omega(M-n)\bigr) + h(M)\text{ (si $N$ impar)}\right] = A(\Omega)\,e^{-j\Omega M}$, con $A(\Omega)\in\R$.
+    \item Si $h(n)=-h(N-1-n)$: $H(\Omega) = j\,e^{-j\Omega M}\sum_{n<\frac{N-1}{2}} 2h(n)\sin\!\bigl(\Omega(M-n)\bigr) = B(\Omega)\,e^{j(\frac{\pi}{2}-\Omega M)}$, con $B(\Omega)\in\R$.
+  \end{itemize}
+  En ambos casos la fase es lineal en $\Omega$ (salvo saltos de $\pi$ en los ceros de $A$ o $B$) con pendiente $-\frac{N-1}{2}$, luego $\boxed{\tau_g(\Omega)=\frac{N-1}{2}}$.
+  \item \begin{enumerate}[label=(\roman*)]
+    \item $H(\Omega)=\frac13(1+e^{-j\Omega}+e^{-j2\Omega})=\boxed{e^{-j\Omega}\,\frac{1+2\cos\Omega}{3}}$, retardo de grupo $\tau_g=1$ (ceros en $\Omega=\pm\frac{2\pi}{3}$).
+    \item $H(\Omega)=1+2e^{-j\Omega}-2e^{-j2\Omega}-e^{-j3\Omega}=e^{-j\frac32\Omega}\bigl[(e^{j\frac32\Omega}-e^{-j\frac32\Omega})+2(e^{j\frac12\Omega}-e^{-j\frac12\Omega})\bigr]=\boxed{j\,e^{-j\frac32\Omega}\bigl[2\sin(\tfrac32\Omega)+4\sin(\tfrac12\Omega)\bigr]}$, con retardo de grupo $\tau_g=\frac32$.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 44: Opp 5.35, 6.37; Hsu 6.39; Soliman 7.21-7.22 ---
+\begin{ejercicio}[Examen]{Oppenheim, 5.35 y 6.37; Hsu, 6.39; Soliman, 7.21 y 7.22}
+\label{ej:tema10-44}
+Un SLI causal real viene dado por $y(n)-ay(n-1)=bx(n)+x(n-1)$ con $\abs{a}<1$.
+\begin{enumerate}[label=(\alph*)]
+  \item Halle el valor de $b$ para que sea un filtro \textbf{paso-todo} ($\abs{H(\Omega)}=1$ para todo $\Omega$).
+  \item Para ese valor de $b$, calcule el retardo de grupo $\tau_g(\Omega)$ y compruebe que es estrictamente positivo para todo $\Omega$.
+  \item Para $a=-\frac12$, calcule la salida $y(n)$ cuando la entrada es $x(n)=(\frac12)^n u(n)$ y comente el efecto de la fase no lineal.
+  \item Generalice la condición paso-todo a un sistema racional de orden $2$ real $H(\Omega)=\dfrac{b_0+b_1 e^{-j\Omega}+b_2 e^{-j2\Omega}}{1+a_1 e^{-j\Omega}+a_2 e^{-j2\Omega}}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(\Omega)=\frac{b+e^{-j\Omega}}{1-ae^{-j\Omega}}$. Su módulo al cuadrado es $\abs{H(\Omega)}^2=\frac{b^2+1+2b\cos\Omega}{1+a^2-2a\cos\Omega}$, que vale $1$ para todo $\Omega$ si y solo si $b^2=a^2$ y $2b=-2a$, es decir, $\boxed{b=-a}$ (así $H(\Omega)=\frac{-a+e^{-j\Omega}}{1-ae^{-j\Omega}}=e^{-j\Omega}\frac{1-ae^{j\Omega}}{1-ae^{-j\Omega}}$).
+  \item Como $\arg(1-ae^{j\Omega})=-\arg(1-ae^{-j\Omega})=\arctan\!\left(\frac{-a\sin\Omega}{1-a\cos\Omega}\right)$, la fase es $\theta(\Omega)=-\Omega-2\arctan\!\left(\frac{a\sin\Omega}{1-a\cos\Omega}\right)$. Derivando respecto a $\Omega$:
+  \[
+    \tau_g(\Omega) = -\theta'(\Omega) = 1 + 2\frac{a\cos\Omega - a^2}{1-2a\cos\Omega+a^2}
+    = \boxed{\frac{1-a^2}{1-2a\cos\Omega+a^2} > 0 \qquad (\text{pues }\abs{a}<1).}
+  \]
+  \item Con $a=-\frac12$ ($b=\frac12$), $H(\Omega)=\frac{\frac12+e^{-j\Omega}}{1+\frac12 e^{-j\Omega}}$ y $X(\Omega)=\frac{1}{1-\frac12 e^{-j\Omega}}$:
+  \[
+    Y(\Omega) = \frac{\frac12+e^{-j\Omega}}{\bigl(1+\frac12 e^{-j\Omega}\bigr)\bigl(1-\frac12 e^{-j\Omega}\bigr)}
+    = \frac{-\frac34}{1+\frac12 e^{-j\Omega}} + \frac{\frac54}{1-\frac12 e^{-j\Omega}}
+    \implies \boxed{y(n) = \left[\frac54\left(\frac12\right)^n - \frac34\left(-\frac12\right)^n\right]u(n).}
+  \]
+  Aunque $\abs{Y(\Omega)}=\abs{X(\Omega)}$, la fase no lineal distorsiona apreciablemente la forma temporal ($y(0)=\frac12$, $y(1)=1$, $y(2)=\frac18$, etc.).
+  \item Para orden $2$ (y en general orden $N$), el numerador debe ser el polinomio recíproco del denominador (salvo signo global $\pm 1$):
+  \[
+    \boxed{H(\Omega) = \pm\frac{a_2 + a_1 e^{-j\Omega} + e^{-j2\Omega}}{1 + a_1 e^{-j\Omega} + a_2 e^{-j2\Omega}}
+    = \pm e^{-j2\Omega}\frac{D^*(\Omega)}{D(\Omega)},}
+  \]
+  es decir, $b_0=\pm a_2$, $b_1=\pm a_1$, $b_2=\pm 1$, que verifica idénticamente $\abs{H(\Omega)}=1$.
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque VI: DFT, muestreo espectral, zero padding y FFT
+% =====================================================================
+\subsection*{Bloque VI: DFT, muestreo espectral, \emph{zero padding}, convolución rápida y FFT}
+
+% --- Ej. 45: Hoja T10, Opp 5.41 y 5.53 ---
+\begin{ejercicio}[Examen]{Hoja T10 (Oppenheim, 5.41 y 5.53)}
+\label{ej:tema10-45}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $\tilde{x}(n)$ periódica de periodo $N$ y $x(n)=\tilde{x}(n)$ en $n_0\le n\le n_0+N-1$ ($0$ fuera). Demuestre que los coeficientes DSF de $\tilde{x}(n)$ verifican $a(m)=\frac{1}{N}X\bigl(\frac{2\pi m}{N}\bigr)$ para cualquier $n_0\in\Z$, donde $X(\Omega)=\TF\{x(n)\}$.
+  \item Aplique (a) a $x(n)=u(n)-u(n-5)$ para hallar $X(\Omega)$ y los coeficientes $a(m)$ de $\tilde{x}(n)=\sum_{k}\!x(n-kN)$ para cualquier $N\ge 5$.
+  \item Si $x(n)$ tiene duración $N_1$ ($0\le n\le N_1-1$) y se muestrea $X(\Omega)$ en $N$ puntos $X_d(m)=X(\frac{2\pi m}{N})$: ¿qué ocurre al aplicar la IDFT de $N$ puntos cuando $N\ge N_1$ frente a cuando $N<N_1$?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por periodicidad de $\tilde{x}(n)e^{-jm\frac{2\pi}{N}n}$, el sumatorio de análisis DSF puede tomarse sobre el intervalo $[n_0,\,n_0+N-1]$, donde $\tilde{x}(n)=x(n)$ y fuera del cual $x(n)=0$:
+  \[
+    a(m) = \frac{1}{N}\sum_{n=n_0}^{n_0+N-1} \tilde{x}(n)\,e^{-jm\frac{2\pi}{N}n}
+    = \frac{1}{N}\sum_{n=-\infty}^{\infty} x(n)\,e^{-jm\frac{2\pi}{N}n}
+    = \boxed{\frac{1}{N}\,X\!\left(\frac{2\pi m}{N}\right),}
+  \]
+  independientemente de $n_0$.
+  \item $X(\Omega)=\sum_{n=0}^{4} e^{-j\Omega n}=e^{-j2\Omega}\frac{\sin(5\Omega/2)}{\sin(\Omega/2)}$, luego para $N\ge 5$:
+  \[
+    \boxed{a(m) = \frac{1}{N}\,e^{-j\frac{4\pi m}{N}}\,\frac{\sin(5\pi m/N)}{\sin(\pi m/N)} \quad (m\notin N\Z), \qquad a(0)=\frac{5}{N}.}
+  \]
+  \item La IDFT de $N$ muestras de $X(\Omega)$ reconstruye siempre la \textbf{extensión periódica} $\tilde{x}(n)=\sum_{r=-\infty}^{\infty} x(n-rN)$ en $0\le n\le N-1$:
+  \begin{itemize}
+    \item Si $N\ge N_1$, las réplicas $x(n-rN)$ no se solapan y se recupera $x(n)$ \textbf{exactamente}.
+    \item Si $N<N_1$, las réplicas se solapan (\textbf{\emph{aliasing} temporal}): la muestra recuperada en $n$ es la suma $\sum_r x(n-rN)$ y no puede reconstruirse $x(n)$ sin pérdida.
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 46: Hsu 6.49, 6.51-6.53, 6.79; Soliman 9.1-9.2, 9.8, 9.18 ---
+\begin{ejercicio}[Básico]{Hsu, 6.49, 6.51--6.53 y 6.79; Soliman, 9.1--9.2, 9.8 y 9.18}
+\label{ej:tema10-46}
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la DFT de $N$ puntos de: (i) $x(n)=\delta(n)$; (ii) $x(n)=u(n)-u(n-N)$; (iii) $x(n)=a^n$ ($0\le n\le N-1$).
+  \item Demuestre que si $x(n)$ es real, su DFT satisface la simetría conjugada $X_d(N-m)=X_d^*(m)$ ($1\le m\le N-1$).
+  \item Demuestre que la IDFT puede calcularse usando el mismo algoritmo de la DFT: $x(n)=\frac{1}{N}\bigl[\operatorname{DFT}_N\{X_d^*(m)\}\bigr]^*(n)$.
+  \item Demuestre la relación de Parseval para la DFT: $\sum_{n=0}^{N-1}\abs{x(n)}^2=\frac{1}{N}\sum_{m=0}^{N-1}\abs{X_d(m)}^2$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \begin{enumerate}[label=(\roman*)]
+    \item $X_d(m)=\sum_{n=0}^{N-1}\delta(n)e^{-jm\frac{2\pi}{N}n}=\boxed{1}$ para $m=0,\dots,N-1$.
+    \item $X_d(m)=\sum_{n=0}^{N-1}e^{-jm\frac{2\pi}{N}n}=\boxed{N\,\delta(m)}$ en $0\le m\le N-1$.
+    \item $X_d(m)=\sum_{n=0}^{N-1}\bigl(a e^{-jm\frac{2\pi}{N}}\bigr)^n=\boxed{\dfrac{1-a^N}{1-a e^{-j2\pi m/N}}}$ (si $ae^{-j2\pi m/N}\neq 1$; si vale $1$, da $N$).
+  \end{enumerate}
+  \item Como $x(n)\in\R$ y $e^{-j(N-m)\frac{2\pi}{N}n}=e^{-j2\pi n}e^{jm\frac{2\pi}{N}n}=e^{jm\frac{2\pi}{N}n}$:
+  \[
+    X_d(N-m) = \sum_{n=0}^{N-1} x(n)\,e^{jm\frac{2\pi}{N}n} = \left(\sum_{n=0}^{N-1} x(n)\,e^{-jm\frac{2\pi}{N}n}\right)^* = X_d^*(m).
+  \]
+  \item Tomando el conjugado de la IDFT~\eqref{eq:tema10-idft}: $x^*(n)=\frac{1}{N}\sum_{m=0}^{N-1}X_d^*(m)e^{-jm\frac{2\pi}{N}n}=\frac{1}{N}\operatorname{DFT}_N\{X_d^*\}(n)$. Conjugando ambos miembros resulta $\boxed{x(n)=\frac{1}{N}\bigl[\operatorname{DFT}_N\{X_d^*\}(n)\bigr]^*}$.
+  \item Como $X_d(m)=N a(m)$ y por Parseval del DSF discreto $\frac{1}{N}\sum_{n=0}^{N-1}\abs{x(n)}^2=\sum_{m=0}^{N-1}\abs{a(m)}^2=\frac{1}{N^2}\sum_{m=0}^{N-1}\abs{X_d(m)}^2$, multiplicando por $N$ se obtiene $\boxed{\sum_{n=0}^{N-1}\abs{x(n)}^2=\frac{1}{N}\sum_{m=0}^{N-1}\abs{X_d(m)}^2}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 47: Hsu 6.54 y 6.55 ---
+\begin{ejercicio}[Básico]{Hsu, 6.54 y 6.55}
+\label{ej:tema10-47}
+Escriba la DFT de $N$ puntos en forma matricial $\mathbf{X}_d=\mathbf{W}_N\mathbf{x}$ con $W_N=e^{-j2\pi/N}$, compruebe que $\mathbf{W}_N^{-1}=\frac{1}{N}\mathbf{W}_N^*$, construya explícitamente $\mathbf{W}_4$ y calcule la DFT e IDFT de $x(n)=\{0,1,2,3\}$.
+\end{ejercicio}
+\begin{solucion}
+La matriz $\mathbf{W}_N$ tiene entrada $(m,n)$ igual a $W_N^{mn}$ ($0\le m,n\le N-1$). El producto $(\mathbf{W}_N^*\mathbf{W}_N)_{r,c}=\sum_{m=0}^{N-1} W_N^{-mr}W_N^{mc}=\sum_{m=0}^{N-1}e^{j\frac{2\pi}{N}(r-c)m}=N\delta(r-c)$, luego $\mathbf{W}_N^*\mathbf{W}_N=N\mathbf{I}_N\implies\boxed{\mathbf{W}_N^{-1}=\frac{1}{N}\mathbf{W}_N^*}$.
+
+Para $N=4$, $W_4=e^{-j\pi/2}=-j$, de modo que
+\[
+  \mathbf{W}_4 = \begin{pmatrix} 1 & 1 & 1 & 1 \\ 1 & -j & -1 & j \\ 1 & -1 & 1 & -1 \\ 1 & j & -1 & -j \end{pmatrix}, \qquad
+  \mathbf{X}_d = \mathbf{W}_4\begin{pmatrix}0\\1\\2\\3\end{pmatrix}
+  = \boxed{\begin{pmatrix} 6 \\ -2+2j \\ -2 \\ -2-2j \end{pmatrix}.}
+\]
+Verificación por IDFT: $\frac{1}{4}\mathbf{W}_4^*\mathbf{X}_d=\frac{1}{4}(0,4,8,12)^T=(0,1,2,3)^T$, y por Parseval $\sum x^2=0+1+4+9=14=\frac{1}{4}(36+8+4+8)=\frac{56}{4}=14$.
+\end{solucion}
+
+% --- Ej. 48: Soliman 9.3, 9.7 y 9.9 ---
+\begin{ejercicio}[Medio]{Soliman, 9.3, 9.7 y 9.9}
+\label{ej:tema10-48}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $x(n)$ de longitud $N$ con DFT $X_d(m)$. Si formamos $y(n)$ de longitud $2N$ insertando un cero tras cada muestra ($y(2k)=x(k)$, $y(2k+1)=0$), halle su DFT de $2N$ puntos $Y_d(m)$ en términos de $X_d(m)$.
+  \item Si se muestrea $X(\Omega)=\frac{1}{1-ae^{-j\Omega}}$ ($\abs{a}<1$, de $x(n)=a^n u(n)$) en $N=8$ frecuencias $\Omega_m=\frac{2\pi m}{8}$ y se calcula la IDFT de $8$ puntos $\tilde{x}(n)$, obtenga la expresión cerrada de $\tilde{x}(n)$ en $0\le n\le 7$ y explique el error respecto a $x(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Evaluando la DFT de $2N$ puntos solo en los índices pares $n=2k$:
+  \[
+    Y_d(m) = \sum_{k=0}^{N-1} x(k)\,e^{-jm\frac{2\pi}{2N}(2k)} = \sum_{k=0}^{N-1} x(k)\,e^{-jm\frac{2\pi}{N}k} = \boxed{X_d(m\bmod N), \qquad 0\le m\le 2N-1,}
+  \]
+  es decir, $Y_d$ consiste en \textbf{dos repeticiones consecutivas} de $X_d$.
+  \item Por muestreo espectral (Ejercicio~\ref{ej:tema10-45}), la IDFT de $N=8$ puntos da la suma periódica de réplicas:
+  \[
+    \tilde{x}(n) = \sum_{r=0}^{\infty} x(n+8r) = \sum_{r=0}^{\infty} a^{n+8r} = \boxed{\frac{a^n}{1-a^8}, \qquad 0\le n\le 7.}
+  \]
+  Al ser $x(n)=a^n u(n)$ de duración infinita, siempre existe \emph{aliasing} temporal de factor $\frac{1}{1-a^8}$ (despreciable si $\abs{a}^8\ll 1$, apreciable si $\abs{a}$ es próximo a $1$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 49: Diapositiva 44; Hsu 6.50, 6.80-6.81; Soliman 9.5-9.6 ---
+\begin{ejercicio}[Medio]{Diapositiva 44/48; Hsu, 6.50, 6.80 y 6.81; Soliman, 9.5 y 9.6}
+\label{ej:tema10-49}
+Considere las secuencias $x_1(n)=\{1,2,3,4\}$ y $x_2(n)=\{2,1,2,1\}$ ($n=0,1,2,3$).
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule su \textbf{convolución circular} de longitud $4$ directamente y mediante DFT/IDFT de $4$ puntos.
+  \item Calcule su \textbf{convolución lineal} mediante FFT/DFT aplicando \emph{zero padding} a longitud $N=8$ (primera potencia de $2$ con $N\ge 4+4-1=7$) y compruebe que las $7$ primeras muestras coinciden con la convolución lineal directa.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Directa:} $(x_1\convc x_2)(n)=\sum_{k=0}^{3} x_1(k)\,x_2((n-k)\bmod 4)$:
+  \begin{align*}
+    n=0:&\ 1\cdot 2 + 2\cdot 1 + 3\cdot 2 + 4\cdot 1 = 14, &
+    n=1:&\ 1\cdot 1 + 2\cdot 2 + 3\cdot 1 + 4\cdot 2 = 16,\\
+    n=2:&\ 1\cdot 2 + 2\cdot 1 + 3\cdot 2 + 4\cdot 1 = 14, &
+    n=3:&\ 1\cdot 1 + 2\cdot 2 + 3\cdot 1 + 4\cdot 2 = 16.
+  \end{align*}
+  \emph{Vía DFT de $4$ puntos:} $X_{1,d}=(10,\,-2+2j,\,-2,\,-2-2j)$ y $X_{2,d}=(6,\,0,\,2,\,0)$. Multiplicando punto a punto: $Y_d=(60,\,0,\,-4,\,0)$. Aplicando IDFT de $4$ puntos:
+  \[
+    y_c(n) = \frac{1}{4}\bigl[60 + (-4)(-1)^n\bigr] = \boxed{\{14,\,16,\,14,\,16\},}
+  \]
+  coincidente con el cálculo directo.
+  \item La convolución lineal directa de longitudes $4$ y $4$ tiene longitud $L_y=4+4-1=7$:
+  \[
+    \boxed{y_{\text{lin}}(n) = \{2,\,5,\,10,\,16,\,12,\,11,\,4\} \qquad (n=0,\dots,6).}
+  \]
+  (Obsérvese cómo la convolución circular de longitud $4$ había sumado las colas $n=4,5,6$ sobre $n=0,1,2$: $2+12=14$, $5+11=16$, $10+4=14$, $16+0=16$.)
+  Para obtener $y_{\text{lin}}$ vía FFT sin aliasing, rellenamos con ceros hasta $N=8$: $x'_1=\{1,2,3,4,0,0,0,0\}$ y $x'_2=\{2,1,2,1,0,0,0,0\}$, calculamos $Y'_d(m)=X'_{1,d}(m)X'_{2,d}(m)$ ($m=0,\dots,7$) y su IDFT de $8$ puntos devuelve exactamente $\{2,5,10,16,12,11,4,0\}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 50: Opp 5.54; Hsu 6.56, 6.82; Soliman 9.14-9.16 ---
+\begin{ejercicio}[Examen]{Oppenheim, 5.54; Hsu, 6.56 y 6.82; Soliman, 9.14--9.16}
+\label{ej:tema10-50}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $x(n)$ de longitud par $N$. Separando la DFT~\eqref{eq:tema10-dft} en muestras de índice par $g(r)=x(2r)$ e impar $h(r)=x(2r+1)$ ($0\le r\le \frac{N}{2}-1$), demuestre que
+  \[
+    X_d(m) = G_d(m) + W_N^m\,H_d(m), \qquad X_d\!\left(m+\frac{N}{2}\right) = G_d(m) - W_N^m\,H_d(m) \qquad \left(0\le m<\frac{N}{2}\right),
+  \]
+  donde $G_d, H_d$ son las DFT de $N/2$ puntos de $g$ y $h$ y $W_N=e^{-j2\pi/N}$.
+  \item Aplicando recursivamente esta descomposición para $N=2^\nu$, deduzca el número aproximado de multiplicaciones complejas de la FFT ($\frac{N}{2}\log_2 N$) frente a la DFT directa ($N^2$) y compárelos para $N=1024$.
+  \item En un análisis espectral con frecuencia de muestreo $f_s=40\text{ kHz}$ y FFT de $N=4096$ puntos, determine la separación entre líneas espectrales $\Delta f$ (en Hz) y $\Delta\Omega$ (en rad), así como la duración de la ventana temporal $T_0$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Separando $n=2r$ y $n=2r+1$ en $X_d(m)=\sum_{n=0}^{N-1} x(n)W_N^{mn}$ y usando $W_N^{2}=W_{N/2}$:
+  \[
+    X_d(m) = \sum_{r=0}^{\frac{N}{2}-1} x(2r)\,W_{N/2}^{mr} + W_N^m\sum_{r=0}^{\frac{N}{2}-1} x(2r+1)\,W_{N/2}^{mr}
+    = G_d(m) + W_N^m\,H_d(m).
+  \]
+  Como $G_d$ y $H_d$ son periódicas de periodo $N/2$ y $W_N^{m+N/2}=e^{-j\pi}W_N^m=-W_N^m$, evaluar en $m+\frac{N}{2}$ da inmediatamente $\boxed{X_d(m+N/2)=G_d(m)-W_N^m H_d(m)}$.
+  \item Una DFT de longitud $N$ se reduce a dos DFT de longitud $N/2$ más $\frac{N}{2}$ multiplicaciones por $W_N^m$ (en la combinación de pares de mariposas). Llamando $M(N)$ al coste: $M(N)=2M(N/2)+\frac{N}{2}$ con $M(1)=0$. Desplegando $\nu=\log_2 N$ etapas:
+  \[
+    \boxed{M(N) = \frac{N}{2}\log_2 N = O(N\log_2 N).}
+  \]
+  Para $N=1024=2^{10}$: la DFT directa exige $N^2=\boxed{1\,048\,576}$ multiplicaciones complejas frente a $\frac{1024}{2}\cdot 10=\boxed{5120}$ de la FFT (un factor de aceleración de $\approx 204{,}8\times$).
+  \item La separación entre muestras frecuenciales y la duración de la ventana (que se conectarán formalmente con el muestreo en el Tema~\ref{cap:tema11}) son:
+  \[
+    \boxed{\Delta\Omega = \frac{2\pi}{4096} = \frac{\pi}{2048}\text{ rad}, \qquad
+    \Delta f = \frac{f_s}{N} = \frac{40\,000}{4096} \approx 9{,}766\text{ Hz}, \qquad
+    T_0 = \frac{N}{f_s} = \frac{1}{\Delta f} = 0{,}1024\text{ s}.}
+  \]
+\end{enumerate}
+\end{solucion}

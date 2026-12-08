@@ -1,0 +1,92 @@
+% =====================================================================
+% ESTILO 5 — MINIMALISTA MODERNO
+% Todo en sans-serif (TeX Gyre Heros, también en las letras de las
+% fórmulas), negro + un único acento índigo, mucho blanco, cajas sin
+% borde con etiqueta en mayúsculas espaciadas. Estética «documentación
+% técnica / app».
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\newcommand{\despuesdeams}{\usepackage[italic,defaultmathsizes]{mathastext}}
+\usepackage[letterspace=120]{microtype}
+\linespread{1.12}
+\usepackage[a4paper,top=2.8cm,bottom=2.8cm,inner=2.8cm,outer=3cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{tinta}{RGB}{17,24,39}
+\definecolor{indigo}{RGB}{79,70,229}
+\definecolor{gris}{RGB}{107,114,128}
+\definecolor{fondo}{RGB}{244,245,248}
+\color{tinta}
+\colorlet{cplot}{indigo}
+\colorlet{cplotb}{gris}
+\colorlet{cacento}{indigo}
+\input{comun_paquetes}
+\hypersetup{colorlinks, linkcolor=indigo, citecolor=indigo, urlcolor=indigo}
+\newcommand{\etiqueta}[1]{{\footnotesize\bfseries\textls{\MakeUppercase{#1}}}}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\raggedright}
+  {\color{black!12}\fontsize{90}{80}\selectfont\bfseries\ifnum\value{chapter}<10 0\fi\thechapter}{-14pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{indigo}\rule{2.5cm}{3pt}}]
+\titleformat{name=\chapter,numberless}[display]{\raggedright}{}{0pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{indigo}\rule{2.5cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{0pt}{36pt}
+\titleformat{\section}{\Large\bfseries\color{tinta}}{\textcolor{indigo}{\thesection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{26pt}{10pt}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\textcolor{gris}{\thesubsection}}{0.8em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[LE]{\footnotesize\bfseries\color{indigo}\thepage\quad\mdseries\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[RO]{\footnotesize\color{gris}\nouppercase{\rightmark}\quad\bfseries\color{indigo}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[RO,LE]{\footnotesize\bfseries\color{indigo}\thepage}}
+
+% --- Cajas -----------------------------------------------------------
+\tcbset{minimal/.style={enhanced, breakable, frame hidden, arc=4pt, colback=fondo,
+  left=14pt, right=14pt, top=10pt, bottom=10pt, before skip=14pt, after skip=14pt,
+  fonttitle=\footnotesize\bfseries, coltitle=#1, detach title,
+  before upper={{\tcbtitle}\par\medskip},
+  separator sign={\quad}, description font=\mdseries\color{gris}, description delimiters={}{}, terminator sign={}}}
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{\textls{DEFINICIÓN}}{minimal=indigo}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{minimal=indigo, colback=indigo!7}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{minimal=indigo}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{\textls{EJEMPLO}}{minimal=gris, colback=white, borderline west={1pt}{0pt}{black!15}, left=14pt}{ex}
+\newenvironment{demostracion}{\par\smallskip\noindent{\color{gris}\etiqueta{Demostración}}\par\smallskip}{\hfill{\color{indigo}\rule{5pt}{5pt}}\par\medskip}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[enhanced, breakable, frame hidden, colback=white, arc=0pt,
+  borderline west={2pt}{0pt}{indigo}, left=12pt, top=2pt, bottom=2pt,
+  before upper={{\color{indigo}\etiqueta{Nota}}\IfValueT{#1}{\quad{\color{gris}\small #1}}\par\smallskip}, fontupper=\small]}{\end{tcolorbox}}
+
+\newcommand{\fuente}[1]{{\footnotesize\color{gris}#1}}
+\newcommand{\dificultad}[1]{%
+  \tikz[baseline=(b.base)]\node[draw=indigo, text=indigo, rounded corners=7pt, line width=0.6pt, inner xsep=6pt, inner ysep=2pt, font=\scriptsize\bfseries](b){#1};}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}\par\bigskip\noindent
+  {\color{black!15}\rule{\linewidth}{0.6pt}}\par\smallskip\noindent
+  {\large\bfseries\color{indigo}\theejercicio}\quad\dificultad{#1}\hfill\fuente{#2}\par\nopagebreak\smallskip}{\par}
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[enhanced, breakable, frame hidden, colback=fondo, arc=4pt,
+  left=14pt, right=14pt, top=8pt, bottom=8pt, before upper={{\color{gris}\etiqueta{Solución}}\par\smallskip}]}{\end{tcolorbox}}
+
+\usepackage{caption}
+\captionsetup{font={small,color=gris}, labelfont={bf,color=tinta}, labelsep=quad}
+\renewcommand{\labelitemi}{\textcolor{indigo}{\rule[0.25ex]{0.8ex}{0.8ex}}}
+\setlength{\parskip}{6pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{titlepage}
+\vspace*{6cm}
+{\color{indigo}\rule{3cm}{4pt}}\par\vspace{1cm}
+{\fontsize{44}{48}\selectfont\bfseries Señales\\[4pt] y Sistemas\par}\vspace{0.8cm}
+{\Large\color{gris} Libro de apuntes, teoría y ejercicios resueltos\par}
+\vfill
+{\color{indigo}\etiqueta{Estilo 5 · Minimalista moderno}\par}
+\end{titlepage}
+\tableofcontents
+\setcounter{chapter}{5}
+\input{contenido}
+\end{document}

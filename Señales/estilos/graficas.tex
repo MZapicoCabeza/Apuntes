@@ -1,0 +1,228 @@
+% =====================================================================
+% ESTILO 5b — MINIMALISTA MODERNO CON COLOR POR FAMILIA
+% Igual que el 5 (sans-serif, mucho blanco, etiquetas en mayúsculas
+% espaciadas), con 3 colores + gris por familias de bloques; las gráficas
+% alternan color y trazo (continuo, discontinuo, punteado).
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\newcommand{\despuesdeams}{\usepackage[italic,defaultmathsizes]{mathastext}}
+\usepackage[letterspace=120]{microtype}
+\linespread{1.05}
+\usepackage[a4paper,top=2cm,bottom=2.2cm,inner=2cm,outer=2cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{tinta}{RGB}{17,24,39}
+\definecolor{indigo}{RGB}{79,70,229}
+\definecolor{gris}{RGB}{107,114,128}
+\definecolor{fondo}{RGB}{244,245,248}
+% Jerarquía por importancia
+\definecolor{crosa}{RGB}{225,29,72}    % Nivel 1: resultados clave (teorema, propiedad)
+\definecolor{cazul}{RGB}{37,99,235}    % Nivel 2: conceptos (definición) + estructura
+\definecolor{cgris}{RGB}{100,116,139}  % Demostración (gris discreto)
+\definecolor{cambar}{RGB}{217,119,6}   % Avisos (nota)
+\definecolor{cverde}{RGB}{5,150,105}   % Ejemplo, gráficas (3.ª serie) y dificultad «Básico»
+\definecolor{cejer}{RGB}{99,83,168}    % Ejercicios y soluciones — violeta apagado
+\color{tinta}
+% Gráficas: serie 1 azul continua, 2 rosa discontinua, 3 esmeralda punteada, 4 gris
+\colorlet{cplot}{cazul}
+\colorlet{cplotb}{crosa}
+\colorlet{cplotc}{cverde}
+\colorlet{cplotd}{cgris}
+\colorlet{cacento}{cazul}
+\input{comun_paquetes}
+% Texto a 10 pt, pero las gráficas conservan tamaño y rótulos de la versión a 11 pt
+\pgfplotsset{every axis/.append style={font=\fontsize{10.95}{13.6}\selectfont},
+  tick label style={font=\fontsize{8}{9.5}\selectfont}, legend style={font=\fontsize{8}{9.5}\selectfont}}
+\hypersetup{colorlinks, linkcolor=cazul, citecolor=cazul, urlcolor=cazul}
+\newcommand{\etiqueta}[1]{{\footnotesize\bfseries\textls{\MakeUppercase{#1}}}}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\raggedright}
+  {\color{black!12}\fontsize{90}{80}\selectfont\bfseries\ifnum\value{chapter}<10 0\fi\thechapter}{-14pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titleformat{name=\chapter,numberless}[display]{\raggedright}{}{0pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{0pt}{27pt}
+\titleformat{\section}{\Large\bfseries\color{tinta}}{\textcolor{cazul}{\thesection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{19.5pt}{7.5pt}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\textcolor{gris}{\thesubsection}}{0.8em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[LE]{\footnotesize\bfseries\color{cazul}\thepage\quad\mdseries\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[RO]{\footnotesize\color{gris}\nouppercase{\rightmark}\quad\bfseries\color{cazul}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[RO,LE]{\footnotesize\bfseries\color{cazul}\thepage}}
+
+% --- Cajas -----------------------------------------------------------
+% Base: «tarjeta con contorno» (variante B del muestrario)
+\tcbset{
+  base/.style={enhanced, breakable, before skip=10pt, after skip=10pt,
+    fonttitle=\footnotesize\bfseries, separator sign={\quad}, description font=\mdseries,
+    description delimiters={}{}, terminator sign={}},
+  tarjeta/.style={colframe=#1!45, colback=white, boxrule=0.6pt, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+    colbacktitle=white, coltitle=#1, titlerule=0.4pt, titlerule style={#1!30}, toptitle=4pt, bottomtitle=3pt,
+    description color=gris},
+  % Nivel 1 (teorema, propiedad): borde rosa más grueso y fondo apenas teñido
+  tarjetaclave/.style={tarjeta=crosa, colframe=crosa, boxrule=1.1pt, colback=crosa!3, colbacktitle=crosa!3,
+    description font=\bfseries},
+  % Nota: título sobre el borde (variante E)
+  sobreborde/.style={colframe=#1, colback=white, boxrule=0.6pt, arc=4pt, left=10pt, right=10pt, top=10pt, bottom=7pt,
+    attach boxed title to top left={xshift=10pt, yshift=-\tcboxedtitleheight/2},
+    boxed title style={frame hidden, colback=white, left=4pt, right=4pt, top=0pt, bottom=0pt},
+    colbacktitle=white, coltitle=#1, description color=gris},
+  % Solución: barra lateral + fondo (variante A)
+  barra/.style={frame hidden, sharp corners, arc=4pt, colback=#1!6, borderline west={2pt}{0pt}{#1},
+    left=12pt, right=12pt, top=7pt, bottom=7pt, coltitle=#1, detach title, before upper={\tcbtitle\par\smallskip}},
+  % Fórmula clave en mitad del texto
+  highlight math style={enhanced, frame hidden, colback=crosa!5, borderline={0.8pt}{0pt}{crosa!70}, arc=3pt,
+    left=8pt, right=8pt, top=4pt, bottom=4pt}}
+
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{\textls{DEFINICIÓN}}{base, tarjeta=cazul}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{base, tarjetaclave}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{base, tarjetaclave}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{\textls{EJEMPLO}}{base, tarjeta=cverde}{ex}
+% Demostración: mismo formato que la nota (título sobre el borde), en un rosa más claro que teorema/propiedad
+\newtcolorbox{demostracion}{base, sobreborde=crosa, colframe=crosa!40, coltitle=crosa!65,
+  title={\textls{DEMOSTRACIÓN}}, after upper={\par\hfill{\color{crosa!55}\rule{5pt}{5pt}}}}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[base, sobreborde=cambar, fontupper=\small,
+  title={\textls{NOTA}\IfValueT{#1}{\quad\mdseries #1}}]}{\end{tcolorbox}}
+
+\newcommand{\fuente}[1]{{\footnotesize\mdseries\color{gris}#1}}
+% Etiqueta de dificultad: píldora clara sin borde
+\tikzset{dif/.style={rounded corners=5pt, inner xsep=6pt, inner ysep=2pt, font=\scriptsize\bfseries},
+  difB/.style={dif, fill=cverde!12, text=cverde!85!black},
+  difM/.style={dif, fill=cambar!15, text=cambar!85!black},
+  difE/.style={dif, fill=crosa!12, text=crosa!85!black}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\def\dsty{difB}\else\ifx\tmpA\tmpM\def\dsty{difM}\else\def\dsty{difE}\fi\fi
+  \tikz[baseline=(b.base)]\node[\dsty](b){#1};}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}%
+  \begin{tcolorbox}[base, tarjeta=cejer, title={\textls{EJERCICIO}\enspace\theejercicio\quad\dificultad{#1}\hfill\quad\fuente{#2}}]}{\end{tcolorbox}}
+% Solución sin caja: etiqueta violeta, texto y cuadradito final
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=4pt, bottom=4pt,
+  before skip=4pt, after skip=12pt, coltitle=cejer, detach title, before upper={\tcbtitle\par\smallskip},
+  title={\textls{SOLUCIÓN}}, after upper={\par\hfill{\color{cejer!60}\rule{5pt}{5pt}}}]}{\end{tcolorbox}}
+
+\usepackage{caption}
+\captionsetup{font={small,color=gris}, labelfont={bf,color=tinta}, labelsep=quad}
+\renewcommand{\labelitemi}{\textcolor{cazul}{\rule[0.25ex]{0.8ex}{0.8ex}}}
+\setlength{\parskip}{4.5pt}\setlength{\parindent}{0pt}
+\raggedbottom
+
+\usepackage{needspace}
+% Ejes comunes a las 4 gráficas de muestra
+\newcommand{\graficas}{%
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=7.6cm, height=4.6cm, xmin=-0.3, xmax=3.3, ymin=-0.1, ymax=1.15, xlabel={$x$}, ylabel={$e^{-ax}u(x)$},
+  xtick={0,1,2,3}, ytick={0,0.5,1}, legend pos=north east]
+  \addplot+[domain=0:3.2, samples=100] {exp(-x)};
+  \addplot+[domain=0:3.2, samples=100] {exp(-2*x)};
+  \addplot+[domain=0:3.2, samples=100] {exp(-4*x)};
+  \legend{$a=1$, $a=2$, $a=4$}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[senal, width=7.6cm, height=4.6cm, xmin=-10.5, xmax=10.5, ymin=-0.05, ymax=1.15, xlabel={$\xi$}, ylabel={$\abs{F(\xi)}$},
+  xtick={-10,-5,0,5,10}, ytick={0,0.5,1}]
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(1+x^2)};
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(4+x^2)};
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(16+x^2)};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}
+\begin{axis}[senal, width=7.6cm, height=4.6cm, xmin=-22, xmax=22, ymin=-0.35, ymax=1.2,
+  xlabel={$\xi$}, ylabel={$F(\xi)$}, xtick={-12.566,-6.283,0,6.283,12.566},
+  xticklabels={$-\frac{4\pi}{\Delta}$,$-\frac{2\pi}{\Delta}$,$0$,$\frac{2\pi}{\Delta}$,$\frac{4\pi}{\Delta}$}, ytick={0,1}, yticklabels={$0$,$\Delta$}]
+  \addplot+[domain=-21:21, samples=301] {(abs(x)<1e-6) ? 1 : sin(deg(x/2))/(x/2)};
+  \addplot+[domain=-21:21, samples=301] {abs((abs(x)<1e-6) ? 1 : sin(deg(x/2))/(x/2))};
+  \legend{$F(\xi)$, $\abs{F(\xi)}$}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[discreta, width=7.6cm, height=4.6cm, xmin=-3.6, xmax=8.6, ymin=-0.1, ymax=1.15,
+  xlabel={$n$}, ylabel={$x(n)$}, xtick={-3,...,8}, ytick={0,0.5,1}, legend pos=north east]
+  \addplot coordinates {(-3,0) (-2,0) (-1,0) (0,1) (1,0.5) (2,0.25) (3,0.125) (4,0.0625) (5,0.03125) (6,0.015625) (7,0.0078) (8,0.0039)};
+  \addplot coordinates {(-2.75,0) (-1.75,0) (-0.75,0) (0.25,1) (1.25,0.8) (2.25,0.64) (3.25,0.512) (4.25,0.41) (5.25,0.328) (6.25,0.262) (7.25,0.21) (8.25,0.168)};
+  \legend{$(1/2)^n u(n)$, $(0.8)^n u(n)$}
+\end{axis}
+\end{tikzpicture}
+\end{center}}
+\newcommand{\variante}[2]{\clearpage\section*{#1}{\color{gris}\small #2\par}\bigskip}
+
+\begin{document}
+\chapter*{Muestrario de gráficas}
+Las mismas cuatro gráficas en cada página; solo cambia el estilo. En todas se conservan los colores del libro
+(\textcolor{cazul}{\textbf{azul}}, \textcolor{crosa}{\textbf{rosa}}, \textcolor{cverde}{\textbf{verde}}).
+
+% ================================================================ A
+\pgfplotscreateplotcyclelist{lA}{{cplot, solid, thick},{cplotb, dashed, thick},{cplotc, densely dotted, very thick}}
+\pgfplotscreateplotcyclelist{lAd}{{cplot, mark=*, solid},{cplotb, mark=square*, solid},{cplotc, mark=triangle*, solid}}
+\pgfplotsset{senal/.style={axis lines=middle, axis line style={-Latex, black!70}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, cycle list name=lA, legend style={draw=none, fill=none}},
+  discreta/.style={senal, cycle list name=lAd, every axis plot/.append style={ycomb, mark size=1.4pt}}}
+\variante{A · Actual: ejes centrados con flecha}{Ejes cruzando en el origen con punta de flecha, sin cuadrícula. Series: continua, discontinua, punteada.}
+\graficas
+
+% ================================================================ B
+\pgfplotscreateplotcyclelist{lB}{{cplot, solid, thick},{cplotb, dashed, thick},{cplotc, densely dotted, very thick}}
+\pgfplotscreateplotcyclelist{lBd}{{cplot, mark=*, solid},{cplotb, mark=square*, solid},{cplotc, mark=triangle*, solid}}
+\pgfplotsset{senal/.style={axis lines=box, axis line style={black!55, line width=0.5pt}, tick align=outside, tick style={black!55},
+    grid=major, grid style={black!10, line width=0.3pt}, xlabel style={}, ylabel style={},
+    cycle list name=lB, legend style={draw=black!20, fill=white, fill opacity=0.9, text opacity=1, rounded corners=2pt}},
+  discreta/.style={senal, cycle list name=lBd, every axis plot/.append style={ycomb, mark size=1.4pt}}}
+\variante{B · Caja con cuadrícula (científico)}{Marco completo alrededor del gráfico, marcas hacia fuera y una cuadrícula gris muy suave. Facilita leer valores; aspecto de artículo o informe técnico.}
+\graficas
+
+% ================================================================ C
+\pgfplotscreateplotcyclelist{lC}{{cplot, solid, line width=1.3pt},{cplotb, dashed, line width=1.3pt},{cplotc, densely dotted, line width=1.5pt}}
+\pgfplotscreateplotcyclelist{lCd}{{cplot, mark=*, solid, line width=1pt},{cplotb, mark=*, solid, line width=1pt},{cplotc, mark=*, solid, line width=1pt}}
+\pgfplotsset{senal/.style={axis lines=left, axis line style={black!25, line width=0.6pt}, y axis line style={draw=none},
+    ymajorgrids, grid style={black!12, dashed, line width=0.4pt}, major tick length=0pt,
+    tick label style={text=gris}, label style={text=gris}, ylabel style={}, xlabel style={},
+    every axis y label/.style={at={(0,1)}, anchor=south west, xshift=-14pt, yshift=2pt},
+    cycle list name=lC, legend style={draw=none, fill=white, fill opacity=0.85, text opacity=1}},
+  discreta/.style={senal, cycle list name=lCd, every axis plot/.append style={ycomb, mark size=1.8pt}}}
+\variante{C · Minimal web}{Sin eje vertical ni flechas: solo líneas horizontales de guía muy suaves, rótulos en gris y el nombre de la señal arriba a la izquierda. Líneas algo más gruesas. Estilo de panel de datos.}
+\graficas
+
+% ================================================================ D
+\pgfplotscreateplotcyclelist{lD}{{cplot, solid, line width=1.1pt},{cplotb, dashed, line width=1.1pt},{cplotc, densely dotted, line width=1.3pt}}
+\pgfplotscreateplotcyclelist{lDd}{{cplot, mark=*, solid},{cplotb, mark=square*, solid},{cplotc, mark=triangle*, solid}}
+\pgfplotsset{senal/.style={axis lines=box, axis line style={draw=none}, axis background/.style={fill=black!5},
+    grid=major, grid style={white, line width=0.9pt}, major tick length=0pt, tick label style={text=black!65},
+    xlabel style={}, ylabel style={}, cycle list name=lD, legend style={draw=none, fill=white}},
+  discreta/.style={senal, cycle list name=lDd, every axis plot/.append style={ycomb, mark size=1.4pt}}}
+\variante{D · Panel gris (tipo ggplot)}{Fondo gris claro dentro del gráfico y cuadrícula blanca, sin marco. Muy reconocible en ciencia de datos (R, Python/seaborn).}
+\graficas
+
+% ================================================================ E
+\pgfplotscreateplotcyclelist{lE}{{cplot, solid, thick},{cplotb, dashed, thick},{cplotc, densely dotted, very thick}}
+\pgfplotscreateplotcyclelist{lEd}{{cplot, mark=o, solid, thick},{cplotb, mark=square, solid, thick},{cplotc, mark=triangle, solid, thick}}
+\pgfplotsset{senal/.style={axis lines=left, axis line style={black!60, line width=0.5pt, shorten >=-4pt},
+    separate axis lines, axis x line shift=6pt, axis y line shift=6pt, tick align=outside, tick style={black!60},
+    xlabel style={}, ylabel style={}, cycle list name=lE, legend style={draw=none, fill=none}},
+  discreta/.style={senal, cycle list name=lEd, every axis plot/.append style={ycomb, mark size=1.8pt}}}
+\variante{E · Ejes separados (estilo Tufte)}{Ejes solo abajo y a la izquierda, ligeramente separados del dibujo, con marcas hacia fuera; en las discretas, marcadores huecos. Clásico de libro de texto cuidado.}
+\graficas
+
+% ================================================================ F
+\pgfplotscreateplotcyclelist{lF}{{cplot, solid, line width=1.6pt},{cplotb, solid, line width=1.6pt},{cplotc, solid, line width=1.6pt}}
+\pgfplotscreateplotcyclelist{lFd}{{cplot, mark=*, solid, line width=1.2pt},{cplotb, mark=*, solid, line width=1.2pt},{cplotc, mark=*, solid, line width=1.2pt}}
+\pgfplotsset{senal/.style={axis lines=middle, axis line style={black!45, line width=0.5pt}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, grid=major, grid style={black!8, line width=0.3pt},
+    cycle list name=lF, legend style={draw=none, fill=white, fill opacity=0.85, text opacity=1}},
+  discreta/.style={senal, cycle list name=lFd, every axis plot/.append style={ycomb, mark size=2pt}}}
+\variante{F · Solo color, trazo grueso}{Todas las curvas continuas y gruesas, diferenciadas solo por el color; ejes centrados finos sin flecha y cuadrícula muy tenue. Más vistoso en pantalla, pero se distingue peor impreso en blanco y negro.}
+\graficas
+\end{document}

@@ -1,0 +1,983 @@
+% =====================================================================
+% tema11.tex — Señales y sistemas de VC y VD (muestreo y conversores)
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Señales y sistemas de variable continua y discreta: muestreo y conversores}
+\label{cap:tema11}
+
+\begin{quote}\itshape
+\textbf{Objetivos del tema.} Al terminar este capítulo el estudiante será capaz de:
+(i) modelar el conversor ideal de variable continua a discreta (C/D) mediante muestreo por tren de impulsos y deducir la replicación periódica $F_s(\xi)=\frac{1}{X_s}\sum_k F(\xi-k\xi_s)$ y la relación $\Omega=X_s\xi$, $X(\Omega)=F_s(\Omega/X_s)$;
+(ii) aplicar el teorema de Nyquist--Shannon, determinar la tasa y periodo de Nyquist tras operaciones algebraicas y analizar cuantitativamente el \emph{aliasing} (en especial en sinusoides) y el filtro \emph{antialiasing};
+(iii) analizar el muestreo con trenes periódicos no ideales (ondas cuadradas bipolares, trenes de deltas alternantes) y diseñar la recuperación adecuada (paso bajo o demodulación cuando $c(0)=0$);
+(iv) reconstruir señales mediante el conversor ideal D/C y la fórmula de interpolación de Whittaker--Shannon, comparándola con los retenedores prácticos ZOH y FOH y con las frecuencias de una FFT;
+y (v) analizar y diseñar sistemas mixtos C/D$\to H_d(\Omega)\to$D/C, escribiendo sus seis ecuaciones acopladas y determinando $H_c(\xi)=H_d(\xi X_s)\rect(\xi/\xi_s)$ y las condiciones de invarianza y recuperación exacta.
+\end{quote}
+
+% =====================================================================
+\section{Introducción}
+\label{sec:tema11-intro}
+
+Las señales del mundo físico (acústicas, electromagnéticas, imágenes, sensores biomédicos) son habitualmente de variable continua $f(x)$, mientras que los algoritmos modernos de filtrado, compresión y análisis espectral operan sobre secuencias discretas $x(n)$. Este capítulo establece el puente matemático entre las Partes~II y~III del libro: bajo condiciones precisas de limitación en banda, una señal continua puede representarse \textbf{sin pérdida alguna de información} mediante sus muestras equiespaciadas $x(n)=f(nX_s)$, procesarse en el dominio discreto y reconstruirse de forma exacta en variable continua.
+
+\begin{nota}[Alcance del tema]
+En un conversor analógico--digital (ADC) real las muestras se someten además a \emph{cuantificación} en amplitud para representarlas con un número finito de bits. En este curso se estudian exclusivamente \textbf{conversores ideales} de muestreo y reconstrucción; los efectos de cuantificación se tratan en asignaturas posteriores de procesado digital de señal.
+\end{nota}
+
+% =====================================================================
+\section{Muestreo ideal (conversor C/D) y Teorema de Nyquist--Shannon}
+\label{sec:tema11-muestreo}
+
+El \textbf{conversor ideal de variable continua a variable discreta (C/D)} con periodo de muestreo $X_s>0$ (frecuencia de muestreo $f_s=\frac{1}{X_s}$ y pulsación de muestreo $\xi_s=\frac{2\pi}{X_s}$) se modela en dos etapas: primero se multiplica $f(x)$ por un tren periódico de deltas $\delta_s(x)=\sum_{n=-\infty}^{\infty}\delta(x-nX_s)$ obteniendo el tren modulado $f_s(x)$; después se extraen los pesos de cada impulso formando la secuencia $x(n)=f(nX_s)$.
+
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.9cm, minimum height=0.8cm, align=center},
+    mul/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=17pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[mul, right=1.1cm of f] (m) {$\times$};
+  \node[below=0.8cm of m] (ds) {$\delta_s(x)=\displaystyle\sum_{n}\delta(x-nX_s)$};
+  \node[blk, right=1.8cm of m] (cd) {$x\to n$\\[-2pt]\scriptsize tren a secuencia};
+  \node[right=1.4cm of cd] (x) {$x(n)=f(nX_s)$};
+  \draw[->] (f) -- node[above]{$F(\xi)$} (m);
+  \draw[->] (ds) -- (m);
+  \draw[->] (m) -- node[above]{$f_s(x)$} node[below]{$F_s(\xi)$} (cd);
+  \draw[->] (cd) -- node[above]{$X(\Omega)$} (x);
+\end{tikzpicture}
+\captionof{figure}{Modelo ideal del conversor de variable continua a variable discreta (C/D).}
+\label{fig:tema11-cd}
+\end{center}
+
+\subsection{Espectro de la señal muestreada}
+
+Multiplicando $f(x)$ por $\delta_s(x)$ y usando la propiedad de muestreo de la delta ($f(x)\delta(x-nX_s)=f(nX_s)\delta(x-nX_s)$):
+\[
+  f_s(x) = f(x)\,\delta_s(x) = \sum_{n=-\infty}^{\infty} f(nX_s)\,\delta(x-nX_s).
+\]
+Por el Tema~\ref{cap:tema07}, la TF del tren de deltas es $\TF\{\delta_s(x)\}=\frac{2\pi}{X_s}\sum_{k=-\infty}^{\infty}\delta(\xi-k\xi_s)$ (conviene conservar explícitamente el factor $2\pi$ que luego cancela el $\frac{1}{2\pi}$ de la convolución en frecuencia, evitando la abreviatura de las diapositivas 7--8/28). Aplicando la propiedad de producto $\leftrightarrow$ convolución en frecuencia:
+\begin{equation}
+  \destacar{
+    F_s(\xi) = \frac{1}{2\pi}\left[F(\xi)\conv\frac{2\pi}{X_s}\sum_{k=-\infty}^{\infty}\delta(\xi-k\xi_s)\right]
+    = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F(\xi - k\xi_s), \qquad \xi_s=\frac{2\pi}{X_s}.
+  }
+  \label{eq:tema11-fs}
+\end{equation}
+Muestrear en el dominio real con paso $X_s$ produce en el dominio espectral una \textbf{replicación periódica} de $F(\xi)$ cada $\xi_s=\frac{2\pi}{X_s}$, escalada en amplitud por $\frac{1}{X_s}$.
+
+\subsection{Teorema de muestreo de Nyquist--Shannon}
+
+Si $f(x)$ es una señal \textbf{limitada en banda} con pulsación máxima $\xi_m$ (es decir, $F(\xi)=0$ para $\abs{\xi}\ge\xi_m$, ancho de banda $B=\frac{\xi_m}{2\pi}$), las réplicas $F(\xi-k\xi_s)$ centradas en $k\xi_s$ no se superponen si y solo si el borde superior de la copia en $0$ ($\xi_m$) queda por debajo del borde inferior de la copia en $\xi_s$ ($\xi_s-\xi_m$).
+
+\begin{teorema}{Teorema de muestreo de Nyquist--Shannon}{nyquist-shannon}
+Sea $f(x)$ una señal continua limitada en banda tal que $F(\xi)=0$ para $\abs{\xi}\ge\xi_m$ ($B=\frac{\xi_m}{2\pi}$). Entonces $f(x)$ queda determinada de forma única por sus muestras $x(n)=f(nX_s)$ si y solo si la tasa de muestreo satisface la condición de Nyquist:
+\begin{equation}
+  \destacar{
+    \xi_s > 2\xi_m \;\Longleftrightarrow\; f_s > 2B \;\Longleftrightarrow\; X_s < \frac{\pi}{\xi_m} = \frac{1}{2B}.
+  }
+  \label{eq:tema11-nyquist}
+\end{equation}
+Se denominan \textbf{tasa de Nyquist} a $\xi_{sN}=2\xi_m$ (o $f_{sN}=2B=\frac{\xi_m}{\pi}$) y \textbf{periodo de Nyquist} a $X_{sN}=\frac{\pi}{\xi_m}=\frac{1}{2B}$.
+\end{teorema}
+
+\begin{nota}[Errata crítica en la diapositiva 10/28: factor $2$ en $f_{sN}$]
+En la diapositiva 10/28 de \texttt{Tema11\_jm.pdf} se escribe por errata $f_{sN}=\frac{\xi_m}{2\pi}$ como frecuencia mínima de muestreo. Eso es en realidad el ancho de banda $B$; la tasa de Nyquist correcta incluye el factor $2$:
+\[
+  \xi_{sN} = 2\xi_m, \qquad f_{sN} = \frac{\xi_{sN}}{2\pi} = \frac{\xi_m}{\pi} = 2B, \qquad X_{sN} = \frac{1}{f_{sN}} = \frac{\pi}{\xi_m} = \frac{1}{2B}.
+\]
+\end{nota}
+
+\subsection{Relación exacta entre la TF continua y la TF discreta (DTFT)}
+
+Comparando directamente las transformadas de $f_s(x)=\sum_n f(nX_s)\delta(x-nX_s)$ y de la secuencia $x(n)=f(nX_s)$:
+\[
+  F_s(\xi) = \sum_{n=-\infty}^{\infty} f(nX_s)\,e^{-j(\xi X_s)n}, \qquad
+  X(\Omega) = \sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n}.
+\]
+Ambas expresiones son idénticas salvo el cambio lineal de escala entre las pulsaciones continua $\xi$ y discreta $\Omega$:
+\begin{equation}
+  \destacar{
+    \Omega = X_s\,\xi, \qquad
+    X(\Omega) = F_s\!\left(\frac{\Omega}{X_s}\right) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F\!\left(\frac{\Omega - 2\pi k}{X_s}\right).
+  }
+  \label{eq:tema11-dtft-tf}
+\end{equation}
+En particular, el intervalo continuo $[-\frac{\xi_s}{2},\,\frac{\xi_s}{2}]=[-\frac{\pi}{X_s},\,\frac{\pi}{X_s}]$ se mapea exactamente sobre el periodo fundamental discreto $[-\pi,\pi]$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.1, ymax=1.35,
+  xlabel={$\xi$}, ylabel={$F_s(\xi)$}, title={\footnotesize Sin aliasing ($\xi_s>2\xi_m$)},
+  xtick={-2.5,-0.9,0.9,2.5}, xticklabels={$-\xi_s$,$-\xi_m$,$\xi_m$,$\xi_s$}, ytick={1}, yticklabels={$\frac{F(0)}{X_s}$}]
+  \addplot coordinates {(-3.4,0) (-2.5,1) (-1.6,0) (-0.9,0) (0,1) (0.9,0) (1.6,0) (2.5,1) (3.4,0)};
+\end{axis}
+\end{tikzpicture}\qquad
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=5.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.1, ymax=1.35,
+  xlabel={$\xi$}, ylabel={$F_s(\xi)$}, title={\footnotesize Con aliasing ($\xi_s<2\xi_m$)},
+  xtick={-1.5,1.5}, xticklabels={$-\xi_s$,$\xi_s$}, ytick={1}, yticklabels={$\frac{F(0)}{X_s}$}]
+  % réplicas individuales
+  \addplot coordinates {(-2.7,0) (-1.5,1) (-0.3,0) (0.3,0) (1.5,1) (2.7,0)};
+  \addplot coordinates {(-1.2,0) (0,1) (1.2,0)};
+  % suma solapada
+  \addplot coordinates {(-2.7,0) (-1.5,1) (-1.2,0.75) (-0.75,0.75) (-0.3,0.75) (0,1) (0.3,0.75) (0.75,0.75) (1.2,0.75) (1.5,1) (2.7,0)};
+\end{axis}
+\end{tikzpicture}
+\captionof{figure}{Espectro muestreado $F_s(\xi)$ sin solapamiento (izquierda) y con \emph{aliasing} (derecha, suma en verde punteado). En la DTFT $X(\Omega)=F_s(\Omega/X_s)$, las abscisas $\pm\xi_s$ pasan a $\pm 2\pi$.}
+\label{fig:tema11-aliasing}
+\end{center}
+
+Si la señal $f(x)$ no está limitada a $\abs{\xi}<\frac{\xi_s}{2}$, las colas de las réplicas adyacentes se superponen y deforman de manera irreversible el espectro en banda base (\textbf{\emph{aliasing}} o solapamiento espectral). Para prevenirlo en señales de ancho de banda mayor o ilimitado se antepone un \textbf{filtro \emph{antialiasing}} paso bajo ideal de corte $\frac{\xi_s}{2}$, $H_{\text{aa}}(\xi)=\rect(\xi/\xi_s)$, que elimina las componentes con $\abs{\xi}\ge\frac{\xi_s}{2}$ antes de muestrear.
+
+\begin{nota}[Clave de examen: aliasing de sinusoides y cambio de signo del seno]
+Al muestrear $f(x)=\sin(\xi_0 x)$ o $\cos(\xi_0 x)$ con paso $X_s$ ($\xi_s=\frac{2\pi}{X_s}$) y reconstruir con paso bajo ideal en $\abs{\xi}<\frac{\xi_s}{2}$, al barrer $\xi_0\in[0,\xi_s]$:
+\begin{itemize}
+  \item Si $0<\xi_0<\frac{\xi_s}{2}$: no hay aliasing; la salida reconstruida es la misma sinusoide.
+  \item Si $\xi_0=\frac{\xi_s}{2}$ (muestreo crítico): $\sin(\frac{\pi}{X_s}nX_s)=\sin(\pi n)=0$ para todo $n$ (se anula completamente!), mientras $\cos(\pi n)=(-1)^n$ depende de la fase inicial $\phi$ (factor $\cos\phi$).
+  \item Si $\frac{\xi_s}{2}<\xi_0<\xi_s$: la réplica en $\xi_0-\xi_s\in(-\frac{\xi_s}{2},0)$ cae dentro del filtro reconstructor con frecuencia aparente $\xi_{\text{ap}}=\xi_s-\xi_0$. El coseno es par, luego $\cos((\xi_0-\xi_s)x)=\cos((\xi_s-\xi_0)x)$, pero el \textbf{seno es impar y cambia de signo}:
+  \[
+    \sin\bigl((\xi_0-\xi_s)x\bigr) = -\sin\bigl((\xi_s-\xi_0)x\bigr).
+  \]
+\end{itemize}
+\end{nota}
+
+\subsection{Frecuencias equivalentes tras una FFT y relación de energía}
+
+Si se toman $N$ muestras $x(0),\dots,x(N-1)$ de $f(x)$ con periodo $X_s$ y se calcula su DFT/FFT $X_d(m)=X(m\frac{2\pi}{N})$, sustituyendo $\Omega_m=\frac{2\pi m}{N}$ en $\Omega=X_s\xi$ se obtienen las frecuencias continuas reales correspondientes a cada índice $m$:
+\begin{equation}
+  \xi_m = m\,\frac{2\pi}{N X_s} = m\,\frac{\xi_s}{N}, \qquad f_m = m\,\frac{f_s}{N} \qquad (m=0,1,\dots,N-1).
+  \label{eq:tema11-fft-freq}
+\end{equation}
+Además, si $f(x)$ está limitada en banda y se muestrea sin aliasing ($\xi_s>2\xi_m$), por Parseval en VC y VD se conserva la energía salvo el factor $X_s$:
+\begin{equation}
+  E[f(x)] = \int_{-\infty}^{\infty}\abs{f(x)}^2\dif x = \frac{1}{2\pi}\int_{-\xi_s/2}^{\xi_s/2}\abs{F(\xi)}^2\dif\xi
+  = X_s\cdot\frac{1}{2\pi}\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega = X_s\sum_{n=-\infty}^{\infty}\abs{x(n)}^2 = X_s\,E[x(n)].
+  \label{eq:tema11-energia}
+\end{equation}
+
+% =====================================================================
+\section{Recuperación ideal (conversor D/C), Whittaker--Shannon y muestreo no ideal}
+\label{sec:tema11-reconstruccion}
+
+Cuando se cumple la condición de Nyquist~\eqref{eq:tema11-nyquist}, la réplica central $\frac{1}{X_s}F(\xi)$ de $F_s(\xi)$ queda aislada de sus copias vecinas por una banda de guarda $[\xi_m,\,\xi_s-\xi_m]$. El \textbf{conversor ideal de variable discreta a variable continua (D/C)} convierte $x(n)$ en el tren de impulsos $f_s(x)=\sum_n x(n)\delta(x-nX_s)$ y lo filtra con un filtro paso bajo ideal de ganancia $X_s$ y anchura total $\Delta\xi$:
+\begin{equation}
+  \destacar{
+    H_r(\xi) = X_s\,\rect\!\left(\frac{\xi}{\Delta\xi}\right), \qquad \xi_m < \frac{\Delta\xi}{2} < \xi_s - \xi_m
+    \quad\text{(elección estándar: }\Delta\xi=\xi_s=\frac{2\pi}{X_s}\text{)}.
+  }
+  \label{eq:tema11-hr}
+\end{equation}
+(Se corrige así la errata de la pág.~29 de \texttt{Tema11\_jm.pdf}, que añadía factores $2$ espurios en las desigualdades.) Como $h_r(x)=\ITF\{H_r(\xi)\}=X_s\frac{\Delta\xi}{2\pi}\sinc\bigl(\frac{\Delta\xi}{2}x\bigr)$, la convolución $f_r(x)=(f_s\conv h_r)(x)$ arroja la fórmula de reconstrucción exacta.
+
+\begin{teorema}{Fórmula de interpolación de Whittaker--Shannon}{whittaker-shannon}
+Bajo la condición de Nyquist ($\xi_s>2\xi_m$) y con $\xi_m<\frac{\Delta\xi}{2}<\xi_s-\xi_m$:
+\begin{equation}
+  f(x) = X_s\frac{\Delta\xi}{2\pi}\sum_{n=-\infty}^{\infty} f(nX_s)\,\sinc\!\left(\frac{\Delta\xi\,(x-nX_s)}{2}\right).
+  \label{eq:tema11-ws-gen}
+\end{equation}
+Para la elección estándar $\Delta\xi=\xi_s=\frac{2\pi}{X_s}$ (corte en $\frac{\xi_s}{2}=\frac{\pi}{X_s}$, $H_r(\xi)=X_s\rect(\frac{X_s}{2\pi}\xi)$):
+\begin{equation}
+  \destacar{
+    f(x) = \sum_{n=-\infty}^{\infty} f(nX_s)\,\sinc\!\left(\pi\frac{x-nX_s}{X_s}\right).
+  }
+  \label{eq:tema11-ws}
+\end{equation}
+\end{teorema}
+
+Obsérvese que las funciones $\sinc\bigl(\pi\frac{x-nX_s}{X_s}\bigr)$ valen $1$ en $x=nX_s$ y $0$ en todos los demás instantes de muestreo $x=kX_s$ ($k\neq n$); por ello, con $\Delta\xi=\xi_s$ la señal reconstruida siempre verifica $f_r(kX_s)=f(kX_s)$ \emph{incluso si hubo aliasing} (aunque difiera de $f(x)$ entre muestras). En la práctica, como $\sinc$ es no causal y de soporte infinito, se emplean aproximaciones como el \textbf{retenedor de orden cero (ZOH)}, $h_{\text{ZOH}}(x)=\rect\bigl(\frac{x-X_s/2}{X_s}\bigr)\leftrightarrow X_s e^{-j\xi X_s/2}\sinc(\frac{\xi X_s}{2})$, o el \textbf{interpolador lineal (FOH)}, $h_{\text{FOH}}(x)=\tri\bigl(\frac{x}{2X_s}\bigr)\leftrightarrow X_s\sinc^2(\frac{\xi X_s}{2})$.
+
+\subsection{Muestreo con tren periódico arbitrario}
+
+En numerosos problemas de examen (Enero 2024, Mayo 2024, Mayo 2025) el muestreador multiplica $f(x)$ no por $\delta_s(x)$, sino por un tren periódico general $p_0(x)\in\Pesp(X_0)$ ($\xi_0=\frac{2\pi}{X_0}$) cuyo DSF es $p_0(x)=\sum_{m=-\infty}^{\infty} c(m)e^{jm\xi_0 x}$. Entonces $P_0(\xi)=2\pi\sum_m c(m)\delta(\xi-m\xi_0)$ y:
+\begin{equation}
+  \destacar{
+    f_s(x) = f(x)\,p_0(x) \;\longleftrightarrow\; F_s(\xi) = \sum_{m=-\infty}^{\infty} c(m)\,F(\xi - m\xi_0).
+  }
+  \label{eq:tema11-tren-general}
+\end{equation}
+
+\begin{nota}[Clave de examen: cuando $c(0)=0$ un paso bajo da cero]
+Antes de fijar el paso máximo $X_0$ o diseñar el filtro reconstructor para~\eqref{eq:tema11-tren-general}, compruebe qué coeficientes $c(m)$ se anulan:
+\begin{itemize}
+  \item En una \textbf{onda cuadrada bipolar} $p_0(x)=2\rect_{0,\Delta}(x)-1$: $c(0)=\frac{2\Delta}{X_0}-1$ y $c(m)=\frac{2\Delta}{X_0}\sinc(m\pi\frac{\Delta}{X_0})$ ($m\neq 0$). Si $\Delta=\frac{2X_0}{3}$, $c(0)=\frac13\neq 0$ y se recupera con un paso bajo de ganancia $1/c(0)=3$. Pero si $\Delta=\frac{X_0}{2}$, resulta \textbf{$c(0)=0$} (y $c(2k)=0$): \textbf{no existe réplica en banda base}, luego un filtro paso bajo devuelve $0$! Las réplicas aparecen en $\pm\xi_0,\pm 3\xi_0,\dots$ separadas $2\xi_0$, por lo que basta $\xi_0\ge\xi_m$ ($X_0\le\frac{2\pi}{\xi_m}$) y se recupera \textbf{demodulando} (multiplicando por $\cos(\xi_0 x)$ y aplicando un paso bajo de ganancia $\frac{1}{c(1)}=\frac{\pi}{2}$).
+  \item Lo mismo ocurre con el \textbf{tren de deltas alternantes} $p(x)=\sum_n (-1)^n\delta(x-nX_s)$ (periodo $2X_s$): solo tiene armónicos impares en $\pm\frac{\xi_s}{2},\pm\frac{3\xi_s}{2},\dots$ y ninguna réplica en $\xi=0$.
+\end{itemize}
+\end{nota}
+
+% =====================================================================
+\section{Modelado de un SLI de VC mediante un SLI de VD}
+\label{sec:tema11-procesado}
+
+Una de las aplicaciones centrales de la teoría de muestreo —y el ejercicio más recurrente en los exámenes de la asignatura— consiste en procesar una señal continua $f(x)$ mediante un SLI discreto $H_d(\Omega)$ intercalado entre un conversor C/D y un conversor D/C ideales:
+
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.25cm, minimum height=0.75cm, align=center},
+    mul/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[mul, right=0.6cm of f] (m) {$\times$};
+  \node[below=0.55cm of m] (ds) {$\delta_s(x)$};
+  \node[blk, right=0.8cm of m] (cd) {$x\to n$};
+  \node[blk, right=0.9cm of cd] (hd) {$H_d(\Omega)$};
+  \node[blk, right=0.9cm of hd] (dc) {$n\to x$};
+  \node[blk, right=0.9cm of dc, minimum width=2.0cm] (hr) {$X_s\rect\!\left(\frac{X_s}{2\pi}\xi\right)$};
+  \node[right=0.65cm of hr] (g) {$g(x)$};
+  \draw[->] (f) -- (m);
+  \draw[->] (ds) -- (m);
+  \draw[->] (m) -- node[above]{$f_s$} node[below]{$F_s$} (cd);
+  \draw[->] (cd) -- node[above]{$x(n)$} node[below]{$X(\Omega)$} (hd);
+  \draw[->] (hd) -- node[above]{$y(n)$} node[below]{$Y(\Omega)$} (dc);
+  \draw[->] (dc) -- node[above]{$g_s$} node[below]{$G_s$} (hr);
+  \draw[->] (hr) -- (g);
+\end{tikzpicture}
+\captionof{figure}{Cadena completa de procesado discreto de señales continuas (C/D $\to H_d(\Omega)\to$ D/C).}
+\label{fig:tema11-cadena}
+\end{center}
+
+Las \textbf{seis ecuaciones acopladas} que describen la cadena completa en cualquier circunstancia (con o sin aliasing) son:
+\begin{equation}
+\destacar{
+  \begin{aligned}
+    F_s(\xi) &= \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F(\xi - k\xi_s), &
+    X(\Omega) &= F_s\!\left(\frac{\Omega}{X_s}\right), &
+    Y(\Omega) &= H_d(\Omega)\,X(\Omega),\\
+    G_s(\xi) &= Y(X_s\xi), &
+    G(\xi) &= H_r(\xi)\,G_s(\xi), &
+    H_r(\xi) &= X_s\,\rect\!\left(\frac{X_s}{2\pi}\xi\right).
+  \end{aligned}
+}
+\label{eq:tema11-seis-ec}
+\end{equation}
+Cuando la entrada está limitada a $\abs{\xi}<\frac{\xi_s}{2}=\frac{\pi}{X_s}$ (sin aliasing), en $\abs{\xi}<\frac{\xi_s}{2}$ es $F_s(\xi)=\frac{1}{X_s}F(\xi)$, luego $G_s(\xi)=H_d(X_s\xi)\frac{1}{X_s}F(\xi)$ y al multiplicar por $H_r(\xi)=X_s\rect(\xi/\xi_s)$ se cancela $X_s$:
+
+\begin{teorema}{Sistema continuo equivalente de la cadena C/D--$H_d$--D/C}{sli-equivalente}
+Para señales de entrada limitadas en banda a $\abs{\xi}<\frac{\xi_s}{2}=\frac{\pi}{X_s}$, la cascada C/D $\to H_d(\Omega)\to$ D/C se comporta como un \textbf{SLI de variable continua} con respuesta en frecuencia (corrigiendo la notación $h_c(n), H_c(\Omega)$ de la diapositiva 22/28):
+\begin{equation}
+  \destacar{
+    H_c(\xi) = H_d(\xi X_s)\,\rect\!\left(\frac{\xi}{\xi_s}\right) = \begin{cases} H_d(\xi X_s), & \abs{\xi}<\dfrac{\xi_s}{2},\\[4pt] 0, & \abs{\xi}>\dfrac{\xi_s}{2}. \end{cases}
+  }
+  \label{eq:tema11-hc}
+\end{equation}
+\end{teorema}
+
+\begin{nota}[Clave de examen: Nyquist NO basta si $H_d$ corta antes de $\pi$]
+Si se pide la condición sobre $f(x)$ para que $g(x)=f(x)$ en la cadena~\eqref{eq:tema11-seis-ec}, no basta con exigir $\xi_m<\frac{\pi}{X_s}$: además $H_d(\Omega)$ debe valer $1$ sobre todo el soporte de $X(\Omega)$! Por ejemplo, si $H_d(\Omega)=\rect(\Omega/\pi)$ (paso bajo discreto de corte $\frac{\pi}{2}$, Examen Junio 2024 Datos Ej.~1), entonces $H_c(\xi)=\rect(\frac{X_s}{\pi}\xi)$ corta en $\frac{\pi}{2X_s}$, luego recuperar $g(x)=f(x)$ exige $\xi_m<\frac{\pi}{2X_s}$ (el doble de estricto que Nyquist).
+\end{nota}
+
+\begin{ejemplo}{Invarianza condicional y muestreo de $F(\xi)=e^{-a\abs{\xi}}$ (Diapositivas 23--24/28)}{slides-23-24}
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Invarianza (diapositiva 23):} aunque multiplicar por $\delta_s(x)$ es un operador variante, ¿es invariante la cascada C/D--$H_d$--D/C?
+  \item \emph{Muestreo de $F(\xi)=e^{-a\abs{\xi}}$ ($a>0$, diapositiva 24):} calcule $F_s(\xi)$ para una tasa $\xi_s$ arbitraria, $f(x)$ y la señal reconstruida $f_r(x)$ con $H_r(\xi)=X_s\rect(\xi/\xi_s)$, y compare con el caso limitado $F_{\text{lim}}(\xi)=e^{-a\abs{\xi}}\rect(\frac{\xi}{2\xi_m})$.
+\end{enumerate}
+\textbf{Solución.}
+\begin{enumerate}[label=(\alph*)]
+  \item La cascada es siempre lineal, pero \textbf{solo es invariante sobre el subespacio de señales limitadas a $\abs{\xi}<\frac{\xi_s}{2}$}: para ellas vale $G(\xi)=H_c(\xi)F(\xi)$, y desplazar la entrada en $x_0$ multiplica $F(\xi)$ por $e^{-j\xi x_0}$, lo que multiplica $G(\xi)$ por $e^{-j\xi x_0}$ (salida $g(x-x_0)$). Si la entrada supera $\frac{\xi_s}{2}$, hay aliasing y \textbf{se pierde la invarianza}: por ejemplo, con $H_d(\Omega)=1$, $f_1(x)=\sin(\frac{\xi_s}{2}x)$ produce muestras idénticamente nulas ($g_1=0$), pero $f_2(x)=f_1(x+\frac{X_s}{2})=\cos(\frac{\xi_s}{2}x)$ produce muestras $(-1)^n\neq 0$ ($g_2\neq 0$).
+  \item La señal original es la lorentziana $f(x)=\ITF\{e^{-a\abs{\xi}}\}=\frac{a}{\pi(a^2+x^2)}$, de ancho de banda ilimitado. Al muestrear, para $\abs{\xi}\le\frac{\xi_s}{2}$ todas las réplicas con $k\ge 1$ tienen $\xi-k\xi_s<0$ y las con $k\le -1$ tienen $\xi-k\xi_s>0$, de modo que sumando dos series geométricas:
+  \[
+    F_s(\xi) = \frac{1}{X_s}\left[e^{-a\abs{\xi}} + \sum_{k=1}^{\infty} e^{-a(k\xi_s-\xi)} + \sum_{k=1}^{\infty} e^{-a(k\xi_s+\xi)}\right]
+    = \boxed{\frac{1}{X_s}\left[e^{-a\abs{\xi}} + \frac{2e^{-a\xi_s}}{1-e^{-a\xi_s}}\cosh(a\xi)\right], \quad \abs{\xi}\le\frac{\xi_s}{2}.}
+  \]
+  Al reconstruir con $H_r(\xi)=X_s\rect(\xi/\xi_s)$ se obtiene $F_r(\xi)=X_s F_s(\xi)\rect(\xi/\xi_s)=\frac{e^{-a\xi}+e^{-a(\xi_s-\xi)}}{1-e^{-a\xi_s}}$ en $[0,\frac{\xi_s}{2}]$, que incluye el error de aliasing y trunca en $\pm\frac{\xi_s}{2}$. Evaluando $f_r(x)=\frac{1}{\pi}\int_{0}^{\xi_s/2} F_r(\xi)\cos(\xi x)\dif\xi$:
+  \[
+    \boxed{f_r(x) = \frac{a}{\pi(a^2+x^2)} + \frac{2x\,e^{-a\xi_s/2}\sin\!\left(\frac{\xi_s x}{2}\right)}{\pi(a^2+x^2)\bigl(1-e^{-a\xi_s}\bigr)}
+    = f(x) + \frac{x\sin\!\left(\frac{\xi_s x}{2}\right)}{\pi(a^2+x^2)\sinh\!\left(\frac{a\xi_s}{2}\right)}.}
+  \]
+  Obsérvese que en los instantes de muestreo $x=kX_s=\frac{2\pi k}{\xi_s}$ el segundo término se anula ($\sin(\pi k)=0$), luego $f_r(kX_s)=f(kX_s)$ exactamente incluso con aliasing.
+  En cambio, para $F_{\text{lim}}(\xi)=e^{-a\abs{\xi}}\rect(\frac{\xi}{2\xi_m})$, si $\xi_s>2\xi_m$ no hay aliasing y el reconstructor recupera exactamente $f_r(x)=f_{\text{lim}}(x)=\frac{a-e^{-a\xi_m}(a\cos(\xi_m x)-x\sin(\xi_m x))}{\pi(a^2+x^2)}$.
+\end{enumerate}
+\end{ejemplo}
+
+% =====================================================================
+\section{Resumen y errores frecuentes}
+\label{sec:tema11-resumen}
+
+\begin{itemize}
+  \item \textbf{Factor $2$ en Nyquist:} $\xi_s>2\xi_m$, $f_s>2B=\frac{\xi_m}{\pi}$, $X_s<\frac{\pi}{\xi_m}$.
+  \item \textbf{Relación VC--VD:} $\Omega=X_s\xi$ y $X(\Omega)=F_s(\Omega/X_s)=\frac{1}{X_s}\sum_k F(\frac{\Omega-2\pi k}{X_s})$. El factor $\frac{1}{X_s}$ en $F_s$ se compensa exactamente con la ganancia $X_s$ del filtro reconstructor $H_r(\xi)$.
+  \item \textbf{Muestreo no ideal:} comprobar siempre si $c(0)=0$ (onda cuadrada bipolar $\Delta=X_0/2$, deltas alternantes); si $c(0)=0$ hace falta demodular, no un paso bajo.
+  \item \textbf{Cadena C/D--$H_d$--D/C:} para recuperar $g=f$ debe cumplirse Nyquist \emph{y} que $H_d(\Omega)=1$ en toda la banda de la señal; si hay aliasing en un seno, recordar el cambio de signo $-\sin((\xi_s-\xi_0)x)$.
+  \item \textbf{Reconstructor no ideal:} si $h(x)=h_1(x)h_2(x)$, su TF es un trapecio $H=\frac{1}{2\pi}H_1\conv H_2$; para recuperación sin distorsión, la banda de la señal debe caber en la \emph{meseta} y las réplicas deben quedar fuera del \emph{soporte total}.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema11-ejercicios}
+
+% =====================================================================
+% Bloque I: Nyquist--Shannon, ancho de banda y aliasing
+% =====================================================================
+\subsection*{Bloque I: Teorema de Nyquist--Shannon, ancho de banda tras operaciones y \emph{aliasing}}
+
+% --- Ej. 1: Opp 7.1, 7.2, 7.3; Soliman 8.19 ---
+\begin{ejercicio}[Básico]{Oppenheim, 7.1, 7.2 y 7.3; Soliman, 8.19}
+\label{ej:tema11-01}
+\begin{enumerate}[label=(\alph*)]
+  \item Una señal real $f(x)$ queda unívocamente determinada por sus muestras tomadas a $\xi_s=10\,000\pi\text{ rad/s}$. ¿Para qué valores de $\xi$ se garantiza que $F(\xi)=0$?
+  \item Si $f(x)$ proviene de un filtro paso bajo ideal de corte $\xi_c=1000\pi\text{ rad/s}$, indique qué periodos de muestreo permiten recuperarla: (i) $X_s=0{,}5\times 10^{-3}$; (ii) $X_s=2\times 10^{-3}$; (iii) $X_s=10^{-4}$.
+  \item Halle la tasa de Nyquist $\xi_{sN}$ (y en Hz, $f_{sN}$) de: (i) $1+\cos(2000\pi x)+\sin(4000\pi x)$; (ii) $\frac{\sin(4000\pi x)}{\pi x}$; (iii) $\left(\frac{\sin(4000\pi x)}{\pi x}\right)^2$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por Nyquist ($\xi_s>2\xi_m$), se garantiza $F(\xi)=0$ para $\boxed{\abs{\xi}\ge\frac{\xi_s}{2}=5000\pi\text{ rad/s}}$.
+  \item El periodo de Nyquist es $X_{sN}=\frac{\pi}{\xi_c}=10^{-3}\text{ s}$. Se requiere $X_s<10^{-3}\text{ s}$: \textbf{válidos (i) y (iii)}; (ii) produce aliasing ($X_s=2\times 10^{-3}>10^{-3}$).
+  \item \begin{enumerate}[label=(\roman*)]
+    \item $\xi_m=4000\pi \implies \boxed{\xi_{sN}=8000\pi\text{ rad/s}}$ ($f_{sN}=4000\text{ Hz}$).
+    \item Espectro rectangular de soporte $[-4000\pi,4000\pi]$: $\xi_m=4000\pi \implies \boxed{\xi_{sN}=8000\pi\text{ rad/s}}$ ($4000\text{ Hz}$).
+    \item El cuadrado en el dominio real convoluciona el espectro consigo mismo, duplicando el soporte a $[-8000\pi,8000\pi]$: $\xi_m=8000\pi \implies \boxed{\xi_{sN}=16\,000\pi\text{ rad/s}}$ ($8000\text{ Hz}$).
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 2: Opp 7.4, 7.6, 7.22; Soliman 4.29 ---
+\begin{ejercicio}[Básico]{Oppenheim, 7.4, 7.6 y 7.22; Soliman, 4.29}
+\label{ej:tema11-02}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $f(x)$ una señal cuya tasa de Nyquist es $\xi_0$ (es decir, $\xi_m=\xi_0/2$). Determine la tasa de Nyquist de: (i) $f(x)+f(x-1)$; (ii) $\frac{\dif f(x)}{\dif x}$; (iii) $f^2(x)$; (iv) $f(x)\cos(\xi_0 x)$.
+  \item Si $f_1(x)$ está limitada a $\xi_1$ y $f_2(x)$ a $\xi_2$, halle el periodo máximo de muestreo $X_s$ sin aliasing para: (i) el producto $w(x)=f_1(x)f_2(x)$; (ii) la convolución $z(x)=(f_1\conv f_2)(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $\supp F\subseteq[-\frac{\xi_0}{2},\frac{\xi_0}{2}]$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $(1+e^{-j\xi})F(\xi)$ mantiene el soporte $[-\frac{\xi_0}{2},\frac{\xi_0}{2}]\implies \boxed{\xi_{sN}=\xi_0}$.
+    \item $j\xi F(\xi)$ mantiene el soporte $[-\frac{\xi_0}{2},\frac{\xi_0}{2}]\implies \boxed{\xi_{sN}=\xi_0}$.
+    \item $\frac{1}{2\pi}(F\conv F)(\xi)$ tiene soporte $[-\xi_0,\xi_0]\implies \boxed{\xi_{sN}=2\xi_0}$.
+    \item $\frac12[F(\xi-\xi_0)+F(\xi+\xi_0)]$ tiene soporte $[-\frac{3\xi_0}{2},\frac{3\xi_0}{2}]\implies \boxed{\xi_{sN}=3\xi_0}$.
+  \end{enumerate}
+  \item \begin{enumerate}[label=(\roman*)]
+    \item Producto $\leftrightarrow$ convolución en $\xi$: $\supp(F_1\conv F_2)=[-(\xi_1+\xi_2),\,\xi_1+\xi_2]\implies \boxed{X_s<\dfrac{\pi}{\xi_1+\xi_2}}$.
+    \item Convolución $\leftrightarrow$ producto en $\xi$: $\supp(F_1 F_2)=[-\min(\xi_1,\xi_2),\,\min(\xi_1,\xi_2)]\implies \boxed{X_s<\dfrac{\pi}{\min(\xi_1,\xi_2)}}$.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 3: Opp 7.10 y 7.21 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.10 y 7.21}
+\label{ej:tema11-03}
+Determine si cada afirmación es verdadera o falsa y justifíquelo:
+\begin{enumerate}[label=(\alph*)]
+  \item El pulso temporal finito $f(x)=u(x+X_0)-u(x-X_0)$ puede muestrearse sin aliasing con $X_s<2X_0$.
+  \item Si $F(\xi)=u(\xi+\xi_0)-u(\xi-\xi_0)$, puede muestrearse sin aliasing con $X_s<\frac{\pi}{\xi_0}$.
+  \item Si $F(\xi)=u(\xi)-u(\xi-\xi_0)$ (señal compleja de espectro unilateral en $[0,\xi_0]$), puede muestrearse sin aliasing con $X_s<\frac{2\pi}{\xi_0}$.
+  \item Si $f(x)$ es real y $\Re\{F(\xi)\}=0$ para $\abs{\xi}\ge\xi_0$, entonces puede recuperarse sin aliasing con $\xi_s>2\xi_0$.
+  \item Si $(F\conv F)(\xi)=0$ para $\abs{\xi}\ge 2\xi_0$, entonces $f(x)$ puede recuperarse sin aliasing con $\xi_s>2\xi_0$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Falsa.} Ninguna señal no nula de soporte temporal finito está limitada en banda ($F(\xi)=2X_0\sinc(\xi X_0)$ tiene soporte infinito en $\xi$), luego siempre hay aliasing para cualquier $X_s>0$.
+  \item \textbf{Verdadera.} $F(\xi)$ se anula para $\abs{\xi}>\xi_0$, luego $\xi_s=\frac{2\pi}{X_s}>2\xi_0\iff X_s<\frac{\pi}{\xi_0}$.
+  \item \textbf{Verdadera.} El soporte total tiene anchura $\xi_0$ (en $[0,\xi_0]$): las réplicas en $[k\xi_s,\,k\xi_s+\xi_0]$ no se solapan si $\xi_s>\xi_0\iff X_s<\frac{2\pi}{\xi_0}$ (y se recupera con un filtro complejo pasabanda en $[0,\xi_0]$).
+  \item \textbf{Falsa.} Que $\Re\{F(\xi)\}=0$ en $\abs{\xi}\ge\xi_0$ no impide que $\Im\{F(\xi)\}\neq 0$ ahí (p.\,ej.\ una señal impar de ancho de banda mayor que $\xi_0$).
+  \item \textbf{Verdadera.} $(F\conv F)(\xi)=2\pi\TF\{f^2(x)\}$: si $\supp(F\conv F)\subseteq[-2\xi_0,2\xi_0]$, entonces necesariamente $\supp F\subseteq[-\xi_0,\xi_0]$ (por ser el soporte de la autoconvolución el doble del de $F$), luego $\xi_s>2\xi_0$ evita el aliasing.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 4: Opp 7.8, 7.9, 7.39; Hsu 5.58; Soliman 7.23, 8.20 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.8, 7.9 y 7.39; Hsu, 5.58; Soliman, 7.23 y 8.20}
+\label{ej:tema11-04}
+\begin{enumerate}[label=(\alph*)]
+  \item Se muestrea $f(x)=\sum_{k=1}^{5}(\frac12)^k\sin(k\pi x)$ con $X_s=0{,}2\text{ s}$ ($\xi_s=10\pi$) y se reconstruye con paso bajo ideal de corte $\frac{\pi}{X_s}=5\pi$ y ganancia $X_s$. ¿Hay aliasing? Halle el DSF de la señal reconstruida $g(x)$.
+  \item Se muestrea $f(x)=\bigl(\frac{\sin(50\pi x)}{\pi x}\bigr)^2$ a $\xi_s=150\pi$. Halle el máximo $\xi_0$ tal que $F_s(\xi)=75F(\xi)$ para $\abs{\xi}\le\xi_0$.
+  \item Demuestre que al muestrear $f(x)=\cos(\xi_0 x+\phi)$ justo en la frecuencia de Nyquist $\xi_s=2\xi_0$ ($X_s=\frac{\pi}{\xi_0}$) y reconstruir con paso bajo ideal de corte $\xi_0^+$ (o límite desde $\xi_s>2\xi_0$) resulta $f_r(x)=\cos(\phi)\cos(\xi_0 x)$ (atenuación $\cos\phi$, nula si $\phi=\frac{\pi}{2}$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Los armónicos están en $\xi_k=k\pi$ ($k=1,\dots,5$). Para $k=1,2,3,4$ es $k\pi<5\pi=\frac{\xi_s}{2}$ (pasan intactos). Para $k=5$, $\xi_5=5\pi=\frac{\xi_s}{2}$ (muestreo crítico): $\sin(5\pi\cdot 0{,}2 n)=\sin(\pi n)=0$ para todo $n\in\Z$, luego el $5.^{\text{o}}$ armónico \textbf{se anula por aliasing}. Así:
+  \[
+    \boxed{g(x) = \sum_{k=1}^{4}\left(\frac12\right)^k \sin(k\pi x).}
+  \]
+  \item El espectro $F(\xi)$ es un triángulo de soporte $[-100\pi,100\pi]$ ($\xi_m=100\pi$). Con $\xi_s=150\pi$, la réplica centrada en $\xi_s=150\pi$ comienza en $\xi_s-\xi_m=150\pi-100\pi=50\pi$. En $\abs{\xi}\le 50\pi$ no hay solape y $F_s(\xi)=\frac{1}{X_s}F(\xi)=\frac{150\pi}{2\pi}F(\xi)=75F(\xi)$, luego $\boxed{\xi_0=50\pi}$.
+  \item En los instantes $x=nX_s=n\frac{\pi}{\xi_0}$:
+  \[
+    f(nX_s) = \cos(\pi n + \phi) = (-1)^n\cos\phi = \cos\phi\cdot\cos(\xi_0 n X_s).
+  \]
+  Las muestras son idénticas a las de $\cos(\phi)\cos(\xi_0 x)$ (la componente $\sin(\phi)\sin(\xi_0 x)$ se anula en todos los $nX_s$). Por tanto la reconstrucción paso bajo ideal devuelve $\boxed{f_r(x)=\cos(\phi)\cos(\xi_0 x)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 5: Opp 7.38 y 7.40 ---
+\begin{ejercicio}[Examen]{Oppenheim, 7.38 y 7.40}
+\label{ej:tema11-05}
+Un disco con una marca radial gira a $60\text{ vueltas/s}$ ($\xi_0=120\pi\text{ rad/s}$), de modo que la proyección vertical de la marca es $f(t)=\cos(120\pi t+\phi)$. Se ilumina con un estroboscopio de frecuencia $f_s$ (pulsos cada $T_s=1/f_s$):
+\begin{enumerate}[label=(\alph*)]
+  \item Halle la frecuencia aparente $f_{\text{ap}}$ (con signo del sentido de giro) para $f_s=120\text{ Hz}$, $f_s=60\text{ Hz}$, $f_s=59\text{ Hz}$ y $f_s=61\text{ Hz}$.
+  \item En un \emph{osciloscopio de muestreo}, una señal periódica rápida $f_0(t)$ de periodo $T_0$ se muestrea con periodo $T_s=T_0+\Delta$ ($0<\Delta\ll T_0$). Demuestre que las muestras reproducen la forma de onda de $f_0(t)$ dilatada en tiempo por un factor $\frac{T_0+\Delta}{\Delta}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item El ángulo en el $n$-ésimo destello es $\theta_n = 2\pi(60/f_s)n + \phi$:
+  \begin{itemize}
+    \item $f_s=120\text{ Hz}$: $\frac{60}{120}=\frac12\implies$ oscila $\pm 1$ (muestreo crítico, $f_{\text{ap}}=60\text{ Hz}$).
+    \item $f_s=60\text{ Hz}$: $\theta_n=2\pi n+\phi\equiv\phi\implies$ \textbf{el disco parece inmóvil} ($f_{\text{ap}}=0\text{ Hz}$).
+    \item $f_s=59\text{ Hz}$: $\frac{60}{59}=1+\frac{1}{59}\implies$ avanza $\frac{1}{59}$ de vuelta por destello: \textbf{gira despacio hacia delante a $f_{\text{ap}}=+1\text{ Hz}$}.
+    \item $f_s=61\text{ Hz}$: $\frac{60}{61}=1-\frac{1}{61}\implies$ retrocede $\frac{1}{61}$ de vuelta por destello: \textbf{gira despacio hacia atrás a $f_{\text{ap}}=-1\text{ Hz}$}.
+  \end{itemize}
+  \item Por periodicidad de $f_0(t+nT_0)=f_0(t)$, las muestras son $f_0(nT_s)=f_0(nT_0+n\Delta)=f_0(n\Delta)$. Si se representan separadas $T_s=T_0+\Delta$ en pantalla, la muestra en $t'=nT_s$ vale $f_0\!\bigl(\frac{\Delta}{T_0+\Delta}t'\bigr)$, lo que equivale a una dilatación temporal exacta de factor $\boxed{\dfrac{T_0+\Delta}{\Delta}}$.
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Reconstrucción Whittaker--Shannon, ZOH/FOH y energía
+% =====================================================================
+\subsection*{Bloque II: Reconstrucción ideal (Whittaker--Shannon), ZOH/FOH, relación DTFT--TF y energía}
+
+% --- Ej. 6: Hsu 5.59-5.60; Soliman 4.35; Opp 7.25 ---
+\begin{ejercicio}[Examen]{Hsu, 5.59 y 5.60; Soliman, 4.35; Oppenheim, 7.25}
+\label{ej:tema11-06}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre la fórmula de interpolación de Whittaker--Shannon~\eqref{eq:tema11-ws} para una señal limitada en banda ($\abs{\xi}<\xi_m<\frac{\xi_s}{2}$).
+  \item Demuestre que si una señal \emph{arbitraria} $f(x)$ (incluso \textbf{sin} cumplir Nyquist, con aliasing) se muestrea con paso $X_s$ y se filtra con el paso bajo ideal estándar $H_r(\xi)=X_s\rect(\xi/\xi_s)$, la señal reconstruida $f_r(x)$ coincide exactamente con $f(x)$ en todos los instantes de muestreo: $f_r(kX_s)=f(kX_s)$ para todo $k\in\Z$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $\xi_s>2\xi_m$, en $[-\frac{\xi_s}{2},\frac{\xi_s}{2}]$ es $F(\xi)=X_s F_s(\xi)\rect(\xi/\xi_s)$. Antitransformando el producto como convolución con $h_r(x)=\ITF\{X_s\rect(\xi/\xi_s)\}=X_s\frac{\xi_s}{2\pi}\sinc(\frac{\xi_s}{2}x)=\sinc(\frac{\pi x}{X_s})$:
+  \[
+    f(x) = \left(\sum_{n=-\infty}^{\infty} f(nX_s)\delta(x-nX_s)\right)\conv\sinc\!\left(\frac{\pi x}{X_s}\right)
+    = \boxed{\sum_{n=-\infty}^{\infty} f(nX_s)\,\sinc\!\left(\pi\frac{x-nX_s}{X_s}\right).}
+  \]
+  \item La expresión $f_r(x)=(f_s\conv h_r)(x)=\sum_{n=-\infty}^{\infty} f(nX_s)\sinc\bigl(\pi\frac{x-nX_s}{X_s}\bigr)$ sigue siendo válida \textbf{haya o no aliasing} (pues $f_s$ y $h_r$ no cambian). Evaluando en $x=kX_s$ ($k\in\Z$):
+  \[
+    f_r(kX_s) = \sum_{n=-\infty}^{\infty} f(nX_s)\,\sinc\bigl(\pi(k-n)\bigr) = \sum_{n=-\infty}^{\infty} f(nX_s)\,\delta(k-n) = \boxed{f(kX_s).}
+  \]
+  (El aliasing distorsiona la señal \emph{entre} muestras, nunca en los nodos $kX_s$.)
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 7: Opp 7.11, 7.12 y 7.42 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.11, 7.12 y 7.42}
+\label{ej:tema11-07}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $f(x)$ limitada a $\abs{\xi}<2000\pi$ y $x(n)=f(n X_s)$ con $X_s=0{,}5\times 10^{-3}$ ($\xi_s=4000\pi$). Traduzca a restricciones sobre $F(\xi)$ cada condición sobre $X(\Omega)$: (i) $X(\Omega)$ es real; (ii) $\max_\Omega X(\Omega)=1$; (iii) $X(\Omega)=0$ en $\frac{3\pi}{4}\le\abs{\Omega}\le\pi$; (iv) $X(\Omega)=X(\Omega-\pi)$.
+  \item Una secuencia $x(n)$ tiene $X(\Omega)=0$ en $\frac{3\pi}{4}\le\abs{\Omega}\le\pi$ y se reconstruye mediante Whittaker--Shannon con $X_s=10^{-3}$. ¿Dónde se garantiza $F(\xi)=0$?
+  \item Demuestre por Parseval que, sin aliasing ($\xi_s>2\xi_m$), la energía continua $E_c=\int_{-\infty}^{\infty}\abs{f(x)}^2\dif x$ y la discreta $E_d=\sum_n\abs{x(n)}^2$ cumplen $E_c=X_s E_d$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $\xi_s=4000\pi\ge 2\xi_m$, no hay aliasing y en $\abs{\Omega}<\pi$ vale $X(\Omega)=\frac{1}{X_s}F(\Omega/X_s)=2000\,F(2000\Omega)$:
+  \begin{enumerate}[label=(\roman*)]
+    \item $F(\xi)$ es real (luego $f(x)$ es par si es real).
+    \item $\max_\xi F(\xi) = X_s = \boxed{0{,}5\times 10^{-3}}$.
+    \item $F(\xi)=0$ para $\abs{\xi}\ge\frac{3\pi/4}{0{,}5\times 10^{-3}}=\boxed{1500\pi}$.
+    \item $F(\xi)=F(\xi-2000\pi)$ en $\abs{\xi}<2000\pi$, es decir, $F(\xi)$ en $[0,2000\pi)$ es copia exacta de $F(\xi)$ en $[-2000\pi,0)$ (equivalentemente $x(n)=0$ para todo $n$ impar).
+  \end{enumerate}
+  \item En $\abs{\xi}<\frac{\pi}{X_s}=1000\pi$, $F(\xi)=X_s X(\xi X_s)$, luego $F(\xi)=0$ para $\boxed{\abs{\xi}\ge\frac{3\pi/4}{10^{-3}}=750\pi}$.
+  \item Ya demostrado en~\eqref{eq:tema11-energia}: sustituyendo $F(\xi)=X_s X(\xi X_s)$ en $\abs{\xi}<\frac{\pi}{X_s}$ con el cambio $\Omega=\xi X_s$ ($\dif\xi=\dif\Omega/X_s$):
+  \[
+    E_c = \frac{1}{2\pi}\int_{-\pi/X_s}^{\pi/X_s} X_s^2\abs{X(\xi X_s)}^2\dif\xi
+    = X_s\cdot\frac{1}{2\pi}\int_{-\pi}^{\pi}\abs{X(\Omega)}^2\dif\Omega = \boxed{X_s\,E_d.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 8: Opp 7.7; Soliman 7.24 y 8.21 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.7; Soliman, 7.24 y 8.21}
+\label{ej:tema11-08}
+Una señal $f(x)$ se somete a un retenedor de orden cero (ZOH, $h_0(x)=\rect(\frac{x-X_s/2}{X_s})$) produciendo $f_0(x)$, y a un interpolador lineal (FOH, $h_1(x)=\tri(\frac{x}{2X_s})$) produciendo $f_1(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Halle las respuestas en frecuencia $H_{\text{ZOH}}(\xi)$ y $H_{\text{FOH}}(\xi)$ y compárelas con el reconstructor ideal $H_r(\xi)=X_s\rect(\frac{\xi}{\xi_s})$.
+  \item Determine la respuesta en frecuencia $H_{\text{corr}}(\xi)$ de un filtro SLI que transforme $f_0(x)$ en $f_1(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por pares del Tema~\ref{cap:tema07}:
+  \[
+    \boxed{H_{\text{ZOH}}(\xi) = X_s\,e^{-j\xi X_s/2}\sinc\!\left(\frac{\xi X_s}{2}\right), \qquad
+    H_{\text{FOH}}(\xi) = X_s\,\sinc^2\!\left(\frac{\xi X_s}{2}\right).}
+  \]
+  Ambos valen $X_s$ en $\xi=0$ y se anulan en $\xi=k\xi_s$ ($k\neq 0$), pero atenúan la banda pasante (en $\xi=\frac{\xi_s}{2}$, $\abs{H_{\text{ZOH}}}=X_s\frac{2}{\pi}\approx 0{,}637 X_s$ y $H_{\text{FOH}}=X_s\frac{4}{\pi^2}\approx 0{,}405 X_s$) y dejan pasar lóbulos laterales fuera de banda (más atenuados en el FOH por decaer como $\xi^{-2}$).
+  \item Como $F_0(\xi)=H_{\text{ZOH}}(\xi)F_s(\xi)$ y $F_1(\xi)=H_{\text{FOH}}(\xi)F_s(\xi)$, dividiendo:
+  \[
+    \boxed{H_{\text{corr}}(\xi) = \frac{H_{\text{FOH}}(\xi)}{H_{\text{ZOH}}(\xi)} = e^{j\xi X_s/2}\sinc\!\left(\frac{\xi X_s}{2}\right)
+    \;\longleftrightarrow\; h_{\text{corr}}(x) = \frac{1}{X_s}\rect\!\left(\frac{x+X_s/2}{X_s}\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 9: Opp 7.36 y 7.52; Hsu 5.77 ---
+\begin{ejercicio}[Examen]{Oppenheim, 7.36 y 7.52; Hsu, 5.77}
+\label{ej:tema11-09}
+\begin{enumerate}[label=(\alph*)]
+  \item Para una señal limitada a $\abs{\xi}<\frac{\pi}{X_s}$, halle la función interpoladora $g(x)$ tal que $f'(x)=\sum_{n=-\infty}^{\infty} f(nX_s)\,g(x-nX_s)$ y discuta si $g(x)$ es única.
+  \item \emph{Teorema dual de muestreo en frecuencia:} si una señal continua $f(x)$ es de duración finita ($f(x)=0$ para $\abs{x}\ge X_m$), demuestre que su espectro $F(\xi)$ queda unívocamente determinado por sus muestras $F(k\Delta\xi)$ siempre que $\Delta\xi<\frac{\pi}{X_m}$, y escriba la fórmula de interpolación en frecuencia.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Derivando la fórmula de Whittaker--Shannon~\eqref{eq:tema11-ws} término a término (o filtrando $f_s$ con $G(\xi)=j\xi\,X_s\rect(\xi/\xi_s)$):
+  \[
+    \boxed{g(x) = \frac{\dif}{\dif x}\sinc\!\left(\frac{\pi x}{X_s}\right)
+    = \frac{\frac{\pi x}{X_s}\cos\!\left(\frac{\pi x}{X_s}\right) - \sin\!\left(\frac{\pi x}{X_s}\right)}{\frac{\pi}{X_s}x^2}}
+    \qquad \bigl(g(0)=0\bigr).
+  \]
+  No es única si existe banda de guarda ($\xi_m<\frac{\pi}{X_s}$): cualquier filtro con $G(\xi)=j\xi X_s$ en $\abs{\xi}\le\xi_m$ y $0$ en las réplicas $\abs{\xi-k\xi_s}\le\xi_m$ ($k\neq 0$) reconstruye también $f'(x)$ exactamente.
+  \item Por dualidad exacta de la TF en VC (Tema~\ref{cap:tema07}), periodizando $f(x)$ con periodo $X_0=\frac{2\pi}{\Delta\xi}>2X_m$ no hay solape temporal y sus coeficientes DSF son $a(k)=\frac{1}{X_0}F(k\Delta\xi)$. Enventanando con $\rect(x/X_0)$ y transformando en $\xi$:
+  \[
+    \boxed{F(\xi) = \sum_{k=-\infty}^{\infty} F(k\Delta\xi)\,\sinc\!\left(\pi\frac{\xi-k\Delta\xi}{\Delta\xi}\right), \qquad \Delta\xi<\frac{\pi}{X_m}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque III: Muestreo y reconstrucción no ideales (y exámenes 2023--2025)
+% =====================================================================
+\subsection*{Bloque III: Muestreo no ideal, paso banda y reconstructores no ideales}
+
+% --- Ej. 10: Opp 7.5, 7.23, 7.24; Soliman 4.30-4.31 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.5, 7.23 y 7.24; Soliman, 4.30 y 4.31}
+\label{ej:tema11-10}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $f(x)$ con tasa de Nyquist $\xi_0$ ($\xi_m=\xi_0/2$) multiplicada por un tren de impulsos desplazado $p(x-x_0)$ donde $p(x)=\sum_n\delta(x-nX_s)$ y $X_s<\frac{2\pi}{\xi_0}$. Halle las restricciones sobre $\abs{H(\xi)}$ y $\arg H(\xi)$ del filtro que recupera $f(x)$.
+  \item \emph{Muestreo natural:} $f_s(x)=f(x)p_0(x)$, donde $p_0(x)$ es un tren periódico unipolar de pulsos rectangulares de altura $1$, anchura $\Delta$ y periodo $X_s$. Halle $F_s(\xi)$ y el filtro reconstructor que recupera $f(x)$ sin distorsión cuando $\xi_s>2\xi_m$.
+  \item \emph{Muestreo instantáneo (\emph{flat-top}):} cada muestra $f(nX_s)$ se mantiene constante durante una anchura $\Delta<X_s$, es decir, $f_{\text{ft}}(x)=\bigl[f(x)\delta_s(x)\bigr]\conv\rect\bigl(\frac{x-\Delta/2}{\Delta}\bigr)$. Halle $F_{\text{ft}}(\xi)$ y el filtro ecualizador $H_{\text{eq}}(\xi)$ para recuperar $f(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $P(\xi)=\frac{2\pi}{X_s}\sum_k\delta(\xi-k\xi_s)$, desplazar en $x_0$ multiplica cada delta por $e^{-j k\xi_s x_0}$, resultando
+  \[
+    F_s(\xi) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} e^{-j k\xi_s x_0}\,F(\xi - k\xi_s).
+  \]
+  Para la réplica central ($k=0$), $e^{-j\cdot 0}=1$ no introduce ningún desfase. Por tanto basta un filtro paso bajo ideal con $\boxed{\abs{H(\xi)}=X_s,\ \arg H(\xi)=0}$ en $\abs{\xi}\le\frac{\xi_0}{2}$ y $H(\xi)=0$ en $\abs{\xi}\ge\xi_s-\frac{\xi_0}{2}$ (idéntico al caso sin desplazar).
+  \item Los coeficientes DSF del tren unipolar son $c(m)=\frac{\Delta}{X_s}\sinc\bigl(m\pi\frac{\Delta}{X_s}\bigr)$ (con $c(0)=\frac{\Delta}{X_s}$). Por~\eqref{eq:tema11-tren-general}:
+  \[
+    \boxed{F_s(\xi) = \frac{\Delta}{X_s}\sum_{m=-\infty}^{\infty} \sinc\!\left(m\pi\frac{\Delta}{X_s}\right) F(\xi - m\xi_s).}
+  \]
+  Como $c(0)=\frac{\Delta}{X_s}>0$ es constante, la réplica en banda base es $\frac{\Delta}{X_s}F(\xi)$ (sin distorsión en forma). Si $\xi_s>2\xi_m$, se recupera $f(x)$ exactamente con un filtro paso bajo ideal de ganancia $\boxed{\frac{X_s}{\Delta}}$ y corte entre $\xi_m$ y $\xi_s-\xi_m$.
+  \item Transformando la convolución con $Q(\xi)=\Delta e^{-j\xi\Delta/2}\sinc(\frac{\xi\Delta}{2})$:
+  \[
+    \boxed{F_{\text{ft}}(\xi) = Q(\xi)\,F_s(\xi) = \frac{\Delta}{X_s}e^{-j\xi\Delta/2}\sinc\!\left(\frac{\xi\Delta}{2}\right)\sum_{k=-\infty}^{\infty} F(\xi - k\xi_s).}
+  \]
+  A diferencia del muestreo natural, aquí el factor $\sinc(\frac{\xi\Delta}{2})$ atenúa las frecuencias altas dentro de banda base (\emph{efecto apertura}). Para recuperar $f(x)$ sin distorsión ($\xi_s>2\xi_m$) se requiere un filtro paso bajo \textbf{ecualizador}:
+  \[
+    \boxed{H_{\text{eq}}(\xi) = \frac{X_s}{\Delta}\,\frac{e^{j\xi\Delta/2}}{\sinc(\xi\Delta/2)}\,\rect\!\left(\frac{\xi}{\xi_s}\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 11: Opp 7.26 y 7.27 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.26 y 7.27}
+\label{ej:tema11-11}
+Sea $f(x)$ una señal real \textbf{paso banda} cuyo espectro $F(\xi)$ es no nulo únicamente en $\xi_1<\abs{\xi}<\xi_2$ (anchura de cada banda $W=\xi_2-\xi_1$).
+\begin{enumerate}[label=(\alph*)]
+  \item Suponga que $\xi_2$ es múltiplo entero de $W$ ($\xi_2=kW$, $k\in\Z^+$). Demuestre que $f(x)$ puede muestrearse sin aliasing a la tasa $\xi_s=2W$ (muy inferior a $2\xi_2$ si $\xi_2\gg W$) y recuperarse con un filtro paso banda ideal.
+  \item Si se muestrea una señal paso banda compleja soportada en $[\xi_1,\xi_2]$ tras modularla a banda base con $e^{-j\xi_1 x}$, ¿cuál es el periodo máximo $X_s$ sin aliasing?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $\xi_s=2W$, las réplicas de la banda positiva $[(k-1)W,\,kW]$ se desplazan en múltiplos de $2W$, ocupando $[(k-1+2m)W,\,(k+2m)W]$ ($m\in\Z$). Las réplicas de la banda negativa $[-kW,\,-(k-1)W]$ ocupan $[(-k+2r)W,\,(-k+1+2r)W]$ ($r\in\Z$). Ambos conjuntos de intervalos tienen paridad opuesta en los extremos (si $k$ es par, la banda positiva ocupa intervalos $[2p-1,2p]W$ y la negativa $[2q,2q+1]W$, y viceversa si $k$ es impar), por lo que \textbf{nunca se solapan}. Un filtro paso banda ideal de ganancia $X_s=\frac{\pi}{W}$ en $\xi_1<\abs{\xi}<\xi_2$ recupera $f(x)$ exactamente.
+  \item Al multiplicar por $e^{-j\xi_1 x}$, el espectro queda soportado en $[0,W]$ (anchura total $W$), luego las réplicas separadas $\xi_s$ no se solapan siempre que $\xi_s>W \iff \boxed{X_s<\dfrac{2\pi}{W}=\dfrac{2\pi}{\xi_2-\xi_1}}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 12: EXAMEN ENERO 2023, EJ. 1 ---
+\begin{ejercicio}[Examen]{Examen Enero 2023, Ej.\ 1}
+\label{ej:tema11-ex-e23-1}
+Una señal $f(x)$ limitada en banda a $\abs{\xi}\le\xi_M$ se muestrea con el tren de impulsos $\delta_s(x)=\sum_n\delta(x-nX_s)$ y la señal muestreada $f_s(x)$ atraviesa un filtro reconstructor cuya respuesta al impulso es el producto
+\[
+  h(x) = h_1(x)\,h_2(x), \qquad h_1(x) = X_s\,\sinc(\pi x), \qquad h_2(x) = 6A\,\sinc(6\pi x).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule y represente $H(\xi)$. Para un ancho de banda general $\xi_M$, determine las condiciones sobre $\xi_M$ y el periodo máximo $X_s$ (y analice explícitamente el dato $\xi_M=6\pi$ del enunciado original) para recuperar $g(x)=f(x)$.
+  \item Determine el valor de la constante $A$ para poder recuperar $f(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformamos cada factor mediante $\sinc(Wx)\leftrightarrow\frac{\pi}{W}\rect(\frac{\xi}{2W})$:
+  \[
+    H_1(\xi) = X_s\,\rect\!\left(\frac{\xi}{2\pi}\right) \quad (\text{soporte }[-\pi,\pi]), \qquad
+    H_2(\xi) = A\,\rect\!\left(\frac{\xi}{12\pi}\right) \quad (\text{soporte }[-6\pi,6\pi]).
+  \]
+  Por la propiedad de producto $\leftrightarrow$ convolución en frecuencia (Tema~\ref{cap:tema07}), $H(\xi)=\frac{1}{2\pi}(H_1\conv H_2)(\xi)$ es un \textbf{trapecio} simétrico con:
+  \begin{itemize}
+    \item \emph{Meseta constante} en $\abs{\xi}\le W_2-W_1 = 6\pi-\pi = \boxed{5\pi}$, de altura $\frac{1}{2\pi}\cdot (2\pi)\cdot(A X_s) = \boxed{A X_s}$.
+    \item \emph{Rampas lineales} en $5\pi\le\abs{\xi}\le 7\pi$, que caen linealmente desde $A X_s$ hasta $0$.
+    \item \emph{Soporte total} en $\abs{\xi}\le W_1+W_2 = \boxed{7\pi}$ ($H(\xi)=0$ para $\abs{\xi}\ge 7\pi$).
+  \end{itemize}
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=10cm, height=3.2cm, xmin=-8.5, xmax=8.5, ymin=-0.1, ymax=1.3,
+    xlabel={$\xi/\pi$}, ylabel={$H(\xi)$},
+    xtick={-7,-5,0,5,7}, ytick={1}, yticklabels={$A X_s$}]
+    \addplot coordinates {(-8.5,0) (-7,0) (-5,1) (5,1) (7,0) (8.5,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \captionof{figure}{Respuesta en frecuencia trapezoidal $H(\xi)=\frac{1}{2\pi}(H_1\conv H_2)(\xi)$ del reconstructor del Examen de Enero 2023, Ej.~1.}
+  \label{fig:tema11-ex-e23-1}
+  \end{center}
+  Para recuperar $g(x)=f(x)$ sin distorsión deben cumplirse \textbf{dos condiciones simultáneas}:
+  \begin{enumerate}[label=(\roman*)]
+    \item Toda la banda de $F(\xi)$ debe caer dentro de la meseta plana del trapecio: $\boxed{\xi_M \le 5\pi}$.
+    \item Las réplicas adyacentes $F(\xi\pm\xi_s)$ (que empiezan en $\xi_s-\xi_M$) deben quedar fuera del soporte total del filtro:
+    \[
+      \xi_s - \xi_M \ge 7\pi \;\Longleftrightarrow\; \frac{2\pi}{X_s} \ge \xi_M + 7\pi \;\Longleftrightarrow\; \boxed{X_s \le \frac{2\pi}{\xi_M + 7\pi}.}
+    \]
+  \end{enumerate}
+  \emph{Nota sobre el dato $\xi_M=6\pi$ del enunciado:} con $\xi_M=6\pi$ la señal invade las rampas $[5\pi,6\pi]$ del trapecio ($5\pi<6\pi$), por lo que \textbf{no es posible recuperar $f(x)$ exactamente} sin atenuar las frecuencias en $(5\pi,6\pi)$ (aunque la condición de no entrada de réplicas daría $\xi_s\ge 13\pi\iff X_s\le\frac{2}{13}$). Para cualquier señal con $\xi_M\le 5\pi$, la recuperación exacta es posible con $X_s\le\frac{2\pi}{\xi_M+7\pi}$ (en el límite $\xi_M=5\pi$, $X_s\le\frac{1}{6}$).
+  \item En la meseta del trapecio el producto $H(\xi)F_s(\xi)$ vale $(A X_s)\cdot\frac{1}{X_s}F(\xi)=A\,F(\xi)$. Para que $G(\xi)=F(\xi)$ se requiere $\boxed{A=1}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 13: EXAMEN ENERO 2024, CUESTIÓN 3 ---
+\begin{ejercicio}[Examen]{Examen Enero 2024, Cuestión 3}
+\label{ej:tema11-ex-e24-3}
+Una señal $f(x)$ limitada en banda a $\abs{\xi}\le\xi_m$ se multiplica por el tren periódico de deltas de signo alterno $p(x)=\sum_{n=-\infty}^{\infty}(-1)^n\delta(x-nX_s)$ (con $X_s<\frac{\pi}{\xi_m}$) dando $f_s(x)=f(x)p(x)$, que atraviesa un SLI con respuesta al impulso $h(x)=2\sinc(\pi x)\cos\bigl(\frac{2\pi}{X_s}x\bigr)$ produciendo $g(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule y esboce $H(\xi)$.
+  \item Calcule y esboce $F_s(\xi)$ y $G(\xi)$ (suponiendo $\pi$ menor que la distancia entre réplicas cuando proceda).
+  \item Diseñe un sistema para recuperar $f(x)$ a partir de $f_s(x)$ y determine el $X_s$ máximo sin solapamiento.
+  \item Indique cuándo es posible recuperar $f(x)$ a partir de $g(x)$ y diseñe el sistema correspondiente.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $2\sinc(\pi x)\leftrightarrow 2\rect(\frac{\xi}{2\pi})$ (altura $2$ en $[-\pi,\pi]$) y multiplicar por $\cos(\xi_s x)$ (con $\xi_s=\frac{2\pi}{X_s}$) desplaza a $\pm\xi_s$ multiplicando por $\frac12$:
+  \[
+    \boxed{H(\xi) = \rect\!\left(\frac{\xi-\xi_s}{2\pi}\right) + \rect\!\left(\frac{\xi+\xi_s}{2\pi}\right), \qquad \xi_s=\frac{2\pi}{X_s},}
+  \]
+  es decir, un filtro paso banda ideal de ganancia $1$ y anchura $2\pi$ centrado en $\pm\xi_s$ (bandas $[\xi_s-\pi,\xi_s+\pi]$ y $[-\xi_s-\pi,-\xi_s+\pi]$).
+  \item El tren alternante $p(x)$ tiene periodo $X_0=2X_s$ (pulsación fundamental $\xi_0=\frac{\pi}{X_s}=\frac{\xi_s}{2}$) y en un periodo vale $\delta(x)-\delta(x-X_s)$. Sus coeficientes DSF son
+  \[
+    c(m) = \frac{1}{2X_s}\bigl(1 - e^{-jm\pi}\bigr) = \begin{cases} 0, & m\text{ par},\\ \dfrac{1}{X_s}, & m\text{ impar}.\end{cases}
+  \]
+  Por~\eqref{eq:tema11-tren-general}, $F_s(\xi)$ contiene \textbf{únicamente réplicas en los múltiplos impares de $\frac{\xi_s}{2}=\frac{\pi}{X_s}$} (¡no hay réplica en $\xi=0$ ni en $\pm\xi_s$!):
+  \[
+    \boxed{F_s(\xi) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F\!\left(\xi - (2k+1)\frac{\pi}{X_s}\right).}
+  \]
+  Las réplicas más próximas a $\pm\xi_s=\pm\frac{2\pi}{X_s}$ están en $\pm\frac{\pi}{X_s}$ y $\pm\frac{3\pi}{X_s}$. Si $\xi_m<\frac{\pi}{X_s}$, las réplicas de $F_s(\xi)$ no se solapan entre sí (separación entre centros $\frac{2\pi}{X_s}=\xi_s$). Al filtrar por $H(\xi)$ (centrado en $\pm\frac{2\pi}{X_s}$, justo \emph{en el hueco} entre $\frac{\pi}{X_s}$ y $\frac{3\pi}{X_s}$!):
+  \[
+    G(\xi) = H(\xi)\,F_s(\xi)
+  \]
+  recorta exclusivamente las porciones de las réplicas centradas en $\pm\frac{\pi}{X_s}$ y $\pm\frac{3\pi}{X_s}$ que caigan dentro de $[\xi_s-\pi,\xi_s+\pi]$ y su simétrico. En particular, si $\frac{\pi}{X_s}+\xi_m\le\frac{2\pi}{X_s}-\pi$ (es decir, $\xi_m+\pi\le\frac{\pi}{X_s}$), los soportes son disjuntos y $\boxed{G(\xi)=0}$!
+  \item Para evitar solapamiento en $F_s(\xi)$ (centros separados $\xi_s=\frac{2\pi}{X_s}$) basta $\xi_s>2\xi_m\iff \boxed{X_s<\dfrac{\pi}{\xi_m}}$ (la condición ya dada). Como $c(0)=0$, un filtro paso bajo devolvería $0$. Para recuperar $f(x)$ desde $f_s(x)$, se \textbf{demodula}: se multiplica $f_s(x)$ por $\cos(\frac{\pi}{X_s}x)$ —trasladando las réplicas de $\pm\frac{\pi}{X_s}$ al origen con amplitud $\frac{1}{2X_s}+\frac{1}{2X_s}=\frac{1}{X_s}$— y se aplica un filtro paso bajo ideal de corte $\xi_m$ (o $\frac{\pi}{X_s}$) y ganancia $\boxed{X_s}$.
+  \item Solo puede recuperarse $f(x)$ desde $g(x)$ si $H(\xi)$ captura íntegramente al menos una réplica completa (por ejemplo la de $\pm\frac{\pi}{X_s}$, lo que exige $\frac{\pi}{X_s}+\xi_m\le\frac{2\pi}{X_s}+\pi$ y $\frac{\pi}{X_s}-\xi_m\ge\frac{2\pi}{X_s}-\pi$, es decir, $\frac{\pi}{X_s}+\xi_m\le\pi$, imposible si $\xi_s$ es grande); si en cambio $H$ estuviera centrado en $\pm\frac{\pi}{X_s}$ (con $\cos(\frac{\pi}{X_s}x)$), capturaría las réplicas completas en $\pm\frac{\pi}{X_s}$ siempre que $\xi_m<\pi$ y se recuperaría multiplicando por $\cos(\frac{\pi}{X_s}x)$ y filtrando paso bajo con ganancia $X_s$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 14: EXAMEN MAYO 2024, EJ. 3 Y EXAMEN MAYO 2025, EJ. 1 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2024, Ej.\ 3 y Examen Mayo 2025, Ej.\ 1}
+\label{ej:tema11-ex-m24-m25}
+Una señal $f(x)$ limitada en banda a $\abs{\xi}\le\xi_m$ se multiplica por la onda cuadrada \textbf{bipolar} periódica $p_0(x)$ de periodo $X_0$ ($\xi_0=\frac{2\pi}{X_0}$) que vale $+1$ en $\abs{x}<\frac{\Delta}{2}$ y $-1$ en $\frac{\Delta}{2}<\abs{x}<\frac{X_0}{2}$, obteniéndose $f_s(x)=f(x)\,p_0(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule y represente $P_0(\xi)$ para los dos ciclos de trabajo: (i) $\Delta=\dfrac{2X_0}{3}$ y (ii) $\Delta=\dfrac{X_0}{2}$. \textit{(Nota: en el manuscrito de Mayo 2024 aparece escrito «$\Delta=2/X_0$» por errata en lugar de $\Delta=X_0/2$.)}
+  \item En ambos casos, halle el periodo máximo $X_0$ (y el $\Delta$ asociado) para poder recuperar $f(x)$ sin solapamiento a partir de $f_s(x)$, e indique el sistema de recuperación exacto.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Escribimos $p_0(x)=2\rect_{0,\Delta}(x)-1$. Sus coeficientes DSF son:
+\[
+  c(0) = \frac{2\Delta}{X_0} - 1, \qquad
+  c(m) = \frac{2\Delta}{X_0}\,\sinc\!\left(m\pi\frac{\Delta}{X_0}\right) \quad (m\neq 0),
+\]
+y su TF es $P_0(\xi)=2\pi\sum_{m=-\infty}^{\infty} c(m)\,\delta(\xi-m\xi_0)$, dando $F_s(\xi)=\sum_m c(m)F(\xi-m\xi_0)$.
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Caso (i): $\Delta=\frac{2X_0}{3}$.}
+  \[
+    c(0) = \frac{4}{3}-1 = \frac{1}{3}, \qquad
+    c(m) = \frac{4}{3}\sinc\!\left(\frac{2\pi m}{3}\right) = \frac{2}{\pi m}\sin\!\left(\frac{2\pi m}{3}\right) \quad (m\neq 0).
+  \]
+  Se anulan todos los múltiplos de $3$ ($c(3k)=0$ para $k\neq 0$), mientras que $c(\pm 1)=\frac{\sqrt{3}}{\pi}$, $c(\pm 2)=-\frac{\sqrt{3}}{2\pi}$, etc.:
+  \[
+    \boxed{P_0(\xi) = \frac{2\pi}{3}\delta(\xi) + 4\sum_{\substack{m\neq 0\\ 3\nmid m}} \frac{\sin(2\pi m/3)}{m}\,\delta(\xi-m\xi_0).}
+  \]
+  \textbf{Caso (ii): $\Delta=\frac{X_0}{2}$.}
+  \[
+    c(0) = 1-1 = \mathbf{0}, \qquad
+    c(m) = \sinc\!\left(\frac{\pi m}{2}\right) = \begin{cases} 0, & m\text{ par},\\ \dfrac{2(-1)^{(m-1)/2}}{\pi m}, & m\text{ impar}.\end{cases}
+  \]
+  Solo sobreviven los armónicos impares ($c(\pm 1)=\frac{2}{\pi}$, $c(\pm 3)=-\frac{2}{3\pi}$, \dots) y \textbf{desaparece la delta en el origen}:
+  \[
+    \boxed{P_0(\xi) = 4\sum_{k=-\infty}^{\infty} \frac{(-1)^k}{2k+1}\,\delta\bigl(\xi-(2k+1)\xi_0\bigr).}
+  \]
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=5.8cm, height=3.1cm, xmin=-4.5, xmax=4.5, ymin=-2.8, ymax=4.3,
+    xlabel={$\xi/\xi_0$}, ylabel={$P_0(\xi)$}, title={\footnotesize Caso (i): $\Delta=\frac{2X_0}{3}$ ($c(0)=\frac13$)},
+    xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={-1.73,0,2.09,3.46}, yticklabels={$-\sqrt3$,$0$,$\frac{2\pi}{3}$,$2\sqrt3$}]
+    \addplot coordinates {(-4,0.866) (-3,0) (-2,-1.732) (-1,3.464) (0,2.094) (1,3.464) (2,-1.732) (3,0) (4,0.866)};
+  \end{axis}
+  \end{tikzpicture}\qquad
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=5.8cm, height=3.1cm, xmin=-4.5, xmax=4.5, ymin=-2.2, ymax=4.6,
+    xlabel={$\xi/\xi_0$}, ylabel={$P_0(\xi)$}, title={\footnotesize Caso (ii): $\Delta=\frac{X_0}{2}$ ($c(0)=0$)},
+    xtick={-3,-1,0,1,3}, ytick={-1.33,0,4}, yticklabels={$-\frac43$,$0$,$4$}]
+    \addplot coordinates {(-3,-1.333) (-2,0) (-1,4) (0,0) (1,4) (2,0) (3,-1.333)};
+  \end{axis}
+  \end{tikzpicture}
+  \captionof{figure}{Espectros $P_0(\xi)$ (pesos de las deltas en $m\xi_0$) de la onda cuadrada bipolar en Mayo 2024 Ej.~3 / Mayo 2025 Ej.~1.}
+  \label{fig:tema11-ex-m24}
+  \end{center}
+  \item \textbf{Caso (i) ($\Delta=\frac{2X_0}{3}$):} hay réplicas en $0$ y en $\pm\xi_0$ (separación $\xi_0$). Para que no se solapen se exige $\xi_0\ge 2\xi_m \iff \boxed{X_0 \le \dfrac{\pi}{\xi_m}}$ (luego $\Delta_{\max}=\frac{2\pi}{3\xi_m}$). Como $c(0)=\frac13\neq 0$, se recupera $f(x)$ con un \textbf{filtro paso bajo ideal} de corte $\xi_m$ y ganancia $\boxed{\frac{1}{c(0)}=3}$.
+
+  \textbf{Caso (ii) ($\Delta=\frac{X_0}{2}$):} al ser $c(0)=0$, no hay réplica en $0$; las réplicas en $\pm\xi_0,\pm 3\xi_0,\dots$ están separadas $2\xi_0$. Para que no se solapen basta $2\xi_0\ge 2\xi_m \iff \xi_0\ge\xi_m \iff \boxed{X_0 \le \dfrac{2\pi}{\xi_m}}$ (el doble de periodo que en (i); $\Delta_{\max}=\frac{\pi}{\xi_m}$). Un paso bajo daría $0$; para recuperar $f(x)$ se \textbf{demodula} multiplicando $f_s(x)$ por $\cos(\xi_0 x)$ (lo que lleva la suma de las réplicas de $\pm\xi_0$ a $\xi=0$ con amplitud $c(1)=\frac{2}{\pi}$) seguido de un filtro paso bajo ideal de corte $\xi_m$ y ganancia $\boxed{\frac{1}{c(1)}=\frac{\pi}{2}}$.
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: Procesado discreto de señales continuas (C/D -> Hd -> D/C)
+% =====================================================================
+\subsection*{Bloque IV: Procesado discreto de señales continuas (C/D $\to H_d(\Omega)\to$ D/C)}
+
+% --- Ej. 15: Opp 7.13, 7.14 y 7.31 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.13, 7.14 y 7.31}
+\label{ej:tema11-15}
+En la cadena estándar C/D $\to H_d(\Omega)\to$ D/C de periodo $X_s$ con entradas limitadas a $\abs{\xi}<\frac{\pi}{X_s}$:
+\begin{enumerate}[label=(\alph*)]
+  \item Halle $h_d(n)$ para que el sistema continuo equivalente sea el retardo $g(x)=f(x-2X_s)$.
+  \item Halle $h_d(n)$ para implementar el derivador con retardo de media muestra $g(x)=\frac{\dif}{\dif x}f(x-\frac{X_s}{2})$.
+  \item Si el filtro discreto es el sistema recursivo $y(n)-ay(n-1)=x(n)$ ($\abs{a}<1$), determine la respuesta en frecuencia continua equivalente $H_c(\xi)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Por el Teorema~\ref{teo:sli-equivalente}, en $\abs{\Omega}<\pi$ debe cumplirse $H_d(\Omega)=H_c(\Omega/X_s)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $H_c(\xi)=e^{-j2X_s\xi} \implies H_d(\Omega)=e^{-j2\Omega} \implies \boxed{h_d(n)=\delta(n-2)}$.
+  \item $H_c(\xi)=j\xi e^{-j\xi X_s/2} \implies H_d(\Omega)=\frac{j\Omega}{X_s}e^{-j\Omega/2}$ en $\abs{\Omega}<\pi$. Integrando por partes en $[-\pi,\pi]$:
+  \[
+    h_d(n) = \frac{1}{2\pi X_s}\int_{-\pi}^{\pi} j\Omega\,e^{j\Omega(n-\frac12)}\dif\Omega
+    = \left[\frac{\Omega e^{j\Omega(n-\frac12)}}{2\pi X_s(n-\frac12)} - \frac{e^{j\Omega(n-\frac12)}}{2\pi j X_s(n-\frac12)^2}\right]_{-\pi}^{\pi}.
+  \]
+  Como $e^{\pm j\pi(n-\frac12)}=\pm j(-1)^{n-1}$, los términos con $\Omega$ se cancelan y los del segundo término se suman:
+  \[
+    \boxed{h_d(n) = \frac{(-1)^{n}}{\pi X_s\bigl(n-\frac12\bigr)^2}}
+    \qquad\text{(nótese que decae como $1/n^2$, mucho más rápido que el derivador sin retardo)}.
+  \]
+  \item $H_d(\Omega)=\frac{1}{1-ae^{-j\Omega}}$, luego por~\eqref{eq:tema11-hc}:
+  \[
+    \boxed{H_c(\xi) = \begin{cases}\dfrac{1}{1-ae^{-j\xi X_s}}, & \abs{\xi}<\dfrac{\pi}{X_s},\\[4pt] 0, & \abs{\xi}>\dfrac{\pi}{X_s}.\end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 16: Opp 7.28, 7.29, 7.30 y 7.41 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.28, 7.29, 7.30 y 7.41}
+\label{ej:tema11-16}
+\begin{enumerate}[label=(\alph*)]
+  \item Una señal continua periódica $f_0(x)$ de periodo $X_0=1$ se pasa por un filtro antialiasing paso bajo ideal de corte $\frac{\pi}{X_s}$ y se muestrea con $X_s=\frac{1}{8}$. Demuestre que $x(n)$ es periódica de periodo $N_0=8$ y exprese sus coeficientes DSF $a_d(m)$ en términos de los coeficientes continuos $a_c(m)$ de $f_0(x)$.
+  \item Un canal continuo introduce un eco $w(x)=f(x)+\alpha f(x-X_0)$ ($\abs{\alpha}<1$), donde $f(x)$ está limitada a $\abs{\xi}<\frac{\pi}{X_s}$ y $X_0=k_0 X_s$ ($k_0\in\Z^+$). Diseñe el filtro digital $H_d(\Omega)$ (y su ecuación en diferencias) en la cascada C/D--$H_d$--D/C que cancela exactamente el eco.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $X_0=1$ ($\xi_0=2\pi$) y $X_s=\frac18$, el filtro antialiasing corta en $\frac{\pi}{X_s}=8\pi=4\xi_0$, conservando únicamente los armónicos $\abs{m}\le 3$ (suponiendo corte estricto $<4\xi_0$): $\tilde{f}_0(x)=\sum_{m=-3}^{3} a_c(m)e^{jm2\pi x}$. Al muestrear en $x=\frac{n}{8}$:
+  \[
+    x(n) = \sum_{m=-3}^{3} a_c(m)\,e^{jm\frac{2\pi}{8}n},
+  \]
+  que es periódica de periodo $\boxed{N_0=8}$ con $\boxed{a_d(m)=a_c(m)}$ para $\abs{m}\le 3$ y $a_d(4)=0$ (repetido módulo $8$).
+  \item El canal continuo tiene $H_{\text{eco}}(\xi)=1+\alpha e^{-j\xi X_0}=1+\alpha e^{-j k_0(\xi X_s)}$. Para cancelarlo en la banda $\abs{\xi}<\frac{\pi}{X_s}$ hace falta $H_c(\xi)=1/H_{\text{eco}}(\xi)$, es decir:
+  \[
+    \boxed{H_d(\Omega) = \frac{1}{1+\alpha e^{-jk_0\Omega}} \;\Longleftrightarrow\; y(n)+\alpha y(n-k_0) = x(n),}
+  \]
+  que es un filtro recursivo causal y estable BIBO puesto que $\abs{\alpha}<1$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 17: Opp 7.43, 7.45; Hsu 6.43-6.44, 6.75-6.76 ---
+\begin{ejercicio}[Examen]{Oppenheim, 7.43 y 7.45; Hsu, 6.43, 6.44, 6.75 y 6.76}
+\label{ej:tema11-17}
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Sistema dual D/C $\to H_c(\xi)\to$ C/D:} si $H_c(\xi)=\frac{1}{a+j\xi}$ ($a>0$, filtro RC continuo) se intercala entre un conversor D/C ideal y un C/D ideal ambos de periodo $X_s$, determine la respuesta en frecuencia discreta equivalente $H_d(\Omega)$ en $[-\pi,\pi]$.
+  \item \emph{Integración por acumulador discreto:} demuestre que para $f(x)$ limitada a $\abs{\xi}<\xi_m$ (con $F(0)=0$), la suma $\tilde{I}=X_s\sum_{n=-\infty}^{\infty} f(nX_s)$ coincide \textbf{exactamente} con la integral continua $I=\int_{-\infty}^{\infty} f(x)\dif x$ bajo la condición relajada $\xi_s>\xi_m$ (la mitad de la tasa de Nyquist!).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item El conversor D/C ideal limita el espectro a $\abs{\xi}<\frac{\pi}{X_s}$ multiplicando por $X_s$, luego al pasar por $H_c(\xi)$ y volver a muestrear por C/D sin aliasing:
+  \[
+    \boxed{H_d(\Omega) = H_c\!\left(\frac{\Omega}{X_s}\right) = \frac{1}{a + j\Omega/X_s}, \qquad \abs{\Omega}<\pi}
+  \]
+  (repetida cada $2\pi$).
+  \item Por~\eqref{eq:tema11-fs}, $F_s(0)=\sum_{n=-\infty}^{\infty} f(nX_s)=\frac{1}{X_s}\sum_{k=-\infty}^{\infty} F(-k\xi_s)$. Por tanto $X_s\sum_n f(nX_s)=F(0)+\sum_{k\neq 0}F(-k\xi_s)$. Para que todas las réplicas con $k\neq 0$ se anulen \emph{en el origen $\xi=0$} basta que $\abs{k\xi_s}\ge\xi_m$ para todo $k\neq 0$, es decir, $\boxed{\xi_s>\xi_m}$ (no hace falta evitar el solape fuera de $\xi=0$, solo que las colas no alcancen el origen). Entonces $X_s\sum_n f(nX_s)=F(0)=\int_{-\infty}^{\infty} f(x)\dif x$ exactamente.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 18: EXAMEN MAYO 2023 (DATOS), E2 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2023 (Datos), E2}
+\label{ej:tema11-ex-m23d-2}
+Considere la cadena C/D $\to$ D/C (con $H_d(\Omega)=1$, filtro reconstructor ideal $H_r(\xi)=X_s\rect(\xi/\xi_s)$) con periodo de muestreo $X_s=\pi$ y una señal de entrada $f(x)$ cuyo ancho de banda absoluto es $\xi_m=3$.
+\begin{enumerate}[label=(\alph*)]
+  \item Escriba las expresiones analíticas de todas las señales intermedias ($f_s, F_s, x, X, g_s, G_s, g, G$).
+  \item Represente gráficamente el comportamiento en el dominio espectral (indicando el solapamiento).
+  \item ¿Qué condición debe cumplir la entrada $f(x)$ para que $g(x)=f(x)$?
+  \item Halle la salida $g(x)$ cuando $f(x)=\sin\bigl(\frac34 x\bigr)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $X_s=\pi$, la pulsación de muestreo es $\xi_s=\frac{2\pi}{\pi}=2$ y el filtro reconstructor es $H_r(\xi)=\pi\rect(\frac{\xi}{2})$ (corte en $\frac{\xi_s}{2}=1$). Como $H_d(\Omega)=1$, $y(n)=x(n)$ y $g_s(x)=f_s(x)$:
+  \begin{align*}
+    f_s(x) &= \sum_{n=-\infty}^{\infty} f(n\pi)\,\delta(x-n\pi), &
+    F_s(\xi) &= \frac{1}{\pi}\sum_{k=-\infty}^{\infty} F(\xi - 2k),\\
+    x(n) &= f(n\pi), &
+    X(\Omega) &= F_s\!\left(\frac{\Omega}{\pi}\right) = \frac{1}{\pi}\sum_{k=-\infty}^{\infty} F\!\left(\frac{\Omega - 2\pi k}{\pi}\right),\\
+    g_s(x) &= f_s(x), &
+    G_s(\xi) &= F_s(\xi),\\
+    G(\xi) &= \pi\,\rect\!\left(\frac{\xi}{2}\right)F_s(\xi) = \rect\!\left(\frac{\xi}{2}\right)\sum_{k=-\infty}^{\infty} F(\xi-2k), &
+    g(x) &= \sum_{n=-\infty}^{\infty} f(n\pi)\,\sinc(x - n\pi).
+  \end{align*}
+  \item Como $\xi_m=3>\frac{\xi_s}{2}=1$, las réplicas centradas en $0,\pm 2,\pm 4$ se superponen fuertemente dentro de $[-1,1]$ (\textbf{hay \emph{aliasing}}): en $[-1,1]$ contribuyen $k=0$ ($[-3,3]$), $k=\pm 1$ ($[-1,5]$ y $[-5,1]$) e incluso el borde de $k=\pm 2$ ($[1,7]$ y $[-7,-1]$), distorsionando $G(\xi)$ respecto a $F(\xi)$.
+  \item Para que $g(x)=f(x)$ es necesario y suficiente que $f(x)$ esté limitada a $\boxed{\abs{\xi}<\frac{\xi_s}{2}=1}$ (es decir, $\xi_m<1$; con $\xi_m=3$ no existe recuperación exacta en general).
+  \item Para $f(x)=\sin(\frac34 x)$, su única frecuencia es $\xi_0=\frac34<1=\frac{\xi_s}{2}$, por lo que \textbf{sí cumple Nyquist} ($\Omega_0=\frac{3\pi}{4}<\pi$, sin aliasing). El filtro reconstructor deja pasar íntegras las dos deltas en $\pm\frac34$ y la salida es exactamente $\boxed{g(x)=\sin\!\left(\frac34 x\right)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 19: EXAMEN JUNIO 2023, EJ. 1 ---
+\begin{ejercicio}[Examen]{Examen Junio 2023, Ej.\ 1}
+\label{ej:tema11-ex-j23-1}
+Se desea implementar el derivador continuo $g(x)=\frac{\dif f(x)}{\dif x}$ sobre señales limitadas en banda a $\abs{\xi}<\xi_m$ mediante la cadena C/D $\to H_d(\Omega)\to$ D/C con periodo de muestreo $X_s=\frac{\pi}{\xi_m}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la respuesta en frecuencia continua $H_c(\xi)$ del derivador y represente su módulo y su fase.
+  \item Determine $H_d(\Omega)$ en $[-\pi,\pi]$ y su respuesta al impulso discreta $h_d(n)$.
+  \item Para la entrada $f(x)=\frac{\xi_m}{\pi}\sinc(\xi_m x)$ (caso límite), calcule $x(n)$ e $y(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por la propiedad de derivación de la TF en VC, $G(\xi)=j\xi F(\xi)$, luego $\boxed{H_c(\xi)=j\xi}$, con módulo $\abs{H_c(\xi)}=\abs{\xi}$ (en «V») y fase $\arg H_c(\xi)=+\frac{\pi}{2}$ para $\xi>0$ y $-\frac{\pi}{2}$ para $\xi<0$.
+  \item Con $X_s=\frac{\pi}{\xi_m}$ ($\frac{\xi_s}{2}=\xi_m$), por~\eqref{eq:tema11-hc} debe cumplirse $H_d(\Omega)=H_c(\Omega/X_s)$ en $\abs{\Omega}<\pi$:
+  \[
+    \boxed{H_d(\Omega) = j\frac{\Omega}{X_s} = j\frac{\xi_m}{\pi}\Omega \qquad (\abs{\Omega}<\pi,\text{ periódica }2\pi).}
+  \]
+  Antitransformando (Ejercicio~\ref{ej:tema10-09}(d)):
+  \[
+    \boxed{h_d(n) = \begin{cases} 0, & n=0,\\ \dfrac{(-1)^n}{X_s\,n} = \dfrac{\xi_m(-1)^n}{\pi n}, & n\neq 0.\end{cases}}
+  \]
+  \item Evaluando $f(x)$ en $x=nX_s=n\frac{\pi}{\xi_m}$: $x(n)=\frac{\xi_m}{\pi}\sinc(\pi n)=\boxed{\frac{\xi_m}{\pi}\,\delta(n)}$. Al ser la entrada discreta un impulso escalado, la salida discreta es directamente $\boxed{y(n)=\frac{\xi_m}{\pi}\,h_d(n)}$ ($0$ en $n=0$ y $\frac{\xi_m^2(-1)^n}{\pi^2 n}$ para $n\neq 0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 20: EXAMEN JUNIO 2024 (DATOS), EJ. 1 (4 puntos) ---
+\begin{ejercicio}[Examen]{Examen Junio 2024 (Datos), Ej.\ 1}
+\label{ej:tema11-ex-j24d-1}
+Considere la cadena completa de procesado discreto C/D $\to H_d(\Omega)\to$ D/C de la Figura~\ref{fig:tema11-cadena}, donde el filtro discreto es el paso bajo ideal de corte $\frac{\pi}{2}$:
+\[
+  H_d(\Omega) = \rect\!\left(\frac{\Omega}{\pi}\right) = \begin{cases} 1, & \abs{\Omega}<\frac{\pi}{2},\\ 0, & \frac{\pi}{2}<\abs{\Omega}\le\pi \end{cases}
+  \quad\text{(periódica de periodo $2\pi$)}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Escriba las fórmulas de las seis señales intermedias (en los dominios real y espectral) y esboce sus gráficas para una señal de entrada arbitraria limitada en banda.
+  \item ¿Qué condición debe satisfacer $f(x)$ para que la salida coincida exactamente con la entrada, $g(x)=f(x)$?
+  \item Para $f(x)=\sin(\xi_0 x)$, determine la salida $g(x)$ en función de $\xi_0\in\bigl[0,\,\frac{2\pi}{X_s}\bigr]$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $\xi_s=\frac{2\pi}{X_s}$, las seis ecuaciones espectrales son las de~\eqref{eq:tema11-seis-ec}, y sus equivalentes temporales son:
+  \begin{align*}
+    f_s(x) &= \sum_{n} f(nX_s)\delta(x-nX_s), &
+    x(n) &= f(nX_s), &
+    y(n) &= x(n)\conv\frac12\sinc\!\left(\frac{\pi}{2}n\right),\\
+    g_s(x) &= \sum_{n} y(n)\delta(x-nX_s), &
+    g(x) &= \sum_{n} y(n)\sinc\!\left(\pi\frac{x-nX_s}{X_s}\right).
+  \end{align*}
+  El sistema continuo equivalente (sin aliasing) es $H_c(\xi)=H_d(\xi X_s)\rect(\xi/\xi_s)=\rect\!\left(\frac{\xi}{\pi/X_s}\right)$, un filtro paso bajo ideal de corte $\frac{\pi}{2X_s}=\frac{\xi_s}{4}$.
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=11cm, height=3.2cm, xmin=-2.3, xmax=2.3, ymin=-0.1, ymax=1.35,
+    xlabel={$\xi / (\pi/X_s)$}, ylabel={},
+    xtick={-2,-1,-0.5,0,0.5,1,2}, xticklabels={$-2$,$-1$,$-\frac12$,$0$,$\frac12$,$1$,$2$},
+    ytick={1}, legend style={at={(0.99,0.98)}, anchor=north east}]
+    % F_s(xi) para una entrada triangular de ancho 0.75 (pasa por Nyquist pero es recortada por H_d!)
+    \addplot coordinates {(-2.3,0.6) (-2,1) (-1.25,0) (-0.75,0) (0,1) (0.75,0) (1.25,0) (2,1) (2.3,0.6)};
+    \addlegendentry{$X_s F_s(\xi)$}
+    % H_c(xi) = rect(xi / (pi/Xs))
+    \addplot coordinates {(-2.3,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (2.3,0)};
+    \addlegendentry{$H_c(\xi)=H_d(\xi X_s)\rect(\xi/\xi_s)$}
+    % G(xi)
+    \addplot coordinates {(-2.3,0) (-0.5,0) (-0.5,0.333) (0,1) (0.5,0.333) (0.5,0) (2.3,0)};
+    \addlegendentry{$G(\xi)$}
+  \end{axis}
+  \end{tikzpicture}
+  \captionof{figure}{Espectros del Examen de Junio 2024 (Datos), Ej.~1: aunque $\xi_m<\frac{\pi}{X_s}$ evita el aliasing, $H_d(\Omega)$ recorta a $\abs{\xi}<\frac{\pi}{2X_s}$.}
+  \label{fig:tema11-ex-j24d-1}
+  \end{center}
+  \item No basta con el criterio de Nyquist ($\xi_m<\frac{\pi}{X_s}$): además el soporte de $F(\xi)$ debe caer dentro de la banda de paso de $H_c(\xi)$ ($\abs{\xi}<\frac{\pi}{2X_s}$). Por tanto $g(x)=f(x)$ si y solo si:
+  \[
+    \boxed{F(\xi) = 0 \quad\text{para }\abs{\xi}\ge\frac{\pi}{2X_s} = \frac{\xi_s}{4}.}
+  \]
+  \item Para $f(x)=\sin(\xi_0 x)$, al muestrear obtenemos $x(n)=\sin(\Omega_0 n)$ con $\Omega_0=\xi_0 X_s\in[0,2\pi]$. El filtro $H_d(\Omega)$ vale $1$ en $\abs{\Omega}<\frac{\pi}{2}$ (módulo $2\pi$, es decir, en $[0,\frac{\pi}{2})\cup(\frac{3\pi}{2},2\pi]$) y $0$ en $(\frac{\pi}{2},\frac{3\pi}{2})$. Analizando los cuatro tramos de $\xi_0\in[0,\frac{2\pi}{X_s}]$:
+  \begin{itemize}
+    \item \textbf{$0\le\xi_0<\frac{\pi}{2X_s}$} ($\Omega_0\in[0,\frac{\pi}{2})$): sin aliasing y dentro de la banda de paso de $H_d \implies g(x)=\sin(\xi_0 x)$.
+    \item \textbf{$\frac{\pi}{2X_s}<\xi_0<\frac{3\pi}{2X_s}$} ($\Omega_0\in(\frac{\pi}{2},\frac{3\pi}{2})$): cae en la banda de rechazo de $H_d \implies y(n)=0 \implies g(x)=0$.
+    \item \textbf{$\frac{3\pi}{2X_s}<\xi_0\le\frac{2\pi}{X_s}$} ($\Omega_0\in(\frac{3\pi}{2},2\pi]$): la réplica en $\Omega_0-2\pi\in(-\frac{\pi}{2},0]$ pasa intacta por $H_d$ con frecuencia continua aparente $\xi_0-\xi_s=-(\xi_s-\xi_0)\in(-\frac{\pi}{2X_s},0]$; por imparidad del seno, \textbf{cambia de signo}: $g(x)=\sin\bigl((\xi_0-\xi_s)x\bigr)=-\sin\bigl((\xi_s-\xi_0)x\bigr)$.
+  \end{itemize}
+  En resumen:
+  \[
+    \boxed{g(x) = \begin{cases}
+      \sin(\xi_0 x), & 0\le\xi_0<\dfrac{\pi}{2X_s},\\[6pt]
+      0, & \dfrac{\pi}{2X_s}<\xi_0<\dfrac{3\pi}{2X_s},\\[6pt]
+      -\sin\!\left(\!\Bigl(\dfrac{2\pi}{X_s}-\xi_0\Bigr)x\right), & \dfrac{3\pi}{2X_s}<\xi_0\le\dfrac{2\pi}{X_s}.
+    \end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 21: EXAMEN MAYO 2025 (DATOS), TEORÍA 3 (2,5 puntos) ---
+\begin{ejercicio}[Examen]{Examen Mayo 2025 (Datos), Teoría 3}
+\label{ej:tema11-ex-m25d-3}
+Una señal $f(x)$ limitada a $\abs{\xi}<1$ pasa por un conversor ideal C/D $\to$ D/C (con $H_d(\Omega)=1$) cuyo filtro de salida, en lugar de ser paso bajo, es el SLI paso banda de respuesta al impulso $h(x)=\frac{2X_s}{\pi}\sinc(x)\cos(3x)$, produciendo la salida $g(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule $H(\xi)$ y exprese todos los espectros intermedios ($F_s, X, G_s, G$) en función de $F(\xi)$ para $X_s=\frac{\pi}{2}$.
+  \item Calcule la salida $g(x)$ para $X_s=\frac{\pi}{5}$.
+  \item ¿Existe algún valor de $X_s$ para el cual $g(x)=f(x)$ para toda señal de entrada limitada a $\abs{\xi}<1$? ¿Y si $f(x)$ fuera paso banda en $2<\abs{\xi}<4$?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $\frac{2X_s}{\pi}\sinc(x)\leftrightarrow 2X_s\rect(\frac{\xi}{2})$ (soporte $[-1,1]$), modular por $\cos(3x)$ desplaza a $\pm 3$ dividiendo por $2$:
+  \[
+    \boxed{H(\xi) = X_s\left[\rect\!\left(\frac{\xi-3}{2}\right) + \rect\!\left(\frac{\xi+3}{2}\right)\right]
+    = \begin{cases} X_s, & 2<\abs{\xi}<4,\\ 0, & \text{en otro caso.}\end{cases}}
+  \]
+  Para $X_s=\frac{\pi}{2}$ ($\xi_s=\frac{2\pi}{\pi/2}=4$):
+  \[
+    F_s(\xi) = \frac{2}{\pi}\sum_{k=-\infty}^{\infty} F(\xi - 4k), \qquad
+    X(\Omega) = F_s\!\left(\frac{2\Omega}{\pi}\right), \qquad
+    G_s(\xi) = F_s(\xi).
+  \]
+  Las réplicas de $F_s(\xi)$ están centradas en $0,\pm 4,\pm 8,\dots$ con soporte $[4k-1,\,4k+1]$. Dentro de las bandas $(2,4)$ y $(-4,-2)$ de $H(\xi)$ solo entra la mitad inferior de $k=1$ ($[3,4)$) y la mitad superior de $k=-1$ ($(-4,-3]$):
+  \[
+    \boxed{G(\xi) = F(\xi-4)\,\mathbf{1}_{(3,4)}(\xi) + F(\xi+4)\,\mathbf{1}_{(-4,-3)}(\xi).}
+  \]
+  \item Para $X_s=\frac{\pi}{5}$ ($\xi_s=10$), las réplicas de $F_s(\xi)$ ocupan $[10k-1,\,10k+1]$: la central es $[-1,1]$ y las primeras vecinas son $[9,11]$ y $[-11,-9]$. Ninguna intersecta $(2,4)\cup(-4,-2)$, luego $\boxed{G(\xi)=0 \implies g(x)=0}$.
+  \item Para una entrada arbitraria en banda base $\abs{\xi}<1$, $H(\xi)=0$ en $[-1,1]$, luego $G(\xi)=0$ en $[-1,1]$ para \textbf{todo} $X_s>0$: \textbf{no existe ningún $X_s$} que dé $g(x)=f(x)$ (si se elige $\xi_s=3$, es decir $X_s=\frac{2\pi}{3}$, las réplicas $k=\pm 1$ caen enteras en $[2,4]$ y $[-4,-2]$, pero desplazadas a $\pm 3$: $g(x)=2f(x)\cos(3x)\neq f(x)$). En cambio, si $f(x)$ ya fuera una señal paso banda soportada en $2<\abs{\xi}<4$, el filtro $H(\xi)$ dejaría pasar la copia $k=0$ intacta ($g(x)=f(x)$) siempre que las réplicas no invadan $(2,4)$, por ejemplo $\xi_s\ge 8 \iff X_s\le\frac{\pi}{4}$ (o incluso $\xi_s=4\iff X_s=\frac{\pi}{2}$ por muestreo paso banda, Ejercicio~\ref{ej:tema11-11}).
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque V: Muestreo y cambio de tasa en VD (complemento opcional)
+% =====================================================================
+\subsection*{Bloque V: Muestreo y cambio de tasa en variable discreta (complemento)}
+
+% --- Ej. 22: Opp 7.15, 7.17, 7.18, 7.19; Soliman 7.25 ---
+\begin{ejercicio}[Medio]{Oppenheim, 7.15, 7.17, 7.18 y 7.19; Soliman, 7.25}
+\label{ej:tema11-22}
+\begin{enumerate}[label=(\alph*)]
+  \item Una secuencia $x(n)$ tiene $X(\Omega)=0$ para $\frac{3\pi}{7}\le\abs{\Omega}\le\pi$. Halle el mayor factor entero $N$ de muestreo discreto ($g(n)=x(n)\sum_k\delta(n-kN)$) sin aliasing.
+  \item Un filtro ideal elimina-banda discreto rechaza $\frac{\pi}{4}<\abs{\Omega}<\frac{3\pi}{4}$ en $[-\pi,\pi]$. ¿Qué filtro resulta al diezmar su respuesta al impulso formando $h_d(n)=h(2n)$?
+  \item Para cambiar la tasa de muestreo de $10\text{ kHz}$ a $4\text{ kHz}$ (factor racional $\frac{2}{5}$), diseñe el esquema de sobremuestreo por $L$, filtrado paso bajo ideal discreto y diezmado por $M$, especificando $L$, $M$, ganancia y frecuencia de corte $\Omega_c$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Al muestrear cada $N$ muestras, las réplicas de $X(\Omega)$ se repiten cada $\frac{2\pi}{N}$. Sin aliasing requiere $\frac{2\pi}{N}>2\cdot\frac{3\pi}{7}\iff N<\frac{7}{3}\approx 2{,}33$, luego $\boxed{N_{\max}=2}$.
+  \item Por el Ejercicio~\ref{ej:tema10-25}(b), $H_d(\Omega)=\frac12\bigl[H(\frac{\Omega}{2})+H(\frac{\Omega}{2}-\pi)\bigr]$. Como $H(\frac{\Omega}{2})=1$ en $\abs{\Omega}<\frac{\pi}{2}$ y $H(\frac{\Omega}{2}-\pi)=1$ en $\abs{\Omega}<\frac{\pi}{2}$ (la banda $[\frac{3\pi}{4},\pi]$ trasladada por $-\pi$ y escalada por $2$ cae también en $[-\frac{\pi}{2},\frac{\pi}{2}]$), sumando y dividiendo por $2$:
+  \[
+    \boxed{H_d(\Omega) = \rect\!\left(\frac{\Omega}{\pi}\right) \quad\text{en }[-\pi,\pi]}
+  \]
+  (un \textbf{filtro paso bajo ideal} de corte $\frac{\pi}{2}$ y ganancia $1$).
+  \item Como $\frac{4}{10}=\frac{2}{5}$, se inserta $L-1=1$ cero entre muestras ($\boxed{L=2}$), se aplica un filtro paso bajo ideal discreto de ganancia $L=2$ y frecuencia de corte $\boxed{\Omega_c=\min\!\left(\frac{\pi}{L},\,\frac{\pi}{M}\right)=\frac{\pi}{5}}$ (evitando tanto imágenes del expansor como aliasing del diezmador), y se diezma por $\boxed{M=5}$.
+\end{enumerate}
+\end{solucion}

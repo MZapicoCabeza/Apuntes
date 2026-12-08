@@ -1,0 +1,103 @@
+% =====================================================================
+% plantillas/portadas_base.tex — Portadas vectoriales TikZ parametrizables
+% Uso en cualquier asignatura:
+%   \portadaasignatura{cazul}{GRADO EN ...}{EDICIÓN COMPLETA}
+%     {Nombre de la Asignatura}
+%     {Subtítulo descriptivo del libro}
+%     {TEORÍA · DEMOSTRACIONES · TESTS · CASOS PRÁCTICOS}
+%     { % Ilustración TikZ opcional centrada en (0,0) }
+%     { % Resumen inferior de partes/bloques del volumen }
+% =====================================================================
+\newcommand{\portadaasignatura}[8]{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Banda vertical izquierda
+    \fill[#1] (current page.south west) rectangle ([xshift=11mm]current page.north west);
+    \fill[#1!25] ([xshift=11mm]current page.south west) rectangle ([xshift=13mm]current page.north west);
+
+    % Cabecera superior
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=25mm, yshift=-20mm]current page.north west)
+      {\textls{#2}};
+
+    \node[anchor=north east, fill=#1, text=white, rounded corners=3pt,
+          inner xsep=11pt, inner ysep=5pt, font=\small\bfseries]
+      at ([xshift=-20mm, yshift=-18.5mm]current page.north east)
+      {\textls{#3}};
+
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=-29mm]current page.north west) --
+      ([xshift=-20mm, yshift=-29mm]current page.north east);
+
+    % Título principal (con auto-ajuste de línea para títulos largos)
+    \node[anchor=north west, text=tinta, text width=160mm, align=left,
+          font=\fontsize{34}{38}\selectfont\bfseries] (titnode)
+      at ([xshift=25mm, yshift=-37mm]current page.north west)
+      {#4};
+
+    % Barra de acento y subtítulo posicionados dinámicamente bajo el título
+    \fill[#1] ([yshift=-4mm]titnode.south west)
+      rectangle ([xshift=38mm, yshift=-5.7mm]titnode.south west);
+
+    \node[anchor=north west, text=tinta!80, text width=155mm,
+          font=\fontsize{14}{19}\selectfont\mdseries, align=left] (subnode)
+      at ([yshift=-10mm]titnode.south west)
+      {#5};
+
+    \node[anchor=north west, text=#1, font=\small\bfseries]
+      at ([yshift=-4mm]subnode.south west)
+      {\textls{#6}};
+
+    % Panel central luminoso
+    \coordinate (panelNW) at ([xshift=13mm, yshift=-108mm]current page.north west);
+    \coordinate (panelSE) at ([xshift=0mm,  yshift=-205mm]current page.north east);
+    \fill[#1!7] (panelNW) rectangle (panelSE);
+
+    \draw[#1!45, line width=1.2pt] (panelNW) -- ([yshift=-108mm]current page.north east);
+    \draw[#1!35, line width=0.8pt] ([xshift=13mm, yshift=-205mm]current page.north west) -- (panelSE);
+
+    \begin{scope}
+      \clip (panelNW) rectangle (panelSE);
+      \foreach \x in {20,30,...,205} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=\x mm, yshift=-108mm]current page.north west) --
+          ([xshift=\x mm, yshift=-205mm]current page.north west);
+      }
+      \foreach \y in {115,125,...,200} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=13mm, yshift=-\y mm]current page.north west) --
+          ([yshift=-\y mm]current page.north east);
+      }
+      \coordinate (panelC) at ($(panelNW)!0.5!(panelSE)$);
+      \begin{scope}[shift={(panelC)}]
+        #7
+      \end{scope}
+    \end{scope}
+
+    % Resumen inferior
+    \node[anchor=north west, text=gris, font=\scriptsize\bfseries]
+      at ([xshift=25mm, yshift=-213mm]current page.north west)
+      {\textls{CONTENIDO DE ESTE VOLUMEN}};
+
+    \node[anchor=north west, text=tinta, text width=163mm, align=left]
+      at ([xshift=25mm, yshift=-220mm]current page.north west)
+      {#8};
+
+    % Pie
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=22mm]current page.south west) --
+      ([xshift=-20mm, yshift=22mm]current page.south east);
+
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=25mm, yshift=13mm]current page.south west)
+      {\ifsoluciones Edición completa con soluciones razonadas\else Cuaderno de estudio y autoevaluación (sin soluciones)\fi};
+
+    \node[anchor=south east, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=-20mm, yshift=13mm]current page.south east)
+      {CC BY-SA 4.0};
+  \end{tikzpicture}
+  \end{titlepage}
+}

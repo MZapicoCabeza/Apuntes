@@ -1,0 +1,2668 @@
+% =====================================================================
+% Tema 3: Operadores y sistemas
+% Fuentes: profesor/Tema3_jm.pdf, profesor/Tema 3- Hoja de ejercicios.pdf,
+%          guias_temas/tema03.md, recortes de Gago-Ribas (cap. 3), Oppenheim (1.5-1.6, 2.1-2.3),
+%          Hsu (caps. 1-2), Soliman (cap. 2).
+% La sección de correlación no figura en el PDF de las diapositivas: es de redacción propia.
+% Verificación: scripts/verificacion/tema03.py
+% Licencia: CC BY-SA 4.0
+% =====================================================================
+\chapter{Operadores y sistemas}
+\label{cap:tema03}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Distinguir funcionales, formas bilineales y operadores, y decidir si son lineales.
+  \item Demostrar (para toda señal) o refutar (con un contraejemplo) las seis propiedades básicas de un sistema: linealidad,
+        invarianza, memoria, invertibilidad, causalidad y estabilidad, en VC y en VD.
+  \item Analizar interconexiones serie, paralelo y realimentada, y saber cuándo el orden de una cascada importa.
+  \item Calcular convoluciones aperiódicas, periódicas y circulares, analítica y gráficamente, y demostrar sus propiedades.
+  \item Calcular correlaciones cruzadas y autocorrelaciones, y usar sus propiedades de simetría y desplazamiento.
+\end{itemize}
+
+% =====================================================================
+\section{Introducción}
+\label{sec:tema03-intro}
+
+Un \emph{sistema} es cualquier proceso que transforma unas señales (de entrada) en otras (de salida). Un amplificador, un
+filtro de audio, el canal de propagación entre una antena y otra, una cuenta bancaria o el algoritmo que suaviza una serie de
+datos son sistemas. Para estudiarlos no nos interesa su construcción interna, sino la relación entre entrada y salida: el
+sistema es una \emph{caja negra} descrita por un \emph{operador}.
+
+En la asignatura trabajaremos con sistemas de una entrada y una salida (SISO):
+\[
+a(\tau)\ \longrightarrow\ \boxed{\ F\ }\ \longrightarrow\ b(\tau)=F[a(\tau)].
+\]
+
+% =====================================================================
+\section{Aplicaciones entre espacios de señales}
+\label{sec:tema03-aplicaciones}
+
+Antes de hablar de sistemas conviene situar los operadores entre otras aplicaciones que parten de espacios vectoriales.
+
+\begin{definicion}{Funcional}{funcional}
+Un \emph{funcional} es una aplicación $F:V_K\to K$ que asigna un escalar a cada vector. Es \emph{lineal} si
+$F[\alpha\vect a+\beta\vect b]=\alpha F[\vect a]+\beta F[\vect b]$ para todo $\alpha,\beta\in K$ y $\vect a,\vect b\in V_K$.
+\end{definicion}
+
+\begin{ejemplo}{Funcionales sobre señales}{funcionales}
+\begin{itemize}
+  \item La norma $f\mapsto\norma f$ y la energía $f\mapsto E[f]$ son funcionales \emph{no lineales} (por ejemplo,
+        $E[2f]=4E[f]$).
+  \item El valor medio $f_0\mapsto\media{f_0}$ en $\Pesp(X_0)$ es un funcional lineal.
+  \item La evaluación en un punto, $f\mapsto f(0)$, es lineal. Las distribuciones del Tema~5 se definen precisamente como
+        funcionales lineales (y continuos) sobre un espacio de funciones de prueba.
+\end{itemize}
+\end{ejemplo}
+
+\begin{definicion}{Forma bilineal}{bilineal}
+Una \emph{forma bilineal} es una aplicación $F:V_{K_1}\times W_{K_2}\to\tilde K$ que asigna un escalar a cada par de vectores y
+es lineal en cada argumento cuando el otro se fija. Si hay más de dos argumentos se habla de formas multilineales.
+\end{definicion}
+
+El ejemplo típico es el producto escalar. En rigor, en espacios complejos $\prodesc{\cdot}{\cdot}$ es lineal en el primer
+argumento y \emph{antilineal} en el segundo (forma \emph{sesquilineal}); en espacios reales es bilineal.
+
+\begin{definicion}{Operador}{operador}
+Un \emph{operador} es una aplicación $F:V_{K_1}\to W_{K_2}$ entre espacios vectoriales, $\vect b=F[\vect a]$. Si ambos espacios
+usan el mismo cuerpo, es \emph{lineal} cuando $F[\alpha\vect a+\beta\vect b]=\alpha F[\vect a]+\beta F[\vect b]$.
+\end{definicion}
+
+Lo habitual es que el espacio de partida y el de llegada coincidan, pero no siempre: un muestreador lleva señales de $\Sesp(\R)$
+a $\Desp(\Z)$, y las transformadas de Fourier llevan señales a funciones de la frecuencia. Ejemplos de operadores:
+\begin{gather*}
+b(\tau)=a^2(\tau),\quad g(x)=\abs{f(x)},\quad g(x)=\int_{-\infty}^{x}f(x')\dif x',\\ g(x)=f(2-3x),\quad
+y(n)=\begin{cases}2x(n),&n\le0,\\3x(n),&n>0,\end{cases}\quad y(n)=x(n)+\sin(2\pi n).
+\end{gather*}
+De ellos son lineales el tercero, el cuarto, el quinto y el sexto (porque $\sin(2\pi n)=0$ para todo $n$ entero).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lll}
+\toprule
+Aplicación & Forma & Ejemplo \\
+\midrule
+Funcional & $V_K\to K$ & energía, valor medio, $f\mapsto f(0)$ \\
+Forma bilineal (sesquilineal) & $V_K\times V_K\to K$ & producto escalar \\
+Operador & $V_{K_1}\to W_{K_2}$ & sistemas, transformadas \\
+Operador bivariante & $V_K\times V_K\to V_K$ & convolución, correlación \\
+\bottomrule
+\end{tabular}
+\end{center}
+Los espacios $V_K$, $W_K$ serán $\Sesp(\R)$, $\Pesp(X_0)$, $\Desp(\Z)$, $\Desp(N_0)$\ldots, sobre $K=\R$ o $\C$.
+
+% =====================================================================
+\section{Sistemas}
+\label{sec:tema03-sistemas}
+
+\subsection{Ejemplos de sistemas}
+
+\begin{ejemplo}{Circuito RC}{rc}
+Una resistencia $R$ en serie con un condensador $C$, alimentados por una tensión $v(t)$. Si la salida es la tensión del
+condensador $v_C(t)$, la ley de Kirchhoff da $RC\,v_C'(t)+v_C(t)=v(t)$. El sistema queda definido por esta ecuación diferencial (más
+una condición de reposo inicial); como operador, $v_C=F[v]$ y, como veremos en el Tema~5, $F$ es lineal e invariante.
+\end{ejemplo}
+
+\begin{ejemplo}{Fuerza sobre un cuerpo}{fuerza}
+Para una masa $m$, la fuerza aplicada $F(t)$ (entrada) y la aceleración $a(t)$ (salida) cumplen $a(t)=F(t)/m$: un sistema
+sin memoria. Si la salida es la velocidad, $v(t)=v(t_0)+\frac1m\int_{t_0}^{t}F(t')\dif t'$, el sistema acumula la historia de la
+entrada: tiene memoria.
+\end{ejemplo}
+
+\begin{ejemplo}{Potencial creado por una línea de carga}{potencial}
+Una densidad lineal de carga $\rho(x)$ sobre el eje $x$ crea en el punto $(x,x_0)$ de una recta paralela a altura $x_0$ el potencial
+\[
+V(x)=\frac{1}{4\pi\varepsilon_0}\int_{-\infty}^{\infty}\frac{\rho(x')}{\sqrt{(x-x')^2+x_0^2}}\dif x'.
+\]
+La variable independiente es una \emph{posición}, no el tiempo. El sistema $\rho\mapsto V$ es lineal (superposición de cargas) y,
+en el espacio libre, invariante: desplazar la carga desplaza el potencial. Si cerca hubiera un conductor, el entorno dejaría de ser
+homogéneo y el sistema ya no sería invariante. Obsérvese que $V$ tiene la forma de una convolución (sección \ref{sec:tema03-conv}).
+\end{ejemplo}
+
+\begin{ejemplo}{Depósito a plazo fijo}{deposito}
+Un depósito con interés mensual $r$ en el que se ingresa $x(n)$ cada mes $n$ tiene un saldo $y(n)=(1+r)\,y(n-1)+x(n)$. Con reposo inicial,
+$y(n)=\sum_{m=-\infty}^{n}(1+r)^{n-m}x(m)$. Es un sistema de VD lineal, invariante, causal y con memoria, y (como se verá) no estable.
+\end{ejemplo}
+
+\subsection{Propiedades básicas de los sistemas}
+
+Las propiedades que siguen han de cumplirse \textbf{para todas las señales de entrada} (y todos los valores de los parámetros
+que intervengan). Para demostrar que un sistema \emph{tiene} una propiedad hay que razonar con una entrada genérica; para demostrar
+que \emph{no} la tiene basta un contraejemplo concreto.
+
+\subsubsection{Linealidad}
+
+\begin{definicion}{Sistema lineal}{lineal}
+Un sistema es \emph{lineal} si conserva las combinaciones lineales: si $a_1\to b_1$ y $a_2\to b_2$, entonces
+$\alpha a_1+\beta a_2\to\alpha b_1+\beta b_2$ para cualesquiera escalares $\alpha,\beta$. Equivale a la suma de dos
+subpropiedades: \emph{aditividad} ($a_1+a_2\to b_1+b_2$) y \emph{homogeneidad} ($\alpha a_1\to\alpha b_1$).
+\end{definicion}
+
+Para señales y sistemas de buen comportamiento, la linealidad se extiende a combinaciones lineales «continuas»:
+\[
+a(\tau)=\int\alpha(\lambda)\,e(\tau;\lambda)\dif\lambda\quad\Longrightarrow\quad F[a(\tau)]=\int\alpha(\lambda)\,F[e(\tau;\lambda)]\dif\lambda .
+\]
+Esta \emph{superposición} es la llave de todo el curso: si conocemos la respuesta a unas señales elementales (impulsos,
+exponenciales complejas), conocemos la respuesta a cualquier combinación de ellas.
+
+\begin{propiedad}{Entrada nula, salida nula}{entrada-nula}
+Si un sistema es lineal, la entrada idénticamente nula produce la salida idénticamente nula. (Basta con que sea aditivo o
+homogéneo.)
+\end{propiedad}
+\begin{demostracion}
+Homogeneidad con $\alpha=0$: $F[0]=F[0\cdot a]=0\cdot F[a]=0$. Aditividad: $F[0]=F[0+0]=F[0]+F[0]$, luego $F[0]=0$.
+\end{demostracion}
+La propiedad sirve como prueba rápida de no linealidad: $y(n)=x(n)+K$ con $K\ne0$ no es lineal, porque la entrada nula da $K$.
+
+\subsubsection{Invarianza}
+
+\begin{definicion}{Sistema invariante}{invariante}
+Un sistema es \emph{invariante} si desplazar la entrada desplaza la salida en la misma cantidad:
+$a(\tau)\to b(\tau)\ \Longrightarrow\ a(\tau-\tau_0)\to b(\tau-\tau_0)$ para todo $\tau_0$ (entero en VD).
+\end{definicion}
+Su comportamiento no depende del origen de la variable independiente: si esta es el tiempo, las «reglas» del sistema no cambian con
+el tiempo. \emph{Método práctico}: llamar $a_1(\tau)=a(\tau-\tau_0)$, calcular su salida $b_1(\tau)=F[a_1](\tau)$ y compararla con
+$b(\tau-\tau_0)$, que se obtiene sustituyendo $\tau\to\tau-\tau_0$ en \emph{todas} las apariciones de $\tau$ en la expresión de $b$.
+
+\begin{ejemplo}{Coeficientes que dependen de la variable}{invarianza-ej}
+$g(x)=x\,f(x)$ no es invariante: con $f_1(x)=f(x-x_0)$, la salida es $x\,f(x-x_0)$, mientras que $g(x-x_0)=(x-x_0)f(x-x_0)$.
+En cambio, $g(x)=f(x)f(x-1)$ sí lo es: $f_1(x)f_1(x-1)=f(x-x_0)f(x-x_0-1)=g(x-x_0)$.
+\end{ejemplo}
+
+\subsubsection{Memoria}
+
+\begin{definicion}{Sistema sin memoria}{memoria}
+Un sistema es \emph{sin memoria} (o instantáneo) si la salida en cada $\tau_0$ depende solo del valor de la entrada en ese mismo
+$\tau_0$: $b(\tau_0)=\Phi\big(a(\tau_0),\tau_0\big)$ para alguna función $\Phi$. En otro caso tiene memoria.
+\end{definicion}
+La relación tensión--corriente de una resistencia, $i(t)=v(t)/R$, es sin memoria; la de un condensador,
+$v(t)=\frac1C\int_{-\infty}^{t}i(t')\dif t'$, tiene memoria: el valor actual depende de toda la historia de la corriente.
+
+\subsubsection{Invertibilidad}
+
+\begin{definicion}{Sistema invertible}{invertible}
+$F$ es \emph{invertible} si existe un sistema $F^{-1}$ tal que $F^{-1}\big[F[a]\big]=a$ para toda entrada $a$. Equivale a que $F$ sea
+inyectivo: entradas distintas producen salidas distintas.
+\end{definicion}
+Para refutarla basta encontrar dos entradas distintas con la misma salida. En un sistema lineal basta con encontrar una entrada no
+nula con salida nula (ejercicio \ref{ej:tema03-h15}).
+
+\subsubsection{Causalidad}
+
+\begin{definicion}{Sistema causal}{causal}
+Un sistema es \emph{causal} si la salida en cada $\tau_0$ depende solo de los valores de la entrada en $\tau\le\tau_0$.
+Equivalentemente: si dos entradas coinciden para $\tau\le\tau_0$, sus salidas coinciden para $\tau\le\tau_0$.
+\end{definicion}
+La propiedad solo tiene interés físico cuando la variable es el tiempo (un sistema real no puede reaccionar a una entrada que aún no
+ha llegado). Si la variable es espacial, como en el ejemplo del potencial, la «no causalidad» es perfectamente natural.
+Todo sistema sin memoria es causal.
+
+\subsubsection{Estabilidad}
+
+\begin{definicion}{Estabilidad BIBO}{bibo}
+Un sistema es \emph{estable} (en sentido BIBO, \emph{bounded input, bounded output}) si toda entrada acotada produce una salida
+acotada: si $\abs{a(\tau)}\le A<\infty$ para todo $\tau$, existe $B<\infty$ con $\abs{b(\tau)}\le B$ para todo $\tau$.
+\end{definicion}
+Un sistema inestable puede producir salidas que dañen otros componentes, o amplificar sin límite un ruido pequeño. Para refutar la
+estabilidad basta una entrada acotada concreta (casi siempre una constante o un escalón) con salida no acotada.
+
+\subsection{Interconexiones entre sistemas}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=Latex, blk/.style={draw, minimum width=1.1cm, minimum height=0.7cm}, font=\small]
+  % serie
+  \node[blk] (a1) at (1.5,0) {$F_1$};
+  \node[blk] (a2) at (3.3,0) {$F_2$};
+  \draw[->] (0.2,0) node[left]{$a$} -- (a1);
+  \draw[->] (a1) -- (a2);
+  \draw[->] (a2) -- (4.6,0) node[right]{$b$};
+  \node at (2.4,-0.9) {serie: $b=F_2[F_1[a]]$};
+  % paralelo
+  \node[blk] (p1) at (7.3,0.6) {$F_1$};
+  \node[blk] (p2) at (7.3,-0.6) {$F_2$};
+  \node[draw,circle,inner sep=1pt] (s) at (8.8,0) {$+$};
+  \draw[->] (5.6,0) node[left]{$a$} -- (6.2,0) |- (p1);
+  \draw[->] (6.2,0) |- (p2);
+  \draw[->] (p1) -| (s);
+  \draw[->] (p2) -| (s);
+  \draw[->] (s) -- (9.6,0) node[right]{$b$};
+  \node at (7.6,-1.5) {paralelo: $b=F_1[a]+F_2[a]$};
+  % realimentado
+  \node[draw,circle,inner sep=1pt] (r) at (11.3,0) {$+$};
+  \node[blk] (f1) at (12.7,0) {$F_1$};
+  \node[blk] (f2) at (12.7,-1.0) {$F_2$};
+  \draw[->] (10.5,0) node[left]{$a$} -- (r);
+  \draw[->] (r) -- (f1);
+  \draw[->] (f1) -- (14.2,0) node[right]{$b$};
+  \draw[->] (13.7,0) |- (f2);
+  \draw[->] (f2) -| (r);
+  \node at (12.5,-1.8) {realimentado: $b=F_1\big[a+F_2[b]\big]$};
+\end{tikzpicture}}
+\caption{Interconexiones básicas: serie (cascada), paralelo y realimentado.}
+\label{fig:tema03-interconexiones}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Serie o cascada}: la salida del primero es la entrada del segundo, $b=F_2[F_1[a]]$. En general el orden importa;
+        si ambos son lineales e invariantes, no (ejercicio \ref{ej:tema03-h13} y Tema~5).
+  \item \textbf{Paralelo}: ambos reciben la misma entrada y se suman las salidas.
+  \item \textbf{Realimentado}: la salida, procesada por $F_2$, vuelve a sumarse a la entrada. La relación entrada--salida es implícita
+        y puede dar lugar a sistemas recursivos (ejercicio \ref{ej:tema03-h17}).
+\end{itemize}
+
+\begin{propiedad}{Conservación de propiedades en serie}{serie}
+Si $F_1$ y $F_2$ son ambos lineales (respectivamente invariantes, causales, estables, invertibles), su cascada también lo es.
+\end{propiedad}
+\begin{demostracion}
+\emph{Linealidad}: $F_2[F_1[\alpha a_1+\beta a_2]]=F_2[\alpha F_1[a_1]+\beta F_1[a_2]]=\alpha F_2[F_1[a_1]]+\beta F_2[F_1[a_2]]$.
+\emph{Invarianza}: si $c=F_1[a]$ y $b=F_2[c]$, la entrada $a(\tau-\tau_0)$ da $c(\tau-\tau_0)$ en $F_1$ y esta da $b(\tau-\tau_0)$ en $F_2$.
+\emph{Causalidad}: si $a_1=a_2$ en $\tau\le\tau_0$, por la causalidad de $F_1$ las salidas intermedias coinciden en $\tau\le\tau_0$, y por la
+de $F_2$ también las finales.
+\emph{Estabilidad}: $\abs a\le A\Rightarrow\abs{F_1[a]}\le B_1\Rightarrow\abs{F_2[F_1[a]]}\le B_2$.
+\emph{Invertibilidad}: el inverso es $F_1^{-1}[F_2^{-1}[\cdot]]$.
+\end{demostracion}
+El recíproco es falso: dos sistemas no lineales pueden formar una cascada lineal (ejercicio \ref{ej:tema03-h13}).
+
+\subsection{Sistemas lineales en forma integral: conjunto de respuestas al impulso}
+\label{sec:tema03-nucleo}
+
+Muchos sistemas lineales, y en particular casi todos los que aparecen en los exámenes, se dan como un \emph{operador integral}
+\[
+g(x)=\int_{-\infty}^{\infty}f(x')\,K(x;x')\dif x',
+\]
+donde el \emph{núcleo} $K(x;x')$ es una función fija de dos variables: la de observación, $x$, y la de fuente, $x'$. Todo operador de
+esta forma es lineal, por la linealidad de la integral:
+$\int[\alpha f_1(x')+\beta f_2(x')]K(x;x')\dif x'=\alpha\int f_1K\dif x'+\beta\int f_2K\dif x'$. El potencial de la línea de carga
+(ejemplo \ref{ex:potencial}) es de este tipo.
+
+\paragraph{Significado del núcleo.} Supongamos que la entrada es un impulso muy estrecho y de área unidad concentrado en $x'_0$: la
+\emph{delta de Dirac} $\delta(x-x'_0)$, que se definirá con rigor en el Tema~\ref{cap:tema05} y cuya propiedad esencial es
+$\int f(x')\,\delta(x'-x'_0)\dif x'=f(x'_0)$. Sustituyendo en el operador integral, la salida es $K(x;x'_0)$: el núcleo es la respuesta
+del sistema a un impulso colocado en $x'_0$, para cada $x'_0$. Por eso se le llama \emph{conjunto de respuestas al impulso} y se escribe
+$h(x;x')=F[\delta(x-x')]$.
+
+Recíprocamente, toda señal es una superposición continua de impulsos, $f(x)=\int f(x')\,\delta(x-x')\dif x'$. Si $F$ es
+\textbf{lineal} (y continuo, para poder introducir el operador dentro de la integral, que es una suma «continua»),
+$F[f]=\int f(x')\,F[\delta(x-x')]\dif x'$, es decir,
+\[
+\destacar{g(x)=\int_{-\infty}^{\infty}f(x')\,h(x;x')\dif x',\qquad h(x;x')=F[\delta(x-x')]\qquad(\text{solo si $F$ es lineal}).}
+\]
+En VD la fórmula es $y(n)=\sum_{n'}x(n')\,h(n;n')$ con $h(n;n')=F[\delta(n-n')]$, y no hay ninguna sutileza: $\delta(n)$ es una señal
+ordinaria y $x(n)=\sum_{n'}x(n')\delta(n-n')$ es una identidad entre sucesiones. La justificación completa en VC está en la sección
+\ref{sec:tema05-sistemas-vc}.
+
+\begin{nota}[Clave de examen: ¿bastan las $h(x;x')$ para conocer la salida?]
+«Conocidas todas las respuestas al impulso $h(x;x')$, ¿se puede calcular la salida para cualquier entrada?» La respuesta que se puntúa
+es \textbf{solo si el sistema es lineal} (y continuo, para meter $F$ dentro de $\int f(x')\delta(x-x')\dif x'$). Responder «sí» sin la
+hipótesis, o dar la fórmula integral para un sistema no lineal, se penaliza. Contraejemplo: $g(x)=f(x)f(x-1)$ responde con $0$ a todo
+impulso (los dos impulsos no se solapan), pero con $1$ a la entrada constante $f=1$ (ejercicio \ref{ej:tema03-ex-m25t1}).
+\end{nota}
+
+\begin{propiedad}{Propiedades de un sistema lineal a partir de $h(x;x')$}{nucleo}
+Sea $F$ un sistema lineal con conjunto de respuestas al impulso $h(x;x')$ (en VD, $h(n;n')$). Entonces:
+\begin{enumerate}
+  \item Es \emph{invariante} si y solo si $h$ depende únicamente de la diferencia $x-x'$; en ese caso se escribe $h(x)=h(x;0)$
+        (\emph{respuesta al impulso}) y la salida es la convolución $g=f\conv h$ de la sección \ref{sec:tema03-conv}:
+        \[ \destacar{F\ \text{invariante}\iff h(x;x')=h(x-x')} \]
+  \item Es \emph{causal} si y solo si la respuesta a un impulso colocado en $x'$ es nula antes de $x'$:
+        \[ \destacar{F\ \text{causal}\iff h(x;x')=0\quad\text{para } x<x'} \]
+  \item Es \emph{sin memoria} si y solo si cada impulso solo produce salida en su propio punto:
+        \[ \destacar{F\ \text{sin memoria}\iff h(x;x')=c(x)\,\delta(x-x')}\quad(\text{y entonces } g(x)=c(x)f(x)). \]
+  \item Es \emph{estable BIBO} si y solo si $\sup_x\int\abs{h(x;x')}\dif x'<\infty$. Para un sistema lineal e invariante la condición es
+        \[ \destacar{\text{SLI estable BIBO}\iff\int_{-\infty}^{\infty}\abs{h(x)}\dif x<\infty\quad\Big(\text{VD: }\sum_{n=-\infty}^{\infty}\abs{h(n)}<\infty\Big)} \]
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+Escribimos $g(x)=\int f(x')h(x;x')\dif x'$; en VD todo es igual cambiando integrales por sumas.
+
+(1) ($\Leftarrow$) Si $h(x;x')=h(x-x')$, la entrada $f_1(x)=f(x-x_0)$ produce $\int f(x'-x_0)h(x-x')\dif x'$; con $s=x'-x_0$,
+$\int f(s)h(x-x_0-s)\dif s=g(x-x_0)$. ($\Rightarrow$) El impulso $\delta(x-x')$ es el impulso $\delta(x)$ desplazado en $x'$; si $F$ es
+invariante, su salida es la de $\delta(x)$ desplazada en $x'$: $h(x;x')=h(x-x';0)$.
+
+(2) ($\Leftarrow$) Si $h(x_0;x')=0$ para $x'>x_0$, entonces $g(x_0)=\int_{-\infty}^{x_0}f(x')h(x_0;x')\dif x'$ solo usa valores de $f$ en
+$x'\le x_0$. ($\Rightarrow$) Para un sistema lineal y causal, una entrada nula en $x\le x_0$ coincide allí con la entrada nula, cuya salida es
+$0$ (propiedad \ref{prop:entrada-nula}); luego su salida es nula en $x\le x_0$. El impulso $\delta(x-x')$ es nulo en $x<x'$, así que
+$h(x;x')=0$ para todo $x<x'$.
+
+(3) ($\Leftarrow$) $\int f(x')c(x)\delta(x-x')\dif x'=c(x)f(x)$, que solo depende de $f$ en el mismo punto. ($\Rightarrow$) Si $g(x_0)$ no
+depende de los valores $f(x')$ con $x'\ne x_0$, la respuesta a un impulso en $x'$ debe anularse en todo $x_0\ne x'$: $h(x;x')$ está
+concentrada en $x=x'$, y como la dependencia de $f(x_0)$ es lineal, $g(x_0)=c(x_0)f(x_0)$, cuyo núcleo es $c(x)\delta(x-x')$.
+
+(4) \emph{Suficiencia}: si $\abs{f}\le A$ y $C=\sup_x\int\abs{h(x;x')}\dif x'<\infty$,
+$\abs{g(x)}\le\int\abs{f(x')}\abs{h(x;x')}\dif x'\le A\int\abs{h(x;x')}\dif x'\le AC$ para todo $x$. \emph{Necesidad} (en el caso que
+aparece en los ejercicios, en que la integral diverge para algún $x_1$): la entrada $f(x')=h^*(x_1;x')/\abs{h(x_1;x')}$ (y $0$ donde $h$ se
+anula) está acotada por $1$, pero $g(x_1)=\int\abs{h(x_1;x')}\dif x'=\infty$. Si $F$ es invariante, $\int\abs{h(x;x')}\dif x'=
+\int\abs{h(x-x')}\dif x'=\int\abs{h(u)}\dif u$ no depende de $x$, de modo que este caso cubre toda la necesidad.
+\end{demostracion}
+
+\begin{nota}[Clave de examen: invarianza leída en el núcleo]
+Si en $h(x;x')$ aparece cualquier combinación que no sea $x-x'$ —por ejemplo $2x-x'$, $x-2x'$, $(2x-3)x'$ o un factor que dependa solo de
+$x$ o solo de $x'$—, el sistema es \textbf{variante}. No basta con decirlo: hay que dar un contraejemplo concreto, comparando la salida a
+$\delta(x)$ con la salida a $\delta(x-1)$ y comprobando que la segunda no es la primera desplazada en $1$. Para la estabilidad, lo mismo:
+si $\int\abs{h(x_1;x')}\dif x'=\infty$, se escribe la entrada acotada que la rompe (ejercicios \ref{ej:tema03-ex-m23e4} y
+\ref{ej:tema03-ex-m24e4}).
+\end{nota}
+
+\begin{nota}[Clave de examen: la batería completa en un FIR]
+En VD se pregunta la batería entera con sistemas como $y(n)=\sum_{m=1}^{6}(-1)^m x(n-m)$. Se penaliza: tomar los coeficientes $(-1)^m$ por
+coeficientes «variables» (dependen del retardo $m$, no de $n$: el sistema \emph{es} invariante, con
+$h(n)=\sum_{m=1}^{6}(-1)^m\delta(n-m)$); confundir causal con sin memoria (es causal pero \emph{con} memoria: $y(n)$ ni siquiera usa $x(n)$);
+y no justificar la estabilidad ($\sum\abs{h(n)}=6$; todo FIR es estable). La respuesta a $u(n)$ es la suma acumulada de $h$: alterna
+$-1,0,-1,0,-1$ y se queda en $0$ desde $n=6$ (ejercicio \ref{ej:tema03-ex-e22}).
+\end{nota}
+
+% =====================================================================
+\section{Operador convolución}
+\label{sec:tema03-conv}
+
+La convolución asigna a dos señales $a(\tau)$ y $b(\tau)$ una tercera, $c(\tau)=(a\conv b)(\tau)$, que en ingeniería se escribe
+$c(\tau)=a(\tau)\conv b(\tau)$. Es un operador bivariante y, como veremos, bilineal. Su importancia procede de que \emph{todo sistema
+lineal e invariante actúa convolucionando la entrada con una señal fija}, su respuesta al impulso (Temas~5 y~8). Aquí la estudiamos como
+operación matemática entre señales. Su definición depende del espacio.
+
+\subsection{Convolución de señales aperiódicas}
+
+\begin{definicion}{Convolución lineal (aperiódica)}{conv}
+En $\Sesp(\R)$:
+\[
+c(x)=f(x)\conv g(x)=\int_{-\infty}^{\infty}f(x')\,g(x-x')\dif x' .
+\]
+En $\Desp(\Z)$:
+\[
+c(n)=x(n)\conv y(n)=\sum_{n'=-\infty}^{\infty}x(n')\,y(n-n') .
+\]
+\end{definicion}
+
+La convergencia de la integral o de la serie no está garantizada en general, pero sí en los casos habituales: por ejemplo, si una de las
+señales tiene soporte finito y ambas son acotadas, o si ambas son de energía finita (por Cauchy--Schwarz). La variable $x'$ es muda; la
+variable libre es $x$.
+
+\paragraph{Cálculo gráfico.} Para obtener $c(x_0)$:
+\begin{enumerate}
+  \item se refleja la segunda señal: $g(x')\to g(-x')$;
+  \item se desplaza en $x_0$: $g(-x')\to g(x_0-x')$ (hacia la derecha si $x_0>0$);
+  \item se multiplica por $f(x')$;
+  \item se integra (o suma) el producto en $x'$.
+\end{enumerate}
+Repitiendo para cada $x_0$ se obtiene $c(x)$. En la práctica se distinguen intervalos de $x$ según cómo se solapan los soportes, y en
+cada intervalo se integra con los límites correspondientes.
+
+\begin{ejemplo}{Convolución de dos pulsos}{trapecio}
+Sean $f(x)=1$ en $(0,1)$ y $0$ fuera, y $g(x)=2$ en $(0,2)$ y $0$ fuera. El pulso reflejado y desplazado, $g(x-x')$, vale $2$ para
+$x-2<x'<x$. Según la posición de ese intervalo respecto a $(0,1)$:
+\begin{itemize}
+  \item $x<0$: no hay solape, $c(x)=0$.
+  \item $0\le x<1$: el solape es $(0,x)$, $c(x)=\int_0^x2\dif x'=2x$.
+  \item $1\le x<2$: el pulso cubre $(0,1)$ entero, $c(x)=2$.
+  \item $2\le x<3$: el solape es $(x-2,1)$, $c(x)=2(3-x)$.
+  \item $x\ge3$: $c(x)=0$.
+\end{itemize}
+El resultado es un trapecio de soporte $(0,3)$, cuyo área $2\cdot2=4$ es el producto de las áreas ($1\cdot4$), como establece la
+propiedad \ref{prop:area}.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.4cm, height=3cm, xmin=-1, xmax=3.5, ymin=0, ymax=2.6, xtick={1,2}, ytick={1,2}, xlabel={$x'$}, title={\small $f(x')$ y $g(x-x')$, $x=1{,}5$}]
+  \addplot coordinates {(-1,0)(0,0)(0,1)(1,1)(1,0)(3.5,0)};
+  \addplot[red!70!black, dashed] coordinates {(-1,0)(-0.5,0)(-0.5,2)(1.5,2)(1.5,0)(3.5,0)};
+\end{axis}
+\end{tikzpicture}\qquad
+\begin{tikzpicture}
+\begin{axis}[senal, width=5cm, height=3cm, xmin=-1, xmax=4, ymin=0, ymax=2.6, xtick={1,2,3}, ytick={2}, xlabel={$x$}, title={\small $c(x)=f\conv g$}]
+  \addplot coordinates {(-1,0)(0,0)(1,2)(2,2)(3,0)(4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejemplo}
+
+\begin{ejemplo}{Exponenciales causales}{exp-conv}
+Para $f(x)=e^{-x}u(x)$ y $g(x)=u(x)$: el producto $f(x')g(x-x')$ es no nulo solo si $x'>0$ y $x-x'>0$, es decir $0<x'<x$. Así
+$c(x)=0$ para $x<0$ y, para $x>0$, $c(x)=\int_0^xe^{-x'}\dif x'=1-e^{-x}$: $c(x)=(1-e^{-x})u(x)$.
+Del mismo modo, $e^{-x}u(x)\conv e^{-2x}u(x)=\int_0^xe^{-x'}e^{-2(x-x')}\dif x'=e^{-2x}(e^{x}-1)=(e^{-x}-e^{-2x})u(x)$.
+\end{ejemplo}
+
+\begin{ejemplo}{Convolución discreta de secuencias finitas}{conv-vd}
+Sean $x(n)=\{1,2,1\}$ para $n=0,1,2$ e $y(n)=\{1,-1,2\}$ para $n=-1,0,1$ (cero fuera). El soporte de $c=x\conv y$ va de $0+(-1)=-1$
+a $2+1=3$. Sumando los productos de las muestras cuyos índices suman $n$:
+$c(-1)=1\cdot1=1$; $c(0)=1\cdot(-1)+2\cdot1=1$; $c(1)=1\cdot2+2\cdot(-1)+1\cdot1=1$; $c(2)=2\cdot2+1\cdot(-1)=3$; $c(3)=1\cdot2=2$.
+Es exactamente el algoritmo de multiplicación de los polinomios $(1+2z+z^2)(z^{-1}-1+2z)$, y no es casualidad: lo retomaremos
+en el Anexo~\ref{cap:anexo02}.
+\end{ejemplo}
+
+\begin{propiedad}{Soporte de la convolución}{soporte}
+Si $\supp f\subseteq[a,b]$ y $\supp g\subseteq[c,d]$, entonces $\supp(f\conv g)\subseteq[a+c,\,b+d]$. En VD, con soportes
+$[N_1,N_2]$ y $[M_1,M_2]$, $\supp(x\conv y)\subseteq[N_1+M_1,\,N_2+M_2]$, y la convolución tiene a lo sumo
+$(N_2-N_1+1)+(M_2-M_1+1)-1$ muestras no nulas.
+\end{propiedad}
+\begin{demostracion}
+El integrando $f(x')g(x-x')$ solo puede ser no nulo si $a\le x'\le b$ y $c\le x-x'\le d$, es decir, $x'\in[a,b]\cap[x-d,x-c]$. Ese
+intervalo es vacío si $x-c<a$ (o sea, $x<a+c$) o si $x-d>b$ (o sea, $x>b+d$); en esos casos $c(x)=0$. En VD el razonamiento es idéntico
+con sumas, y el número de muestras es $(N_2+M_2)-(N_1+M_1)+1$.
+\end{demostracion}
+
+\subsection{Convolución de señales periódicas}
+
+Si una de las señales es periódica, la convolución lineal produce una señal periódica (ejercicio \ref{ej:tema03-conv-periodica}).
+Pero si \emph{ambas} lo son, la integral sobre todo $\R$ de $f_0(x')g_0(x-x')$ no converge (salvo casos triviales), porque el
+integrando es periódico en $x'$. Se usa entonces otra definición.
+
+\begin{definicion}{Convolución periódica}{conv-periodica}
+Para $f_0,g_0\in\Pesp(X_0)$ y $x_0,y_0\in\Desp(N_0)$:
+\begin{gather*}
+c_0(x)=f_0(x)\conv g_0(x)=\int_{\per{X_0}}f_0(x')\,g_0(x-x')\dif x',\\
+c_0(n)=x_0(n)\conv y_0(n)=\sum_{n'=\per{N_0}}x_0(n')\,y_0(n-n').
+\end{gather*}
+\end{definicion}
+El resultado no depende del intervalo de integración (el integrando es periódico en $x'$; ejercicio \ref{ej:tema02-periodo-cualquiera}),
+y $c_0$ es periódica del mismo periodo: $c_0(x+X_0)=\int_{\per{X_0}}f_0(x')g_0(x+X_0-x')\dif x'=c_0(x)$.
+
+\begin{ejemplo}{Convolución periódica de una rampa y un coseno}{rampa-cos}
+Sea $f_0(x)$ de periodo $1$ con $f_0(x)=x$ en $(0,1]$ (diente de sierra) y $g_0(x)=\cos(2\pi x)$. Integrando en $(0,1]$ y usando
+$\cos(\alpha-\beta)=\cos\alpha\cos\beta+\sin\alpha\sin\beta$:
+\[
+c_0(x)=\int_0^1x'\cos\big(2\pi(x-x')\big)\dif x'=\cos(2\pi x)\int_0^1x'\cos(2\pi x')\dif x'+\sin(2\pi x)\int_0^1x'\sin(2\pi x')\dif x'.
+\]
+Por partes:
+$\int_0^1x'\cos(2\pi x')\dif x'=\Big[\frac{x'\sin(2\pi x')}{2\pi}\Big]_0^1-\frac{1}{2\pi}\int_0^1\sin(2\pi x')\dif x'=0$ y
+$\int_0^1x'\sin(2\pi x')\dif x'=\Big[-\frac{x'\cos(2\pi x')}{2\pi}\Big]_0^1+\frac1{2\pi}\int_0^1\cos(2\pi x')\dif x'=-\frac{1}{2\pi}$.
+Por tanto
+\[
+\boxed{c_0(x)=-\frac{1}{2\pi}\sin(2\pi x)} .
+\]
+La convolución con una sinusoide de periodo $X_0$ devuelve otra sinusoide de la misma frecuencia, con distinta amplitud y fase. Es una
+primera pista de por qué las exponenciales complejas son tan útiles (Tema~6).
+\end{ejemplo}
+
+\paragraph{Periodificación y convolución circular.} Una señal aperiódica de soporte finito $a(\tau)$ se puede \emph{periodificar} con
+periodo $\tau_0$:
+\[
+a_{0,p}(\tau)=\sum_{m=-\infty}^{\infty}a(\tau-m\tau_0).
+\]
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 51 la periodificación aparece como $\sum_{m}a(\tau-n\tau_0)$, con índices distintos en el sumatorio y en el
+argumento. El índice de la suma debe ser el mismo que el que multiplica a $\tau_0$.
+\end{nota}
+
+La \emph{convolución circular} de dos señales de soporte finito es la convolución periódica de sus periodificaciones:
+$a(\tau)\convc b(\tau)=a_{0,p}(\tau)\conv b_{0,p}(\tau)$. Tendrá un papel central con la DFT (Tema~10). En VD con periodo $N$:
+\[
+c(n)=\sum_{n'=0}^{N-1}x(n')\,y\big((n-n')\bmod N\big),\qquad n=0,\dots,N-1 .
+\]
+
+\begin{ejemplo}{Circular frente a lineal}{circular}
+Sean $x(n)=\{1,2,3\}$ e $y(n)=\{1,1\}$ desde $n=0$. La convolución lineal es $\{1,3,5,3\}$ (cuatro muestras). Con $N=4$ la convolución
+circular coincide con ella: $\{1,3,5,3\}$. Con $N=3$, la cuarta muestra «da la vuelta» y se suma a la primera: $\{1+3,3,5\}=\{4,3,5\}$.
+En general, la circular de periodo $N$ coincide con la lineal si $N$ es al menos la longitud de esta (propiedad \ref{prop:soporte}).
+\end{ejemplo}
+
+\subsection{Propiedades de la convolución}
+
+\begin{propiedad}{Propiedades algebraicas}{conv-alg}
+Para señales de buen comportamiento, y en cualquiera de las versiones (VC, VD, periódica):
+\begin{enumerate}
+  \item Conmutativa: $a\conv b=b\conv a$.
+  \item Asociativa: $a\conv(b\conv c)=(a\conv b)\conv c$.
+  \item Distributiva: $a\conv(b+c)=a\conv b+a\conv c$.
+  \item Homogeneidad: $(\alpha a)\conv b=a\conv(\alpha b)=\alpha(a\conv b)$.
+  \item Equivarianza ante traslaciones: si $c=a\conv b$, entonces $a(\tau-\tau_0)\conv b(\tau)=a(\tau)\conv b(\tau-\tau_0)=c(\tau-\tau_0)$.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+Lo hacemos en VC; en VD basta cambiar integrales por sumas, y en el caso periódico, integrales en $\R$ por integrales en un periodo.
+
+(1) En $\int f(x')g(x-x')\dif x'$ cambiamos $x''=x-x'$ ($\dif x'=-\dif x''$, y los límites $\pm\infty$ se intercambian):
+$\int_{\infty}^{-\infty}f(x-x'')g(x'')(-\dif x'')=\int_{-\infty}^{\infty}g(x'')f(x-x'')\dif x''=(g\conv f)(x)$.
+
+(2) Por definición,
+$[f\conv(g\conv h)](x)=\int f(x')\Big[\int g(s)h(x-x'-s)\dif s\Big]\dif x'$. Suponiendo integrabilidad absoluta, el teorema de Fubini
+permite intercambiar el orden. Cambiando $s=t-x'$ en la integral interior:
+\begin{align*}
+\int f(x')\int g(t-x')h(x-t)\dif t\,\dif x'&=\int h(x-t)\Big[\int f(x')g(t-x')\dif x'\Big]\dif t\\
+&=\int (f\conv g)(t)\,h(x-t)\dif t=[(f\conv g)\conv h](x).
+\end{align*}
+
+(3) y (4) Por linealidad de la integral: $\int f(x')[g(x-x')+h(x-x')]\dif x'=(f\conv g)(x)+(f\conv h)(x)$, y las constantes salen fuera.
+
+(5) $\int f(x'-x_0)g(x-x')\dif x'$; con $s=x'-x_0$ queda $\int f(s)g(x-x_0-s)\dif s=c(x-x_0)$. Por la conmutativa, lo mismo si se desplaza
+$g$.
+\end{demostracion}
+
+Por (3) y (4), la convolución es \emph{bilineal}: lineal en cada argumento. Por (5), el sistema $f\mapsto f\conv h$ (con $h$ fija) es
+lineal e invariante; el Tema~5 mostrará que todos los sistemas lineales e invariantes son de esta forma.
+
+\begin{propiedad}{Área de la convolución}{area}
+Si $g=f\conv h$, entonces $\int_{-\infty}^{\infty}g=\Big(\int_{-\infty}^{\infty}f\Big)\Big(\int_{-\infty}^{\infty}h\Big)$. En VD,
+$\sum_ny(n)=\big(\sum_nx(n)\big)\big(\sum_nh(n)\big)$.
+\end{propiedad}
+\begin{demostracion}
+$\int g(x)\dif x=\int\int f(x')h(x-x')\dif x'\dif x$. Intercambiando el orden (Fubini) y cambiando $s=x-x'$ en la integral en $x$:
+$\int f(x')\Big[\int h(s)\dif s\Big]\dif x'=A_hA_f$.
+\end{demostracion}
+
+\begin{nota}
+Otras dos propiedades útiles, que se piden en los ejercicios: si una de las señales es periódica, la convolución también lo es
+(ejercicio \ref{ej:tema03-conv-periodica}); y reflejar ambas señales refleja la convolución, $f(-x)\conv h(-x)=g(-x)$
+(ejercicio \ref{ej:tema03-h23}).
+\end{nota}
+
+% =====================================================================
+\section{Operador correlación}
+\label{sec:tema03-corr}
+
+La correlación mide cuánto se parecen dos señales cuando una se desplaza respecto a la otra. Es la herramienta para detectar una
+forma conocida dentro de una señal (radar, sonar, sincronización en comunicaciones), estimar retardos o estudiar la periodicidad
+de una señal ruidosa.
+
+\begin{nota}
+Las diapositivas 61--71 del tema (correlación) no están en el PDF distribuido. Esta sección es de redacción propia, con la notación
+del curso, y cubre lo que se usa en la hoja de ejercicios.
+\end{nota}
+
+\subsection{Definiciones}
+
+\begin{definicion}{Correlación cruzada y autocorrelación}{corr}
+Para señales de energía finita:
+\[
+R_{fg}(x)=\int_{-\infty}^{\infty}f(x+x')\,g^*(x')\dif x',\qquad R_{xy}(n)=\sum_{n'=-\infty}^{\infty}x(n+n')\,y^*(n').
+\]
+La \emph{autocorrelación} es $R_f(x)=R_{ff}(x)$ y $R_x(n)=R_{xx}(n)$. Para señales periódicas del mismo periodo se integra (o suma) en un
+periodo, y a menudo se divide por $X_0$ (o $N_0$).
+\end{definicion}
+
+Observe la posición del conjugado (en el \emph{segundo} factor) y el signo $+x'$ en el primero: cambiar cualquiera de los dos cambia el
+resultado. Para $x$ fijo, $R_{fg}(x)$ es el producto escalar de $f$ desplazada con $g$:
+$R_{fg}(x)=\prodesc{f(\cdot+x)}{g(\cdot)}$.
+
+\begin{propiedad}{Relación con la convolución}{corr-conv}
+\[
+R_{fg}(x)=f(x)\conv g^*(-x),\qquad R_{xy}(n)=x(n)\conv y^*(-n).
+\]
+\end{propiedad}
+\begin{demostracion}
+Sea $\tilde g(x)=g^*(-x)$. Entonces $(f\conv\tilde g)(x)=\int f(s)\,g^*(-(x-s))\dif s=\int f(s)g^*(s-x)\dif s$. Con $s=x+x'$:
+$\int f(x+x')g^*(x')\dif x'=R_{fg}(x)$.
+\end{demostracion}
+Por tanto, todo lo que sabemos calcular con convoluciones sirve para correlaciones: basta reflejar y conjugar la segunda señal.
+Sin embargo, la correlación \textbf{no es conmutativa}.
+
+\subsection{Propiedades}
+
+\begin{propiedad}{Propiedades de la correlación}{corr-prop}
+\begin{enumerate}
+  \item Simetría hermítica cruzada: $R_{fg}(x)=R_{gf}^*(-x)$.
+  \item La autocorrelación es hermítica: $R_f(x)=R_f^*(-x)$. Si $f$ es real, $R_f$ es real y par.
+  \item $R_f(0)=E[f]$ y $\abs{R_f(x)}\le R_f(0)$ para todo $x$. Más en general, $\abs{R_{fg}(x)}\le\norma f\norma g$.
+  \item Desplazamientos: si $f_1(x)=f(x-x_1)$ y $g_1(x)=g(x-x_2)$, entonces $R_{f_1g_1}(x)=R_{fg}(x-x_1+x_2)$. En particular, la
+        autocorrelación no cambia al desplazar la señal.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+(1) $R_{gf}^*(-x)=\Big[\int g(-x+x')f^*(x')\dif x'\Big]^*=\int g^*(x'-x)f(x')\dif x'$. Con $x'=x+s$: $\int f(x+s)g^*(s)\dif s=R_{fg}(x)$.
+
+(2) Es (1) con $g=f$. Si $f$ es real, $R_f$ es real (integral de funciones reales) y $R_f(x)=R_f(-x)$.
+
+(3) $R_f(0)=\int\abs{f}^2=E[f]$. Por Cauchy--Schwarz,
+$\abs{R_{fg}(x)}=\abs{\prodesc{f(\cdot+x)}{g}}\le\norma{f(\cdot+x)}\norma g=\norma f\norma g$, porque desplazar no cambia la norma. Con $g=f$,
+$\abs{R_f(x)}\le\norma f^2=R_f(0)$.
+
+(4) $R_{f_1g_1}(x)=\int f(x+x'-x_1)g^*(x'-x_2)\dif x'$. Con $s=x'-x_2$: $\int f(x-x_1+x_2+s)g^*(s)\dif s=R_{fg}(x-x_1+x_2)$.
+\end{demostracion}
+
+La propiedad (3) es la base del \emph{filtro adaptado}: la correlación de una señal con una copia desplazada de sí misma alcanza su
+máximo cuando el desplazamiento se compensa, lo que permite estimar retardos (ejercicio \ref{ej:tema03-h31}).
+
+El caso que más se pregunta es el de una señal recibida que es una réplica atenuada (o amplificada) y retardada de la emitida.
+
+\begin{propiedad}{Correlación con una réplica escalada y desplazada}{corr-replica}
+Si $g(x)=\beta f(x-x_0)$, con $\beta\in\C$ y $x_0\in\R$, entonces
+\[
+\destacar{R_{gf}(x)=\beta\,R_f(x-x_0),\qquad R_{fg}(x)=\beta^*R_f(x+x_0)}
+\]
+y $E[g]=R_g(0)=\abs\beta^2E[f]$. En particular, si $f$ es real y $\beta>0$, $\abs{R_{gf}}$ es máxima en $x=x_0$: el pico de la correlación
+cruzada señala el retardo.
+\end{propiedad}
+\begin{demostracion}
+Partimos solo de la definición $R_{ab}(x)=\int a(x+x')\,b^*(x')\dif x'$. Con $a=g$, $b=f$:
+\[
+R_{gf}(x)=\int_{-\infty}^{\infty}g(x+x')\,f^*(x')\dif x'=\int_{-\infty}^{\infty}\beta\,f(x+x'-x_0)\,f^*(x')\dif x'
+=\beta\int_{-\infty}^{\infty}f\big((x-x_0)+x'\big)\,f^*(x')\dif x'=\beta\,R_f(x-x_0),
+\]
+donde la última integral es la definición de $R_f$ evaluada en el punto $x-x_0$ (no hace falta cambio de variable: $\beta$ sale fuera
+por linealidad y el retardo se agrupa con $x$). Con $a=f$, $b=g$ el conjugado afecta a $\beta$ y el retardo queda en la variable de
+integración:
+\[
+R_{fg}(x)=\int_{-\infty}^{\infty}f(x+x')\,\beta^*f^*(x'-x_0)\dif x'.
+\]
+Cambiamos $s=x'-x_0$ ($x'=s+x_0$, $\dif x'=\dif s$, los límites $\pm\infty$ no cambian):
+\[
+R_{fg}(x)=\beta^*\int_{-\infty}^{\infty}f\big((x+x_0)+s\big)\,f^*(s)\dif s=\beta^*R_f(x+x_0).
+\]
+Por último, $R_g(0)=\int\abs{\beta}^2\abs{f(x'-x_0)}^2\dif x'=\abs\beta^2\int\abs{f(s)}^2\dif s=\abs\beta^2E[f]$ (mismo cambio). Como
+comprobación, $R_{fg}(x)=R_{gf}^*(-x)=\beta^*R_f^*(-x-x_0)=\beta^*R_f(x+x_0)$ por la hermiticidad de $R_f$ (propiedad \ref{prop:corr-prop}).
+\end{demostracion}
+
+\begin{nota}[Clave de examen: el orden de los subíndices]
+$R_{gf}$ y $R_{fg}$ \textbf{no} son iguales: con $g=\beta f(x-x_0)$, $R_{gf}(x)=\beta R_f(x-x_0)$ (pico en $+x_0$, sin conjugar) pero
+$R_{fg}(x)=\beta^*R_f(x+x_0)$ (pico en $-x_0$, con $\beta^*$). Se penaliza intercambiarlos, olvidar el conjugado o «demostrar» la relación
+citando la propiedad de desplazamiento: se pide partir de la definición y hacer el cambio de variable explícito (ejercicio
+\ref{ej:tema03-ex-e24c1}).
+\end{nota}
+
+\subsection{Ejemplos}
+
+\begin{ejemplo}{Autocorrelación de un pulso}{corr-pulso}
+Para $f(x)=\rect(x)$ (pulso unidad de anchura $1$ centrado en el origen), $R_f(x)=\int\rect(x+x')\rect(x')\dif x'$ es la longitud del
+solape de dos intervalos de longitud $1$ cuyos centros distan $\abs x$: vale $1-\abs x$ si $\abs x\le1$ y $0$ en otro caso. Es decir,
+$R_f(x)=\tri(x/2)$: un triángulo de base $2$ y altura $R_f(0)=E[\rect]=1$. Como $\rect$ es real y par, coincide con $\rect\conv\rect$.
+\end{ejemplo}
+
+\begin{ejemplo}{Autocorrelación de una exponencial causal}{corr-exp}
+Para $f(x)=e^{-x}u(x)$ y $x\ge0$: $R_f(x)=\int_0^\infty e^{-(x+x')}e^{-x'}\dif x'=e^{-x}\int_0^\infty e^{-2x'}\dif x'=\frac{e^{-x}}{2}$. Por
+paridad, $R_f(x)=\frac12e^{-\abs x}$, con máximo $R_f(0)=\frac12=E[f]$. Observe que la autocorrelación «olvida» la asimetría de $f$.
+\end{ejemplo}
+
+\begin{ejemplo}{Correlación cruzada}{corr-cruzada}
+Sea $f(x)=e^{-x}u(x)$ y $g(x)=1$ en $(0,1)$ y $0$ fuera. Entonces $R_{fg}(x)=\int_0^1f(x+x')\dif x'$:
+\begin{itemize}
+  \item $x\ge0$: $\int_0^1e^{-(x+x')}\dif x'=e^{-x}(1-e^{-1})$.
+  \item $-1\le x<0$: $f(x+x')\ne0$ solo si $x'>-x$; $\int_{-x}^1e^{-(x+x')}\dif x'=1-e^{-(x+1)}$.
+  \item $x<-1$: $0$.
+\end{itemize}
+Y $R_{gf}(x)=R_{fg}(-x)$ (señales reales), que es la misma curva reflejada: la correlación no es conmutativa.
+\end{ejemplo}
+
+\begin{ejemplo}{Autocorrelación discreta}{corr-vd}
+Para $x(n)=\{1,2,3\}$ en $n=0,1,2$: $R_x(0)=1+4+9=14$, $R_x(1)=x(1)x(0)+x(2)x(1)=2+6=8$, $R_x(2)=x(2)x(0)=3$, y por paridad
+$R_x(-1)=8$, $R_x(-2)=3$. El máximo está en $n=0$ y vale la energía.
+\end{ejemplo}
+
+% =====================================================================
+\section{Resumen de fórmulas}
+\label{sec:tema03-resumen}
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.8cm}X}
+\toprule
+Concepto & Expresión \\
+\midrule
+Linealidad & $\alpha a_1+\beta a_2\to\alpha b_1+\beta b_2$ \quad ($\Rightarrow F[0]=0$) \\
+Invarianza & $a(\tau-\tau_0)\to b(\tau-\tau_0)$ \\
+Sin memoria & $b(\tau_0)$ depende solo de $a(\tau_0)$ \\
+Causalidad & $b(\tau_0)$ depende solo de $a(\tau)$, $\tau\le\tau_0$ \\
+Invertibilidad & $F$ inyectivo; lineal: $F[a]=0\Rightarrow a=0$ \\
+Estabilidad BIBO & $\abs a\le A\Rightarrow\abs b\le B$ \\
+Sistema lineal & $g(x)=\int f(x')h(x;x')\dif x'$, \ $h(x;x')=F[\delta(x-x')]$ \\
+Propiedades con $h(x;x')$ & invariante: $h(x-x')$; causal: $0$ si $x<x'$; sin memoria: $c(x)\delta(x-x')$; SLI estable: $\int\abs h<\infty$ \\
+Convolución VC / VD & $\int f(x')g(x-x')\dif x'$ \ / \ $\sum_{n'}x(n')y(n-n')$ \\
+Convolución periódica & $\int_{\per{X_0}}f_0(x')g_0(x-x')\dif x'$ \ / \ $\sum_{n'=\per{N_0}}x_0(n')y_0(n-n')$ \\
+Soporte & $[a,b]\conv[c,d]\to[a+c,b+d]$ \\
+Área & $A_{f\conv g}=A_fA_g$ \\
+Traslación & $f(x-x_1)\conv g(x-x_2)=(f\conv g)(x-x_1-x_2)$ \\
+Correlación & $R_{fg}(x)=\int f(x+x')g^*(x')\dif x'=f(x)\conv g^*(-x)$ \\
+Propiedades & $R_{fg}(x)=R_{gf}^*(-x)$, \ $R_f(0)=E[f]\ge\abs{R_f(x)}$ \\
+Réplica $g=\beta f(x-x_0)$ & $R_{gf}(x)=\beta R_f(x-x_0)$, \ $R_{fg}(x)=\beta^*R_f(x+x_0)$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Errores frecuentes}
+\label{sec:tema03-errores}
+\begin{itemize}
+  \item «Demostrar» una propiedad con un ejemplo concreto. Para afirmarla hay que razonar con una entrada genérica; un ejemplo solo sirve
+        para refutarla.
+  \item Comprobar la invarianza desplazando también los coeficientes que dependen de $\tau$: en $g(x)=xf(x)$, la salida a $f(x-x_0)$ es
+        $xf(x-x_0)$, no $(x-x_0)f(x-x_0)$.
+  \item Confundir sistema «sin memoria» con «causal»: $g(x)=f(x-1)$ es causal pero tiene memoria.
+  \item Pensar que un sistema no lineal es necesariamente no invertible o inestable (son propiedades independientes).
+  \item En la convolución gráfica, reflejar y desplazar en el orden equivocado: el pulso $g(x-x')$, como función de $x'$, es
+        $g$ reflejada y desplazada a la \emph{derecha} en $x$.
+  \item Olvidar los límites de integración de cada tramo: se determinan con la intersección de los soportes.
+  \item Tratar la correlación como conmutativa: $R_{fg}(x)=R_{gf}^*(-x)$, no $R_{gf}(x)$.
+  \item Poner el conjugado en el primer factor de la correlación, o $x-x'$ en lugar de $x+x'$.
+  \item Calcular la convolución lineal de dos señales periódicas: diverge. Para ellas se usa la convolución periódica.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema03-ejercicios}
+
+\pgfplotsset{mini/.style={senal, width=5cm, height=3.1cm, xlabel={$x$}, every axis plot/.append style={thick, blue!70!black}}}
+
+Notación de los ejercicios: escalón continuo $u(x)$ ($1$ si $x>0$, $0$ si $x<0$), escalón discreto $u(n)$ ($1$ si $n\ge0$) e impulso discreto
+$\delta(n)$ ($1$ si $n=0$, $0$ en otro caso). En las baterías de propiedades, $\checkmark$ significa que la propiedad se cumple y $\times$ que no.
+
+% ---------------------------------------------------------------- BÁSICOS
+
+Los ejercicios están agrupados por bloque temático, colocando seguidos los problemas afines de clase y de todos los libros.
+
+% =====================================================================
+\subsection*{Bloque I: Propiedades de los sistemas}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, linealidad}
+\label{ej:tema03-d-lin}
+Estudie la linealidad de: (a) $g(x)=K\,\frac{\dif f(x)}{\dif x}$; (b) $g(x)=K\abs{f(x)}$; (c) $y(n)=x(n)+K$; (d) $y(n)=x(n)-x(n-1)$;
+(e) $y(n)=x(n)$ si $x(0)\ne x(1)$ e $y(n)=0$ en otro caso.
+\end{ejercicio}
+\begin{solucion}
+(a) $\checkmark$: la derivada es lineal, $\frac{\dif}{\dif x}(\alpha f_1+\beta f_2)=\alpha f_1'+\beta f_2'$.
+
+(b) $\times$ (si $K\ne0$): la entrada $f$ da $K\abs f$ y la entrada $-f$ da también $K\abs f$, en lugar de $-K\abs f$.
+
+(c) $\times$ (si $K\ne0$): la entrada nula da la salida $K\ne0$ (propiedad \ref{prop:entrada-nula}).
+
+(d) $\checkmark$: $[\alpha x_1(n)+\beta x_2(n)]-[\alpha x_1(n-1)+\beta x_2(n-1)]=\alpha y_1(n)+\beta y_2(n)$.
+
+(e) $\times$. Es homogéneo (multiplicar por $\alpha\ne0$ no cambia si $x(0)\ne x(1)$), pero no aditivo: $x_1=\delta(n)$ cumple $x_1(0)\ne x_1(1)$ y da
+$y_1=\delta(n)$; $x_2=\delta(n-1)$ da $y_2=\delta(n-1)$; pero $x_1+x_2$ tiene $x(0)=x(1)=1$ y da $0\ne y_1+y_2$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, invarianza}
+\label{ej:tema03-02}
+Estudie la invarianza de: (a) $g(x)=f(x)$ si $x\ge0$ y $g(x)=0$ si $x<0$; (b) $y(n)=x(n)+p(n)$ con $p\in\Desp(\Z)$ fija;
+(c) $y(n)=\sum_{m=-\infty}^{n}x(m)$ (acumulador).
+\end{ejercicio}
+\begin{solucion}
+(a) $\times$. Con $f=\rect(x+1)$ (pulso en $(-\frac32,-\frac12)$) la salida es nula; con la entrada desplazada $f(x-2)$, pulso en $(\frac12,\frac32)$,
+la salida es el propio pulso, que no es la salida anterior desplazada (que seguiría siendo nula). La ventana fija en el origen rompe la invarianza.
+
+(b) Solo si $p$ es constante. La entrada $x(n-n_0)$ da $x(n-n_0)+p(n)$, mientras que $y(n-n_0)=x(n-n_0)+p(n-n_0)$; coinciden para todo $x$ si y solo
+si $p(n)=p(n-n_0)$ para todo $n_0$.
+
+(c) $\checkmark$. La entrada $x(n-n_0)$ da $\sum_{m=-\infty}^{n}x(m-n_0)=\sum_{k=-\infty}^{n-n_0}x(k)=y(n-n_0)$, con $k=m-n_0$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, memoria}
+\label{ej:tema03-03}
+¿Tienen memoria? (a) $g(x)=f^2(x)$; (b) $g(x)=f(2x)$; (c) $y(n)=\sum_{m=-\infty}^{n}x(m)$; (d) $y(n)=x(n)-x(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Sin memoria: $g(x_0)$ solo depende de $f(x_0)$. (b) Con memoria: $g(1)=f(2)$. (c) Con memoria: suma todo el pasado.
+(d) Con memoria: necesita $x(n-1)$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, invertibilidad}
+\label{ej:tema03-04}
+¿Son invertibles? (a) $g(x)=\frac{\dif f(x)}{\dif x}$; (b) $g(x)=f(2x)$; (c) $y(n)=x^2(n)$; (d) $y(n)=\sum_{m=-\infty}^{n}x(m)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\times$: $f$ y $f+1$ tienen la misma derivada. (b) $\checkmark$: $f(x)=g(x/2)$. (c) $\times$: $x$ y $-x$ dan la misma salida.
+(d) $\checkmark$: $x(n)=y(n)-y(n-1)$ (primera diferencia).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, causalidad}
+\label{ej:tema03-05}
+¿Son causales? (a) $g(x)=f(x-1)$; (b) $g(x)=f(x+1)$; (c) $y(n)=\sum_{m=n-2}^{n+2}x(m)$; (d) $y(n)=x(n)+\cos(5{,}2\pi n)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\checkmark$: usa el pasado. (b) $\times$: $g(0)=f(1)$. (c) $\times$: $y(n)$ necesita $x(n+1)$ y $x(n+2)$. (d) $\checkmark$: no tiene memoria (el término
+$\cos(5{,}2\pi n)$ es una señal fija que no depende de la entrada). Por cierto, (d) no es lineal ni invariante.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T3, estabilidad}
+\label{ej:tema03-06}
+¿Son estables? (a) $y(n)=n\,x(n)$; (b) el depósito a plazo fijo del ejemplo \ref{ex:deposito} ($r>0$); (c) $g(x)=\int_{-\infty}^{x}f(y)\dif y$;
+(d) $g(x)=e^{f(x)}$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\times$: la entrada acotada $x(n)=1$ da $y(n)=n$, no acotada.
+
+(b) $\times$: un único ingreso $x(n)=\delta(n)$ da $y(n)=(1+r)^nu(n)\to\infty$.
+
+(c) $\times$: $f=u(x)$ da $g(x)=x\,u(x)$, no acotada.
+
+(d) $\checkmark$: si $\abs{f}\le A$, entonces $\abs{e^{f}}=e^{\Re f}\le e^{A}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 2; Oppenheim 1.17}
+\label{ej:tema03-08}
+Sea $g(x)=f(\sin x)$. (a) ¿Es causal? (b) ¿Es lineal?
+\end{ejercicio}
+\begin{solucion}
+(a) No: $g(-\pi)=f(\sin(-\pi))=f(0)$, la salida en $x=-\pi$ depende de la entrada en $0>-\pi$.
+(b) Sí: $\alpha f_1(\sin x)+\beta f_2(\sin x)$ es la salida de $\alpha f_1+\beta f_2$. Que el argumento sea una función rara de $x$ no
+afecta a la linealidad, que se refiere a la dependencia respecto de $f$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 3; Oppenheim 1.18}
+\label{ej:tema03-09}
+Sea $y(n)=\sum_{m=n-n_0}^{n+n_0}x(m)$ con $n_0\in\N$. (a) ¿Es lineal? (b) ¿Es invariante? (c) Si $\abs{x(n)}<B$ para todo $n$, acote $y(n)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Sí, por linealidad de la suma. (b) Sí: la entrada $x(n-k)$ da $\sum_{m=n-n_0}^{n+n_0}x(m-k)=\sum_{p=n-k-n_0}^{n-k+n_0}x(p)=y(n-k)$.
+(c) La suma tiene $2n_0+1$ términos, cada uno de módulo menor que $B$: $\abs{y(n)}<\boxed{(2n_0+1)B}=C$. El sistema es estable. (La cota se
+alcanza en el límite con $x(n)=B$ constante.)
+
+\begin{nota}[errata de la hoja]
+El enunciado dice «si $f(x)$ está acotada\ldots»; el sistema es discreto y se refiere a $x(n)$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 5; Oppenheim 1.20}
+\label{ej:tema03-10}
+Un sistema lineal cumple $e^{j2x}\to e^{j3x}$ y $e^{-j2x}\to e^{-j3x}$. Halle la salida para (a) $f_1(x)=\cos(2x)$; (b) $f_2(x)=\cos(2x-1)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Por Euler, $\cos2x=\frac12e^{j2x}+\frac12e^{-j2x}$; por linealidad, $g_1=\frac12e^{j3x}+\frac12e^{-j3x}=\boxed{\cos3x}$.
+
+(b) $\cos(2x-1)=\frac12e^{-j}e^{j2x}+\frac12e^{j}e^{-j2x}$; los factores $e^{\mp j}$ son constantes, así que
+$g_2=\frac12e^{-j}e^{j3x}+\frac12e^{j}e^{-j3x}=\boxed{\cos(3x-1)}$.
+
+\emph{Comentario:} no se ha usado la invarianza, que no se conoce. De hecho el sistema no puede ser invariante: retrasar
+$e^{j2x}$ en $x_0$ la multiplica por $e^{-j2x_0}$, y la salida debería ser $e^{-j2x_0}e^{j3x}$, no $e^{j3(x-x_0)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 4; Oppenheim 1.19}
+\label{ej:tema03-16}
+Estudie linealidad e invarianza de: (a) $g(x)=x^2f(x-1)$; (b) $y(n)=x^2(n-2)$; (c) $y(n)=x(n+1)-x(n-1)$; (d) $y(n)=\Od\{x(n)\}$.
+\end{ejercicio}
+\begin{solucion}
+(a) Lineal $\checkmark$. Invariante $\times$: la entrada $f(x-x_0)$ da $x^2f(x-x_0-1)$, pero $g(x-x_0)=(x-x_0)^2f(x-x_0-1)$.
+
+(b) Lineal $\times$ ($2x\to4x^2$). Invariante $\checkmark$: $x(n-n_0)\to x^2(n-n_0-2)=y(n-n_0)$.
+
+(c) Lineal $\checkmark$ e invariante $\checkmark$ (combinación de desplazamientos).
+
+(d) $y(n)=\frac12[x(n)-x(-n)]$. Lineal $\checkmark$. Invariante $\times$: la entrada $x(n-n_0)$ da $\frac12[x(n-n_0)-x(-n-n_0)]$, mientras que
+$y(n-n_0)=\frac12[x(n-n_0)-x(-n+n_0)]$. Contraejemplo: $x=\delta(n)$ da $y=0$, pero $\delta(n-1)$ da $\frac12[\delta(n-1)-\delta(n+1)]\ne0$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 6; Oppenheim 1.27}
+\label{ej:tema03-17}
+Estudie memoria, invarianza, linealidad, causalidad y estabilidad de:
+(a) $g(x)=f(x-2)+f(2-x)$; (b) $g(x)=\cos(3x)f(x)$; (c) $g(x)=\int_{-\infty}^{2x}f(y)\dif y$;
+(d) $g(x)=0$ si $x<0$ y $f(x)+f(x-2)$ si $x\ge0$; (e) $g(x)=0$ si $f(x)<0$ y $f(x)+f(x-2)$ si $f(x)\ge0$;
+(f) $g(x)=f(x/3)$; (g) $g(x)=\frac{\dif f(x)}{\dif x}$.
+\end{ejercicio}
+\begin{solucion}
+Resumen ($\checkmark$ = tiene la propiedad; «sin memoria» se marca $\checkmark$):
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+ & sin memoria & invariante & lineal & causal & estable \\
+\midrule
+(a) & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\checkmark$ \\
+(b) & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+(c) & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+(d) & $\times$ & $\times$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+(e) & $\times$ & $\checkmark$ & $\times$ & $\checkmark$ & $\checkmark$ \\
+(f) & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\checkmark$ \\
+(g) & $\times$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Justificaciones clave:
+\begin{itemize}
+  \item \emph{Truco para la invarianza}: una entrada constante $f=1$ no cambia al desplazarla, luego un sistema invariante debe dar una
+        salida constante. En (b) da $\cos3x$ y en (d) da $2u(x)$: no son invariantes. En (a), $f=\rect(x)$ da $2\rect(x-2)$ (los dos sumandos coinciden), pero la
+        entrada desplazada $\rect(x-1)$ da $\rect(x-3)+\rect(x-1)$, que no es $2\rect(x-3)$.
+  \item (a) No causal: $g(0)=f(-2)+f(2)$. Estable: $\abs g\le2A$.
+  \item (c) La entrada $f(x-x_0)$ da $\int_{-\infty}^{2x-x_0}f$, pero $g(x-x_0)=\int_{-\infty}^{2x-2x_0}f$. No causal: $g(1)$ depende de $f$
+        hasta $2$. Inestable: $f=u(x)$ da $g=2x\,u(x)$.
+  \item (d) Causal: usa $f(x)$ y $f(x-2)$. Estable: $\abs g\le2A$. Con memoria por $f(x-2)$.
+  \item (e) No lineal: con $f$ y $-f$ las condiciones cambian (si $f=1$, $g=2$; si $f=-1$, $g=0\ne-2$). Invariante: la regla solo depende de
+        los valores de la señal, no de la posición. Estable: $\abs g\le2A$.
+  \item (f) $g(-3)=f(-1)$: no causal. La entrada $f(x-x_0)$ da $f(x/3-x_0)$ y no $f((x-x_0)/3)$.
+  \item (g) Con memoria: $f'(x_0)$ no queda determinada por el valor $f(x_0)$. Causal: la derivada coincide con el límite por la
+        izquierda $\lim_{h\to0^+}[f(x_0)-f(x_0-h)]/h$. Inestable: $f(x)=\sin(x^2)$ está acotada, pero $f'(x)=2x\cos(x^2)$ no.
+\end{itemize}
+
+\begin{nota}[erratas de la hoja]
+En (f) la hoja escribe «$f(x)=f(x/3)$»; la salida es $g(x)=f(x/3)$. En (g) aparece $\dif f(x)/c x$; es la derivada $\dif f(x)/\dif x$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 7; Oppenheim 1.30}
+\label{ej:tema03-18}
+Decida si son invertibles; si lo son, dé el inverso; si no, dos entradas con la misma salida.
+(1) $g(x)=f(x-4)$; (2) $g(x)=\cos(f(x))$; (3) $y(n)=n\,x(n)$; (4) $g(x)=\int_{-\infty}^{x}f(s)\dif s$;
+(5) $y(n)=x(n-1)$ si $n\ge1$, $0$ si $n=0$, $x(n)$ si $n\le-1$; (6) $y(n)=x(n)x(n-1)$; (7) $y(n)=x(1-n)$;
+(8) $g(x)=\int_{-\infty}^{x}e^{-(x-s)}f(s)\dif s$; (9) $y(n)=\sum_{m=-\infty}^{n}(1/2)^{n-m}x(m)$; (10) $g(x)=\frac{\dif f}{\dif x}$;
+(11) $y(n)=x(n+1)$ si $n\ge0$ y $x(n)$ si $n\le-1$; (12) $g(x)=f(2x)$; (13) $y(n)=x(2n)$; (14) $y(n)=x(n/2)$ si $n$ es par y $0$ si es impar.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}
+  \item $\checkmark$: $f(x)=g(x+4)$.
+  \item $\times$: $f=0$ y $f=2\pi$ dan $g=1$.
+  \item $\times$: $x=\delta(n)$ y $x=2\delta(n)$ dan $y=0$ (la muestra $x(0)$ se pierde).
+  \item $\checkmark$: $f(x)=g'(x)$.
+  \item $\checkmark$: $x(n)=y(n+1)$ para $n\ge0$ y $x(n)=y(n)$ para $n\le-1$ (el sistema retrasa la parte derecha e inserta un $0$ en $n=0$).
+  \item $\times$: $x$ y $-x$ dan la misma salida.
+  \item $\checkmark$: $x(n)=y(1-n)$.
+  \item $\checkmark$: $g(x)=e^{-x}\int_{-\infty}^xe^{s}f(s)\dif s$; derivando, $g'=-g+f$, luego $f(x)=g'(x)+g(x)$.
+  \item $\checkmark$: separando el término $m=n$, $y(n)=x(n)+\frac12y(n-1)$, luego $x(n)=y(n)-\frac12y(n-1)$.
+  \item $\times$: $f$ y $f+1$.
+  \item $\times$: $x(0)$ no aparece en la salida; $x=\delta(n)$ da $y=0$.
+  \item $\checkmark$: $f(x)=g(x/2)$.
+  \item $\times$: las muestras impares se pierden; $\delta(n-1)\to0$.
+  \item $\checkmark$: $x(n)=y(2n)$.
+\end{enumerate}
+\begin{nota}[erratas de la hoja]
+En (2) la hoja escribe $g(x)=\cos(g(x))$; es $\cos(f(x))$. En (4) la variable de integración coincide con el límite superior,
+$\int_{-\infty}^{x}f(x)\dif x$; debe usarse una variable muda distinta.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 8; Oppenheim 1.31}
+\label{ej:tema03-19}
+Un sistema lineal e invariante responde a $f_1(x)$ (pulso de altura $1$ en $[0,2]$) con $g_1(x)$ (triángulo de base $[0,2]$ y altura $2$ en
+$x=1$). Halle y dibuje la respuesta a (a) $f_2(x)=f_1(x)-f_1(x-2)$; (b) $f_3(x)$, que vale $1$ en $[-1,0]$, $2$ en $[0,1]$ y $1$ en $[1,2]$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.2cm, xmin=-0.5, xmax=2.7, ymin=0, ymax=2.4, xtick={1,2}, ytick={1,2}, title={\small $f_1$}]
+  \addplot coordinates {(-0.5,0)(0,0)(0,1)(2,1)(2,0)(2.7,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.2cm, xmin=-0.5, xmax=2.7, ymin=0, ymax=2.4, xtick={1,2}, ytick={1,2}, title={\small $g_1$}]
+  \addplot coordinates {(-0.5,0)(0,0)(1,2)(2,0)(2.7,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.2cm, xmin=-0.5, xmax=4.5, ymin=-1.4, ymax=1.4, xtick={2,4}, ytick={-1,1}, title={\small $f_2$}]
+  \addplot coordinates {(-0.5,0)(0,0)(0,1)(2,1)(2,-1)(4,-1)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.2cm, xmin=-1.5, xmax=2.5, ymin=0, ymax=2.4, xtick={-1,1,2}, ytick={1,2}, title={\small $f_3$}]
+  \addplot coordinates {(-1.5,0)(-1,0)(-1,1)(0,1)(0,2)(1,2)(1,1)(2,1)(2,0)(2.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+(a) Por linealidad e invarianza, $g_2(x)=g_1(x)-g_1(x-2)$: el triángulo positivo en $[0,2]$ y uno negativo, de altura $-2$, en $[2,4]$.
+
+(b) $f_3(x)=f_1(x+1)+f_1(x)$ (un pulso en $[-1,1]$ más otro en $[0,2]$), luego $g_3(x)=g_1(x+1)+g_1(x)$. En $[-1,0]$ solo está el primer
+triángulo, $2(x+1)$; en $[0,1]$ se suman $2(1-x)+2x=2$; en $[1,2]$ queda $2(2-x)$. Resulta un trapecio.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-0.5, xmax=4.5, ymin=-2.4, ymax=2.4, xtick={1,2,3,4}, ytick={-2,2}, title={\small $g_2$}]
+  \addplot coordinates {(-0.5,0)(0,0)(1,2)(2,0)(3,-2)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}\qquad
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-1.5, xmax=2.5, ymin=0, ymax=2.4, xtick={-1,1,2}, ytick={2}, title={\small $g_3$}]
+  \addplot coordinates {(-1.5,0)(-1,0)(0,2)(1,2)(2,0)(2.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 9; Oppenheim 1.36}
+\label{ej:tema03-20}
+Sea $f_0(x)=e^{j\xi_0x}$, de periodo $X_0=2\pi/\xi_0$, y $x(n)=f_0(nX_s)=e^{j\xi_0X_sn}$.
+(a) Demuestre que $x(n)$ es periódica si y solo si $X_s/X_0\in\Q$. (b) Si $X_s/X_0=p/q$ (fracción irreducible), halle el periodo y la frecuencia
+fundamentales de $x(n)$ (esta como fracción de $\xi_0X_s$). (c) ¿Cuántos periodos de $f_0$ se recorren en un periodo de $x(n)$?
+\end{ejercicio}
+\begin{solucion}
+(a) $x(n+N)=x(n)$ para todo $n$ $\iff$ $e^{j\xi_0X_sN}=1$ $\iff$ $\xi_0X_sN=2\pi k$ para algún $k\in\Z$ $\iff$ $X_s/X_0=k/N$. Si
+$X_s/X_0$ es racional existe tal $N$; si es irracional, no.
+
+(b) Con $X_s/X_0=p/q$ irreducible, $NX_s/X_0=Np/q$ es entero si y solo si $q$ divide a $N$ (porque $\operatorname{mcd}(p,q)=1$). El menor es
+$\boxed{N_0=q}$, y la frecuencia fundamental $\Omega_0=2\pi/q$. Como $\xi_0X_s=2\pi p/q$, resulta $\Omega_0=\xi_0X_s/p$.
+
+(c) $N_0X_s=q\cdot\frac pqX_0=pX_0$: un periodo de $x(n)$ recorre $\boxed{p}$ periodos de $f_0$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 11; Oppenheim 1.40}
+\label{ej:tema03-22}
+Un sistema es aditivo si $f_1+f_2\to g_1+g_2$ y homogéneo si $Af_1\to Ag_1$.
+(a) Demuestre que si es aditivo \emph{o} homogéneo, la entrada nula da salida nula.
+(b) Dé un sistema ni aditivo ni homogéneo que lleve la entrada nula a la salida nula.
+(c) Si la entrada a un sistema lineal es nula en un intervalo $[x_1,x_2]$, ¿lo es necesariamente la salida?
+\end{ejercicio}
+\begin{solucion}
+(a) Es la propiedad \ref{prop:entrada-nula}.
+(b) $y(n)=x^2(n)$: $0\to0$, pero $2x\to4x^2$ y $(x_1+x_2)^2\ne x_1^2+x_2^2$.
+(c) No. El resultado de (a) se refiere a una entrada nula \emph{en todo} el dominio. Contraejemplo: $g(x)=f(x-1)$ es lineal; con $f=\rect(x-\frac12)$
+(no nula en $(0,1)$ y nula en $[1,2]$), la salida es no nula en $(1,2)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 12; Oppenheim 1.41}
+\label{ej:tema03-23}
+Sea $y(n)=x(n)[g(n)+g(n-1)]$. Estudie la invarianza si (a) $g(n)=1$; (b) $g(n)=n$; (c) $g(n)=1+(-1)^n$.
+\end{ejercicio}
+\begin{solucion}
+El sistema es invariante si y solo si el factor $c(n)=g(n)+g(n-1)$ es constante (mismo razonamiento que en $x(n)+p(n)$).
+(a) $c(n)=2$: invariante, $y=2x$.
+(b) $c(n)=2n-1$: no invariante; $\delta(n)\to-\delta(n)$, pero $\delta(n-1)\to\delta(n-1)$, que no es $-\delta(n-1)$.
+(c) $c(n)=2+(-1)^n+(-1)^{n-1}=2$: invariante, aunque $g$ no sea constante.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 14; Oppenheim 1.43}
+\label{ej:tema03-24}
+(a) Demuestre que si un sistema invariante recibe una entrada periódica de periodo $X_0$, la salida es periódica de periodo $X_0$ (y lo mismo
+en VD). (b) Dé un sistema invariante y una entrada no periódica cuya salida sea periódica.
+\end{ejercicio}
+\begin{solucion}
+(a) Sea $g=F[f_0]$. Por invarianza, $F[f_0(x-X_0)]=g(x-X_0)$. Pero $f_0(x-X_0)=f_0(x)$, luego $g(x-X_0)=F[f_0](x)=g(x)$. En VD, igual con $N_0$.
+(Nótese que $X_0$ es \emph{un} periodo de $g$; el fundamental puede ser menor.)
+
+(b) El derivador $g=f'$ es invariante, y $f(x)=x+\cos x$ no es periódica, pero $g(x)=1-\sin x$ sí lo es.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 17; Oppenheim 1.46}
+\label{ej:tema03-h17}
+En el sistema realimentado de la figura, $e(n)=x(n)-y(n)$ e $y(n)=e(n-1)$, con $y(n)=0$ para $n<0$. Dibuje la salida para (a) $x(n)=\delta(n)$;
+(b) $x(n)=u(n)$.
+\begin{center}
+\begin{tikzpicture}[>=Latex, font=\small]
+  \node[draw,circle,inner sep=1pt] (s) at (1.2,0) {$+$};
+  \node[draw, minimum width=2.4cm, minimum height=0.7cm] (d) at (3.6,0) {$y(n)=e(n-1)$};
+  \draw[->] (0,0) node[left]{$x(n)$} -- (s);
+  \draw[->] (s) -- node[above]{$e(n)$} (d);
+  \draw[->] (d) -- (6,0) node[right]{$y(n)$};
+  \draw[->] (5.3,0) -- (5.3,-0.9) -| node[pos=0.9,left]{$-$} (s);
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+Eliminando $e$: $y(n)=x(n-1)-y(n-1)$, una recursión que se calcula muestra a muestra desde $y(-1)=0$.
+
+(a) $y(0)=x(-1)-y(-1)=0$; $y(1)=x(0)-y(0)=1$; $y(2)=0-1=-1$; $y(3)=1$\ldots: $y(n)=(-1)^{n+1}$ para $n\ge1$ e $y(0)=0$.
+
+(b) $y(0)=0$; $y(1)=1-0=1$; $y(2)=1-1=0$; $y(3)=1$\ldots: $y(n)=1$ para $n$ impar y $0$ para $n$ par.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=5.6cm, height=3cm, xlabel={$n$}, ymin=-1.4, ymax=1.4, ytick={-1,1}, title={\small (a)}]
+  \addplot coordinates {(-2,0)(-1,0)(0,0)(1,1)(2,-1)(3,1)(4,-1)(5,1)(6,-1)};
+\end{axis}
+\end{tikzpicture}\qquad
+\begin{tikzpicture}
+\begin{axis}[discreta, width=5.6cm, height=3cm, xlabel={$n$}, ymin=-0.3, ymax=1.4, ytick={1}, title={\small (b)}]
+  \addplot coordinates {(-2,0)(-1,0)(0,0)(1,1)(2,0)(3,1)(4,0)(5,1)(6,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+La respuesta a $\delta(n)$ no se extingue: es un sistema recursivo con «memoria infinita» (Tema~8).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu 1.42 y 1.59}
+\label{ej:tema03-36}
+(a) Demuestre que $y(n)=\Re\{x(n)\}$ es aditivo pero no homogéneo (con escalares complejos).
+(b) Demuestre que $y(n)=x^2(n)/x(n-1)$ si $x(n-1)\ne0$ e $y(n)=0$ si $x(n-1)=0$ es homogéneo pero no aditivo.
+\end{ejercicio}
+\begin{solucion}
+(a) $\Re\{x_1+x_2\}=\Re x_1+\Re x_2$. Pero con $\alpha=j$ y $x(n)=1$: $\Re\{j\}=0\ne j\Re\{1\}=j$.
+
+(b) Con $\alpha\ne0$: $\frac{\alpha^2x^2(n)}{\alpha x(n-1)}=\alpha y(n)$, y la condición $x(n-1)\ne0$ no cambia; con $\alpha=0$ ambas salidas son nulas.
+No aditivo: $x_1=\{1,2,3\}$ y $x_2=\{1,-1,1\}$ (desde $n=0$) dan $y_1(1)=4$, $y_2(1)=1$, pero $x_1+x_2=\{2,1,4\}$ da $y(1)=\frac12\ne5$.
+
+\emph{Comentario:} aditividad y homogeneidad son independientes; la linealidad exige las dos.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 13; Oppenheim 1.42}
+\label{ej:tema03-h13}
+(a) ¿Es la cascada de dos sistemas lineales e invariantes lineal e invariante? (b) ¿Es la cascada de dos no lineales necesariamente no lineal?
+(c) Halle la relación entrada--salida de la cascada Sistema 1 $\to$ 2 $\to$ 3, con
+S1: $y(n)=x(n/2)$ si $n$ es par y $0$ si es impar; S2: $y(n)=x(n)+\frac12x(n-1)+\frac14x(n-2)$; S3: $y(n)=x(2n)$.
+¿Es lineal? ¿Es invariante?
+\end{ejercicio}
+\begin{solucion}
+(a) \textbf{Verdadero} (propiedad \ref{prop:serie}).
+
+(b) \textbf{Falso}. $F_1[x]=x+1$ y $F_2[x]=x-1$ no son lineales (no llevan $0$ a $0$), pero su cascada es la identidad, que sí lo es. Otro
+ejemplo: $x^3$ seguido de $\sqrt[3]{\cdot}$.
+
+(c) Sea $w$ la salida de S1 y $v$ la de S2. Entonces $y(n)=v(2n)=w(2n)+\frac12w(2n-1)+\frac14w(2n-2)$. Como $w$ solo es no nula en índices pares,
+$w(2n)=x(n)$, $w(2n-1)=0$ y $w(2n-2)=x(n-1)$:
+\[
+\boxed{y(n)=x(n)+\tfrac14x(n-1)} ,
+\]
+que es lineal e invariante, aunque S1 y S3 por separado no son invariantes. (Se puede comprobar: el diezmador $x(2n)$ no es invariante, porque
+$\delta(n-1)\to0$ mientras que $\delta(n)\to\delta(n)$.)
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 15; Oppenheim 1.44}
+\label{ej:tema03-h15}
+(a) Demuestre que un sistema \emph{lineal} es causal si y solo si: para todo $x_0$ y toda $f$ con $f(x)=0$ para $x<x_0$, la salida cumple
+$g(x)=0$ para $x<x_0$. (b) Dé un sistema no lineal que cumpla esa condición sin ser causal. (c) Dé un sistema no lineal causal que no la cumpla.
+(d) Demuestre que un sistema lineal es invertible si y solo si la única entrada con salida idénticamente nula es la entrada nula.
+(e) Dé un sistema no lineal que cumpla la condición de (d) sin ser invertible.
+\end{ejercicio}
+\begin{solucion}
+(a) ($\Rightarrow$) Si $f=0$ para $x<x_0$, $f$ coincide con la señal nula en $x<x_0$. Por causalidad, sus salidas coinciden en $x<x_0$; y la salida
+de la señal nula es nula (linealidad). ($\Leftarrow$) Sean $f_1,f_2$ iguales para $x<x_0$ (con salidas $g_1,g_2$). Entonces $f=f_1-f_2$ es nula en
+$x<x_0$ y, por hipótesis, su salida $g_1-g_2$ (linealidad) es nula en $x<x_0$: las salidas coinciden. Esto es la causalidad, escrita con $x<x_0$ en
+lugar de $x\le x_0$ (para señales continuas ambas versiones son equivalentes).
+
+(b) $g(x)=f(x)f(x+1)$: si $f=0$ en $x<x_0$, el producto también; pero $g(x)$ depende de $f(x+1)$.
+
+(c) $g(x)=f(x)+1$: es causal (sin memoria), pero la entrada nula da $1$.
+
+(d) Para un sistema lineal, $F[a_1]=F[a_2]\iff F[a_1-a_2]=0$. Si la única entrada con salida nula es la nula, entonces $F[a_1]=F[a_2]$
+implica $a_1=a_2$: es inyectivo, luego invertible. Recíprocamente, si es invertible y $F[a]=0=F[0]$, entonces $a=0$.
+
+(e) $y(n)=x^2(n)$: solo la entrada nula da salida nula, pero $x$ y $-x$ tienen la misma salida.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.16}
+\label{ej:tema03-44}
+Considere el sistema discreto $y(n)=x(n)\,x(n-2)$.
+(a) ¿Es sin memoria?
+(b) Calcule la salida para la entrada $x(n)=A\delta(n)$ ($A\in\C$).
+(c) ¿Es invertible?
+\end{ejercicio}
+\begin{solucion}
+(a) \textbf{No es sin memoria:} $y(n)$ depende de la muestra pasada $x(n-2)$.
+
+(b) Para $x(n)=A\delta(n)$, el producto $A^2\delta(n)\delta(n-2)$ es idénticamente nulo porque $\delta(n)$ solo vale $1$ en $n=0$ y $\delta(n-2)$ solo vale $1$ en $n=2$. Luego $\boxed{y(n)=0\ \forall n}$.
+
+(c) \textbf{No es invertible:} toda entrada $A\delta(n)$ produce la misma salida nula $y(n)\equiv 0$, de modo que no puede recuperarse $A$ a partir de $y(n)$ (también $x(n)$ y $-x(n)$ dan la misma salida).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.28}
+\label{ej:tema03-45}
+Analice memoria, invarianza temporal, linealidad, causalidad y estabilidad BIBO de cada uno de los siguientes sistemas discretos:
+(a) $y(n)=x(-n)$;
+(b) $y(n)=x(n-2)-2x(n-8)$;
+(c) $y(n)=n\,x(n)$;
+(d) $y(n)=\Ev\{x(n-1)\}$;
+(e) $y(n)=x(n)$ si $n\ge 1$, $0$ si $n=0$, $x(n+1)$ si $n\le -1$;
+(f) $y(n)=x(n)$ si $n\neq 0$, $0$ si $n=0$;
+(g) $y(n)=x(4n+1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $y(n)=x(-n)$: \textbf{con memoria} ($y(1)=x(-1)$), \textbf{variante} ($x_1(n)=x(n-n_0)\mapsto x(-n-n_0)\neq y(n-n_0)=x(-n+n_0)$), \textbf{lineal}, \textbf{no causal} ($y(-1)=x(1)$), \textbf{estable} ($\abs{y(n)}\le M$).
+  \item $y(n)=x(n-2)-2x(n-8)$: \textbf{con memoria}, \textbf{invariante}, \textbf{lineal}, \textbf{causal} (solo muestras pasadas), \textbf{estable} ($\abs{y(n)}\le 3M$).
+  \item $y(n)=n\,x(n)$: \textbf{sin memoria}, \textbf{variante}, \textbf{lineal}, \textbf{causal}, \textbf{inestable} ($x(n)=u(n)\mapsto n\,u(n)$ no acotada).
+  \item $y(n)=\frac12[x(n-1)+x(-n-1)]$: \textbf{con memoria}, \textbf{variante} (la reflexión rompe la invarianza), \textbf{lineal}, \textbf{no causal} ($y(-2)=\frac12[x(-3)+x(1)]$), \textbf{estable} ($\abs{y(n)}\le M$).
+  \item $y(n)$ igual a $x(n)$ ($n\ge 1$), $0$ ($n=0$), $x(n+1)$ ($n\le -1$): \textbf{con memoria} ($y(-2)=x(-1)$), \textbf{variante} (el índice $n=0$ es privilegiado), \textbf{lineal}, \textbf{no causal} ($y(-1)=x(0)$ depende de una muestra futura), \textbf{estable} ($\abs{y(n)}\le M$).
+  \item $y(n)=x(n)[1-\delta(n)]$: \textbf{sin memoria} ($y(n)$ solo depende de $x(n)$), \textbf{variante} (anula siempre $n=0$), \textbf{lineal}, \textbf{causal}, \textbf{estable}.
+  \item $y(n)=x(4n+1)$: \textbf{con memoria}, \textbf{variante} ($x(4n+1-n_0)\neq x(4(n-n_0)+1)$), \textbf{lineal}, \textbf{no causal} ($y(0)=x(1)$), \textbf{estable}.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.29}
+\label{ej:tema03-46}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que $y(n)=\Re\{x(n)\}$ es aditivo (sobre entradas complejas), y decida si $y(n)=\Re\{e^{j\pi n/4}x(n)\}$ también lo es. (¿Son homogéneos complejos?)
+  \item Determine si son aditivos y/o homogéneos los sistemas:
+  (i) $g(x)=\dfrac{1}{f(x)}\left[\dfrac{\dif f(x)}{\dif x}\right]^2$;
+  (ii) $y(n)=\dfrac{x(n)\,x(n-2)}{x(n-1)}$ si $x(n-1)\neq 0$ y $0$ si $x(n-1)=0$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\Re\{x_1+x_2\}=\Re\{x_1\}+\Re\{x_2\}$, luego $y(n)=\Re\{x(n)\}$ es \textbf{aditivo}. Multiplicar por $e^{j\pi n/4}$ también distribuye sobre la suma: $\Re\{e^{j\pi n/4}(x_1+x_2)\}=\Re\{e^{j\pi n/4}x_1\}+\Re\{e^{j\pi n/4}x_2\}$, luego \textbf{sigue siendo aditivo}. (Ninguno de los dos es homogéneo complejo: con $\alpha=j$ y $x(n)=1$, $\Re\{j\cdot 1\}=0\neq j\Re\{1\}=j$.)
+  \item
+  \begin{itemize}
+    \item (i) \textbf{Homogéneo:} para $f_1(x)=\alpha f(x)$ ($\alpha\neq 0$), $\frac{1}{\alpha f}(\alpha f')^2 = \alpha\frac{(f')^2}{f}=\alpha g(x)$. \textbf{No aditivo:} con $f_1(x)=e^x$ ($g_1=e^x$) y $f_2(x)=e^{-x}$ ($g_2=e^{-x}$), $f_1+f_2=2\cosh x$ produce $g=\frac{(2\sinh x)^2}{2\cosh x}\neq e^x+e^{-x}=2\cosh x$.
+    \item (ii) \textbf{Homogéneo:} escalar $x\mapsto\alpha x$ produce $\frac{\alpha^2 x(n)x(n-2)}{\alpha x(n-1)}=\alpha y(n)$ (y si $\alpha=0$, $0=0\cdot y(n)$). \textbf{No aditivo:} con $x_1(n)=\delta(n)+\delta(n-1)$ ($y_1\equiv 0$) y $x_2(n)=\delta(n-2)$ ($y_2\equiv 0$), la suma $x_1+x_2$ vale $1$ en $n=0,1,2$, luego $y(2)=\frac{1\cdot 1}{1}=1\neq 0+0$.
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Oppenheim, 1.47}
+\label{ej:tema03-47}
+Un sistema $S$ es \emph{incrementalmente lineal} si la diferencia de salidas ante dos entradas responde linealmente a la diferencia de entradas.
+\begin{enumerate}[label=(\alph*)]
+  \item Fije una entrada arbitraria $x_1(n)$ con salida $y_1(n)=S\{x_1(n)\}$, y defina el sistema $L\{x(n)\}=S\{x(n)+x_1(n)\}-y_1(n)$. Demuestre que $L$ es lineal e independiente de la elección de $x_1(n)$.
+  \item Deduzca la descomposición $S\{x(n)\}=L\{x(n)\}+y_0(n)$, donde $y_0(n)=S\{0\}$ es la respuesta a entrada nula.
+  \item Determine cuáles de los siguientes sistemas son incrementalmente lineales e identifique $L$ e $y_0$:
+  (i) $y(n)=n+x(n)+2x(n+4)$;
+  (ii) $y(n)=n/2$ ($n$ par), $y(n)=\frac{n-1}{2}+\sum_{k=-\infty}^{(n-1)/2}x(k)$ ($n$ impar);
+  (iii) $y(n)=x(n)-x(n-1)+3$ si $x(0)\ge 0$ y $x(n)-x(n-1)-3$ si $x(0)<0$;
+  (iv) $g(x)=\frac{\dif}{\dif x}[x\,f(x)]$;
+  (v) $y(n)=[x(n)+\cos(\pi n)]^2-x^2(n)$.
+  \item Demuestre que $S=L+y_0$ es invariante temporal si y solo si $L$ es invariante temporal y $y_0(n)$ es constante.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por definición de linealidad incremental, existe un operador lineal $L_0$ tal que $S\{u\}-S\{v\}=L_0\{u-v\}$ para cualesquiera $u,v$. Tomando $u=x+x_1$ y $v=x_1$ se obtiene $L\{x\}=S\{x+x_1\}-S\{x_1\}=L_0\{x\}$, que es lineal y no depende de $x_1$.
+  \item Particularizando $x_1\equiv 0$ ($y_1=S\{0\}=y_0$) en (a): $L\{x\}=S\{x\}-y_0 \implies \boxed{S\{x\}=L\{x\}+y_0}$.
+  \item
+  \begin{itemize}
+    \item (i) \textbf{Sí:} $L\{x\}(n)=x(n)+2x(n+4)$, $y_0(n)=n$.
+    \item (ii) \textbf{Sí:} $L\{x\}(n)=0$ ($n$ par) y $\sum_{k=-\infty}^{(n-1)/2} x(k)$ ($n$ impar); $y_0(n)=\lfloor n/2\rfloor$.
+    \item (iii) \textbf{No:} $S\{x\}-S\{0\}=x(n)-x(n-1)$ si $x(0)\ge 0$, pero $x(n)-x(n-1)-6$ si $x(0)<0$, lo cual no es lineal en $x$.
+    \item (iv) \textbf{Sí (es ya lineal):} $L\{f\}(x)=f(x)+xf'(x)$, $y_0(x)=0$.
+    \item (v) Desarrollando: $y(n)=2(-1)^n x(n) + 1$, luego \textbf{sí es incrementalmente lineal} con $L\{x\}(n)=2(-1)^n x(n)$ e $y_0(n)=1$.
+  \end{itemize}
+  \item Sea $x_1(n)=x(n-n_0)$. Entonces $S\{x_1\}(n)=L\{x_1\}(n)+y_0(n)$, mientras que $y(n-n_0)=L\{x\}(n-n_0)+y_0(n-n_0)$. Para que coincidan para toda $x$ y todo $n_0$: tomando $x\equiv 0$ ($L\{0\}=0$) debe cumplirse $y_0(n)=y_0(n-n_0)$ para todo $n,n_0$, es decir \textbf{$y_0$ constante}; y entonces queda $L\{x(\cdot-n_0)\}(n)=L\{x\}(n-n_0)$, es decir \textbf{$L$ invariante}. La suficiencia es inmediata.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 2.7}
+\label{ej:tema03-48}
+Un sistema lineal $S$ viene dado por $y(n)=\sum_{k=-\infty}^{\infty} x(k)\,g(n-2k)$, donde $g(n)=u(n)-u(n-4)$.
+(a) Halle $y(n)$ para $x(n)=\delta(n-1)$.
+(b) Halle $y(n)$ para $x(n)=\delta(n-2)$.
+(c) ¿Es $S$ invariante en el tiempo (SLI)?
+(d) Halle $y(n)$ para $x(n)=u(n)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $x(n)=\delta(n-1)$ solo cuenta $k=1$: $y_1(n)=g(n-2)=u(n-2)-u(n-6)$ (vale $1$ en $n=2,3,4,5$).
+
+(b) Para $x(n)=\delta(n-2)$ solo cuenta $k=2$: $y_2(n)=g(n-4)=u(n-4)-u(n-8)$ (vale $1$ en $n=4,5,6,7$).
+
+(c) \textbf{No es SLI:} al desplazar la entrada en $1$ muestra ($\delta(n-1)\to\delta(n-2)$), la salida se desplaza en $2$ muestras ($y_2(n)=y_1(n-2)\neq y_1(n-1)$).
+
+(d) Para $x(n)=u(n)$, $y(n)=\sum_{k=0}^{\infty} g(n-2k)$ cuenta cuántos enteros $k\ge 0$ satisfacen $0\le n-2k\le 3\iff \frac{n-3}{2}\le k\le \frac{n}{2}$:
+\begin{itemize}
+  \item $n<0$: $y(n)=0$.
+  \item $n=0$ ($k=0$) y $n=1$ ($k=0$): $y(0)=y(1)=1$.
+  \item $n\ge 2$: siempre hay exactamente $2$ enteros $k\ge 0$ en $\big[\frac{n-3}{2},\frac{n}{2}\big]$, luego $y(n)=2$.
+\end{itemize}
+En forma compacta: $\boxed{y(n)=u(n)+u(n-2)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.33}
+\label{ej:tema03-49}
+Un condensador ideal de capacidad constante $C$ relaciona corriente de entrada $f(x)=i(x)$ y tensión de salida $g(x)=v_C(x)$ mediante $g(x)=\frac{1}{C}\int_{-\infty}^{x} f(u)\dif u$.
+Determine si es: (i) sin memoria, (ii) causal, (iii) lineal, (iv) invariante en el tiempo, (v) estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+(i) \textbf{Con memoria} (integra todos los valores pasados $u\le x$).
+(ii) \textbf{Causal} (el límite superior es $x$, no usa $u>x$).
+(iii) \textbf{Lineal} (por linealidad de la integral).
+(iv) \textbf{Invariante:} $\frac{1}{C}\int_{-\infty}^{x} f(u-x_0)\dif u = \frac{1}{C}\int_{-\infty}^{x-x_0} f(v)\dif v = g(x-x_0)$.
+(v) \textbf{Inestable BIBO:} ante la entrada acotada $f(x)=u(x)$, la salida $g(x)=\frac{1}{C}x\,u(x)$ crece sin cota cuando $x\to+\infty$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.34}
+\label{ej:tema03-50}
+Determine si el modulador $g(x)=f(x)\cos(\xi_c x)$ es sin memoria, causal, lineal, invariante y estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Sin memoria} (solo depende de $f(x)$ en el mismo instante $x$), \textbf{causal}, \textbf{lineal} ($\alpha f_1+\beta f_2$ se multiplica por $\cos(\xi_c x)$), \textbf{variante en el tiempo} ($f(x-x_0)\cos(\xi_c x)\neq f(x-x_0)\cos(\xi_c(x-x_0))$) y \textbf{estable BIBO} ($\abs{g(x)}\le\abs{f(x)}\le M$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.35 y 1.58 (complementario)}
+\label{ej:tema03-51}
+Analice linealidad e invarianza temporal de los sistemas elevadores al cuadrado $g(x)=f^2(x)$ (VC) y $y(n)=x^2(n)$ (VD).
+\end{ejercicio}
+\begin{solucion}
+\textbf{No lineales} en ambos dominios: $(a_1+a_2)^2=a_1^2+a_2^2+2a_1a_2\neq a_1^2+a_2^2$ (falla la aditividad y también la homogeneidad, pues $(\alpha a)^2=\alpha^2 a^2\neq\alpha a^2$).
+\textbf{Invariantes en el tiempo:} si $a_1(\tau)=a(\tau-\tau_0)$, entonces $b_1(\tau)=a^2(\tau-\tau_0)=b(\tau-\tau_0)$. Además son sin memoria, causales y estables BIBO ($\abs{b}\le M^2$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.36}
+\label{ej:tema03-52}
+Analice memoria, causalidad, linealidad, invarianza y estabilidad BIBO del elemento de retardo unitario $y(n)=x(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Con memoria} (necesita $x(n-1)$), \textbf{causal} ($n-1\le n$), \textbf{lineal}, \textbf{invariante} ($x(n-1-n_0)=y(n-n_0)$) y \textbf{estable BIBO} ($\abs{y(n)}\le M$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.38}
+\label{ej:tema03-53}
+Analice memoria, causalidad, linealidad, invarianza y estabilidad BIBO de $y(n)=n\,x(n)$.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Sin memoria}, \textbf{causal}, \textbf{lineal}, \textbf{variante en el tiempo} ($n\,x(n-n_0)\neq (n-n_0)x(n-n_0)$) e \textbf{inestable BIBO} ($x(n)=u(n)\mapsto y(n)=n\,u(n)$, no acotada).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.39}
+\label{ej:tema03-54}
+Sea el diezmador $y(n)=x(k_0 n)$ con $k_0\in\N$. ¿Para qué valores de $k_0$ es invariante en el tiempo?
+\end{ejercicio}
+\begin{solucion}
+Para $x_1(n)=x(n-n_0)$, la salida es $y_1(n)=x_1(k_0 n)=x(k_0 n-n_0)$, mientras que la salida desplazada es $y(n-n_0)=x(k_0(n-n_0))=x(k_0 n-k_0 n_0)$. Solo coinciden para todo $n,n_0$ si $k_0 n_0 = n_0$, es decir \textbf{únicamente si $k_0=1$} (identidad). Para $k_0\ge 2$ es \textbf{variante en el tiempo}.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.40}
+\label{ej:tema03-55}
+Decida si el sistema afín $b(\tau)=a\,x(\tau)+b_0$ ($a,b_0$ constantes) es lineal.
+\end{ejercicio}
+\begin{solucion}
+Si $b_0\neq 0$, \textbf{no es lineal} porque la entrada nula $x\equiv 0$ produce la salida no nula $b_0\neq 0$ (falla la condición necesaria $T\{0\}=0$). Solo es lineal cuando $\boxed{b_0=0}$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hsu, 1.41}
+\label{ej:tema03-56}
+Se sabe que un sistema discreto $T$ es \emph{invariante en el tiempo} y produce los tres pares entrada--salida siguientes:
+$x_1(n)=2\delta(n-2) \mapsto y_1(n)=\delta(n-2)+2\delta(n-3)$;
+$x_2(n)=\delta(n+1) \mapsto y_2(n)=2\delta(n+1)+\delta(n)$;
+$x_3(n)=\delta(n-1)+2\delta(n-2) \mapsto y_3(n)=2\delta(n-1)+3\delta(n-2)+\delta(n-3)$.
+Determine si $T$ es lineal.
+\end{ejercicio}
+\begin{solucion}
+Observamos que $x_3(n)=x_1(n)+x_2(n-2)$. Por invarianza temporal, $T\{x_2(n-2)\}=y_2(n-2)=2\delta(n-1)+\delta(n-2)$. Si $T$ fuera lineal, debería cumplirse
+\[
+  T\{x_3(n)\} = y_1(n) + y_2(n-2) = 2\delta(n-1) + 2\delta(n-2) + 2\delta(n-3).
+\]
+Como la salida real es $y_3(n)=2\delta(n-1)+3\delta(n-2)+\delta(n-3)\neq y_1(n)+y_2(n-2)$, el sistema es \textbf{no lineal}.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hsu, 1.43}
+\label{ej:tema03-57}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que un sistema \emph{lineal} en VC es causal si y solo si cumple la condición de reposo inicial: $f(x)=0$ para $x\le x_0 \implies g(x)=0$ para $x\le x_0$ (para todo $x_0\in\R$).
+  \item Dé un ejemplo de sistema no lineal que sea causal pero no cumpla esta condición.
+  \item Dé un ejemplo de sistema no lineal que cumpla esta condición pero no sea causal.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $(\Rightarrow)$ Si es lineal, $f\equiv 0\implies g\equiv 0$. Si $f(x)=0$ para $x\le x_0$, coincide con la entrada nula en $(-\infty,x_0]$; por causalidad, su salida coincide con $0$ en $(-\infty,x_0]$.
+  $(\Leftarrow)$ Sean $f_1,f_2$ con $f_1(x)=f_2(x)$ para $x\le x_0$. Entonces $f=f_1-f_2$ vale $0$ en $(-\infty,x_0]$, luego por hipótesis $T\{f\}=T\{f_1\}-T\{f_2\}=0$ en $(-\infty,x_0]$, es decir $g_1(x)=g_2(x)$ para $x\le x_0$: es causal.
+  \item $g(x)=f(x)+1$: es causal (sin memoria), pero con $f\equiv 0$ da $g\equiv 1\neq 0$.
+  \item $g(x)=f(x)\,f(x+1)$: es no causal (usa el valor futuro $f(x+1)$), pero siempre que $f(x)=0$ para $x\le x_0$ resulta $g(x)=0\cdot f(x+1)=0$ para $x\le x_0$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.56 (complementario)}
+\label{ej:tema03-58}
+Determine si el promediador móvil centrado $g(x)=\dfrac{1}{T}\displaystyle\int_{x-T/2}^{x+T/2} f(u)\dif u$ ($T>0$) es lineal, invariante en el tiempo y causal.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Lineal} (por linealidad de la integral), \textbf{invariante en el tiempo} (con $v=u-x_0$, $\frac{1}{T}\int_{x-T/2}^{x+T/2} f(u-x_0)\dif u = \frac{1}{T}\int_{x-x_0-T/2}^{x-x_0+T/2} f(v)\dif v = g(x-x_0)$) y \textbf{no causal} (utiliza valores futuros de $f$ en $(x,\,x+T/2]$).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.57 (complementario)}
+\label{ej:tema03-59}
+Analice linealidad e invarianza temporal del muestreador ideal $g(x)=f(x)\sum_{k=-\infty}^{\infty}\delta(x-kX_s)$.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Lineal} (multiplicar por una función fija distribuye sobre combinaciones lineales).
+\textbf{Variante en el tiempo:} con $f_1(x)=f(x-x_0)$, $g_1(x)=f(x-x_0)\sum_k\delta(x-kX_s)$, mientras que $g(x-x_0)=f(x-x_0)\sum_k\delta(x-x_0-kX_s)$; los impulsos se quedan en $kX_s$ en lugar de desplazarse a $kX_s+x_0$ (salvo cuando $x_0$ es múltiplo entero de $X_s$).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.60 (complementario)}
+\label{ej:tema03-60}
+Construya un ejemplo de sistema lineal variante en el tiempo que, ante una entrada periódica, produzca una salida no periódica.
+\end{ejercicio}
+\begin{solucion}
+Considere $g(x)=x\,f(x)$ (lineal y variante) con la entrada periódica $f(x)=\cos x$ ($X_0=2\pi$): la salida $g(x)=x\cos x$ oscila con amplitud creciente sin límite, luego no es periódica. (En VD sirve igualmente $y(n)=n\,x(n)$ con $x(n)\equiv 1$.)
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.61 (complementario)}
+\label{ej:tema03-61}
+Decida si cada sistema es invertible y, cuando lo sea, escriba su sistema inverso:
+(a) $g(x)=2f(x)$; (b) $g(x)=f^2(x)$; (c) $g(x)=\int_{-\infty}^{x} f(u)\dif u$;
+(d) $y(n)=\sum_{k=-\infty}^{n} x(k)$; (e) $y(n)=n\,x(n)$.
+\end{ejercicio}
+\begin{solucion}
+(a) \textbf{Invertible:} $f(x)=\frac12 g(x)$.
+(b) \textbf{No invertible:} $f$ y $-f$ dan la misma salida.
+(c) \textbf{Invertible:} $f(x)=\frac{\dif g(x)}{\dif x}$ (derivador).
+(d) \textbf{Invertible:} $x(n)=y(n)-y(n-1)$ (primera diferencia).
+(e) \textbf{No invertible:} $y(0)=0$ para cualquier valor de $x(0)$, que no puede recuperarse.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.61 (complementario)}
+\label{ej:tema03-62}
+¿Es lineal el sistema descrito por la ecuación diferencial $\dfrac{\dif g(x)}{\dif x}+5g(x)+2=f(x)$?
+\end{ejercicio}
+\begin{solucion}
+\textbf{No es lineal:} el término independiente $+2$ impide que la entrada nula $f(x)\equiv 0$ admita la salida nula $g(x)\equiv 0$ (al sustituir $g\equiv 0$ resulta $2=0$, contradicción). Es un sistema afín (incrementalmente lineal).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 2.1}
+\label{ej:tema03-63}
+Determine si los 12 sistemas continuos siguientes son lineales, causales, invariantes en el tiempo y sin memoria:
+(a) $g(x)=2f(x)+3$; (b) $g(x)=2f^2(x)+3f(x)$; (c) $g(x)=Af(x)$; (d) $g(x)=Axf(x)$;
+(e) $g(x)=f(x)$ si $x\ge 0$ y $-f(x)$ si $x<0$; (f) $g(x)=\int_{-\infty}^{x} f(u)\dif u$;
+(g) $g(x)=\int_{0}^{x} f(u)\dif u$ ($x\ge 0$); (h) $g(x)=f(x-5)$; (i) $g(x)=e^{f(x)}$;
+(j) $g(x)=f(x)f(x-2)$; (k) $g(x)=\frac{1}{T}\int_{x-T/2}^{x+T/2} f(u)\dif u$; (l) $g'(x)+2g(x)=2f^2(x)$.
+\end{ejercicio}
+\begin{solucion}
+Resumen justificado (L = lineal, C = causal, I = invariante, SM = sin memoria):
+\begin{itemize}
+  \item (a) No L ($+3$), C, I, SM.
+  \item (b) No L ($f^2$), C, I, SM.
+  \item (c) L, C, I, SM.
+  \item (d) L, C, No I (factor $x$), SM.
+  \item (e) $g(x)=\sgn(x)f(x)$: L, C, No I (cambio de signo fijo en $x=0$), SM.
+  \item (f) L, C, I, No SM (memoria).
+  \item (g) L, C (para $x\ge 0$), No I (límite inferior fijo en $0$), No SM.
+  \item (h) L, C, I, No SM.
+  \item (i) No L ($e^0=1\neq 0$), C, I, SM.
+  \item (j) No L (producto $f(x)f(x-2)$), C, I, No SM.
+  \item (k) L, No C (usa $u\in(x,x+T/2]$), I, No SM.
+  \item (l) No L (entrada cuadrática $f^2$), C (si reposo inicial), I, No SM.
+\end{itemize}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 2.15}
+\label{ej:tema03-64}
+Un SLI continuo responde a la entrada en «V» $f(x)=\abs{x}\rect(x/2)$ con la salida $g(x)=\rect(x/2)$ (pulso unitario en $[-1,1]$). Usando únicamente linealidad e invarianza temporal, halle la salida ante:
+(a) $f(x+2)$; (b) $2f(x)+3f(-x)$; (c) $f(x-\frac12)-f(x+\frac12)$; (d) $\frac{\dif f(x)}{\dif x}$.
+\end{ejercicio}
+\begin{solucion}
+Como $f(x)$ es par, $f(-x)=f(x)$:
+\begin{enumerate}[label=(\alph*)]
+  \item Por invarianza: $\boxed{g(x+2)=\rect\!\left(\frac{x+2}{2}\right)}$ (pulso unitario en $[-3,-1]$).
+  \item Como $f(-x)=f(x)$, la entrada es $5f(x)$; por linealidad la salida es $\boxed{5g(x)=5\rect(x/2)}$.
+  \item Por linealidad e invarianza: $\boxed{g(x-\frac12)-g(x+\frac12)}$, que vale $-1$ en $[-\frac32,-\frac12)$, $0$ en $[-\frac12,\frac12)$ y $+1$ en $[\frac12,\frac32)$ (pulso bipolar impar).
+  \item Por invarianza y linealidad (paso al límite de cociente incremental), la derivada de la entrada produce la derivada de la salida:
+  \[
+    \boxed{g'(x)=\delta(x+1)-\delta(x-1)}
+  \]
+  (impulso positivo en $x=-1$ e impulso negativo en $x=1$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 2.21}
+\label{ej:tema03-65}
+Un vehículo de masa $M$ se mueve con rozamiento viscoso de coeficiente $k$. Si $y(x)$ es su posición y $f(x)$ la fuerza de tracción aplicada:
+(a) Escriba la ecuación diferencial mediante la segunda ley de Newton.
+(b) Demuestre que el sistema (en reposo inicial) es SLI.
+(c) ¿En qué situación física pasaría a ser variante en el tiempo?
+\end{ejercicio}
+\begin{solucion}
+(a) La fuerza neta es $f(x)-k\,y'(x)$, luego $\boxed{M\,y''(x)+k\,y'(x)=f(x)}$.
+
+(b) Con $M,k$ constantes y condiciones iniciales nulas: si $y_1,y_2$ corresponden a $f_1,f_2$, entonces $M(\alpha y_1+\beta y_2)''+k(\alpha y_1+\beta y_2)'=\alpha f_1+\beta f_2$ (lineal); y desplazando $x\to x-x_0$, $M y''(x-x_0)+k y'(x-x_0)=f(x-x_0)$ (invariante). Es un SLI.
+
+(c) Sería \textbf{variante en el tiempo} si la masa $M(x)$ cambiase con el tiempo (por consumo de combustible) o si el coeficiente de rozamiento $k(x)$ variase a lo largo del recorrido (cambio de pavimento o lluvia).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 2.22}
+\label{ej:tema03-66}
+Un péndulo simple de longitud $l$ y masa $M$ recibe una fuerza tangencial $f(x)$, con ángulo de desviación $\theta(x)$ y fuerza recuperadora $Mg\sin\theta$.
+(a) Escriba la ecuación diferencial que relaciona $f(x)$ y $\theta(x)$ y decida si es lineal.
+(b) Para ángulos pequeños ($\sin\theta\approx\theta$), reescriba la ecuación y decida si resulta lineal.
+\end{ejercicio}
+\begin{solucion}
+(a) La aceleración tangencial es $l\theta''(x)$, luego $\boxed{Ml\,\theta''(x)+Mg\sin\theta(x)=f(x)}$. \textbf{No es lineal} por el término $\sin\theta(x)$ (pues $\sin(\theta_1+\theta_2)\neq\sin\theta_1+\sin\theta_2$).
+
+(b) Con $\sin\theta\approx\theta$ resulta $\boxed{Ml\,\theta''(x)+Mg\,\theta(x)=f(x)}$, ecuación diferencial lineal de coeficientes constantes: en reposo inicial, el modelo linealizado \textbf{sí es lineal} (y SLI).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 6.7}
+\label{ej:tema03-67}
+Clasifique los 13 sistemas discretos siguientes según (i) linealidad, (ii) ausencia de memoria, (iii) invarianza temporal y (iv) causalidad:
+(a) $y(n)=\log[x(n)]$; (b) $y(n)=x(n)x(n-2)$; (c) $y(n)=3nx(n)$; (d) $y(n)=nx(n)+3$;
+(e) $y(n)=x(n-1)$; (f) $y(n)=x(n)+2x(n-1)$; (g) $y(n)=\sum_{k=0}^{\infty} x(k)$; (h) $y(n)=\sum_{k=0}^{n} x(n)$ (tal como figura impreso);
+(i) $y(n)=\frac{1}{N}\sum_{k=0}^{N-1} x(n-k)$; (j) $y(n)=\frac{1}{2N+1}\sum_{k=-N}^{N} x(n-k)$;
+(k) $y(n)=\operatorname{mediana}\{x(n-1),x(n),x(n+1)\}$; (l) $y(n)=x(n)$ si $n\ge 0$, $-x(n)$ si $n<0$;
+(m) $y(n)=x(n)$ si $x(n)\ge 0$, $-x(n)$ si $x(n)<0$ (es decir $\abs{x(n)}$).
+\end{ejercicio}
+\begin{solucion}
+Resumen (L = lineal, SM = sin memoria, I = invariante, C = causal):
+\begin{itemize}
+  \item (a) No L, SM, I, C.
+  \item (b) No L, No SM, I, C.
+  \item (c) L, SM, No I, C.
+  \item (d) No L ($+3$), SM, No I, C.
+  \item (e) L, No SM, I, C.
+  \item (f) L, No SM, I, C.
+  \item (g) L, No SM, No I (límite inferior fijo en $0$), No C (usa muestras $k>n$).
+  \item (h) Tal como está impreso, $\sum_{k=0}^{n} x(n)=(n+1)x(n)$ (para $n\ge 0$): L, SM, No I, C. (Si se interpreta como el acumulador $\sum_{k=0}^{n} x(k)$: L, No SM, No I, C para $n\ge 0$.)
+  \item (i) Media móvil causal: L, No SM ($N>1$), I, C.
+  \item (j) Media móvil centrada: L, No SM ($N\ge 1$), I, No C (usa muestras $n+1,\dots,n+N$).
+  \item (k) Filtro de mediana: No L ($\operatorname{med}\{1,0,0\}+\operatorname{med}\{0,1,0\}=0+0\neq\operatorname{med}\{1,1,0\}=1$), No SM, I, No C.
+  \item (l) L, SM, No I (cambio de signo fijo en $n=0$), C.
+  \item (m) Rectificador $\abs{x(n)}$: No L ($\abs{-x}=\abs{x}\neq -\abs{x}$), SM, I, C.
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+% ---------------------------------------------------------------- EXAMEN: propiedades y conjunto de respuestas al impulso
+Los cuatro ejercicios siguientes son de examen. Aplican la batería completa de propiedades y la caracterización de los sistemas lineales por
+su conjunto de respuestas al impulso (sección \ref{sec:tema03-nucleo}).
+
+\begin{ejercicio}[Examen]{Examen Enero 2022, Ej. 1}
+\label{ej:tema03-ex-e22}
+Sea el sistema discreto
+\[
+y(n)=\sum_{m=1}^{6}(-1)^m\,x(n-m).
+\]
+(a) ¿Es lineal? ¿Es invariante? (b) Si es posible, calcule su respuesta al impulso o su conjunto de respuestas al impulso y represéntela.
+(c) ¿Es causal? ¿Es estable? ¿Tiene memoria? (d) Represente la salida $y(n)$ cuando la entrada es $x(n)=u(n)$.
+\end{ejercicio}
+\begin{solucion}
+Desarrollando la suma, $y(n)=-x(n-1)+x(n-2)-x(n-3)+x(n-4)-x(n-5)+x(n-6)$: cada muestra de salida es una combinación fija de las seis
+muestras \emph{anteriores} de la entrada (un filtro FIR, de respuesta impulsional finita).
+
+(a) \emph{Lineal} $\checkmark$. Con $x=\alpha x_1+\beta x_2$:
+$\sum_{m=1}^{6}(-1)^m[\alpha x_1(n-m)+\beta x_2(n-m)]=\alpha\sum_m(-1)^mx_1(n-m)+\beta\sum_m(-1)^mx_2(n-m)=\alpha y_1(n)+\beta y_2(n)$.
+
+\emph{Invariante} $\checkmark$. Con $x_1(n)=x(n-n_0)$: $y_1(n)=\sum_{m=1}^{6}(-1)^mx(n-m-n_0)=y(n-n_0)$, porque $y(n-n_0)$ se obtiene
+sustituyendo $n\to n-n_0$ en la definición. La clave es que los coeficientes $(-1)^m$ dependen del retardo $m$, no de $n$.
+
+(b) Al ser lineal, su conjunto de respuestas al impulso es $h(n;n')=F[\delta(n-n')]=\sum_{m=1}^{6}(-1)^m\delta(n-n'-m)$, que solo depende
+de $n-n'$, como corresponde a un sistema invariante. Basta, pues, la respuesta al impulso $h(n)=h(n;0)$:
+\[
+\boxed{h(n)=\sum_{m=1}^{6}(-1)^m\delta(n-m)=-\delta(n-1)+\delta(n-2)-\delta(n-3)+\delta(n-4)-\delta(n-5)+\delta(n-6)}
+\]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.5cm, height=3.2cm, xlabel={$n$}, ymin=-1.4, ymax=1.4, ytick={-1,1}, xtick={1,2,3,4,5,6}, title={\small $h(n)$}]
+  \addplot coordinates {(-2,0)(-1,0)(0,0)(1,-1)(2,1)(3,-1)(4,1)(5,-1)(6,1)(7,0)(8,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+(c) \emph{Causal} $\checkmark$: $h(n)=0$ para $n<0$ (propiedad \ref{prop:nucleo}); directamente, $y(n)$ solo usa $x(n-1),\dots,x(n-6)$.
+
+\emph{Estable} $\checkmark$: $\sum_n\abs{h(n)}=6<\infty$. Directamente: si $\abs{x(n)}\le A$, $\abs{y(n)}\le\sum_{m=1}^{6}\abs{x(n-m)}\le6A$.
+Todo sistema FIR es estable.
+
+\emph{Con memoria}: $h(n)$ no es de la forma $c\,\delta(n)$; de hecho $y(n)$ ni siquiera usa $x(n)$, solo valores pasados.
+
+(d) Con $x(n)=u(n)$, el término $u(n-m)$ vale $1$ si $m\le n$ y $0$ si $m>n$. Por tanto:
+\begin{itemize}
+  \item $n\le0$: todos los términos son nulos, $y(n)=0$.
+  \item $1\le n\le6$: $y(n)=\sum_{m=1}^{n}(-1)^m$, que vale $-1$ si $n$ es impar y $0$ si $n$ es par: $y(1)=-1$, $y(2)=0$, $y(3)=-1$,
+        $y(4)=0$, $y(5)=-1$, $y(6)=0$.
+  \item $n\ge6$: $y(n)=\sum_{m=1}^{6}(-1)^m=0$.
+\end{itemize}
+\[
+\boxed{y(n)=-\delta(n-1)-\delta(n-3)-\delta(n-5)}
+\]
+Es la suma acumulada de $h$, $y(n)=\sum_{k\le n}h(k)$, como debe ser para la respuesta al escalón de un SLI. Alterna $-1,0,-1,0,-1$ y se
+queda en $0$ desde $n=6$, porque $\sum_nh(n)=0$: el sistema elimina la componente continua.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.5cm, height=3.2cm, xlabel={$n$}, ymin=-1.4, ymax=0.6, ytick={-1}, xtick={1,3,5,7}, title={\small $y(n)$ con $x(n)=u(n)$}]
+  \addplot coordinates {(-2,0)(-1,0)(0,0)(1,-1)(2,0)(3,-1)(4,0)(5,-1)(6,0)(7,0)(8,0)(9,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2025 (Datos), Teoría 1}
+\label{ej:tema03-ex-m25t1}
+Si se conocen todas las respuestas al impulso $h(x;x')=F[\delta(x-x')]$ de un sistema $F$, ¿se puede calcular la salida $g(x)=F[f(x)]$ para
+cualquier entrada $f(x)$? Justifique la respuesta.
+\end{ejercicio}
+\begin{solucion}
+\textbf{No en general; sí cuando el sistema es lineal} (y continuo).
+
+\emph{Por qué basta la linealidad.} Toda entrada es una superposición de impulsos, $f(x)=\int f(x')\,\delta(x-x')\dif x'$: un «sumatorio
+continuo» de impulsos $\delta(x-x')$ con pesos $f(x')$. Si $F$ es lineal, la salida de una combinación lineal es la combinación lineal de las
+salidas con los mismos pesos; la continuidad permite pasar de sumas finitas a la integral. Entonces
+\[
+g(x)=F\Big[\int f(x')\,\delta(x-x')\dif x'\Big]=\int f(x')\,F[\delta(x-x')]\dif x'=\int f(x')\,h(x;x')\dif x',
+\]
+y $h(x;x')$ determina por completo el sistema.
+
+\emph{Por qué no basta sin linealidad.} Para un sistema no lineal, $h(x;x')$ es solo la respuesta a una familia particular de entradas
+y no dice nada de las demás. Dos contraejemplos:
+\begin{itemize}
+  \item $g(x)=f(x)\,f(x-1)$. La entrada $\delta(x-x')$ da $\delta(x-x')\,\delta(x-1-x')=0$, porque los dos impulsos están en puntos distintos
+        ($x'$ y $x'+1$). Así $h(x;x')=0$ para todo $x'$ y la fórmula integral predeciría $g\equiv0$ para toda entrada; pero la entrada
+        constante $f=1$ produce $g=1$.
+  \item $g(x)=f(x)+1$ (afín, no lineal: la entrada nula da $1$). Su conjunto de respuestas es $h(x;x')=\delta(x-x')+1$ y la fórmula integral
+        daría $\int f(x')[\delta(x-x')+1]\dif x'=f(x)+\int f$, que no es $f(x)+1$ (con $f=0$ da $0$ en lugar de $1$).
+\end{itemize}
+En VD ocurre exactamente lo mismo con $y(n)=\sum_{n'}x(n')h(n;n')$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2023 (Datos), Ej. 4}
+\label{ej:tema03-ex-m23e4}
+Sea el sistema
+\[
+g(x)=\int_{-\infty}^{\infty}f(\tau)\,e^{-j(2x-3)\tau}\dif\tau .
+\]
+(a) Demuestre o refute su linealidad, invarianza, estabilidad, memoria y causalidad. Dé, si es posible, su respuesta al impulso o su
+conjunto de respuestas al impulso.
+
+(b) Calcule la salida cuando la entrada es medio periodo de coseno, de altura $1$ y soporte $[0,2]$:
+$f(x)=\cos\big(\frac\pi2x-\frac\pi2\big)$ en $0\le x\le2$ y $0$ fuera, es decir, $f(x)=\sin\big(\frac{\pi x}2\big)\rect\big(\frac{x-1}2\big)$.
+(El enunciado lo dibuja como un arco $\cos(ax+b)$ que se anula en $x=0$ y $x=2$ con máximo $1$; eso fija $a=\frac\pi2$, $b=-\frac\pi2$.)
+\end{ejercicio}
+\begin{solucion}
+La integral es la transformada de Fourier de $f$ (Tema~\ref{cap:tema07}) evaluada en $\xi=2x-3$: $g(x)=F(2x-3)$. El sistema «lee» el espectro de
+la entrada. No hace falta saber nada de la TF para resolverlo: basta trabajar con el operador integral.
+
+(a) \emph{Conjunto de respuestas al impulso.} Con $f(\tau)=\delta(\tau-\tau_0)$, la integral selecciona el valor del exponencial en
+$\tau=\tau_0$:
+\[
+\boxed{h(x;\tau_0)=e^{-j(2x-3)\tau_0}}
+\]
+y, efectivamente, $g(x)=\int f(\tau)h(x;\tau)\dif\tau$ es la definición del sistema.
+
+\emph{Lineal} $\checkmark$: es un operador integral,
+$\int[\alpha f_1+\beta f_2]e^{-j(2x-3)\tau}\dif\tau=\alpha g_1(x)+\beta g_2(x)$.
+
+\emph{Invariante} $\times$: el núcleo depende del producto $(2x-3)\tau_0$, no de $x-\tau_0$. Contraejemplo: $\delta(x)$ produce
+$h(x;0)=1$; $\delta(x-1)$ produce $h(x;1)=e^{-j(2x-3)}$, que no es la salida anterior desplazada ($1$ desplazada sigue siendo $1$).
+
+\emph{Con memoria} y \emph{no causal}: $g(x)$ depende de $f(\tau)$ en \emph{todo} $\tau$, porque $\abs{h(x;\tau)}=1$ no se anula nunca (en
+particular, no es de la forma $c(x)\delta(x-\tau)$ ni se anula para $x<\tau$). Contraejemplo para ambas: la entrada $f=\rect(x-5)$, nula en
+$x\le4{,}5$, da en $x=0$
+\[
+g(0)=\int_{4{,}5}^{5{,}5}e^{j3\tau}\dif\tau=\frac{e^{j3\cdot5{,}5}-e^{j3\cdot4{,}5}}{3j}=\frac23\sin\!\Big(\frac32\Big)e^{j15}\neq0:
+\]
+la salida en $x=0$ depende de la entrada en $\tau\approx5$ (memoria) y además de valores \emph{futuros} (no causal; la entrada nula daría $0$).
+
+\emph{No estable} $\times$: $\int\abs{h(x;\tau)}\dif\tau=\int_{-\infty}^{\infty}1\dif\tau=\infty$ para todo $x$. La entrada acotada que lo
+rompe es la constante $f(\tau)=1$: en $x=\frac32$ el exponente se anula y $g(\frac32)=\int_{-\infty}^{\infty}1\dif\tau=\infty$. (Con la TF
+generalizada del Tema~\ref{cap:tema07}, $g(x)=2\pi\delta(2x-3)=\pi\delta(x-\frac32)$, que no es una función acotada.)
+
+\emph{Invertible} (no se pedía): sí; conocido $g$, se conoce $F(\xi)=g\big(\frac{\xi+3}2\big)$ para todo $\xi$, y $f$ se recupera con la TF
+inversa.
+
+(b) Llamamos $\nu=2x-3$ y $\alpha=\frac\pi2$. Escribimos $\sin(\alpha\tau)=\frac{e^{j\alpha\tau}-e^{-j\alpha\tau}}{2j}$ e integramos cada exponencial
+en $[0,2]$, usando $e^{j2\alpha}=e^{j\pi}=-1$:
+\begin{align*}
+\int_0^2e^{j(\alpha-\nu)\tau}\dif\tau&=\frac{e^{j2(\alpha-\nu)}-1}{j(\alpha-\nu)}=-\frac{1+e^{-j2\nu}}{j(\alpha-\nu)},\\
+\int_0^2e^{-j(\alpha+\nu)\tau}\dif\tau&=\frac{e^{-j2(\alpha+\nu)}-1}{-j(\alpha+\nu)}=\frac{1+e^{-j2\nu}}{j(\alpha+\nu)}.
+\end{align*}
+Restando y dividiendo por $2j$ (con $\frac{1}{2j\cdot j}=-\frac12$):
+\[
+\int_0^2\sin(\alpha\tau)e^{-j\nu\tau}\dif\tau=\frac{1+e^{-j2\nu}}{2}\Big[\frac1{\alpha-\nu}+\frac1{\alpha+\nu}\Big]
+=\frac{\alpha\,(1+e^{-j2\nu})}{\alpha^2-\nu^2}=\frac{4\pi\cos\nu\;e^{-j\nu}}{\pi^2-4\nu^2},
+\]
+donde hemos usado $1+e^{-j2\nu}=2\cos\nu\,e^{-j\nu}$ y $\alpha/(\alpha^2-\nu^2)=2\pi/(\pi^2-4\nu^2)$. Deshaciendo $\nu=2x-3$:
+\[
+\boxed{g(x)=\frac{4\pi\cos(2x-3)}{\pi^2-4(2x-3)^2}\;e^{-j(2x-3)}}
+\]
+Los puntos $2x-3=\pm\frac\pi2$ (es decir, $x=\frac32\pm\frac\pi4$) son singularidades evitables: integrando directamente,
+$\int_0^2\sin(\alpha\tau)e^{\mp j\alpha\tau}\dif\tau=\frac1{2j}\int_0^2(\pm1\mp e^{\mp j\pi\tau})\dif\tau=\mp j$, así que $g(\frac32\pm\frac\pi4)=\mp j$.
+Comprobaciones: $g(\frac32)=\int_0^2\sin\frac{\pi\tau}2\dif\tau=\frac4\pi$ (el área del arco); el módulo es par respecto a $x=\frac32$, con lóbulo
+principal entre $x=\frac32\pm\frac{3\pi}4$ (primeros ceros, $\cos\nu=0$ con $\abs\nu=\frac{3\pi}2$) y lóbulos secundarios que decaen como
+$1/x^2$; la fase es lineal, $-(2x-3)$, con saltos de $\pi$ en los ceros.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=8cm, height=3.6cm, xlabel={$x$}, xmin=-3, xmax=6.5, ymin=0, ymax=1.5, ytick={1.2732}, yticklabels={$\frac4\pi$},
+  xtick={-0.856,1.5,3.856}, xticklabels={$\frac32-\frac{3\pi}4$,$\frac32$,$\frac32+\frac{3\pi}4$}, title={\small $\abs{g(x)}$}]
+  \addplot[domain=-3:6.5, samples=301] {4*pi*abs(cos(deg(2*x-3)))/max(abs(pi^2-4*(2*x-3)^2),1e-6)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2024 (Datos), Ej. 4}
+\label{ej:tema03-ex-m24e4}
+Un sistema $F$ relaciona los espectros de la entrada, $F(\xi)=\TF[f(x)]$, y de la salida, $G(\xi)=\TF[g(x)]$, mediante
+\[
+G(\xi)=F(2\xi)\,\rect\Big(\frac\xi4\Big).
+\]
+(a) Caracterice $F$ en el dominio real, indicando su respuesta al impulso o su conjunto de respuestas al impulso, si es posible.
+
+(b) Estudie sus propiedades. (c) Determine la salida $g_0(x)=F[f_0(x)]$ para la señal periódica $f_0(x)$ de periodo $X_0=10$ que en
+el periodo $[-4,6)$ vale (lectura de la figura del enunciado)
+\[
+f_0(x)=\begin{cases}x+4,&-4\le x<-2,\\ 1-\frac x2,&-2\le x<0,\\ 3+\frac x2,&0\le x<2,\\ 6-x,&2\le x<4,\\ 0,&4\le x<6.\end{cases}
+\]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=9cm, height=3.4cm, xlabel={$x$}, xmin=-15, xmax=17, ymin=0, ymax=4.8, ytick={1,2,3,4}, xtick={-4,-2,2,4,6}, title={\small $f_0(x)$}]
+  \addplot coordinates {(-14,0)(-12,2)(-10,1)};
+  \addplot coordinates {(-10,3)(-8,4)(-6,2)(-6,0)(-4,0)(-2,2)(0,1)};
+  \addplot coordinates {(0,3)(2,4)(4,2)(4,0)(6,0)(8,2)(10,1)};
+  \addplot coordinates {(10,3)(12,4)(14,2)(14,0)(16,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\textit{Este ejercicio usa resultados del Tema~\ref{cap:tema07} (definición de la TF, $\TF[\delta(x-x_0)]=e^{-j\xi x_0}$, TF de una señal periódica)
+y del Tema~\ref{cap:tema06} (coeficientes del DSF por derivación generalizada). Conviene volver a él tras estudiarlos.}
+\end{ejercicio}
+\begin{solucion}
+(a) \emph{Linealidad.} $f\mapsto F$ es lineal (es una integral), $F\mapsto F(2\xi)\rect(\xi/4)$ también (es evaluar y multiplicar por una
+función fija) y la TF inversa $G\mapsto g$ también: la composición de lineales es lineal (propiedad \ref{prop:serie}). Tiene, pues, conjunto de
+respuestas al impulso.
+
+\emph{Núcleo.} Con $f(x)=\delta(x-x_0)$: $F(\xi)=\int\delta(x-x_0)e^{-j\xi x}\dif x=e^{-j\xi x_0}$, luego $F(2\xi)=e^{-j2x_0\xi}$ y
+$G(\xi)=e^{-j2x_0\xi}\rect(\xi/4)$, que es no nula para $\abs\xi<2$. La síntesis ($\frac1{2\pi}$ delante) da
+\[
+h(x;x_0)=\frac1{2\pi}\int_{-2}^{2}e^{j\xi(x-2x_0)}\dif\xi=\frac1{2\pi}\cdot\frac{2\sin\big(2(x-2x_0)\big)}{x-2x_0}
+\quad\Longrightarrow\quad\boxed{h(x;x_0)=\frac2\pi\sinc\big(2(x-2x_0)\big)}
+\]
+(con $\sinc u=\sin u/u$). Por tanto, en el dominio real,
+\[
+g(x)=\int_{-\infty}^{\infty}f(x_0)\,\frac2\pi\sinc\big(2(x-2x_0)\big)\dif x_0 .
+\]
+
+\emph{Interpretación}: con $x'=2x_0$, $g(x)=\int\frac12f\big(\frac{x'}2\big)\frac2\pi\sinc\big(2(x-x')\big)\dif x'$: el sistema \emph{expande} la
+entrada al doble y la divide por $2$, $\frac12f(\frac x2)$ (cuyo espectro es $F(2\xi)$), y luego la pasa por un \emph{paso bajo ideal} de corte
+$2$, de respuesta al impulso $\frac2\pi\sinc(2x)\leftrightarrow\rect(\frac\xi4)$.
+
+(b) \emph{Lineal} $\checkmark$ (apartado (a)).
+
+\emph{Invariante} $\times$: el núcleo depende de $x-2x_0$, no de $x-x_0$. Contraejemplo: $\delta(x)\to\frac2\pi\sinc(2x)$, pero
+$\delta(x-1)\to\frac2\pi\sinc\big(2(x-2)\big)$, desplazada en $2$ y no en $1$.
+
+\emph{Con memoria}: $h(x;x_0)$ no es $c(x)\delta(x-x_0)$; la salida en cada punto mezcla la entrada en todos los puntos.
+
+\emph{No causal} $\times$: $h(x;0)=\frac2\pi\sinc(2x)\ne0$ para $x<0$; por ejemplo, $h(-1;0)=\frac{\sin2}\pi\ne0$: la respuesta empieza antes
+que el impulso.
+
+\emph{No estable} $\times$: $\int\abs{h(x;x_0)}\dif x_0=\frac2\pi\int\abs{\sinc(2x-4x_0)}\dif x_0=\frac1{2\pi}\int_{-\infty}^{\infty}\abs{\sinc u}\dif u=\infty$,
+porque en cada intervalo $[k\pi,(k+1)\pi]$ se tiene $\int\frac{\abs{\sin u}}{u}\dif u\ge\frac{2}{(k+1)\pi}$ y la serie armónica diverge. Entrada
+acotada que lo rompe: $f(x_0)=\sgn\big[\sinc(4x_0)\big]$, con $\abs f\le1$ y $g(0)=\frac2\pi\int\abs{\sinc(4x_0)}\dif x_0=\infty$.
+
+\emph{No invertible}: la entrada $f(x)=\cos(5x)$, con $F(\xi)=\pi[\delta(\xi-5)+\delta(\xi+5)]$, da $F(2\xi)=\frac\pi2[\delta(\xi-\frac52)+\delta(\xi+\frac52)]$,
+fuera de la banda $\abs\xi<2$: $g=0$. Una entrada no nula con salida nula impide invertir un sistema lineal. En general se pierde todo lo que
+$f$ tenga por encima de $\abs\xi=4$.
+
+(c) \emph{Respuesta a una exponencial.} Para $f(x)=e^{j\xi_1x}$, $F(\xi)=2\pi\delta(\xi-\xi_1)$ y
+$F(2\xi)=2\pi\delta(2\xi-\xi_1)=\pi\delta(\xi-\frac{\xi_1}2)$. Multiplicando por $\rect(\xi/4)$ y antitransformando:
+\[
+e^{j\xi_1x}\ \longrightarrow\ \tfrac12\,\rect\Big(\frac{\xi_1}8\Big)\,e^{j\frac{\xi_1}2x}:
+\]
+la exponencial sale con la \emph{mitad} de frecuencia y amplitud $\frac12$ si $\abs{\xi_1}<4$, y se anula si $\abs{\xi_1}>4$. (Puede
+comprobarse en el dominio real con el núcleo de (a).)
+
+\emph{Desarrollo de la entrada.} $f_0\in\Pesp(10)$, $\xi_0=\frac{2\pi}{10}=\frac\pi5$, $f_0(x)=\sum_ma(m)e^{jm\frac\pi5x}$. La media es el área de un
+periodo entre $X_0$: las áreas de los cuatro tramos son $2$, $3$, $7$ y $6$, así que $a(0)=\frac{18}{10}=\frac95$. Para $m\ne0$ derivamos dos veces
+en sentido generalizado (Temas~\ref{cap:tema05} y~\ref{cap:tema06}). Los cambios de pendiente son $+1$ en $x=-4$ (de $0$ a $1$),
+$-\frac32$ en $x=-2$ (de $1$ a $-\frac12$), $+1$ en $x=0$ (de $-\frac12$ a $\frac12$), $-\frac32$ en $x=2$ (de $\frac12$ a $-1$) y $+1$ en $x=4$
+(de $-1$ a $0$); los saltos son $+2$ en $x=0$ (de $1$ a $3$) y $-2$ en $x=4$ (de $2$ a $0$). En un periodo,
+\[
+f_0''(x)=\delta(x+4)-\tfrac32\delta(x+2)+\delta(x)-\tfrac32\delta(x-2)+\delta(x-4)+2\delta'(x)-2\delta'(x-4).
+\]
+Como $\delta(x-x_k)$ periodizada tiene coeficientes $\frac1{X_0}e^{-jm\xi_0x_k}$ y $\delta'(x-x_k)$, $\frac{jm\xi_0}{X_0}e^{-jm\xi_0x_k}$, y
+$a(m)=\frac{c_{f_0''}(m)}{(jm\xi_0)^2}$, llamando $\theta=m\xi_0=\frac{m\pi}5$:
+\[
+a(m)=-\frac{1+2\cos4\theta-3\cos2\theta}{10\,\theta^2}-\frac{j\,(1-e^{-j4\theta})}{5\,\theta}
+=\Big[\frac{\sin4\theta}{5\theta}-\frac{1+2\cos4\theta-3\cos2\theta}{10\theta^2}\Big]-j\,\frac{2\sin^2 2\theta}{5\theta},\qquad m\ne0.
+\]
+
+\emph{Salida.} Cada armónico $a(m)e^{jm\frac\pi5x}$ sale como $\frac12a(m)e^{jm\frac\pi{10}x}$ si $\frac{\abs m\pi}5<4$, es decir, si
+$\abs m<\frac{20}\pi\approx6{,}37$:
+\[
+\boxed{g_0(x)=\frac12\sum_{m=-6}^{6}a(m)\,e^{jm\frac{\pi}{10}x}=\frac9{10}+\sum_{m=1}^{6}\Big[\Re\{a(m)\}\cos\frac{m\pi x}{10}-\Im\{a(m)\}\sin\frac{m\pi x}{10}\Big]}
+\]
+(la segunda forma usa $a(-m)=a^*(m)$, pues $f_0$ es real). Los coeficientes que intervienen son
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c|cccccc}
+$m$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$\\ \hline
+$\Re\{a(m)\}$ & $0{,}578$ & $-0{,}408$ & $-0{,}013$ & $-0{,}022$ & $0$ & $0{,}042$\\
+$\Im\{a(m)\}$ & $-0{,}576$ & $-0{,}110$ & $-0{,}073$ & $-0{,}144$ & $0$ & $-0{,}096$
+\end{tabular}
+\end{center}
+($a(5)=0$: con $\theta=\pi$, $1+2-3=0$ y $\sin2\pi=0$). La salida es periódica de periodo $20$ (el doble): es $\frac12f_0(\frac x2)$ con los
+armónicos de $f_0$ por encima de $4$ suprimidos, lo que suaviza los saltos y redondea los picos.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=10cm, height=3.8cm, xlabel={$x$}, xmin=-9, xmax=13, ymin=-0.3, ymax=2.4, ytick={0.5,1,1.5,2},
+  xtick={-8,-4,4,8,12}, legend pos=outer north east]
+  \addplot+[domain=-9:13, samples=300] {0.9+0.5785*cos(deg(1*pi*x/10))+0.5758*sin(deg(1*pi*x/10))-0.4075*cos(deg(2*pi*x/10))+0.1100*sin(deg(2*pi*x/10))-0.0129*cos(deg(3*pi*x/10))+0.0733*sin(deg(3*pi*x/10))-0.0223*cos(deg(4*pi*x/10))+0.1440*sin(deg(4*pi*x/10))+0.0421*cos(deg(6*pi*x/10))+0.0960*sin(deg(6*pi*x/10))};
+  \addplot+ coordinates {(-9,0)(-8,0)(-4,1)(0,0.5)(0,1.5)(4,2)(8,1)(8,0)(12,0)(13,0.25)};
+  \legend{$g_0(x)$, $\frac12f_0(\frac x2)$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque II: Interconexiones de sistemas}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 1; Oppenheim 1.15}
+\label{ej:tema03-07}
+Un sistema $S$ es la cascada de $S_1$: $y_1(n)=2x_1(n)+4x_1(n-1)$, seguido de $S_2$: $y_2(n)=x_2(n-2)+\frac12x_2(n-3)$.
+(a) Halle la relación entrada--salida de $S$. (b) ¿Cambia si se invierte el orden?
+\end{ejercicio}
+\begin{solucion}
+(a) Sustituimos $x_2=y_1$:
+$y(n)=y_1(n-2)+\frac12y_1(n-3)=2x(n-2)+4x(n-3)+x(n-3)+2x(n-4)=\boxed{2x(n-2)+5x(n-3)+2x(n-4)}$.
+
+(b) Con $S_2$ primero: $y(n)=2y_2(n)+4y_2(n-1)=2x(n-2)+x(n-3)+4x(n-3)+2x(n-4)$, la misma relación. No cambia, porque ambos sistemas son
+lineales e invariantes (en el Tema~5 veremos que su cascada es una convolución, que es conmutativa).
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 29; Oppenheim 2.50}
+\label{ej:tema03-41}
+$A$ es lineal e invariante y $B$ es su inverso. Si $A$ da $g_1$ para $f_1$ y $g_2$ para $f_2$, ¿qué da $B$ para (a) $\alpha g_1+\beta g_2$;
+(b) $g_1(x-x_0)$?
+\end{ejercicio}
+\begin{solucion}
+(a) Por linealidad de $A$, $A[\alpha f_1+\beta f_2]=\alpha g_1+\beta g_2$; como $B$ deshace $A$, $B[\alpha g_1+\beta g_2]=\boxed{\alpha f_1+\beta f_2}$.
+
+(b) Por invarianza de $A$, $A[f_1(x-x_0)]=g_1(x-x_0)$, luego $B[g_1(x-x_0)]=\boxed{f_1(x-x_0)}$.
+
+Conclusión: el inverso de un sistema lineal e invariante es también lineal e invariante.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.37}
+\label{ej:tema03-68}
+Un sistema discreto con realimentación negativa resta la salida $y(n)$ de la entrada $x(n)$ y aplica esa diferencia $x(n)-y(n)$ a un retardo unitario cuya salida es $y(n)$. Escriba la ecuación en diferencias entrada--salida del sistema.
+\end{ejercicio}
+\begin{solucion}
+La salida del retardo unitario es la entrada al retardo retrasada una muestra:
+\[
+  y(n) = x(n-1) - y(n-1) \implies \boxed{y(n) + y(n-1) = x(n-1).}
+\]
+Es una ecuación en diferencias lineal de primer orden con coeficientes constantes.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.14 (a)}
+\label{ej:tema03-69}
+Dos SLI continuos con respuestas impulsionales $h_1(x)=e^{-2x}u(x)$ y $h_2(x)=2e^{-x}u(x)$ se conectan en cascada. Calcule la respuesta impulsional global $h(x)=(h_1\conv h_2)(x)$.
+\end{ejercicio}
+\begin{solucion}
+Para $x<0$, $h(x)=0$. Para $x\ge 0$:
+\[
+  h(x) = \int_0^x e^{-2u}\cdot 2e^{-(x-u)}\dif u = 2e^{-x}\int_0^x e^{-u}\dif u = 2e^{-x}(1-e^{-x}),
+\]
+por lo que $\boxed{h(x) = 2(e^{-x}-e^{-2x})\,u(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 2.24}
+\label{ej:tema03-70}
+Tres SLI discretos causales están conectados en cascada con respuestas impulsionales $h_1(n)$, $h_2(n)$ y de nuevo $h_2(n)$, donde $h_2(n)=u(n)-u(n-2)=\delta(n)+\delta(n-1)$. La respuesta impulsional global tiene muestras no nulas $h(0..6)=\{1,5,10,11,8,4,1\}$.
+(a) Halle $h_1(n)$.
+(b) Calcule la salida del sistema global ante $x(n)=\delta(n)-\delta(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Primero calculamos $g(n)=(h_2\conv h_2)(n)=\{1,2,1\}$ en $n=0,1,2$. Como $h=h_1\conv g$ es causal de longitud $7$ y $g$ tiene longitud $3$, $h_1$ es causal de longitud $7-3+1=5$ ($n=0,\dots,4$). Recurriendo a $h(n)=h_1(n)+2h_1(n-1)+h_1(n-2)$:
+\begin{align*}
+  n=0&: h_1(0)=1, \\
+  n=1&: h_1(1)=5-2(1)=3, \\
+  n=2&: h_1(2)=10-2(3)-1=3, \\
+  n=3&: h_1(3)=11-2(3)-3=2, \\
+  n=4&: h_1(4)=8-2(2)-3=1,
+\end{align*}
+y se verifica automáticamente $h(5)=0+2(1)+2=4$ y $h(6)=0+0+1=1$. Por tanto $\boxed{h_1(0..4)=\{1,3,3,2,1\}}$.
+
+(b) $y(n)=h(n)-h(n-1)$, dando soporte $n=0,\dots,7$ con muestras:
+\[
+  \boxed{y(0..7)=\{1,\ 4,\ 5,\ 1,\ -3,\ -4,\ -3,\ -1\}.}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 2.51}
+\label{ej:tema03-71}
+Considere el SLI discreto $A$ de respuesta impulsional $h(n)=(1/2)^n u(n)$ y un segundo sistema $B$ conectado en cascada con $A$.
+(a) Si $B$ es lineal pero variante, $z(n)=n\,w(n)$, demuestre que las cascadas $A\to B$ y $B\to A$ no conmutan calculando la salida de ambas ante $x(n)=\delta(n)$.
+(b) Repita el cálculo si $B$ es invariante pero no lineal, $z(n)=w(n)+2$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $x(n)=\delta(n)$:
+\begin{itemize}
+  \item Cascada $A\to B$: la salida de $A$ es $w(n)=(1/2)^n u(n)$, y la de $B$ es $\boxed{y_{AB}(n)=n(1/2)^n u(n)}$.
+  \item Cascada $B\to A$: la salida de $B$ es $z(n)=n\,\delta(n)=0$ para todo $n$, luego la de $A$ es $\boxed{y_{BA}(n)=0\neq y_{AB}(n)}$.
+\end{itemize}
+(b) Para $x(n)=\delta(n)$ y $B\{w\}(n)=w(n)+2$:
+\begin{itemize}
+  \item Cascada $A\to B$: $\boxed{y_{AB}(n)=(1/2)^n u(n) + 2}$.
+  \item Cascada $B\to A$: la entrada a $A$ es $\delta(n)+2$, y como $\sum_{k=-\infty}^{\infty} 2(1/2)^k u(k)=2\cdot 2=4$, la salida es $\boxed{y_{BA}(n)=(1/2)^n u(n) + 4 \neq y_{AB}(n)}$.
+\end{itemize}
+Conclusión: la conmutatividad de una cascada requiere que \emph{ambos} sistemas sean a la vez lineales e invariantes.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.13}
+\label{ej:tema03-72}
+El sistema~I realiza una operación óptima sobre $f(x)$ según cierto criterio, produciendo $y_1(x)$. El sistema~II aplica primero un preprocesado invertible $P$ obteniendo $z(x)=P\{f(x)\}$, y luego realiza la operación óptima sobre $z(x)$ según el mismo criterio, produciendo $y_2(x)$.
+(a) ¿Puede el sistema~II superar al sistema~I?
+(b) Si sustituimos el segundo bloque del sistema~II por $P^{-1}$ seguido del sistema~I, ¿puede ese montaje superar al sistema~II?
+(c) ¿Qué se concluye de (a) y (b)? (d) ¿Es necesaria la linealidad para que la conclusión valga?
+\end{ejercicio}
+\begin{solucion}
+(a) \textbf{No:} el sistema~II en su conjunto es una operación sobre $f(x)$, y el sistema~I es óptimo entre todas las operaciones posibles sobre $f(x)$ (luego $\text{II}\le\text{I}$).
+
+(b) \textbf{No:} el montaje $P^{-1}\to\text{I}$ es una operación sobre $z(x)$ que rinde exactamente igual que el sistema~I (porque $P^{-1}(P(f))=f$), y el sistema~II es óptimo entre todas las operaciones sobre $z(x)$ (luego $\text{I}\le\text{II}$).
+
+(c) De $\text{II}\le\text{I}$ y $\text{I}\le\text{II}$ se concluye que \textbf{ambos sistemas tienen exactamente el mismo rendimiento óptimo}: un preprocesado invertible no crea ni destruye información.
+
+(d) \textbf{No hace falta linealidad:} el argumento solo usa la existencia del inverso $P^{-1}$ (biyectividad).
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque III: Operador convolución}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 18; Oppenheim 2.2}
+\label{ej:tema03-11}
+Sea $h(n)=(1/2)^{n-1}[u(n+3)-u(n-10)]$. Halle $A$ y $B$ (en función de $n$) tales que $h(n-m)=(1/2)^{n-m-1}$ si $A\le m\le B$ y $0$ en otro caso.
+\end{ejercicio}
+\begin{solucion}
+$u(n+3)-u(n-10)$ vale $1$ para $-3\le n\le9$. Por tanto $h(n-m)\ne0$ si $-3\le n-m\le9$, es decir, $n-9\le m\le n+3$:
+$\boxed{A=n-9,\ B=n+3}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 19; Oppenheim 2.5}
+\label{ej:tema03-12}
+Sea $x(n)=1$ para $0\le n\le9$ y $h(n)=1$ para $0\le n\le N$ ($N\le9$), ambas nulas fuera. Si $y=x\conv h$ cumple $y(4)=5$ e $y(14)=0$, halle $N$.
+\end{ejercicio}
+\begin{solucion}
+$y(n)=\sum_kx(k)h(n-k)$ cuenta los $k\in[0,9]$ con $n-k\in[0,N]$, es decir, $k\in[\max(0,n-N),\min(9,n)]$.
+$y(14)=0$ exige que ese intervalo sea vacío: $14-N>9$, o sea $N<5$. $y(4)=5$ exige $4-\max(0,4-N)+1=5$, o sea $N\ge4$. Luego $\boxed{N=4}$.
+Por la propiedad del soporte, $y$ es no nula en $[0,13]$, y efectivamente $y(14)=0$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 21; Oppenheim 2.9}
+\label{ej:tema03-13}
+Sea $h(x)=e^{2x}u(-x+4)+e^{-2x}u(x-5)$. Halle $A$ y $B$ tales que $h(x-x')$ vale $e^{-2(x-x')}$ si $x'<A$, $0$ si $A<x'<B$ y
+$e^{2(x-x')}$ si $x'>B$.
+\end{ejercicio}
+\begin{solucion}
+El primer término de $h(x-x')$ es $e^{2(x-x')}$ cuando $x-x'<4$, es decir $x'>x-4$. El segundo es $e^{-2(x-x')}$ cuando $x-x'>5$, es decir
+$x'<x-5$. Entre ambos, $h(x-x')=0$. Así $\boxed{A=x-5,\ B=x-4}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T3, Ej. 26; Oppenheim 2.27}
+\label{ej:tema03-14}
+Sea $A_v=\int_{-\infty}^{\infty}v(x)\dif x$ el área de una señal. Demuestre que si $g=f\conv h$, entonces $A_g=A_fA_h$, y compruébelo con
+$f=e^{-x}u(x)$, $h=e^{-2x}u(x)$.
+\end{ejercicio}
+\begin{solucion}
+La demostración (Fubini y el cambio $s=x-x'$) es la de la propiedad \ref{prop:area}. Comprobación: $A_f=1$, $A_h=\frac12$ y, por el
+ejemplo \ref{ex:exp-conv}, $g=(e^{-x}-e^{-2x})u(x)$, con $A_g=1-\frac12=\frac12=A_fA_h$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim 2.3 (parámetros modificados)}
+\label{ej:tema03-c-opp23}
+Calcule $y(n)=x(n)\conv h(n)$ con $x(n)=(1/2)^nu(n-1)$ y $h(n)=u(n+1)$.
+\end{ejercicio}
+\begin{solucion}
+$y(n)=\sum_{k\ge1}(1/2)^k\,u(n-k+1)$; el escalón exige $k\le n+1$. Si $n+1<1$ ($n<0$) no hay términos: $y(n)=0$. Si $n\ge0$, serie geométrica:
+$y(n)=\sum_{k=1}^{n+1}(1/2)^k=\boxed{1-(1/2)^{n+1}}$. Así $y(n)=[1-(1/2)^{n+1}]u(n)$, que tiende a $\sum_kx(k)\cdot1=1$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 20; Oppenheim 2.6}
+\label{ej:tema03-27}
+Calcule y dibuje $y(n)=x(n)\conv h(n)$ con $x(n)=(1/3)^{-n}u(-n-1)$ y $h(n)=u(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+$x(n)=3^n$ para $n\le-1$ y $0$ para $n\ge0$. Entonces $y(n)=\sum_{k\le-1}3^ku(n-k-1)$, y el escalón exige $k\le n-1$. El límite superior
+es $\min(-1,n-1)$:
+\begin{itemize}
+  \item $n\ge0$: $y(n)=\sum_{k=-\infty}^{-1}3^k=\frac{1/3}{1-1/3}=\frac12$.
+  \item $n\le-1$: $y(n)=\sum_{k=-\infty}^{n-1}3^k=\frac{3^{n-1}}{1-1/3}=\frac{3^n}{2}$.
+\end{itemize}
+Así $\boxed{y(n)=\frac{3^n}{2}\ (n<0),\quad y(n)=\frac12\ (n\ge0)}$: crece exponencialmente desde $-\infty$ hasta estabilizarse en $\frac12$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6cm, height=3cm, xlabel={$n$}, ymin=0, ymax=0.65, ytick={0.5}]
+  \addplot coordinates {(-5,0.0021)(-4,0.0062)(-3,0.0185)(-2,0.0556)(-1,0.1667)(0,0.5)(1,0.5)(2,0.5)(3,0.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 22; Oppenheim 2.10}
+\label{ej:tema03-28}
+Sea $f(x)=1$ en $[0,1]$ y $0$ fuera, y $h(x)=f(x/\alpha)$ con $0<\alpha\le1$. (a) Halle y dibuje $g=f\conv h$. (b) ¿Para qué $\alpha$ tiene
+$\frac{\dif g}{\dif x}$ solo tres discontinuidades?
+\end{ejercicio}
+\begin{solucion}
+(a) $h$ es un pulso de altura $1$ en $[0,\alpha]$. Como en el ejemplo \ref{ex:trapecio}, $g(x)$ es la longitud del solape entre $[0,1]$ y
+$[x-\alpha,x]$:
+\[
+g(x)=\begin{cases}0,&x<0,\\ x,&0\le x\le\alpha,\\ \alpha,&\alpha\le x\le1,\\ 1+\alpha-x,&1\le x\le1+\alpha,\\ 0,&x>1+\alpha,\end{cases}
+\]
+un trapecio de altura $\alpha$ y soporte $[0,1+\alpha]$.
+
+(b) La derivada vale $0,1,0,-1,0$ en los cinco tramos y salta en $x=0,\alpha,1,1+\alpha$: cuatro discontinuidades. Solo hay tres si dos de esos
+puntos coinciden, es decir, $\boxed{\alpha=1}$, en cuyo caso $g$ es el triángulo $\tri\big((x-1)/2\big)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 23; Oppenheim 2.16}
+\label{ej:tema03-h23}
+¿Verdadero o falso?
+(1) Si $x(n)=0$ para $n<N_1$ y $h(n)=0$ para $n<N_2$, entonces $x\conv h=0$ para $n<N_1+N_2$.
+(2) Si $y(n)=x(n)\conv h(n)$, entonces $y(n-1)=x(n-1)\conv h(n-1)$.
+(3) Si $g(x)=f(x)\conv h(x)$, entonces $g(-x)=f(-x)\conv h(-x)$.
+(4) Si $f(x)=0$ para $x>X_1$ y $h(x)=0$ para $x>X_2$, entonces $f\conv h=0$ para $x>X_1+X_2$.
+\end{ejercicio}
+\begin{solucion}
+(1) \textbf{V}: $x(k)h(n-k)\ne0$ exige $k\ge N_1$ y $n-k\ge N_2$, luego $n\ge N_1+N_2$.
+
+(2) \textbf{F}: por la equivarianza, desplazar las dos señales desplaza el resultado dos veces: $x(n-1)\conv h(n-1)=y(n-2)$.
+
+(3) \textbf{V}: $f(-x)\conv h(-x)=\int f(-x')h(-x+x')\dif x'$; con $s=-x'$, $\int f(s)h(-x-s)\dif s=g(-x)$.
+
+(4) \textbf{V}: es la misma cuenta que (1) con desigualdades invertidas.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 24; Oppenheim 2.21}
+\label{ej:tema03-30}
+Calcule $y=x\conv h$ para: (a) $x(n)=\alpha^nu(n)$, $h(n)=\beta^nu(n)$, $\alpha\ne\beta$; (b) $x(n)=h(n)=\alpha^nu(n)$;
+(c) $x(n)=(-1/2)^nu(n-4)$, $h(n)=4^nu(n-4)$; (d) $x(n)=1$ para $0\le n\le5$ y $h(n)=1$ para $2\le n\le7$ y para $11\le n\le16$ (ambas nulas en otro caso).
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=5.2cm, height=2.6cm, xlabel={$n$}, ymin=0, ymax=1.4, ytick={1}, xtick={0,5}, title={\small $x(n)$}]
+  \addplot coordinates {(-2,0)(-1,0)(0,1)(1,1)(2,1)(3,1)(4,1)(5,1)(6,0)(7,0)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[discreta, width=7cm, height=2.6cm, xlabel={$n$}, ymin=0, ymax=1.4, ytick={1}, xtick={2,7,11,16}, title={\small $h(n)$}]
+  \addplot coordinates {(-1,0)(0,0)(1,0)(2,1)(3,1)(4,1)(5,1)(6,1)(7,1)(8,0)(9,0)(10,0)(11,1)(12,1)(13,1)(14,1)(15,1)(16,1)(17,0)(18,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+(a) Para $n\ge0$, $y(n)=\sum_{k=0}^{n}\alpha^k\beta^{n-k}=\beta^n\sum_{k=0}^n(\alpha/\beta)^k=\beta^n\frac{1-(\alpha/\beta)^{n+1}}{1-\alpha/\beta}$, es decir
+$\boxed{y(n)=\dfrac{\alpha^{n+1}-\beta^{n+1}}{\alpha-\beta}\,u(n)}$.
+
+(b) Todos los sumandos valen $\alpha^n$: $\boxed{y(n)=(n+1)\alpha^nu(n)}$ (es el límite de (a) cuando $\beta\to\alpha$).
+
+(c) $x(k)h(n-k)\ne0$ exige $k\ge4$ y $n-k\ge4$; hay términos si $n\ge8$:
+\[
+y(n)=\sum_{k=4}^{n-4}(-\tfrac12)^k4^{n-k}=4^n\sum_{k=4}^{n-4}(-\tfrac18)^k
+=4^n\,\frac{(-\frac18)^4-(-\frac18)^{n-3}}{1+\frac18}
+=\boxed{\tfrac89\Big[4^{n-6}+512\,(-\tfrac12)^n\Big]},\qquad n\ge8,
+\]
+e $y(n)=0$ para $n<8$. Comprobación: $y(8)=(-\frac12)^4\cdot4^4=16$ y la fórmula da $\frac89(16+2)=16$.
+
+(d) $h$ es la suma de dos pulsos de longitud $6$. La convolución de dos pulsos de longitud $6$ es un triángulo de $11$ muestras con máximo $6$.
+El primero, $x\conv[\text{pulso en }2..7]$, ocupa $n=2,\dots,12$ con pico en $n=7$; el segundo, $n=11,\dots,21$ con pico en $n=16$. Se solapan en
+$n=11,12$. Resultado, para $n=2,\dots,21$:
+\[
+y(n)=1,2,3,4,5,6,5,4,3,3,3,3,4,5,6,5,4,3,2,1 .
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 25; Oppenheim 2.26}
+\label{ej:tema03-31}
+Sea $y=x_1\conv x_2\conv x_3$ con $x_1(n)=0{,}5^nu(n)$, $x_2(n)=u(n+3)$ y $x_3(n)=\delta(n)-\delta(n-1)$.
+(a) Calcule $x_1\conv x_2$; (b) convolucione el resultado con $x_3$; (c) calcule $x_2\conv x_3$; (d) convolucione el resultado con $x_1$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\sum_{k\ge0}0{,}5^ku(n-k+3)$; hay términos si $n+3\ge0$: $\sum_{k=0}^{n+3}0{,}5^k=2\big(1-0{,}5^{n+4}\big)$, luego
+$x_1\conv x_2=2(1-0{,}5^{n+4})u(n+3)$.
+
+(b) Convolucionar con $\delta(n)-\delta(n-1)$ es restar la señal retrasada: para $n\ge-2$,
+$2(1-0{,}5^{n+4})-2(1-0{,}5^{n+3})=2\cdot0{,}5^{n+3}(1-\frac12)=0{,}5^{n+3}$; y en $n=-3$ vale $2(1-\frac12)=1=0{,}5^0$. Así $y(n)=0{,}5^{n+3}u(n+3)$.
+
+(c) $u(n+3)-u(n+2)=\delta(n+3)$.
+
+(d) $x_1(n)\conv\delta(n+3)=x_1(n+3)=0{,}5^{n+3}u(n+3)$, igual que antes, como garantiza la asociatividad. El segundo camino es mucho más corto:
+elegir bien el orden simplifica los cálculos.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Diapositivas T3, convolución y periodicidad}
+\label{ej:tema03-conv-periodica}
+(a) Demuestre que la convolución lineal de una señal $a(\tau)$ con una periódica $b_0(\tau)$, si converge, es periódica del mismo periodo (en VC y en VD).
+(b) Demuestre que la convolución periódica de dos señales de periodo $X_0$ es periódica de periodo $X_0$.
+\end{ejercicio}
+\begin{solucion}
+(a) VC: $c(x+X_0)=\int a(x')b_0(x+X_0-x')\dif x'=\int a(x')b_0(x-x')\dif x'=c(x)$. VD: igual con $N_0$ y sumas.
+
+(b) $c_0(x+X_0)=\int_{\per{X_0}}f_0(x')g_0(x+X_0-x')\dif x'=\int_{\per{X_0}}f_0(x')g_0(x-x')\dif x'=c_0(x)$. En ambos casos solo se usa la periodicidad
+de la señal que lleva el argumento $x$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Diapositivas T3, convolución periódica}
+\label{ej:tema03-33}
+Calcule la convolución periódica de $f_0(x)$, de periodo $1$, con $f_0(x)=e^x$ en $(0,1]$, y $g_0(x)=\cos(2\pi x)$.
+\end{ejercicio}
+\begin{solucion}
+Como en el ejemplo \ref{ex:rampa-cos},
+$c_0(x)=\cos(2\pi x)\,I_c+\sin(2\pi x)\,I_s$ con $I_c=\int_0^1e^t\cos(2\pi t)\dif t$ e $I_s=\int_0^1e^t\sin(2\pi t)\dif t$. Lo más cómodo es
+$I_c+jI_s=\int_0^1e^{(1+j2\pi)t}\dif t=\frac{e^{1+j2\pi}-1}{1+j2\pi}=\frac{e-1}{1+j2\pi}=\frac{(e-1)(1-j2\pi)}{1+4\pi^2}$, porque $e^{j2\pi}=1$.
+Luego $I_c=\frac{e-1}{1+4\pi^2}$, $I_s=-\frac{2\pi(e-1)}{1+4\pi^2}$ y
+\[
+\boxed{c_0(x)=\frac{e-1}{1+4\pi^2}\big[\cos(2\pi x)-2\pi\sin(2\pi x)\big]} .
+\]
+De nuevo, una sinusoide de periodo $1$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu 2.5}
+\label{ej:tema03-34}
+Calcule $g(x)=e^{-\abs x}\conv e^{-\abs x}$.
+\end{ejercicio}
+\begin{solucion}
+El resultado es par (convolución de dos señales pares, por el ejercicio \ref{ej:tema03-h23}), así que basta $x\ge0$. Partimos la integral
+$\int e^{-\abs{x'}}e^{-\abs{x-x'}}\dif x'$ en tres tramos:
+\begin{itemize}
+  \item $x'<0$: $\int_{-\infty}^0e^{x'}e^{-(x-x')}\dif x'=e^{-x}\int_{-\infty}^0e^{2x'}\dif x'=\frac{e^{-x}}2$.
+  \item $0<x'<x$: $\int_0^xe^{-x'}e^{-(x-x')}\dif x'=xe^{-x}$.
+  \item $x'>x$: $\int_x^\infty e^{-x'}e^{x-x'}\dif x'=e^{x}\frac{e^{-2x}}{2}=\frac{e^{-x}}2$.
+\end{itemize}
+Sumando, $\boxed{g(x)=(1+\abs x)\,e^{-\abs x}}$. Comprobación del área: $\int g=2\int_0^\infty(1+x)e^{-x}\dif x=4=2\cdot2$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim 2.65 (parámetros propios)}
+\label{ej:tema03-35}
+Sea $x(n)=(1/2)^nu(n)$ e $y(n)=\delta(n)+\delta(n-1)$. Calcule $R_x(n)$, $R_{xy}(n)$ y $R_{yx}(n)$, y compruebe las propiedades de simetría.
+\end{ejercicio}
+\begin{solucion}
+$R_x(n)=\sum_kx(n+k)x(k)$. Para $n\ge0$: $\sum_{k\ge0}(\frac12)^{n+2k}=(\frac12)^n\frac{1}{1-1/4}=\frac43(\frac12)^n$. Por paridad (señal real),
+$\boxed{R_x(n)=\frac43(\frac12)^{\abs n}}$, con $R_x(0)=\frac43=E[x]$.
+
+$R_{xy}(n)=\sum_kx(n+k)y(k)=x(n)+x(n+1)$: para $n\ge0$, $(\frac12)^n+(\frac12)^{n+1}=\frac32(\frac12)^n$; para $n=-1$, $x(-1)+x(0)=1$; para $n\le-2$, $0$.
+
+$R_{yx}(n)=R_{xy}(-n)$ (señales reales): no nula para $n\le1$, con $R_{yx}(1)=1$ y $R_{yx}(n)=\frac32(\frac12)^{-n}$ para $n\le0$. La correlación
+cruzada no es simétrica ni conmutativa.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 27; Oppenheim 2.41}
+\label{ej:tema03-39}
+Sea $x(n)=\alpha^nu(n)$. (a) Dibuje $v(n)=x(n)-\alpha x(n-1)$. (b) Use (a) para hallar $h(n)$ tal que $x(n)\conv h(n)=(1/2)^n[u(n+2)-u(n-2)]$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $n\ge1$, $\alpha^n-\alpha\cdot\alpha^{n-1}=0$; en $n=0$, $1-0=1$; para $n<0$, $0$. Así $v(n)=\delta(n)$, es decir,
+$x(n)\conv[\delta(n)-\alpha\delta(n-1)]=\delta(n)$.
+
+(b) Llamemos $w(n)$ al segundo miembro: vale $4,2,1,\frac12$ en $n=-2,-1,0,1$. Si tomamos $h=w\conv[\delta(n)-\alpha\delta(n-1)]$, por
+asociatividad y conmutatividad $x\conv h=w\conv\big(x\conv[\delta-\alpha\delta(n-1)]\big)=w\conv\delta=w$. Por tanto
+\[
+h(n)=w(n)-\alpha w(n-1):\qquad h(-2)=4,\ h(-1)=2-4\alpha,\ h(0)=1-2\alpha,\ h(1)=\tfrac12-\alpha,\ h(2)=-\tfrac{\alpha}{2},
+\]
+y $0$ en el resto. Es una \emph{deconvolución}: el sistema $\delta(n)-\alpha\delta(n-1)$ deshace la convolución con $\alpha^nu(n)$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 28; Oppenheim 2.42}
+\label{ej:tema03-40}
+Sea $f(x)=u(x+\frac12)-u(x-\frac12)$ y $h(x)=e^{j\xi_0x}$. (a) Halle un $\xi_0$ tal que $g(0)=0$, con $g=f\conv h$. (b) ¿Es único?
+\end{ejercicio}
+\begin{solucion}
+(a) $g(0)=\int f(x')h(-x')\dif x'=\int_{-1/2}^{1/2}e^{-j\xi_0x'}\dif x'=\frac{e^{-j\xi_0/2}-e^{j\xi_0/2}}{-j\xi_0}=\frac{2\sin(\xi_0/2)}{\xi_0}=\sinc(\xi_0/2)$.
+Se anula si $\xi_0/2=k\pi$ con $k\ne0$. Por ejemplo, $\boxed{\xi_0=2\pi}$: una oscilación completa cabe exactamente en el pulso y su integral es nula.
+
+(b) No es único: sirve cualquier $\xi_0=2\pi k$, $k\in\Z\setminus\{0\}$. (Con $\xi_0=0$, $g(0)=1$.) En general,
+$g(x)=e^{j\xi_0x}\sinc(\xi_0/2)$, y con esos valores $g$ es idénticamente nula.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 30; Oppenheim 2.63}
+\label{ej:tema03-42}
+Una hipoteca de $100\,000$~euros se amortiza con pagos mensuales iguales de $D$~euros y un interés del $12\%$ anual compuesto mensualmente sobre la deuda
+pendiente. Sea $y(n)$ la deuda tras el pago $n$-ésimo, con $y(0)=100\,000$ y pagos desde el mes $1$.
+(a) Demuestre que $y(n)-\gamma y(n-1)=-D$ para $n\ge1$ y halle $\gamma$. (b) Resuelva la ecuación. (c) Halle $D$ para liquidar en $360$ pagos.
+(d) ¿Cuánto se paga en total? (e) ¿Por qué prestan dinero los bancos?
+\end{ejercicio}
+\begin{solucion}
+(a) Cada mes la deuda crece un $1\%$ ($0{,}12/12$) y después se paga $D$: $y(n)=1{,}01\,y(n-1)-D$. Luego $\boxed{\gamma=1{,}01}$.
+
+(b) Iterando: $y(1)=\gamma y_0-D$, $y(2)=\gamma^2y_0-D(1+\gamma)$ y, por inducción,
+\[
+y(n)=\gamma^ny_0-D\sum_{k=0}^{n-1}\gamma^k=\gamma^ny_0-D\,\frac{\gamma^n-1}{\gamma-1},\qquad n\ge0 .
+\]
+(Paso de inducción: $\gamma y(n)-D=\gamma^{n+1}y_0-D\frac{\gamma^{n+1}-\gamma}{\gamma-1}-D=\gamma^{n+1}y_0-D\frac{\gamma^{n+1}-1}{\gamma-1}$.)
+
+(c) Imponiendo $y(360)=0$: $D=y_0\,\frac{(\gamma-1)\gamma^{360}}{\gamma^{360}-1}$. Con $\gamma^{360}=1{,}01^{360}\approx35{,}95$,
+$\boxed{D\approx1028{,}61~\text{ euros}}$.
+
+(d) $360D\approx\boxed{370\,301~\text{ euros}}$: se devuelven unas $3{,}7$ veces lo prestado.
+
+(e) Porque los intereses ($\approx270\,301$~euros en este caso) son su beneficio. En términos de sistemas, la deuda sigue un sistema recursivo
+inestable ($\gamma>1$): sin pagos, $y(n)=\gamma^ny_0$ crece sin límite.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.1}
+\label{ej:tema03-73}
+Demuestre directamente a partir de la integral de convolución continua las propiedades:
+(a) conmutativa, $(f\conv h)(x)=(h\conv f)(x)$;
+(b) asociativa, $((f\conv h_1)\conv h_2)(x)=(f\conv(h_1\conv h_2))(x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) En $(f\conv h)(x)=\int_{-\infty}^{\infty} f(u)h(x-u)\dif u$, el cambio $v=x-u$ ($\dif u=-\dif v$, los límites se invierten y recuperan signo $+$) da $\int_{-\infty}^{\infty} f(x-v)h(v)\dif v = (h\conv f)(x)$.
+
+(b) Escribiendo la integral iterada y aplicando el cambio $v=w-u$ con Fubini:
+\begin{align*}
+  ((f\conv h_1)\conv h_2)(x)
+  &= \int_{-\infty}^{\infty}\left(\int_{-\infty}^{\infty} f(u)h_1(w-u)\dif u\right) h_2(x-w)\dif w \\
+  &= \int_{-\infty}^{\infty} f(u)\left(\int_{-\infty}^{\infty} h_1(v)h_2(x-u-v)\dif v\right)\dif u
+  = \big(f\conv(h_1\conv h_2)\big)(x).
+\end{align*}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.2}
+\label{ej:tema03-74}
+Demuestre las identidades de convolución con $\delta$ y $u$:
+(a) $f(x)\conv\delta(x)=f(x)$;
+(b) $f(x)\conv\delta(x-x_0)=f(x-x_0)$;
+(c) $f(x)\conv u(x)=\int_{-\infty}^{x} f(u)\dif u$;
+(d) $f(x)\conv u(x-x_0)=\int_{-\infty}^{x-x_0} f(u)\dif u$.
+\end{ejercicio}
+\begin{solucion}
+(a) y (b) Por conmutatividad y propiedad de muestreo de $\delta$: $\int_{-\infty}^{\infty} \delta(u-x_0)f(x-u)\dif u = f(x-x_0)$ (con $x_0=0$ resulta (a)).
+
+(c) y (d) Como $u(x-u-x_0)=1$ si $u<x-x_0$ y $0$ si $u>x-x_0$,
+\[
+  \int_{-\infty}^{\infty} f(u)\,u(x-x_0-u)\dif u = \int_{-\infty}^{x-x_0} f(u)\dif u,
+\]
+y con $x_0=0$ se obtiene (c).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.3}
+\label{ej:tema03-75}
+Si $g(x)=(f\conv h)(x)$, demuestre la propiedad de desplazamiento: $f(x-x_1)\conv h(x-x_2)=g(x-x_1-x_2)$.
+\end{ejercicio}
+\begin{solucion}
+Con el cambio $v=u-x_1$ ($\dif u=\dif v$):
+\[
+  \int_{-\infty}^{\infty} f(u-x_1)\,h(x-x_2-u)\dif u
+  = \int_{-\infty}^{\infty} f(v)\,h(x-x_1-x_2-v)\dif v = g(x-x_1-x_2).
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 2.43}
+\label{ej:tema03-76}
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre la asociatividad $(f\conv h)\conv g = f\conv(h\conv g)$ comprobando que ambos miembros coinciden con $\iint_{\R^2} f(u)h(v)g(x-u-v)\dif u\dif v$.
+  \item En VD, sean $x(n)=u(n)$, $h_1(n)=(-1/2)^n u(n)$ y $h_2(n)=u(n)+\frac12 u(n-1)$. Calcule $y(n)$ de dos maneras: (i) $(x\conv h_1)\conv h_2$ y (ii) $x\conv(h_1\conv h_2)$.
+  \item Calcule $y(n)=x(n)\conv h_1(n)\conv h_2(n)$ cuando $x(n)=\delta(n)-a\delta(n-1)$, $h_1(n)=\sin(8n)$ y $h_2(n)=a^n u(n)$ ($\abs{a}<1$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item En $((f\conv h)\conv g)(x)=\iint f(u)h(w-u)g(x-w)\dif u\dif w$ hacemos $v=w-u$; en $(f\conv(h\conv g))(x)=\iint f(u)h(v)g((x-u)-v)\dif v\dif u$ ya aparece la misma integral doble.
+  \item \emph{Vía (ii):} para $n\ge 0$,
+  \[
+    (h_1\conv h_2)(n) = \sum_{k=0}^{n} \left(-\frac12\right)^k + \frac12 u(n-1)\sum_{k=0}^{n-1} \left(-\frac12\right)^k
+    = \frac{2}{3}\left[1-\left(-\frac12\right)^{n+1} + \frac12 - \frac12\left(-\frac12\right)^n\right] = 1
+  \]
+  (y en $n=0$ también vale $1$), luego $h_1\conv h_2 = u(n)$ y $\boxed{y(n)=(u\conv u)(n)=(n+1)u(n)}$.
+  \emph{Vía (i):} $w(n)=(u\conv h_1)(n)=\frac23[1-(-1/2)^{n+1}]u(n)$, y al convolucionar $w$ con $h_2(n)=\delta(n)+\frac32 u(n-1)$ se obtiene igualmente $y(n)=w(n)+\frac32\sum_{k=0}^{n-1}w(k)=(n+1)u(n)$.
+  \item Por asociatividad y conmutatividad agrupamos primero $x\conv h_2$:
+  \[
+    (x\conv h_2)(n) = a^n u(n) - a\cdot a^{n-1}u(n-1) = \delta(n).
+  \]
+  Por tanto $\boxed{y(n) = (x\conv h_2)\conv h_1 = \delta(n)\conv\sin(8n) = \sin(8n)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.4}
+\label{ej:tema03-77}
+Calcule $g(x)=u(x)\conv [e^{-\alpha x}u(x)]$ ($\alpha>0$) utilizando las dos formas conmutativas de la integral de convolución.
+\end{ejercicio}
+\begin{solucion}
+Para $x<0$ no hay solapamiento y $g(x)=0$. Para $x\ge 0$:
+\begin{itemize}
+  \item Forma 1: $\int_0^x 1\cdot e^{-\alpha(x-u)}\dif u = e^{-\alpha x}\left[\frac{e^{\alpha u}}{\alpha}\right]_0^x = \frac{1}{\alpha}(1-e^{-\alpha x})$.
+  \item Forma 2: $\int_0^x e^{-\alpha u}\cdot 1\dif u = \left[-\frac{e^{-\alpha u}}{\alpha}\right]_0^x = \frac{1}{\alpha}(1-e^{-\alpha x})$.
+\end{itemize}
+En ambos casos, $\boxed{g(x)=\frac{1}{\alpha}(1-e^{-\alpha x})u(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.6}
+\label{ej:tema03-78}
+Calcule la convolución de los pulsos $f(x)=u(x)-u(x-3)$ y $h(x)=u(x)-u(x-2)$, tanto analíticamente (por distributividad y rampas) como por intervalos.
+\end{ejercicio}
+\begin{solucion}
+\emph{Analíticamente:} usando $u(x-a)\conv u(x-b)=(x-a-b)u(x-a-b)$:
+\[
+  g(x) = x\,u(x) - (x-2)u(x-2) - (x-3)u(x-3) + (x-5)u(x-5).
+\]
+\emph{Por tramos (trapecio de altura $2$ y base $[0,5]$):}
+\[
+  \boxed{g(x)=\begin{cases}0, & x<0,\\ x, & 0\le x<2,\\ 2, & 2\le x<3,\\ 5-x, & 3\le x<5,\\ 0, & x\ge 5.\end{cases}}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.7}
+\label{ej:tema03-79}
+Sea el pulso triangular $h(x)=\tri(x/2)=(1-\abs{x})[u(x+1)-u(x-1)]$ y el tren de impulsos $f(x)=\sum_{k=-\infty}^{\infty}\delta(x-kT)$. Calcule y describa $g(x)=(h\conv f)(x)$ para: (a) $T=3$; (b) $T=2$; (c) $T=1{,}5$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad y desplazamiento con $\delta$: $g(x)=\sum_{k=-\infty}^{\infty} h(x-kT)$ (repetición periódica de $h$ cada $T$):
+\begin{enumerate}[label=(\alph*)]
+  \item $T=3>2$: triángulos de altura $1$ y base $2$ separados por tramos nulos de anchura $1$ en $(3k+1,3k+2)$.
+  \item $T=2$: los triángulos se tocan exactamente en sus extremos, formando una onda triangular continua periódica entre $0$ (en $2k+1$) y $1$ (en $2k$).
+  \item $T=1{,}5<2$: los triángulos se solapan en intervalos de longitud $0{,}5$; en $[1{,}5k+0{,}5,\,1{,}5k+1]$ la suma de las dos pendientes opuestas $(1-(x-1{,}5k))+(1-(1{,}5(k+1)-x))=0{,}5$ es constante, produciendo picos de altura $1$ en $1{,}5k$ y mesetas planas de altura $0{,}5$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.46 (complementario)}
+\label{ej:tema03-80}
+Calcule $g(x)=(f\conv h)(x)$ para las tres parejas siguientes:
+(a) $f(x)=h(x)=1$ en $(-a,a)$ y $0$ fuera ($a>0$);
+(b) $f(x)=x$ en $(0,T)$ y $0$ fuera, $h(x)=1$ en $(0,2T)$ y $0$ fuera ($T>0$);
+(c) $f(x)=u(x-1)$, $h(x)=e^{-3x}u(x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Autoconvolución de pulso rectangular de anchura $2a$: $\boxed{g(x)=(2a-\abs{x})\,[u(x+2a)-u(x-2a)]}$.
+  \item El soporte es $[0,3T]$:
+  \begin{itemize}
+    \item $0<x\le T$: $\int_0^x u\dif u = \frac12 x^2$.
+    \item $T<x\le 2T$: $\int_0^T u\dif u = \frac12 T^2$.
+    \item $2T<x\le 3T$: $\int_{x-2T}^T u\dif u = \frac12 T^2 - \frac12(x-2T)^2 = -\frac12 x^2 + 2Tx - \frac32 T^2$.
+  \end{itemize}
+  (Fuera de $[0,3T]$ es $0$.)
+  \begin{nota}[errata en el libro de Hsu]
+  En las respuestas impresas de Hsu (pág.~75) el último tramo figura con errata como $-\frac12 t^2 + 2T - \frac52 T^2$; el resultado correcto, continuo en $x=2T$ ($g(2T)=\frac12 T^2$) y en $x=3T$ ($g(3T)=0$), es $-\frac12 x^2 + 2Tx - \frac32 T^2$.
+  \end{nota}
+  \item Por el Ejercicio~\ref{ej:tema03-77} ($\alpha=3$) y desplazamiento en $x_1=1$: $\boxed{g(x)=\frac13(1-e^{-3(x-1)})u(x-1)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.3}
+\label{ej:tema03-81}
+Evalúe las siguientes convoluciones continuas ($a>0$, $r(x)=x\,u(x)$):
+(a) $\rect\!\left(\frac{x-a}{a}\right)\conv\delta(x-b)$;
+(b) $\rect(x/a)\conv\rect(x/a)$;
+(c) $\rect(x/a)\conv u(x)$;
+(d) $\rect(x/a)\conv\sgn(x)$;
+(e) $u(x)\conv u(x)$;
+(f) $x[u(x)-u(x-1)]\conv u(x)$;
+(g) $\rect(x/a)\conv r(x)$;
+(h) $r(x)\conv[\sgn(x)+u(-x-1)]$;
+(i) $\big([u(x+1)-u(x-1)]\sgn(x)\big)\conv u(x)$;
+(j) $u(x)\conv\delta'(x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{\rect\!\left(\frac{x-a-b}{a}\right)}$ (nota: en el libro figura la errata tipográfica `rect(t - a/a)`).
+  \item $\boxed{a\,\tri\!\left(\frac{x}{2a}\right) = (a-\abs{x})\rect\!\left(\frac{x}{2a}\right)}$.
+  \item Integral acumulada de $\rect(u/a)$: $0$ si $x\le -a/2$, $x+a/2$ si $\abs{x}<a/2$, y $a$ si $x\ge a/2$.
+  \item Como $\sgn(x)=2u(x)-1$ y $\int\rect(u/a)\dif u=a$: $2(\rect(x/a)\conv u(x))-a$, es decir $-a$ si $x\le -a/2$, $2x$ si $\abs{x}<a/2$, y $+a$ si $x\ge a/2$.
+  \item $\int_0^x 1\dif u = \boxed{x\,u(x)=r(x)}$.
+  \item Integral acumulada de $u$ en $[0,1]$: $0$ si $x\le 0$, $\frac12 x^2$ si $0<x\le 1$, y $\frac12$ si $x>1$.
+  \item Integral de $r(u)$ sobre $[x-a/2,x+a/2]$: $0$ si $x\le -a/2$; $\frac12(x+a/2)^2$ si $\abs{x}<a/2$; $ax$ si $x\ge a/2$.
+  \item Note que $k(v)=\sgn(v)+u(-v-1)$ vale $+1$ si $v>0$, $-1$ si $-1<v<0$ y $0$ si $v<-1$ (luego la integral converge para todo $x$):
+  \[
+    \boxed{g(x)=\begin{cases}0, & x\le -1,\\ -\frac12(x+1)^2, & -1<x\le 0,\\ \frac12 x^2 - x - \frac12, & x>0.\end{cases}}
+  \]
+  \item Integral acumulada del pulso bipolar ($-1$ en $(-1,0)$, $+1$ en $(0,1)$): $\boxed{(\abs{x}-1)\rect(x/2)}$ (triángulo invertido de vértice $-1$ en $x=0$).
+  \item Por propiedad de derivación con $\delta'$ (Tema~5): $\boxed{u'(x)=\delta(x)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.4}
+\label{ej:tema03-82}
+Calcule y describa las convoluciones de las cuatro parejas siguientes:
+(a) $f(x)=\rect(x/2)$ con $h(x)=\rect(x/2)\sgn(x)$;
+(b) $f(x)=x[u(x)-u(x-1)]$ con $h(x)=\rect(x/2)$;
+(c) $f(x)=2[u(x+1)-u(x)]+\delta(x-2)$ con $h(x)=\rect(x/2)$;
+(d) $f(x)=\abs{x}\rect(x/2)$ con $h(x)=\delta(x+1)-\delta(x-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Soporte $[-2,2]$, impar: $-(x+2)$ en $[-2,-1]$, $x$ en $[-1,1]$, $2-x$ en $[1,2]$ (vértices $(-2,0),(-1,-1),(1,1),(2,0)$).
+  \item Soporte $[-1,2]$: $\frac12(x+1)^2$ en $[-1,0]$, meseta constante $\frac12$ en $[0,1]$, y $\frac12-\frac12(x-1)^2$ en $[1,2]$.
+  \item Por distributividad: el primer término es un trapecio en $[-2,1]$ con vértices $(-2,0),(-1,2),(0,2),(1,0)$; el segundo es el pulso $\rect((x-2)/2)$ en $[1,3]$ de altura $1$ (no se solapan).
+  \item Por desplazamiento con impulsos: $\boxed{g(x)=\abs{x+1}\rect\!\left(\frac{x+1}{2}\right)-\abs{x-1}\rect\!\left(\frac{x-1}{2}\right)}$ (soporte $[-2,2]$: «V» positiva en $[-2,0]$ y «V» invertida en $[0,2]$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.5}
+\label{ej:tema03-83}
+Calcule $g(x)=(f\conv h)(x)$ para las seis parejas causales ($a>0$, $b>0$):
+(a) $e^{-x}u(x) \conv e^{-2x}u(x)$;
+(b) $xe^{-x}u(x) \conv u(x)$;
+(c) $[e^{-x}u(x)+u(x)] \conv u(x)$;
+(d) $u(x) \conv [e^{-2x}u(x)+\delta(x)]$;
+(e) $e^{-ax}u(x) \conv [u(x)-e^{-ax}u(x-b)]$;
+(f) $[\delta(x-1)+e^{-x}u(x)] \conv e^{-2x}u(x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\int_0^x e^{-u}e^{-2(x-u)}\dif u = \boxed{(e^{-x}-e^{-2x})u(x)}$.
+  \item $\int_0^x ue^{-u}\dif u = \boxed{[1-(1+x)e^{-x}]u(x)}$ (integración por partes).
+  \item $(1-e^{-x})u(x)+x\,u(x)=\boxed{(1+x-e^{-x})u(x)}$.
+  \item $\frac12(1-e^{-2x})u(x)+u(x)=\boxed{\left(\frac32-\frac12 e^{-2x}\right)u(x)}$.
+  \item El primer sumando da $\frac{1}{a}(1-e^{-ax})u(x)$; el segundo, $\int_0^{x-b} e^{-au}e^{-a(x-u)}\dif u=(x-b)e^{-ax}u(x-b)$. Total: $\boxed{\frac{1}{a}(1-e^{-ax})u(x)-(x-b)e^{-ax}u(x-b)}$.
+  \item Por (a) y desplazamiento con $\delta$: $\boxed{e^{-2(x-1)}u(x-1)+(e^{-x}-e^{-2x})u(x)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.17}
+\label{ej:tema03-84}
+Un filtro RC paso bajo en reposo inicial tiene constante de tiempo $\tau=RC>0$ y respuesta impulsional $h(x)=\frac{1}{\tau}e^{-x/\tau}u(x)$. Calcule por convolución la salida ante:
+(a) $u(x-\theta/2)$; (b) $u(x+\theta/2)$; (c) $\rect(x/\theta)$ (con $\theta>0$; p.~ej. $\theta=\tau=RC$).
+\end{ejercicio}
+\begin{solucion}
+La respuesta al escalón $u(x)$ es $s(x)=\int_0^x \frac{1}{\tau}e^{-u/\tau}\dif u = (1-e^{-x/\tau})u(x)$. Por invarianza y linealidad:
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{g_a(x)=\big(1-e^{-(x-\theta/2)/\tau}\big)u(x-\theta/2)}$.
+  \item $\boxed{g_b(x)=\big(1-e^{-(x+\theta/2)/\tau}\big)u(x+\theta/2)}$.
+  \item Como $\rect(x/\theta)=u(x+\theta/2)-u(x-\theta/2)$, $\boxed{g_c(x)=g_b(x)-g_a(x)}$: vale $0$ para $x<-\theta/2$, $1-e^{-(x+\theta/2)/\tau}$ en $[-\theta/2,\theta/2)$ y $(e^{\theta/(2\tau)}-e^{-\theta/(2\tau)})e^{-x/\tau}$ para $x\ge\theta/2$.
+\end{enumerate}
+\begin{nota}[errata dimensional en Soliman]
+El enunciado impreso escribe $\theta=1/RC$, pero en $u(x\pm\theta/2)$ el parámetro $\theta$ debe tener dimensiones de tiempo ($\theta=RC=\tau$).
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.18}
+\label{ej:tema03-85}
+Repita el ejercicio anterior para el filtro CR paso alto cuya respuesta impulsional es $h(x)=\delta(x)-\frac{1}{\tau}e^{-x/\tau}u(x)$ ($\tau=RC>0$).
+\end{ejercicio}
+\begin{solucion}
+La respuesta al escalón es $s(x)=u(x)-(1-e^{-x/\tau})u(x)=e^{-x/\tau}u(x)$. Por invarianza y linealidad:
+(a) $\boxed{e^{-(x-\theta/2)/\tau}u(x-\theta/2)}$;
+(b) $\boxed{e^{-(x+\theta/2)/\tau}u(x+\theta/2)}$;
+(c) $\boxed{e^{-(x+\theta/2)/\tau}u(x+\theta/2)-e^{-(x-\theta/2)/\tau}u(x-\theta/2)}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 2.1}
+\label{ej:tema03-86}
+Sean $x(n)=\delta(n)+2\delta(n-1)-\delta(n-3)$ y $h(n)=2\delta(n+1)-2\delta(n-1)$. Calcule:
+(a) $y_1(n)=(x\conv h)(n)$; (b) $y_2(n)=x(n+2)\conv h(n)$; (c) $y_3(n)=x(n)\conv h(n+2)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $y_1(n)=2x(n+1)-2x(n-1)$. Evaluando en $n=-1,\dots,4$:
+\begin{gather*}
+  \boxed{y_1(-1..4)=\{2,\ 4,\ -2,\ -6,\ 0,\ 2\}}, \\
+  \text{es decir, } y_1(n) = 2\delta(n+1)+4\delta(n)-2\delta(n-1)-6\delta(n-2)+2\delta(n-4).
+\end{gather*}
+(b) y (c) Por invarianza de la convolución, ambos coinciden y adelantan $y_1$ en $2$ muestras: $\boxed{y_2(n)=y_3(n)=y_1(n+2)}$ (soporte $n=-3,\dots,2$ con los mismos valores $\{2,4,-2,-6,0,2\}$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 2.4}
+\label{ej:tema03-87}
+Calcule $y(n)=(x\conv h)(n)$ para $x(n)=1$ en $3\le n\le 8$ ($0$ fuera) y $h(n)=1$ en $4\le n\le 15$ ($0$ fuera).
+\end{ejercicio}
+\begin{solucion}
+El soporte de la convolución es $[3+4,\,8+15]=[7,23]$. Al convolucionar un pulso de longitud $6$ con otro de longitud $12$, se obtiene un trapecio discreto de altura máxima $6$:
+\[
+  \boxed{y(n)=\begin{cases}n-6, & 7\le n\le 12,\\ 6, & 12\le n\le 18,\\ 24-n, & 18\le n\le 23,\\ 0, & \text{en el resto.}\end{cases}}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 2.25}
+\label{ej:tema03-88}
+Calcule $y(n)=(x\conv h)(n)$ para $x(n)=3^n u(-n-1)+(1/3)^n u(n)$ y $h(n)=(1/4)^n u(n+3)$, primero sin distributividad y luego explotando la distributividad $y=(x_1\conv h)+(x_2\conv h)$.
+\end{ejercicio}
+\begin{solucion}
+Con distributividad (mucho más limpia; el cálculo directo lleva exactamente a las mismas sumas geométricas):
+\begin{itemize}
+  \item $y_1(n)=(3^n u(-n-1))\conv((1/4)^n u(n+3))=(1/4)^n\sum_{k=-\infty}^{\min(-1,n+3)} 12^k$.
+  Si $n\le -4$, $k\le n+3$: $y_1(n)=(1/4)^n\frac{12^{n+3}}{1-1/12}=\frac{768}{11}\,3^{n+3}=\frac{20736}{11}\,3^n$.
+  Si $n\ge -3$, $k\le -1$: $y_1(n)=(1/4)^n\frac{1/12}{1-1/12}=\frac{1}{11}(1/4)^n$.
+  \item $y_2(n)=((1/3)^n u(n))\conv((1/4)^n u(n+3))=(1/4)^n\sum_{k=0}^{n+3}(4/3)^k$ para $n\ge -3$ (y $0$ para $n\le -4$):
+  \[
+    y_2(n)=(1/4)^n\frac{(4/3)^{n+4}-1}{4/3-1}=\left[\frac{256}{27}\left(\frac13\right)^n - 3\left(\frac14\right)^n\right]u(n+3).
+  \]
+\end{itemize}
+Sumando $y(n)=y_1(n)+y_2(n)$:
+\[
+  \boxed{y(n)=\begin{cases}\dfrac{20736}{11}\,3^n, & n\le -4,\\[6pt] \dfrac{256}{27}\left(\dfrac13\right)^n - \dfrac{32}{11}\left(\dfrac14\right)^n, & n\ge -3.\end{cases}}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hsu, 2.8}
+\label{ej:tema03-89}
+Sean $f_1(x),f_2(x)\in\Pesp(X_0)$ con convolución periódica $g(x)=(f_1\convc f_2)(x)=\int_0^{X_0} f_1(u)f_2(x-u)\dif u$.
+(a) Demuestre que $g\in\Pesp(X_0)$.
+(b) Demuestre que el intervalo de integración $[0,X_0]$ puede sustituirse por $[a,a+X_0]$ para cualquier $a\in\R$.
+(c) Calcule $g=f\convc f$ para la onda cuadrada $f(x)$ que vale $A$ en $(0,X_0/2)$ y $0$ en $(X_0/2,X_0)$, de periodo $X_0$.
+\end{ejercicio}
+\begin{solucion}
+(a) $g(x+X_0)=\int_0^{X_0} f_1(u)f_2(x+X_0-u)\dif u = \int_0^{X_0} f_1(u)f_2(x-u)\dif u = g(x)$ por periodicidad de $f_2$.
+
+(b) Para $x$ fijo, el integrando $u\mapsto f_1(u)f_2(x-u)$ es periódico en $u$ de periodo $X_0$; por el Ejercicio~\ref{ej:tema02-periodo-cualquiera}, su integral sobre cualquier intervalo de longitud $X_0$ es la misma.
+
+(c) En $[0,X_0]$: para $0\le x\le X_0/2$, el solapamiento dentro de $[0,X_0]$ es $[0,x]$, dando $g(x)=A^2 x$; para $X_0/2<x\le X_0$, el solapamiento es $[x-X_0/2,X_0/2]$, dando $g(x)=A^2(X_0-x)$. Se repite periódicamente como una onda triangular de altura máxima $\boxed{A^2 X_0/2}$ en $x=kX_0+X_0/2$.
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque IV: Operador correlación}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 10; Oppenheim 1.37}
+\label{ej:tema03-21}
+Para $R_{fg}(x)=\int f(x+x')g^*(x')\dif x'$: (a) relacione $R_{fg}$ y $R_{gf}$; (b) halle la parte par de $R_f$; (c) si $g(x)=f(x+X_0)$,
+exprese $R_{fg}$ y $R_{gg}$ en términos de $R_f$.
+\end{ejercicio}
+\begin{solucion}
+(a) $R_{fg}(x)=R_{gf}^*(-x)$ (propiedad \ref{prop:corr-prop}).
+
+(b) $\Ev\{R_f\}(x)=\frac12[R_f(x)+R_f(-x)]=\frac12[R_f(x)+R_f^*(x)]=\Re\{R_f(x)\}$. Si $f$ es real, $R_f$ ya es par y coincide con su parte par.
+
+(c) $R_{fg}(x)=\int f(x+x')f^*(x'+X_0)\dif x'$; con $s=x'+X_0$, $\int f(x-X_0+s)f^*(s)\dif s=\boxed{R_f(x-X_0)}$. Y
+$R_{gg}(x)=\int f(x+x'+X_0)f^*(x'+X_0)\dif x'=\boxed{R_f(x)}$: la autocorrelación no cambia al desplazar.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T3, Ej. 16; Oppenheim 1.45}
+\label{ej:tema03-25}
+Sea $h(x)$ una señal fija. (a) Estudie linealidad, invarianza y causalidad del sistema $f\mapsto R_{hf}(x)$. (b) ¿Cambia algo si la salida es $R_{fh}(x)$?
+\end{ejercicio}
+\begin{solucion}
+(a) $R_{hf}(x)=\int h(x+x')f^*(x')\dif x'$.
+\emph{Linealidad}: es aditivo, pero $\alpha f\to\alpha^*R_{hf}$. Con escalares complejos no es lineal (es «antilineal»); si las señales y los
+escalares son reales, sí es lineal.
+\emph{Invarianza}: la entrada $f(x-x_0)$ da $\int h(x+x')f^*(x'-x_0)\dif x'=\int h(x+x_0+s)f^*(s)\dif s=R_{hf}(x+x_0)$: la salida se desplaza en
+sentido \emph{opuesto}. No es invariante.
+\emph{Causalidad}: en general no, porque $R_{hf}(x)$ integra $f$ en todo el soporte de $h(x+\cdot)$.
+
+(b) $R_{fh}(x)=\int f(x+x')h^*(x')\dif x'=f(x)\conv h^*(-x)$: es una convolución con la señal fija $h^*(-x)$, así que es lineal e invariante. Es causal
+si y solo si $R_{fh}(x)$ usa $f$ solo en puntos $x+x'\le x$, es decir, si $h(x')=0$ para $x'>0$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T3, Ej. 31; Oppenheim 2.66}
+\label{ej:tema03-h31}
+Las funciones de Walsh $h_1,h_2,h_3$, nulas fuera de $[0,4]$, valen a tramos de longitud $1$: $h_1=+1,-1,+1,-1$; $h_2=+1,+1,-1,-1$;
+$h_3=+1,-1,-1,+1$. Son respuestas al impulso de tres sistemas lineales e invariantes.
+(a) Halle $f_1$ real, nula para $x<0$, con $\abs{f_1}\le1$ para $x\ge0$, que haga máxima $g_1(4)=(f_1\conv h_1)(4)$.
+(b) Ídem para $f_2$ y $f_3$ con $h_2$ y $h_3$. (c) Calcule $g_{ij}(4)=(f_i\conv h_j)(4)$ para $i\ne j$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.3cm, xmin=-0.5, xmax=4.5, ymin=-1.4, ymax=1.4, xtick={1,2,3,4}, ytick={-1,1}, title={\small $h_1$}]
+  \addplot coordinates {(-0.5,0)(0,0)(0,1)(1,1)(1,-1)(2,-1)(2,1)(3,1)(3,-1)(4,-1)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.3cm, xmin=-0.5, xmax=4.5, ymin=-1.4, ymax=1.4, xtick={1,2,3,4}, ytick={-1,1}, title={\small $h_2$}]
+  \addplot coordinates {(-0.5,0)(0,0)(0,1)(2,1)(2,-1)(4,-1)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.3cm, xmin=-0.5, xmax=4.5, ymin=-1.4, ymax=1.4, xtick={1,2,3,4}, ytick={-1,1}, title={\small $h_3$}]
+  \addplot coordinates {(-0.5,0)(0,0)(0,1)(1,1)(1,-1)(3,-1)(3,1)(4,1)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+(a) $g_1(4)=\int f_1(x')h_1(4-x')\dif x'=\int_0^4f_1(x')h_1(4-x')\dif x'$ (fuera de $[0,4]$, $h_1(4-x')=0$, y $f_1$ es nula para $x'<0$).
+Como $\abs{f_1}\le1$, cada punto aporta como mucho $\abs{h_1(4-x')}=1$, y el máximo se alcanza con $f_1(x')=\sgn\,h_1(4-x')$. Es decir,
+$\boxed{f_1(x)=h_1(4-x)}$ en $[0,4]$ (y $0$ fuera): vale $-1,+1,-1,+1$. Entonces $g_1(4)=\int_0^4h_1^2=4$.
+
+(b) Igual: $f_2(x)=h_2(4-x)=-1,-1,+1,+1$ y $f_3(x)=h_3(4-x)=+1,-1,-1,+1$ (es simétrica), con $g_2(4)=g_3(4)=4$.
+
+(c) $g_{ij}(4)=\int_0^4h_i(4-x')h_j(4-x')\dif x'=\int_0^4h_ih_j\dif s=0$: las funciones de Walsh son ortogonales. Por ejemplo, $h_1h_2$ vale
+$+,-,-,+$, cuya integral es nula.
+
+\emph{Interpretación:} el sistema con respuesta $h_i$ es un \emph{filtro adaptado} a la señal $f_i(x)=h_i(4-x)$: su salida en $x=4$ es la correlación
+de la entrada con $f_i$ (propiedad \ref{prop:corr-conv}). Detecta $f_i$ con valor máximo $4$ e ignora por completo las otras dos.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.6}
+\label{ej:tema03-90}
+Para dos señales reales de energía finita, con $R_{fg}(x)=\int_{-\infty}^{\infty} f(u+x)g(u)\dif u$:
+(a) Demuestre que $R_{fg}(x)=f(x)\conv g(-x)$.
+(b) Demuestre con un ejemplo que la correlación cruzada no es conmutativa.
+(c) Demuestre la simetría $R_{fg}(x)=R_{gf}(-x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Sea $h(v)=g(-v)$. Entonces $(f\conv h)(x)=\int_{-\infty}^{\infty} f(w)h(x-w)\dif w = \int_{-\infty}^{\infty} f(w)g(w-x)\dif w$. Con $u=w-x$ resulta $\int_{-\infty}^{\infty} f(u+x)g(u)\dif u = R_{fg}(x)$.
+
+(b) Con $f(x)=\rect(x)$ y $g(x)=\rect(x-2)$, $R_{fg}(x)=\tri((x+2)/2)$ tiene su pico en $x=-2$, mientras que $R_{gf}(x)=\tri((x-2)/2)$ tiene su pico en $x=+2$: $R_{fg}\neq R_{gf}$.
+
+(c) Cambiando $v=u+x$ ($\dif u=\dif v$) en $R_{fg}(x)$:
+\[
+  R_{fg}(x)=\int_{-\infty}^{\infty} f(v)\,g(v-x)\dif v = \int_{-\infty}^{\infty} g(v+(-x))\,f(v)\dif v = R_{gf}(-x).
+\]
+(Para señales complejas, $R_{fg}(x)=R_{gf}^*(-x)$.)
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.7}
+\label{ej:tema03-91}
+Sea el pulso $f(x)=A[u(x)-u(x-1)]$ y la señal recibida con retardo y ruido $y(x)=f(x-1)+n(x)$, donde $n(x)=B$ en $(1,3/2)$, $-B$ en $(3/2,2)$ y $0$ fuera. Calcule la correlación cruzada $R_{fy}(x)=\int_{-\infty}^{\infty} f(u+x)y(u)\dif u$ y analice la detección del retardo para $B/A=0$, $0{,}1$ y $1$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad, $R_{fy}(x)=R_{ff}(x+1)+R_{fn}(x)$, ambos con soporte $[-2,0]$:
+\begin{itemize}
+  \item $R_{ff}(x+1)=A^2(1-\abs{x+1})$ en $[-2,0]$ (triángulo con máximo $A^2$ en $x=-1$).
+  \item $R_{fn}(x)=AB\big[\text{solap.}([-x,1-x],[1,\tfrac32])-\text{solap.}([-x,1-x],[\tfrac32,2])\big]$, que vale $-AB(x+2)$ en $[-2,-\tfrac32]$, $AB(x+1)$ en $[-\tfrac32,-\tfrac12]$ y $-ABx$ en $[-\tfrac12,0]$ (en particular, $R_{fn}(-1)=0$).
+\end{itemize}
+Sumando ambos términos en $[-2,0]$:
+\[
+  \boxed{R_{fy}(x)=\begin{cases}A(A-B)(x+2), & -2\le x<-\tfrac32,\\ A^2(x+2)+AB(x+1), & -\tfrac32\le x<-1,\\ -A^2 x + AB(x+1), & -1\le x<-\tfrac12,\\ -A(A+B)x, & -\tfrac12\le x\le 0.\end{cases}}
+\]
+Para $B/A=0$ es el triángulo limpio centrado en $x=-1$; para $B/A=0{,}1$ la distorsión es mínima y el pico único sigue exactamente en $x=-1$ con altura $A^2$; incluso para $B/A=1$ (ruido de igual amplitud que la señal), $R_{fy}(-1)=A^2$ sigue alcanzando el máximo global (compartido en meseta sobre $[-1,-\tfrac12]$).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.8}
+\label{ej:tema03-92}
+Para señales reales de energía finita con autocorrelación $R_f(x)=\int_{-\infty}^{\infty} f(u)f(u+x)\dif u$:
+(a) Demuestre que $R_f(0)=E_f$.
+(b) Demuestre mediante Cauchy--Schwarz que $\abs{R_f(x)}\le R_f(0)$ para todo $x\in\R$.
+(c) Demuestre que la autocorrelación de $z(x)=f(x)+g(x)$ es $R_z(x)=R_f(x)+R_g(x)+R_{fg}(x)+R_{gf}(x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Evaluando en $x=0$: $R_f(0)=\int_{-\infty}^{\infty} f^2(u)\dif u = E_f$.
+
+(b) Por Cauchy--Schwarz en $\Ldos(\R)$ aplicado a $f(u)$ y $f(u+x)$:
+\[
+  \abs{R_f(x)}^2 \le \left(\int_{-\infty}^{\infty} f^2(u)\dif u\right)\left(\int_{-\infty}^{\infty} f^2(u+x)\dif u\right) = E_f\cdot E_f = R_f^2(0) \implies \boxed{\abs{R_f(x)}\le R_f(0)}.
+\]
+
+(c) Expandiendo el producto $(f(u)+g(u))(f(u+x)+g(u+x))$ dentro de la integral:
+\begin{align*}
+  R_z(x) &= \int f(u)f(u+x)\dif u + \int g(u)g(u+x)\dif u + \int f(u+x)g(u)\dif u + \int g(u+x)f(u)\dif u \\
+         &= R_f(x)+R_g(x)+R_{fg}(x)+R_{gf}(x).
+\end{align*}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.9}
+\label{ej:tema03-93}
+Un SLI real con respuesta impulsional $h(x)$ recibe entrada $f(x)$ y produce salida $g(x)=(f\conv h)(x)$. Demuestre que
+\[
+  R_g(x) = R_f(x) \conv h(x) \conv h(-x) = \big(R_f \conv R_h\big)(x).
+\]
+\end{ejercicio}
+\begin{solucion}
+Usando la representación de la correlación como convolución (Ejercicio~\ref{ej:tema03-90}(a)) y las propiedades asociativa y conmutativa de la convolución:
+\[
+  R_g(x) = g(x)\conv g(-x) = \big(f(x)\conv h(x)\big) \conv \big(f(-x)\conv h(-x)\big),
+\]
+donde hemos usado que $(f\conv h)(-x)=\int f(u)h(-x-u)\dif u = \int f(-v)h(-(x-v))\dif v = f(-x)\conv h(-x)$. Reagrupando los factores:
+\[
+  R_g(x) = \big(f(x)\conv f(-x)\big) \conv \big(h(x)\conv h(-x)\big) = \boxed{R_f(x)\conv h(x)\conv h(-x) = (R_f\conv R_h)(x).}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Enero 2024, Cuestión 1.1--1.3}
+\label{ej:tema03-ex-e24c1}
+Sean $f(x)=\rect(x-2)+\rect\big(\frac{x-5}3\big)$ y $g(x)=\beta f(x-x_0)$, con $\beta\in\C$ y $x_0\in\R$.
+(a) Calcule la energía $E[f]$.
+(b) Demuestre, partiendo de la definición, cómo se expresa la correlación cruzada $R_{gf}(x)$ en función de la autocorrelación $R_f(x)$.
+(c) Calcule y represente $R_{gf}(x)$.
+(Los apartados 1.4 y 1.5 de la cuestión, TF de $f$ y DSF de su periodización con $X_0=12$, son del Tema~\ref{cap:tema07}.)
+\end{ejercicio}
+\begin{solucion}
+$f$ es real y está formada por dos pulsos disjuntos: $p_1(x)=\rect(x-2)$, de altura $1$ en $[1{,}5;\,2{,}5]$, y $p_2(x)=\rect\big(\frac{x-5}3\big)$, de
+altura $1$ en $[3{,}5;\,6{,}5]$.
+
+(a) Como los soportes no se solapan, $\abs f^2=p_1^2+p_2^2$ y
+\[
+E[f]=\int_{1{,}5}^{2{,}5}1\dif x+\int_{3{,}5}^{6{,}5}1\dif x=1+3\ \Longrightarrow\ \boxed{E[f]=4}
+\]
+
+(b) Solo con la definición $R_{ab}(x)=\int a(x+x')b^*(x')\dif x'$:
+\[
+R_{gf}(x)=\int_{-\infty}^{\infty}g(x+x')f^*(x')\dif x'=\int_{-\infty}^{\infty}\beta f\big((x-x_0)+x'\big)f^*(x')\dif x'
+=\beta\,R_f(x-x_0)\ \Longrightarrow\ \boxed{R_{gf}(x)=\beta\,R_f(x-x_0)}
+\]
+porque la última integral es la definición de $R_f$ evaluada en $x-x_0$. Ojo con el orden: con los subíndices al revés,
+$R_{fg}(x)=\int f(x+x')\beta^*f^*(x'-x_0)\dif x'$ y el cambio $s=x'-x_0$ da $\beta^*R_f(x+x_0)$ (propiedad \ref{prop:corr-replica}). Si $x=x_0$,
+$R_{gf}(x_0)=\beta R_f(0)=\beta E[f]$: el pico de $\abs{R_{gf}}$ está en el retardo $x_0$.
+
+(c) Basta calcular $R_f$. Por bilinealidad (señales reales),
+$R_f=R_{p_1}+R_{p_2}+R_{p_1p_2}+R_{p_2p_1}$, y cada término es la longitud del solape entre un pulso desplazado y otro:
+\begin{itemize}
+  \item $R_{p_1}(x)=\tri(x/2)$: dos intervalos de longitud $1$ cuyos orígenes distan $\abs x$ se solapan $1-\abs x$ (ejemplo \ref{ex:corr-pulso}).
+  \item $R_{p_2}(x)=3\,\tri(x/6)$: dos intervalos de longitud $3$ se solapan $3-\abs x$ si $\abs x\le3$.
+  \item $R_{p_1p_2}(x)=\int p_1(x+x')p_2(x')\dif x'$: $p_1(x+x')=1$ para $x'\in[1{,}5-x;\,2{,}5-x]$ (longitud $1$) y $p_2(x')=1$ para
+        $x'\in[3{,}5;\,6{,}5]$. El intervalo corto está entero dentro del largo si $3{,}5\le1{,}5-x$ y $2{,}5-x\le6{,}5$, es decir, $-4\le x\le-2$
+        (solape $1$); entra por la derecha en $-2\le x\le-1$ (solape $-1-x$) y sale por la izquierda en $-5\le x\le-4$ (solape $5+x$). Es un
+        trapecio sobre $[-5,-1]$ con meseta en $[-4,-2]$.
+  \item $R_{p_2p_1}(x)=R_{p_1p_2}(-x)$ (propiedad \ref{prop:corr-prop}, señales reales): el mismo trapecio sobre $[1,5]$.
+\end{itemize}
+Sumando tramo a tramo para $x\ge0$ (para $x<0$, por paridad, pues $f$ es real):
+\[
+\boxed{R_f(x)=\begin{cases}4-2\abs x,&\abs x\le1,\\ 2,&1\le\abs x\le2,\\ 4-\abs x,&2\le\abs x\le3,\\ 1,&3\le\abs x\le4,\\ 5-\abs x,&4\le\abs x\le5,\\ 0,&\abs x\ge5.\end{cases}}
+\]
+En $[0,1]$ se suman $1-x$ y $3-x$; en $[1,2]$, $3-x$ y la rampa $x-1$; en $[2,3]$, $3-x$ y la meseta $1$; en $[3,4]$, solo la meseta; en $[4,5]$, la
+rampa $5-x$. Comprobaciones: $R_f(0)=4=E[f]$; el soporte es $[-5,5]$ (el de $f$ mide $5$); y el área es $2(3+2+\frac32+1+\frac12)=16=\big(\int f\big)^2$
+(propiedad \ref{prop:area} aplicada a $f(x)\conv f(-x)$). Finalmente,
+\[
+\boxed{R_{gf}(x)=\beta\,R_f(x-x_0)}
+\]
+es la misma gráfica centrada en $x_0$ y multiplicada por $\beta$ (si $\beta$ es complejo, se representan su parte real e imaginaria, o su módulo
+$\abs\beta R_f(x-x_0)$ y su fase constante $\arg\beta$). Para $\beta=1$:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=10cm, height=3.6cm, xlabel={$x$}, xmin=-6, xmax=6.5, ymin=0, ymax=4.6, ytick={1,2,4},
+  xtick={-5,-4,-3,-2,-1,1,2,3,4,5}, xticklabels={$x_0{-}5$,,$x_0{-}3$,,$x_0{-}1$,$x_0{+}1$,,$x_0{+}3$,,$x_0{+}5$},
+  title={\small $R_{gf}(x)=R_f(x-x_0)$ (el eje vertical está en $x=x_0$)}]
+  \addplot coordinates {(-6,0)(-5,0)(-4,1)(-3,1)(-2,2)(-1,2)(0,4)(1,2)(2,2)(3,1)(4,1)(5,0)(6.5,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}

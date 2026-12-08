@@ -1,0 +1,51 @@
+% =====================================================================
+% plantillas/mod_stem.tex — Módulo para Asignaturas STEM / Matemáticas
+% Incluye: teoremas, propiedades, demostraciones, pgfplots y macros base
+% =====================================================================
+\usepackage{amsthm}
+\usepackage{stmaryrd}
+\usepackage{cancel}
+\usepackage[italic,defaultmathsizes]{mathastext}
+
+\usepackage{pgfplots}
+\pgfplotscreateplotcyclelist{unico}{{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot},{cplot}}
+\pgfplotscreateplotcyclelist{series}{
+  {cplot, solid, thick},
+  {cplotb, dashed, thick},
+  {cplotc, densely dotted, very thick},
+  {cplotd, dashdotted, thick}}
+\pgfplotscreateplotcyclelist{seriesd}{
+  {cplot, mark=*, solid},
+  {cplotb, mark=square*, solid},
+  {cplotc, mark=triangle*, solid}}
+\pgfplotsset{compat=1.17,
+  every axis/.append style={font=\fontsize{10.95}{13.6}\selectfont},
+  senal/.style={axis lines=middle, axis line style={-Latex, black!70}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, width=7cm, height=4.2cm,
+    tick label style={font=\fontsize{8}{9.5}\selectfont},
+    legend style={font=\fontsize{8}{9.5}\selectfont, draw=none, fill=none},
+    cycle list name=unico, every axis plot/.append style={thick, cplot}},
+  discreta/.style={senal, every axis plot/.append style={ycomb, mark=*, mark size=1.3pt}},
+  series/.style={cycle list name=series},
+  seriesd/.style={cycle list name=seriesd}}
+
+% --- Teoremas, Propiedades y Demostraciones --------------------------
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{base, tarjetaclave}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{base, tarjetaclave}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={corolario}{corolarios}]{corolario}{\textls{COROLARIO}}{base, tarjeta=crosa}{cor}
+
+\newtcolorbox{demostracion}{base, sobreborde=crosa, colframe=crosa!40, coltitle=crosa!65,
+  title={\textls{DEMOSTRACIÓN}}, after upper={\par\hfill{\color{crosa!55}\rule{5pt}{5pt}}}}
+
+% --- Macros Matemáticas Generales ------------------------------------
+\newcommand{\dif}{\mathop{}\!\mathrm{d}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\norma}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\prodesc}[2]{\left\langle #1,\, #2\right\rangle}

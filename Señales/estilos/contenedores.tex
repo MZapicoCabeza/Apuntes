@@ -1,0 +1,235 @@
+% =====================================================================
+% MUESTRARIO DE CONTENEDORES sobre el estilo 5b
+% Igual que el 5 (sans-serif, mucho blanco, etiquetas en mayúsculas
+% espaciadas), con 3 colores + gris por familias de bloques; las gráficas
+% alternan color y trazo (continuo, discontinuo, punteado).
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\newcommand{\despuesdeams}{\usepackage[italic,defaultmathsizes]{mathastext}}
+\usepackage[letterspace=120]{microtype}
+\linespread{1.05}
+\usepackage[a4paper,top=2cm,bottom=2.2cm,inner=2cm,outer=2cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{tinta}{RGB}{17,24,39}
+\definecolor{indigo}{RGB}{79,70,229}
+\definecolor{gris}{RGB}{107,114,128}
+\definecolor{fondo}{RGB}{244,245,248}
+% Jerarquía por importancia
+\definecolor{crosa}{RGB}{225,29,72}    % Nivel 1: resultados clave (teorema, propiedad)
+\definecolor{cazul}{RGB}{37,99,235}    % Nivel 2: conceptos (definición) + estructura
+\definecolor{cgris}{RGB}{100,116,139}  % Nivel 3: apoyo (ejemplo, demostración)
+\definecolor{cambar}{RGB}{217,119,6}   % Avisos (nota)
+\definecolor{cverde}{RGB}{5,150,105}   % gráficas (3.ª serie) y dificultad «Básico»
+\definecolor{cejer}{RGB}{99,83,168}    % Ejercicios y soluciones — violeta apagado
+\color{tinta}
+% Gráficas: serie 1 azul continua, 2 rosa discontinua, 3 esmeralda punteada, 4 gris
+\colorlet{cplot}{cazul}
+\colorlet{cplotb}{crosa}
+\colorlet{cplotc}{cverde}
+\colorlet{cplotd}{cgris}
+\colorlet{cacento}{cazul}
+\input{comun_paquetes}
+% Texto a 10 pt, pero las gráficas conservan tamaño y rótulos de la versión a 11 pt
+\pgfplotsset{every axis/.append style={font=\fontsize{10.95}{13.6}\selectfont},
+  tick label style={font=\fontsize{8}{9.5}\selectfont}, legend style={font=\fontsize{8}{9.5}\selectfont}}
+\hypersetup{colorlinks, linkcolor=cazul, citecolor=cazul, urlcolor=cazul}
+\newcommand{\etiqueta}[1]{{\footnotesize\bfseries\textls{\MakeUppercase{#1}}}}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\raggedright}
+  {\color{black!12}\fontsize{90}{80}\selectfont\bfseries\ifnum\value{chapter}<10 0\fi\thechapter}{-14pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titleformat{name=\chapter,numberless}[display]{\raggedright}{}{0pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{0pt}{27pt}
+\titleformat{\section}{\Large\bfseries\color{tinta}}{\textcolor{cazul}{\thesection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{19.5pt}{7.5pt}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\textcolor{gris}{\thesubsection}}{0.8em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[LE]{\footnotesize\bfseries\color{cazul}\thepage\quad\mdseries\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[RO]{\footnotesize\color{gris}\nouppercase{\rightmark}\quad\bfseries\color{cazul}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[RO,LE]{\footnotesize\bfseries\color{cazul}\thepage}}
+
+% --- Cajas: entornos fijos; el aspecto lo da el estilo «caja», que cada variante redefine
+\tcbset{highlight math style={enhanced, frame hidden, colback=crosa!5, borderline={0.8pt}{0pt}{crosa!70}, arc=3pt,
+  left=8pt, right=8pt, top=4pt, bottom=4pt}}
+\tcbset{base/.style={enhanced, breakable, before skip=10pt, after skip=10pt,
+  fonttitle=\footnotesize\bfseries, separator sign={\quad}, description font=\mdseries,
+  description delimiters={}{}, terminator sign={}}}
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{\textls{DEFINICIÓN}}{base, caja=cazul}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{base, cajaclave}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{base, cajaclave}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{\textls{EJEMPLO}}{base, caja=cgris}{ex}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[base, caja=cambar, fontupper=\small,
+  title={\textls{NOTA}\IfValueT{#1}{\quad\mdseries #1}}]}{\end{tcolorbox}}
+\newtcolorbox{demostracion}{base, cajadem, title={\textls{DEMOSTRACIÓN}}, after upper={\par\hfill{\color{crosa}\rule{5pt}{5pt}}}}
+
+\newcommand{\fuente}[1]{{\footnotesize\mdseries #1}}
+\tikzset{dif/.style={rounded corners=6pt, line width=0.6pt, inner xsep=5pt, inner ysep=1.5pt, font=\scriptsize\bfseries},
+  difB/.style={dif, draw=cverde, fill=cverde!10, text=cverde!80!black},
+  difM/.style={dif, draw=cambar, fill=cambar!12, text=cambar!80!black},
+  difE/.style={dif, draw=crosa, fill=crosa, text=white}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\def\dsty{difB}\else\ifx\tmpA\tmpM\def\dsty{difM}\else\def\dsty{difE}\fi\fi
+  \tikz[baseline=(b.base)]\node[\dsty](b){#1};}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}%
+  \begin{tcolorbox}[base, cajaejer, title={\textls{EJERCICIO}\enspace\theejercicio\quad\dificultad{#1}\hfill\quad\fuente{#2}}]}{\end{tcolorbox}}
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, cajasol, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+
+% Ejercicio y solución, por defecto, derivados de «caja»
+\tcbset{cajaejer/.style={caja=cejer}, cajasol/.style={caja=cejer, colback=cejer!3}}
+
+% --- Muestra común (igual en todas las variantes) --------------------
+\newcommand{\muestra}{%
+\begin{definicion}{Transformada de Fourier en VC}{}
+Dada $f\in\Ldos(-\infty,\infty)$, su \emph{transformada de Fourier} es
+\[ F(\xi)=\int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x ,\qquad f(x)=\frac{1}{2\pi}\int_{-\infty}^{\infty}F(\xi)\,e^{j\xi x}\dif\xi . \]
+\end{definicion}
+\begin{teorema}{Parseval}{}
+Si $f\in\Ldos(-\infty,\infty)$, su energía se puede calcular en cualquiera de los dos dominios:
+\[ E_f=\int_{-\infty}^{\infty}\abs{f(x)}^2\dif x=\frac{1}{2\pi}\int_{-\infty}^{\infty}\abs{F(\xi)}^2\dif\xi . \]
+\end{teorema}
+\begin{demostracion}
+Con $\abs{f}^2=f\,f^*$ y la síntesis conjugada:
+$\displaystyle\int f(x)\Big[\frac{1}{2\pi}\int F^*(\xi)e^{-j\xi x}\dif\xi\Big]\dif x=\frac{1}{2\pi}\int F^*(\xi)F(\xi)\dif\xi$.
+\end{demostracion}
+\begin{propiedad}{Desplazamiento en $x$}{}
+Si $f(x)\leftrightarrow F(\xi)$, entonces $f(x-x_0)\leftrightarrow e^{-j\xi x_0}F(\xi)$ para todo $x_0\in\R$.
+\end{propiedad}
+\begin{ejemplo}{Pulso rectangular}{}
+Para $f(x)=\rect(x/\Delta)$: $\displaystyle F(\xi)=\int_{-\Delta/2}^{\Delta/2}e^{-j\xi x}\dif x=\frac{2\sin(\xi\Delta/2)}{\xi}=\Delta\sinc\!\left(\frac{\xi\Delta}{2}\right)$.
+\end{ejemplo}
+\vspace{-4pt}\[ \destacar{\rect\!\left(\frac{x}{\Delta}\right)\;\longleftrightarrow\;\Delta\,\sinc\!\left(\frac{\xi\Delta}{2}\right)} \]
+\begin{nota}[Convenio del curso]
+El factor $1/2\pi$ va en la síntesis y la sinc \textbf{no está normalizada}: $\sinc(u)=\sin u/u$.
+\end{nota}
+\begin{ejercicio}[Básico]{Hsu, 5.10}
+Calcula la transformada de Fourier de $f(x)=e^{-3x}u(x-1)$.
+\end{ejercicio}
+\begin{solucion}
+$f(x)=e^{-3}\,e^{-3(x-1)}u(x-1)$; por desplazamiento, $F(\xi)=e^{-3}\,\dfrac{e^{-j\xi}}{3+j\xi}$.
+\end{solucion}
+\clearpage}
+
+\makeatletter
+\newcommand{\variante}[2]{\setcounter{tcb@cnt@definicion}{0}\setcounter{ejercicio}{0}%
+  \enlargethispage{3\baselineskip}\section{#1}\markboth{#1}{#1}{\color{gris}\small #2\par}\medskip}
+\makeatother
+
+\usepackage{caption}
+\setlength{\parskip}{4.5pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+\setcounter{chapter}{5}
+\chapter*{Muestrario de contenedores}
+\addcontentsline{toc}{chapter}{Muestrario de contenedores}
+\refstepcounter{chapter}
+Misma letra, mismos colores y mismo contenido en todas las páginas: solo cambia la forma de las cajas.
+Colores: \textcolor{crosa}{\textbf{rosa}} teorema y propiedad (lo más importante) ·
+\textcolor{cazul}{\textbf{azul}} definición · \textcolor{cgris}{\textbf{gris}} ejemplo y demostración ·
+\textcolor{cambar}{\textbf{ámbar}} nota · \textcolor{cejer}{\textbf{violeta}} ejercicio y solución.
+\renewcommand{\thesection}{\Alph{section}}
+\tableofcontents*
+\vspace{1cm}
+{\small\color{gris}Cada variante ocupa una página.}
+\clearpage
+
+% ------------------------------------------------------------------ A
+\tcbset{
+  caja/.style={frame hidden, sharp corners, arc=4pt, colback=#1!6, borderline west={2pt}{0pt}{#1},
+    left=12pt, right=12pt, top=7pt, bottom=7pt, coltitle=#1, detach title, before upper={\tcbtitle\par\smallskip},
+    description color=gris},
+  cajaclave/.style={caja=crosa, colback=crosa!8, borderline west={4pt}{0pt}{crosa}, description font=\bfseries},
+  cajadem/.style={blanker, left=12pt, borderline west={0.8pt}{0pt}{cgris!50}, coltitle=cgris, detach title, before upper={\tcbtitle\par\smallskip}}}
+\variante{Barra lateral + fondo (la actual)}{Fondo suave del color del bloque y una raya vertical a la izquierda. Teorema y propiedad con raya más gruesa.}
+\muestra
+
+% ------------------------------------------------------------------ B
+\tcbset{
+  caja/.style={colframe=#1!45, colback=white, boxrule=0.6pt, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+    colbacktitle=white, coltitle=#1, titlerule=0.4pt, titlerule style={#1!30}, toptitle=4pt, bottomtitle=3pt,
+    description color=gris},
+  cajaclave/.style={caja=crosa, colframe=crosa, boxrule=1.1pt, colback=crosa!3, colbacktitle=crosa!3, description font=\bfseries},
+  cajadem/.style={caja=cgris, colframe=cgris!30, boxrule=0.4pt, borderline={0.4pt}{0pt}{cgris!30, dashed}, frame hidden}}
+\variante{Tarjeta con contorno}{Caja con borde fino redondeado y fondo blanco; el título va arriba, separado por una línea. Teorema y propiedad con borde rosa más grueso. Demostración con contorno discontinuo.}
+\muestra
+
+% ------------------------------------------------------------------ C
+\tcbset{
+  caja/.style={frame hidden, arc=4pt, colback=#1!5, colbacktitle=#1, coltitle=white,
+    left=10pt, right=10pt, top=6pt, bottom=7pt, toptitle=3pt, bottomtitle=3pt, description color=white},
+  cajaclave/.style={caja=crosa, colback=crosa!7, fonttitle=\small\bfseries, toptitle=4pt, bottomtitle=4pt, description font=\bfseries},
+  cajadem/.style={frame hidden, arc=4pt, colback=white, colbacktitle=cgris!15, coltitle=cgris!80!black, borderline={0.5pt}{0pt}{cgris!25},
+    left=10pt, right=10pt, toptitle=2pt, bottomtitle=2pt}}
+\variante{Cabecera de color}{El título va en una franja rellena del color del bloque, con texto blanco; el cuerpo lleva un fondo muy suave. La demostración, con cabecera gris clara.}
+\muestra
+
+% ------------------------------------------------------------------ D
+\tcbset{
+  caja/.style={frame hidden, sharp corners, colback=#1!4, borderline north={2.5pt}{0pt}{#1},
+    left=12pt, right=12pt, top=8pt, bottom=8pt, coltitle=#1, detach title, before upper={\tcbtitle\par\smallskip},
+    description color=gris},
+  cajaclave/.style={caja=crosa, colback=crosa!7, borderline north={4pt}{0pt}{crosa}, borderline south={0.6pt}{0pt}{crosa!50}, description font=\bfseries},
+  cajadem/.style={blanker, left=0pt, borderline north={0.6pt}{0pt}{cgris!40}, top=6pt, coltitle=cgris, detach title, before upper={\tcbtitle\par\smallskip}}}
+\variante{Filete superior}{Una franja de color arriba en lugar de a la izquierda, sobre un fondo suave y esquinas rectas. Estética de «tarjeta» de documentación técnica.}
+\muestra
+
+% ------------------------------------------------------------------ E
+\tcbset{
+  caja/.style={colframe=#1, colback=white, boxrule=0.6pt, arc=4pt, left=10pt, right=10pt, top=10pt, bottom=7pt,
+    attach boxed title to top left={xshift=10pt, yshift=-\tcboxedtitleheight/2},
+    boxed title style={frame hidden, colback=white, left=4pt, right=4pt, top=0pt, bottom=0pt},
+    colbacktitle=white, coltitle=#1, description color=gris},
+  cajaclave/.style={caja=crosa, boxrule=1.2pt, colback=crosa!3, description font=\bfseries,
+    boxed title style={frame hidden, colback=white, left=4pt, right=4pt, top=0pt, bottom=0pt}},
+  cajadem/.style={caja=cgris, colframe=cgris!40, boxrule=0.4pt}}
+\variante{Título sobre el borde}{Contorno fino sin fondo y el título «cortando» la línea superior, como en un formulario. Muy limpio; teorema y propiedad con borde más grueso y un toque de fondo.}
+\muestra
+
+% ------------------------------------------------------------------ F
+\tcbset{
+  caja/.style={colframe=#1!60, colback=#1!4, boxrule=0.5pt, arc=3pt, left=10pt, right=10pt, top=9pt, bottom=7pt,
+    attach boxed title to top left={xshift=0pt, yshift=-0.5pt},
+    boxed title style={frame hidden, colback=#1, arc=3pt, sharp corners=south, left=6pt, right=6pt, top=2pt, bottom=2pt},
+    colbacktitle=#1, coltitle=white, description color=white},
+  cajaclave/.style={caja=crosa, colframe=crosa, boxrule=0.9pt, colback=crosa!6, description font=\bfseries},
+  cajadem/.style={caja=cgris, colframe=cgris!35, colback=white,
+    boxed title style={frame hidden, colback=cgris!15, arc=3pt, sharp corners=south, left=6pt, right=6pt, top=2pt, bottom=2pt}, coltitle=cgris!80!black}}
+\variante{Pestaña}{El título va en una pestaña de color pegada a la esquina superior izquierda, como una carpeta; cuerpo con borde fino y fondo suave.}
+\muestra
+
+% ------------------------------------------------------------------ G
+\tcbset{
+  caja/.style={frame hidden, arc=6pt, colback=white, drop fuzzy shadow=black!35,
+    left=12pt, right=12pt, top=8pt, bottom=8pt, coltitle=#1, detach title,
+    before upper={{\color{#1}\rule[0.1ex]{1.2ex}{1.2ex}}\enspace\tcbtitle\par\smallskip}, description color=gris},
+  cajaclave/.style={caja=crosa, colback=crosa!4, drop fuzzy shadow=crosa!45, borderline west={3pt}{0pt}{crosa}, description font=\bfseries},
+  cajadem/.style={blanker, left=12pt, coltitle=cgris, detach title, before upper={\tcbtitle\par\smallskip}, borderline west={0.8pt}{0pt}{cgris!40}}}
+\variante{Tarjeta flotante con sombra}{Cajas blancas que «flotan» sobre la página con una sombra suave y un cuadradito de color junto a la etiqueta. Teorema y propiedad con sombra rosada y barra.}
+\muestra
+
+% ------------------------------------------------------------------ H
+\tcbset{
+  caja/.style={blanker, left=12pt, right=12pt, top=8pt, bottom=8pt, coltitle=#1, detach title,
+    before upper={\tcbtitle\par\smallskip}, description color=gris,
+    overlay unbroken and first={\draw[#1, line width=1.6pt] ([yshift=-14pt]frame.north west) -- (frame.north west) -- ([xshift=14pt]frame.north west);},
+    overlay unbroken and last={\draw[#1, line width=1.6pt] ([yshift=14pt]frame.south east) -- (frame.south east) -- ([xshift=-14pt]frame.south east);},
+    overlay unbroken={\draw[#1, line width=1.6pt] ([yshift=-14pt]frame.north west) -- (frame.north west) -- ([xshift=14pt]frame.north west);
+                      \draw[#1, line width=1.6pt] ([yshift=14pt]frame.south east) -- (frame.south east) -- ([xshift=-14pt]frame.south east);}},
+  cajaclave/.style={caja=crosa, description font=\bfseries,
+    interior code={\fill[crosa!5] (interior.south west) rectangle (interior.north east);}},
+  cajadem/.style={blanker, left=12pt, coltitle=cgris, detach title, before upper={\tcbtitle\par\smallskip}, borderline west={0.8pt}{0pt}{cgris!40}}}
+\variante{Esquinas}{Sin fondo ni borde: solo dos esquinas en «L» del color del bloque (arriba-izquierda y abajo-derecha). Lo más ligero; teorema y propiedad añaden un fondo rosa suave.}
+\muestra
+\end{document}

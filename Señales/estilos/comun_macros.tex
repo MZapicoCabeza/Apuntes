@@ -1,0 +1,37 @@
+% Macros de notación del curso (copiadas de preambulo.tex) + estilos pgfplots base.
+% Cada estilo define antes los colores cplot, cplotb, cacento.
+\newcommand{\dif}{\mathop{}\!\mathrm{d}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\sinc}{\operatorname{sinc}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\rect}{\Pi}
+\newcommand{\tri}{\Lambda}
+\newcommand{\TF}{\mathbf{TF}}
+\newcommand{\ITF}{\mathbf{TF}^{-1}}
+\newcommand{\conv}{\ast}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\per}[1]{\langle #1\rangle}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\Ldos}{L^2}
+
+\usepackage{pgfplots}
+\providecolor{cplotc}{gray}{0.45}
+\providecolor{cplotd}{gray}{0.65}
+% Serie 1: color 1 continuo; serie 2: color 2 discontinuo; serie 3: color 3 punteado...
+\pgfplotscreateplotcyclelist{series}{
+  {cplot, solid, thick},
+  {cplotb, dashed, thick},
+  {cplotc, densely dotted, very thick},
+  {cplotd, dashdotted, thick}}
+\pgfplotscreateplotcyclelist{seriesd}{
+  {cplot, mark=*, solid},
+  {cplotb, mark=square*, solid},
+  {cplotc, mark=triangle*, solid}}
+\pgfplotsset{compat=1.17,
+  senal/.style={axis lines=middle, axis line style={-Latex, black!70}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, cycle list name=series, width=6.6cm, height=4.2cm,
+    tick label style={font=\scriptsize}, legend style={font=\scriptsize, draw=none, fill=none}},
+  discreta/.style={senal, cycle list name=seriesd, every axis plot/.append style={ycomb, mark size=1.4pt}}}

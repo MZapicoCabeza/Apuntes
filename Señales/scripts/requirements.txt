@@ -1,0 +1,6 @@
+pymupdf
+sympy
+scipy
+numpy
+matplotlib
+pyyaml

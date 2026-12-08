@@ -1,0 +1,63 @@
+# Mapa de fuentes oficial de Seguridad Informática (SLGD)
+# Agrupado en las 4 Partes del curso (Temas 1 a 4 del profesor) y 9 capítulos equilibrados.
+
+tema01:
+  titulo: "Fundamentos de Seguridad, SGSI, Estándares ISO 27000 y Políticas"
+  parte: "Parte I — Gobierno, Políticas y Gestión de Riesgos (Tema 1)"
+  apuntes:
+    - {archivo: "Tema1-1.pdf", pdf_ini: 1, pdf_fin: 19, tipo: teoria}
+    - {archivo: "Tema1-2.pdf", pdf_ini: 1, pdf_fin: 8,  tipo: teoria}
+    - {archivo: "Tema1-3.pdf", pdf_ini: 1, pdf_fin: 12, tipo: teoria}
+
+tema02:
+  titulo: "Análisis y Gestión de Riesgos de Seguridad"
+  parte: "Parte I — Gobierno, Políticas y Gestión de Riesgos (Tema 1)"
+  apuntes:
+    - {archivo: "Tema1-4.pdf", pdf_ini: 1, pdf_fin: 24, tipo: teoria}
+    - {archivo: "Tema1-Problema.pdf", pdf_ini: 1, pdf_fin: 2, tipo: practica}
+
+tema03:
+  titulo: "Criptografía Simétrica: Modos de Operación y Estándar AES"
+  parte: "Parte II — Criptografía, Certificados y Firma Digital (Tema 2)"
+  apuntes:
+    - {archivo: "Tema2-1.pdf", pdf_ini: 1, pdf_fin: 34, tipo: teoria}
+
+tema04:
+  titulo: "Criptografía Asimétrica y el Algoritmo RSA"
+  parte: "Parte II — Criptografía, Certificados y Firma Digital (Tema 2)"
+  apuntes:
+    - {archivo: "Tema2-2.pdf", pdf_ini: 1, pdf_fin: 22, tipo: teoria}
+
+tema05:
+  titulo: "Funciones Resumen (Hash) e Integridad: MD y Familia SHA"
+  parte: "Parte II — Criptografía, Certificados y Firma Digital (Tema 2)"
+  apuntes:
+    - {archivo: "Tema2-3.pdf", pdf_ini: 1, pdf_fin: 18, tipo: teoria}
+
+tema06:
+  titulo: "Certificados Digitales X.509 y Esquemas de Firma Digital (DSA y RSA-PSS)"
+  parte: "Parte II — Criptografía, Certificados y Firma Digital (Tema 2)"
+  apuntes:
+    - {archivo: "Tema2-4.pdf", pdf_ini: 1, pdf_fin: 20, tipo: teoria}
+    - {archivo: "Tema2-5.pdf", pdf_ini: 1, pdf_fin: 23, tipo: teoria}
+
+tema07:
+  titulo: "Protocolos de Seguridad en Comunicaciones: SSL/TLS y Redes Wi-Fi (802.11i / 802.1X)"
+  parte: "Parte III — Seguridad en Comunicaciones y Gestión de Identidades (Tema 3)"
+  apuntes:
+    - {archivo: "Tema3-1.pdf", pdf_ini: 1, pdf_fin: 21, tipo: teoria}
+    - {archivo: "Tema3-2.pdf", pdf_ini: 1, pdf_fin: 19, tipo: teoria}
+
+tema08:
+  titulo: "Autenticación de Usuarios: Local, Kerberos e Identidad Federada (SAML, OpenID, OAuth 2.0)"
+  parte: "Parte III — Seguridad en Comunicaciones y Gestión de Identidades (Tema 3)"
+  apuntes:
+    - {archivo: "Tema3-3.pdf", pdf_ini: 1, pdf_fin: 17, tipo: teoria}
+    - {archivo: "Tema3-4.pdf", pdf_ini: 1, pdf_fin: 24, tipo: teoria}
+
+tema09:
+  titulo: "Monitorización de la Seguridad (ENS, SIEM, IDS/IPS) y Auditoría de Sistemas"
+  parte: "Parte IV — Monitorización y Auditoría de Seguridad (Tema 4)"
+  apuntes:
+    - {archivo: "Tema4-1.pdf", pdf_ini: 1, pdf_fin: 18, tipo: teoria}
+    - {archivo: "Tema4-2.pdf", pdf_ini: 1, pdf_fin: 20, tipo: teoria}

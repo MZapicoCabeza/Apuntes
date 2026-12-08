@@ -1,0 +1,59 @@
+% =====================================================================
+% main.tex — Libro Maestro de Señales y Sistemas
+% Licencia: Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)
+%
+% Compilación (documento único completo con soluciones):
+%   latexmk -pdf -interaction=nonstopmode -outdir=build -jobname=SyS_con_soluciones main.tex
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openright]{book}
+
+\input{preambulo}
+
+\title{\Huge\bfseries Señales y Sistemas\\[0.4em]\Large Libro de apuntes, teoría y ejercicios resueltos}
+\author{Grado en Ciencia e Ingeniería de Datos}
+\date{Edición completa con soluciones\\[1em]\small \today}
+
+\begin{document}
+\frontmatter
+\maketitle
+\thispagestyle{empty}
+\vspace*{\fill}
+\noindent\small
+Este documento se distribuye bajo la licencia
+\emph{Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional} (CC BY-SA 4.0).
+Puede copiarse, redistribuirse y adaptarse para cualquier fin, siempre que se reconozca la autoría
+y las obras derivadas se compartan con la misma licencia.
+
+\medskip\noindent
+La teoría y las soluciones son de redacción propia. Los ejercicios basados en libros de texto
+están reformulados e indican su procedencia entre corchetes; las figuras se generan con código.
+\clearpage
+\tableofcontents
+\include{src/formulario}
+
+\mainmatter
+\part{Introducción y análisis general}
+\include{src/tema01}
+\include{src/tema02}
+\include{src/tema03}
+
+\part{Variable continua}
+\include{src/tema04}
+\include{src/tema05}
+\include{src/tema06}
+\include{src/tema07}
+
+\part{Variable discreta}
+\include{src/tema08}
+\include{src/tema09}
+\include{src/tema10}
+
+\part{Relación entre variable continua y discreta}
+\include{src/tema11}
+
+\appendix
+\include{src/anexo01_laplace}
+\include{src/anexo02_z}
+\include{src/apendice_examenes}
+
+\end{document}

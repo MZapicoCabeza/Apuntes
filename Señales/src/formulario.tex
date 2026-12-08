@@ -1,0 +1,1067 @@
+% =====================================================================
+% formulario.tex — Formulario de Señales y Sistemas + Demostraciones
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Formulario de Señales y Sistemas y demostraciones paso a paso}
+
+\begin{quote}\itshape
+Este capítulo inicial recoge el \textbf{Formulario completo de la asignatura} —con todas las series, propiedades de distribuciones y tablas de propiedades y pares transformados de DSF, TF (en variable continua y discreta), Transformada de Laplace y Transformada~Z— seguido inmediatamente de las \textbf{demostraciones detalladas paso a paso} de cada una de las fórmulas, explicando explícitamente los pasos sutiles y qué propiedades previas intervienen en cada deducción.
+\end{quote}
+
+% =====================================================================
+\section{Tablas del formulario oficial}
+
+\subsection*{1. Series geométricas y aritméticas}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabularx}{\linewidth}{X X X}
+  \toprule
+  $\displaystyle\sum_{m=0}^{N} r^m = \frac{1-r^{N+1}}{1-r}\quad (r\neq 1)$ &
+  $\displaystyle\sum_{m=1}^{N} r^m = \frac{r-r^{N+1}}{1-r}\quad (r\neq 1)$ &
+  $\displaystyle\sum_{m=-N}^{N} r^m = \frac{r^{-N}-r^{N+1}}{1-r}\quad (r\neq 1)$ \\
+  \midrule
+  \multicolumn{3}{c}{$\displaystyle a_m = a_{m-1} + d \implies \sum_{m=N_1}^{N_2} a_m = (N_2 - N_1 + 1)\,\frac{a_{N_1}+a_{N_2}}{2}$} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{nota}[errata en el formulario oficial de clase]
+En la hoja oficial impresa del formulario aparece $\sum_{m=N_1}^{N_2} a_m = \frac{a_{N_1}+a_{N_2}}{2}$, omitiendo el factor del número de términos $(N_2-N_1+1)$. La expresión correcta es $(N_2-N_1+1)\frac{a_{N_1}+a_{N_2}}{2}$ (p.\,ej., para $a_m=m$ con $N_1=1, N_2=3$: $1+2+3=6 = 3\cdot\frac{1+3}{2}$).
+\end{nota}
+
+\subsection*{2. Distribuciones}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{X X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Definición:} $\displaystyle\int_{-\infty}^{\infty} f(x)\,\delta^{(n)}(x-x_0)\dif x = (-1)^n\,f^{(n)}(x_0)$} \\
+  \midrule
+  $f(x)\,\delta(x-x_0) = f(x_0)\,\delta(x-x_0)$ & $f(x)\,\delta'(x-x_0) = f(x_0)\,\delta'(x-x_0) - f'(x_0)\,\delta(x-x_0)$ \\
+  $x\,\delta(x) = 0$ & $x\,\delta'(x) = -\delta(x)$ \\
+  $f(x)\conv\delta(x-x_0) = f(x-x_0)$ & $f(x)\conv\delta'(x-x_0) = f'(x-x_0)$ \\
+  $\delta(ax-x_0) = \dfrac{1}{\abs{a}}\,\delta\!\left(x-\dfrac{x_0}{a}\right)$ & $\delta'(ax-x_0) = \dfrac{1}{\abs{a}}\,\dfrac{1}{a}\,\delta'\!\left(x-\dfrac{x_0}{a}\right)$ \\
+  $\delta(x) = \delta(-x)$ & $\delta'(x) = -\delta'(-x)$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{3. Desarrollo en Serie de Fourier (DSF) — Variable continua ($\xi_0 = \frac{2\pi}{X_0}$)}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Propiedades (DSF — Variable continua)}} \\
+  \textbf{Señal periódica} & \textbf{Coeficientes de Fourier} \\
+  \midrule
+  $\alpha f_0(x)+\beta g_0(x)$ & $\alpha a(m)+\beta b(m)$ \\
+  $f_0(x-x_0)$ & $a(m)e^{-jm\xi_0 x_0}$ \\
+  $f_0(x)e^{jm_0\xi_0 x}$ & $a(m-m_0)$ \\
+  $f_0^*(x)$ & $a^*(-m)$ \\
+  $f_0(-x)$ & $a(-m)$ \\
+  $f_0(\alpha x),\ \alpha>0$ & $a(m)$ \quad (con $X_0'=\frac{X_0}{\alpha}$, $\xi_0'=\alpha\xi_0$) \\
+  $f_0(x)\convc g_0(x)$ & $X_0\,a(m)\,b(m)$ \\
+  $f_0(x)g_0(x)$ & $(a\conv b)(m)$ \\
+  $\frac{\dif}{\dif x}f_0(x)$ & $jm\xi_0\,a(m)$ \\
+  $\frac{\dif^n}{\dif x^n}f_0(x)$ & $(jm\xi_0)^n\,a(m)$ \\
+  $\int f_0(x)\dif x$ \quad ($a(0)=0$) & $\frac{1}{jm\xi_0}\,a(m)$ \quad ($m\neq 0$) \\
+  Parseval (producto escalar) & $\prodesc{f_0(x)}{g_0(x)} = X_0\prodesc{a(m)}{b(m)}$ \\
+  $f_0(x)=f_0^*(x)$ (real) & $a(m)=a^*(-m)$ \\
+  $f_0(x)=f_0(-x)$ (par) & $a(m)=a(-m)$ \\
+  $f_0(x)=-f_0(-x)$ (impar) & $a(m)=-a(-m)$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Pares transformados (DSF — Variable continua)}} \\
+  \textbf{$f_0(x)$} & \textbf{$a(m)$} \\
+  \midrule
+  $\sum_{m=-\infty}^{\infty} a(m)e^{jm\xi_0 x}$ & $\frac{1}{X_0}\int_{\per{X_0}} f_0(x)e^{-jm\xi_0 x}\dif x$ \\[3pt]
+  $e^{jk\xi_0 x}$ & $\delta(m-k)$ \\
+  $K$ & $K\delta(m)$ \\
+  $\cos(k\xi_0 x)$ & $\frac{1}{2}[\delta(m-k)+\delta(m+k)]$ \\
+  $\sin(k\xi_0 x)$ & $\frac{1}{2j}[\delta(m-k)-\delta(m+k)]$ \\
+  $\rect_{0,\Delta}(x)=\sum_{k=-\infty}^{\infty}\rect\!\left(\frac{x-kX_0}{\Delta}\right)$ & $\frac{\Delta}{X_0}\sinc\!\left(m\pi\frac{\Delta}{X_0}\right)$ \\[3pt]
+  $\tri_{0,\Delta}(x)=\sum_{k=-\infty}^{\infty}\tri\!\left(\frac{x-kX_0}{\Delta}\right)$ & $\frac{\Delta}{2X_0}\sinc^2\!\left(m\pi\frac{\Delta}{2X_0}\right)$ \\[3pt]
+  $\delta_0(x)=\sum_{k=-\infty}^{\infty}\delta(x-kX_0)$ & $\frac{1}{X_0}$ \\[3pt]
+  \textbf{Fórmula de la suma de Poisson} & $\displaystyle\sum_{k=-\infty}^{\infty}\delta(x-kX_0) = \frac{1}{X_0}\sum_{m=-\infty}^{\infty} e^{jm\xi_0 x}$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{4. Transformada de Fourier (TF) — Variable continua}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Propiedades (TF — Variable continua)}} \\
+  \textbf{Señal} & \textbf{Transformada de Fourier} \\
+  \midrule
+  $\alpha f(x)+\beta g(x)$ & $\alpha F(\xi)+\beta G(\xi)$ \\
+  $f(x-x_0)$ & $F(\xi)e^{-j\xi x_0}$ \\
+  $f(x)e^{j\xi_0 x}$ & $F(\xi-\xi_0)$ \\
+  $f^*(x)$ & $F^*(-\xi)$ \\
+  $f(-x)$ & $F(-\xi)$ \\
+  $f(ax)$ & $\frac{1}{\abs{a}}F\!\left(\frac{\xi}{a}\right)$ \\
+  $f(x)\conv g(x)$ & $F(\xi)G(\xi)$ \\
+  $f(x)g(x)$ & $\frac{1}{2\pi}(F\conv G)(\xi)$ \\
+  $\frac{\dif}{\dif x}f(x)$ & $j\xi F(\xi)$ \\
+  $\frac{\dif^n}{\dif x^n}f(x)$ & $(j\xi)^n F(\xi)$ \\
+  $x^n f(x)$ & $j^n\frac{\dif^n F(\xi)}{\dif\xi^n}$ \\
+  $\int_{-\infty}^{x} f(y)\dif y$ & $\frac{1}{j\xi}F(\xi)+\pi F(0)\delta(\xi)$ \\
+  $F(x)$ (dualidad) & $2\pi f(-\xi)$ \\
+  Parseval (producto escalar) & $\prodesc{f(x)}{g(x)} = \frac{1}{2\pi}\prodesc{F(\xi)}{G(\xi)}$ \\
+  $f(x)=f^*(x)$ (real) & $F(\xi)=F^*(-\xi)$ \\
+  $f(x)=f(-x)$ (par) & $F(\xi)=F(-\xi)$ \\
+  $f(x)=-f(-x)$ (impar) & $F(\xi)=-F(-\xi)$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Pares transformados (TF — Variable continua)}} \\
+  \textbf{$f(x)$} & \textbf{$F(\xi)$} \\
+  \midrule
+  $\frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)e^{j\xi x}\dif\xi$ & $\int_{-\infty}^{\infty} f(x)e^{-j\xi x}\dif x$ \\[3pt]
+  $\delta(x)$ & $1$ \\
+  $\delta(x-x_0)$ & $e^{-j\xi x_0}$ \\
+  $u(x)$ & $\pi\delta(\xi)+\frac{1}{j\xi}$ \\
+  $\rect\!\left(\frac{x}{\Delta}\right)$ & $\Delta\sinc\!\left(\frac{\Delta}{2}\xi\right)$ \\
+  $\frac{\Delta}{2\pi}\sinc\!\left(\frac{\Delta}{2}x\right)$ & $\rect\!\left(\frac{\xi}{\Delta}\right)$ \\
+  $\tri\!\left(\frac{x}{\Delta}\right)$ & $\frac{\Delta}{2}\sinc^2\!\left(\frac{\Delta}{4}\xi\right)$ \\
+  $e^{-\alpha x}u(x),\ \Re\{\alpha\}>0$ & $\frac{1}{\alpha+j\xi}$ \\
+  $x\,e^{-\alpha x}u(x),\ \Re\{\alpha\}>0$ & $\frac{1}{(\alpha+j\xi)^2}$ \\
+  $\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(x),\ \Re\{\alpha\}>0$ & $\frac{1}{(\alpha+j\xi)^n}$ \\
+  $e^{j\xi_0 x}$ & $2\pi\delta(\xi-\xi_0)$ \\
+  $K$ & $2\pi K\delta(\xi)$ \\
+  $\cos(\xi_0 x)$ & $\pi[\delta(\xi-\xi_0)+\delta(\xi+\xi_0)]$ \\
+  $\sin(\xi_0 x)$ & $\frac{\pi}{j}[\delta(\xi-\xi_0)-\delta(\xi+\xi_0)]$ \\
+  $\sum_{m=-\infty}^{\infty} a(m)e^{jm\xi_0 x}$ & $2\pi\sum_{m=-\infty}^{\infty} a(m)\delta(\xi-m\xi_0)$ \\
+  $\sum_{k=-\infty}^{\infty}\delta(x-kX_0)$ & $\frac{2\pi}{X_0}\sum_{m=-\infty}^{\infty}\delta(\xi-m\xi_0)$ \\
+  $\rect_{0,\Delta}(x)$ & $\frac{2\pi\Delta}{X_0}\sum_{m=-\infty}^{\infty}\sinc\!\left(m\pi\frac{\Delta}{X_0}\right)\delta(\xi-m\xi_0)$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{5. Desarrollo en Serie de Fourier (DSF) — Variable discreta ($\Omega_0 = \frac{2\pi}{N_0}$)}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.30}
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Propiedades (DSF — Variable discreta)}} \\
+  \textbf{Señal periódica} & \textbf{Coeficientes de Fourier} \\
+  \midrule
+  $\alpha x_0(n)+\beta y_0(n)$ & $\alpha a(m)+\beta b(m)$ \\
+  $x_0(n-n_0)$ & $a(m)e^{-jm\Omega_0 n_0}$ \\
+  $x_0(n)e^{jM\Omega_0 n}$ & $a(m-M)$ \\
+  $x_0^*(n)$ & $a^*(-m)$ \\
+  $x_0(-n)$ & $a(-m)$ \\
+  $x_0^{(p)}(n)=\begin{cases}x_0(n/p), & p\mid n\\ 0, & p\nmid n\end{cases}$ & $\frac{1}{p}a(m)$ \quad (con nuevo periodo $N_0'=pN_0$) \\[4pt]
+  $x_0(n)\convc y_0(n)$ & $N_0\,a(m)\,b(m)$ \\
+  $x_0(n)y_0(n)$ & $\sum_{k=\per{N_0}} a(k)b(m-k) = (a\convc b)(m)$ \\
+  $x_0(n)-x_0(n-1)$ & $(1-e^{-jm\Omega_0})a(m)$ \\
+  $\sum_{k=-\infty}^{n} x_0(k)$ \quad ($a(0)=0$) & $\frac{1}{1-e^{-jm\Omega_0}}a(m)$ \quad ($m\not\equiv 0\pmod{N_0}$) \\
+  Parseval (producto escalar) & $\prodesc{x_0(n)}{y_0(n)} = N_0\prodesc{a(m)}{b(m)}$ \\
+  $x_0(n)=x_0^*(n)$ (real) & $a(m)=a^*(-m)$ \\
+  $x_0(n)=x_0(-n)$ (par) & $a(m)=a(-m)$ \\
+  $x_0(n)=-x_0(-n)$ (impar) & $a(m)=-a(-m)$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Pares transformados (DSF — Variable discreta)}} \\
+  \textbf{$x_0(n)$} & \textbf{$a(m)$} \\
+  \midrule
+  $\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}$ & $\frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)e^{-jm\Omega_0 n}$ \\[3pt]
+  $e^{jp\Omega_0 n}$ & $\sum_{k=-\infty}^{\infty}\delta(m-p-kN_0)$ \\
+  $\cos(p\Omega_0 n)$ & $\frac{1}{2}\sum_{k=-\infty}^{\infty}[\delta(m-p-kN_0)+\delta(m+p-kN_0)]$ \\
+  $\sin(p\Omega_0 n)$ & $\frac{1}{2j}\sum_{k=-\infty}^{\infty}[\delta(m-p-kN_0)-\delta(m+p-kN_0)]$ \\
+  $K$ & $\sum_{k=-\infty}^{\infty} K\delta(m-kN_0)$ \\
+  $\delta_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$ & $\frac{1}{N_0}$ \\[3pt]
+  $\sum_{k=-\infty}^{\infty}\rect_{2N+1}(n-kN_0)$ & $\dfrac{1}{N_0}\,\dfrac{\sin\!\left(m\Omega_0(N+\frac{1}{2})\right)}{\sin\!\left(\frac{m\Omega_0}{2}\right)}$ \\[5pt]
+  $a(n)$ (dualidad) & $\frac{1}{N_0}x_0(-m)$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{6. Transformada de Fourier (TF) — Variable discreta}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Propiedades (TF — Variable discreta)}} \\
+  \textbf{Señal} & \textbf{Transformada de Fourier (VD)} \\
+  \midrule
+  Periodicidad espectral & $X(\Omega)=X(\Omega+2\pi)$ \\
+  $\alpha x(n)+\beta y(n)$ & $\alpha X(\Omega)+\beta Y(\Omega)$ \\
+  $x(n-n_0)$ & $X(\Omega)e^{-j\Omega n_0}$ \\
+  $x(n)e^{j\Omega_0 n}$ & $X(\Omega-\Omega_0)$ \\
+  $x^*(n)$ & $X^*(-\Omega)$ \\
+  $x(-n)$ & $X(-\Omega)$ \\
+  Dualidad con DSF-VC ($X_0=2\pi$) & $x(n)=a(-n) \;\longleftrightarrow\; X(\Omega)=f_0(\Omega)$ \\
+  $x^{(p)}(n)$ ($x(n/p)$ si $p\mid n$, $0$ si $p\nmid n$) & $X(p\Omega)$ \\
+  $x(n)\conv y(n)$ & $X(\Omega)Y(\Omega)$ \\
+  $x(n)y(n)$ & $\frac{1}{2\pi}(X\convc Y)(\Omega)$ \\
+  $x(n)-x(n-1)$ & $(1-e^{-j\Omega})X(\Omega)$ \\
+  $\sum_{k=-\infty}^{n} x(k)$ & $\frac{X(\Omega)}{1-e^{-j\Omega}}+\pi X(0)\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ \\
+  $n\,x(n)$ & $j\frac{\dif X(\Omega)}{\dif\Omega}$ \\
+  Parseval (producto escalar) & $\prodesc{x(n)}{y(n)} = \frac{1}{2\pi}\prodesc{X(\Omega)}{Y(\Omega)}$ \\
+  $x(n)=x^*(n)$ (real) & $X(\Omega)=X^*(-\Omega)$ \\
+  $x(n)=x(-n)$ (par) & $X(\Omega)=X(-\Omega)$ \\
+  $x(n)=-x(-n)$ (impar) & $X(\Omega)=-X(-\Omega)$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \multicolumn{2}{c}{\textbf{Pares transformados (TF — Variable discreta)}} \\
+  \textbf{$x(n)$} & \textbf{$X(\Omega)$} \\
+  \midrule
+  $\frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)e^{j\Omega n}\dif\Omega$ & $\sum_{n=-\infty}^{\infty} x(n)e^{-j\Omega n}$ \\[3pt]
+  $\delta(n)$ & $1$ \\
+  $\delta(n-n_0)$ & $e^{-j\Omega n_0}$ \\
+  $u(n)$ & $\frac{1}{1-e^{-j\Omega}}+\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ \\
+  $e^{j\Omega_0 n}$ & $2\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-\Omega_0-2\pi k)$ \\
+  $\rect_{2N+1}(n)$ & $\dfrac{\sin\!\left((N+\frac{1}{2})\Omega\right)}{\sin\!\left(\frac{\Omega}{2}\right)}$ \\[5pt]
+  $a^n u(n),\ \abs{a}<1$ & $\frac{1}{1-ae^{-j\Omega}}$ \\
+  $(n+1)a^n u(n),\ \abs{a}<1$ & $\frac{1}{(1-ae^{-j\Omega})^2}$ \\
+  $\frac{(n+p-1)!}{n!(p-1)!}a^n u(n),\ \abs{a}<1$ & $\frac{1}{(1-ae^{-j\Omega})^p}$ \\
+  $K$ & $2\pi K\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$ \\
+  $\cos(\Omega_0 n)$ & $\pi\sum_{k=-\infty}^{\infty}[\delta(\Omega-\Omega_0-2\pi k)+\delta(\Omega+\Omega_0-2\pi k)]$ \\
+  $\sin(\Omega_0 n)$ & $\frac{\pi}{j}\sum_{k=-\infty}^{\infty}[\delta(\Omega-\Omega_0-2\pi k)-\delta(\Omega+\Omega_0-2\pi k)]$ \\
+  $\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}$ & $2\pi\sum_{m=-\infty}^{\infty} a(m)\delta(\Omega-m\Omega_0)$ \\
+  $\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$ & $\frac{2\pi}{N_0}\sum_{m=-\infty}^{\infty}\delta(\Omega-m\Omega_0)$ \\
+  $\sum_{k=-\infty}^{\infty}\rect_{2N+1}(n-kN_0)$ & $2\pi\sum_{m=-\infty}^{\infty} a(m)\delta(\Omega-m\Omega_0)$ \quad (con $a(m)$ del Bloque~5) \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{7. Transformada de Laplace (bilateral)}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{l l X}
+  \toprule
+  \multicolumn{3}{c}{\textbf{Propiedades (Transformada de Laplace bilateral)}} \\
+  \textbf{Señal} & \textbf{Transformada} & \textbf{ROC} \\
+  \midrule
+  $\alpha f(x)+\beta g(x)$ & $\alpha F(s)+\beta G(s)$ & Al menos $R_F\cap R_G$ \\
+  $f(x-x_0)$ & $F(s)e^{-sx_0}$ & $R_F$ \\
+  $f(x)e^{s_0 x}$ & $F(s-s_0)$ & $R_F+\Re\{s_0\}$ \\
+  $f^*(x)$ & $F^*(s^*)$ & $R_F$ \\
+  $f(-x)$ & $F(-s)$ & $-R_F$ (reflejada) \\
+  $f(ax)$ & $\frac{1}{\abs{a}}F\!\left(\frac{s}{a}\right)$ & $a R_F$ (escalada) \\
+  $f(x)\conv g(x)$ & $F(s)G(s)$ & Al menos $R_F\cap R_G$ \\
+  $\frac{\dif f(x)}{\dif x}$ & $sF(s)$ & Al menos $R_F$ \\
+  $\frac{\dif^n f(x)}{\dif x^n}$ & $s^n F(s)$ & Al menos $R_F$ \\
+  $\int_{-\infty}^{x} f(y)\dif y$ & $\frac{1}{s}F(s)$ & Al menos $R_F\cap\{\Re\{s\}>0\}$ \\
+  $-x\,f(x)$ & $\frac{\dif F(s)}{\dif s}$ & $R_F$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l l X}
+  \toprule
+  \multicolumn{3}{c}{\textbf{Pares transformados (Transformada de Laplace bilateral, $\alpha\in\R$)}} \\
+  \textbf{$f(x)$} & \textbf{$F(s)$} & \textbf{ROC} \\
+  \midrule
+  $\frac{1}{2\pi j}\int_{\sigma_0-j\infty}^{\sigma_0+j\infty} F(s)e^{sx}\dif s$ & $\int_{-\infty}^{\infty} f(x)e^{-sx}\dif x$ & $\sigma_0\in R_F$ \\[3pt]
+  $\delta(x)$ & $1$ & $\forall s$ \\
+  $\delta(x-x_0)$ & $e^{-sx_0}$ & $\forall s$ \\
+  $\delta^{(n)}(x)$ & $s^n$ & $\forall s$ \\
+  $\pm u(\pm x)$ & $\frac{1}{s}$ & $\Re\{s\}\gtrless 0$ \\
+  $x\,u(x)$ & $\frac{1}{s^2}$ & $\Re\{s\}>0$ \\
+  $\pm\frac{x^{n-1}}{(n-1)!}u(\pm x)$ & $\frac{1}{s^n}$ & $\Re\{s\}\gtrless 0$ \\
+  $\pm e^{-\alpha x}u(\pm x)$ & $\frac{1}{s+\alpha}$ & $\Re\{s\}\gtrless -\alpha$ \\
+  $\pm\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(\pm x)$ & $\frac{1}{(s+\alpha)^n}$ & $\Re\{s\}\gtrless -\alpha$ \\
+  $\cos(\xi_0 x)u(x)$ & $\frac{s}{s^2+\xi_0^2}$ & $\Re\{s\}>0$ \\
+  $\sin(\xi_0 x)u(x)$ & $\frac{\xi_0}{s^2+\xi_0^2}$ & $\Re\{s\}>0$ \\
+  $e^{-\alpha x}\cos(\xi_0 x)u(x)$ & $\frac{s+\alpha}{(s+\alpha)^2+\xi_0^2}$ & $\Re\{s\}>-\alpha$ \\
+  $e^{-\alpha x}\sin(\xi_0 x)u(x)$ & $\frac{\xi_0}{(s+\alpha)^2+\xi_0^2}$ & $\Re\{s\}>-\alpha$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{8. Transformada Z (bilateral)}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{l l X}
+  \toprule
+  \multicolumn{3}{c}{\textbf{Propiedades (Transformada Z bilateral)}} \\
+  \textbf{Señal} & \textbf{Transformada} & \textbf{ROC} \\
+  \midrule
+  $\alpha x(n)+\beta y(n)$ & $\alpha X(z)+\beta Y(z)$ & Al menos $R_X\cap R_Y$ \\
+  $x(n-n_0)$ & $X(z)z^{-n_0}$ & $R_X$ (salvo posiblemente $0$ o $\infty$) \\
+  $x(n)e^{j\Omega_0 n}$ & $X(ze^{-j\Omega_0})$ & $R_X$ \\
+  $x(n)z_0^n$ & $X(z/z_0)$ & $\abs{z_0}R_X$ \\
+  $x(n)a^n$ & $X(z/a)$ & $\abs{a}R_X$ \\
+  $x^*(n)$ & $X^*(z^*)$ & $R_X$ \\
+  $x(-n)$ & $X(1/z)$ & $1/R_X$ \\
+  $x^{(p)}(n)$ ($x(n/p)$ si $p\mid n$) & $X(z^p)$ & $[R_X]^{1/p}$ \\
+  $x(n)\conv y(n)$ & $X(z)Y(z)$ & Al menos $R_X\cap R_Y$ \\
+  $x(n)-x(n-1)$ & $(1-z^{-1})X(z)$ & Al menos $R_X$ \\
+  $\sum_{p=-\infty}^{n} x(p)$ & $\frac{1}{1-z^{-1}}X(z)$ & Al menos $R_X\cap\{\abs{z}>1\}$ \\
+  $n\,x(n)$ & $-z\frac{\dif X(z)}{\dif z}$ & $R_X$ \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+
+\begin{tabularx}{\linewidth}{l l X}
+  \toprule
+  \multicolumn{3}{c}{\textbf{Pares transformados (Transformada Z bilateral)}} \\
+  \textbf{$x(n)$} & \textbf{$X(z)$} & \textbf{ROC} \\
+  \midrule
+  $\frac{1}{2\pi j}\oint_{\abs{z}} X(z)z^{n-1}\dif z$ & $\sum_{n=-\infty}^{\infty} x(n)z^{-n}$ & Circunferencia en $R_X$ \\[3pt]
+  $\delta(n)$ & $1$ & $\forall z$ \\
+  $\delta(n-n_0)$ & $z^{-n_0}$ & $\forall z$ (salvo $0$ si $n_0>0$, $\infty$ si $n_0<0$) \\
+  $u(n)$ & $\frac{1}{1-z^{-1}}$ & $\abs{z}>1$ \\
+  $-u(-n-1)$ & $\frac{1}{1-z^{-1}}$ & $\abs{z}<1$ \\
+  $a^n u(n)$ & $\frac{1}{1-az^{-1}}$ & $\abs{z}>\abs{a}$ \\
+  $n\,a^n u(n)$ & $\frac{az^{-1}}{(1-az^{-1})^2}$ & $\abs{z}>\abs{a}$ \\
+  $-a^n u(-n-1)$ & $\frac{1}{1-az^{-1}}$ & $\abs{z}<\abs{a}$ \\
+  $-n\,a^n u(-n-1)$ & $\frac{az^{-1}}{(1-az^{-1})^2}$ & $\abs{z}<\abs{a}$ \\
+  $\cos(\Omega_0 n)u(n)$ & $\frac{1-z^{-1}\cos\Omega_0}{1-2z^{-1}\cos\Omega_0+z^{-2}}$ & $\abs{z}>1$ \\
+  $\sin(\Omega_0 n)u(n)$ & $\frac{z^{-1}\sin\Omega_0}{1-2z^{-1}\cos\Omega_0+z^{-2}}$ & $\abs{z}>1$ \\
+  $a^n\cos(\Omega_0 n)u(n)$ & $\frac{1-az^{-1}\cos\Omega_0}{1-2az^{-1}\cos\Omega_0+a^2 z^{-2}}$ & $\abs{z}>\abs{a}$ \\
+  $a^n\sin(\Omega_0 n)u(n)$ & $\frac{az^{-1}\sin\Omega_0}{1-2az^{-1}\cos\Omega_0+a^2 z^{-2}}$ & $\abs{z}>\abs{a}$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Demostraciones paso a paso de todas las fórmulas}
+
+En esta sección demostramos \textbf{todas} las fórmulas recogidas en las tablas anteriores, sin omitir pasos algebraicos intermedios y señalando explícitamente cada vez que se recurre a una propiedad demostrada en otro bloque.
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 1: Series geométricas y aritméticas}
+
+\begin{enumerate}
+  \item \textbf{Serie geométrica general $\displaystyle\sum_{m=N_1}^{N_2} r^m = \frac{r^{N_1}-r^{N_2+1}}{1-r}$ ($r\neq 1$, $N_1\le N_2$).}
+  Llamemos $S = \sum_{m=N_1}^{N_2} r^m = r^{N_1} + r^{N_1+1} + \dots + r^{N_2}$. Multiplicamos $S$ por $r$:
+  \[
+    rS = \sum_{m=N_1}^{N_2} r^{m+1} = r^{N_1+1} + r^{N_1+2} + \dots + r^{N_2} + r^{N_2+1}.
+  \]
+  Al restar $S - rS$, todos los términos intermedios $r^{N_1+1}, \dots, r^{N_2}$ se cancelan en cascada (suma telescópica), sobreviviendo solo el primero de $S$ y el último de $rS$:
+  \[
+    (1-r)S = S - rS = r^{N_1} - r^{N_2+1}
+    \implies S = \frac{r^{N_1} - r^{N_2+1}}{1-r} \qquad (r\neq 1).
+  \]
+  Particularizando los límites $(N_1, N_2)$ se obtienen de inmediato las tres variantes del formulario:
+  \begin{itemize}
+    \item $N_1=0, N_2=N$: $\displaystyle\sum_{m=0}^{N} r^m = \frac{1-r^{N+1}}{1-r}$ (si además $\abs{r}<1$, al tomar $N\to\infty$ resulta $r^{N+1}\to 0$ y la \textbf{serie geométrica infinita} $\sum_{m=0}^{\infty} r^m = \frac{1}{1-r}$).
+    \item $N_1=1, N_2=N$: $\displaystyle\sum_{m=1}^{N} r^m = \frac{r-r^{N+1}}{1-r}$.
+    \item $N_1=-N, N_2=N$: $\displaystyle\sum_{m=-N}^{N} r^m = \frac{r^{-N}-r^{N+1}}{1-r}$.
+  \end{itemize}
+  (Cuando $r=1$, cada sumando vale $1$ y la suma es simplemente el número de términos $N_2-N_1+1$.)
+
+  \item \textbf{Serie aritmética $a_m = a_{m-1}+d \implies \displaystyle\sum_{m=N_1}^{N_2} a_m = (N_2-N_1+1)\frac{a_{N_1}+a_{N_2}}{2}$.}
+  Sea $M = N_2 - N_1 + 1$ el número de términos de la suma $S = a_{N_1} + a_{N_1+1} + \dots + a_{N_2}$. Escribimos $S$ en orden directo y en orden inverso y sumamos columna a columna (truco de Gauss):
+  \begin{align*}
+    S &= a_{N_1} + (a_{N_1}+d) + \dots + (a_{N_2}-d) + a_{N_2}, \\
+    S &= a_{N_2} + (a_{N_2}-d) + \dots + (a_{N_1}+d) + a_{N_1}.
+  \end{align*}
+  En cada una de las $M$ columnas los incrementos $+kd$ y $-kd$ se cancelan y suman exactamente $a_{N_1}+a_{N_2}$. Por tanto, $2S = M(a_{N_1}+a_{N_2})$, de donde
+  \[
+    S = (N_2 - N_1 + 1)\,\frac{a_{N_1}+a_{N_2}}{2}.
+  \]
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 2: Distribuciones}
+
+Dos distribuciones $D_1(x)$ y $D_2(x)$ son iguales si y solo si producen el mismo resultado al integrarse contra \emph{toda} función de prueba suave de soporte compacto $\varphi\in C_c^\infty$: $\int_{-\infty}^{\infty} \varphi(x)D_1(x)\dif x = \int_{-\infty}^{\infty} \varphi(x)D_2(x)\dif x$. Todas las identidades del Bloque~2 se prueban verificando esta igualdad sobre $\varphi\in C_c^\infty$.
+
+\begin{enumerate}
+  \item \textbf{Definición de $\delta^{(n)}(x-x_0)$:} partiendo de la propiedad de muestreo $\int_{-\infty}^{\infty} f(x)\delta(x-x_0)\dif x = f(x_0)$ y aplicando la regla de derivación distribucional (integración por partes, donde los términos de frontera se anulan porque $f\in C_c^\infty$ se anula fuera de un compacto):
+  \[
+    \int_{-\infty}^{\infty} f(x)\,\delta'(x-x_0)\dif x
+    = \Big[f(x)\delta(x-x_0)\Big]_{-\infty}^{\infty} - \int_{-\infty}^{\infty} f'(x)\,\delta(x-x_0)\dif x
+    = -f'(x_0).
+  \]
+  Repitiendo el paso $n$ veces se acumulan $n$ cambios de signo y $n$ derivadas sobre $f$:
+  \[
+    \int_{-\infty}^{\infty} f(x)\,\delta^{(n)}(x-x_0)\dif x = (-1)^n\,f^{(n)}(x_0).
+  \]
+
+  \item \textbf{Producto $f(x)\,\delta(x-x_0) = f(x_0)\,\delta(x-x_0)$ y caso $x\,\delta(x)=0$:}
+  Para toda $\varphi\in C_c^\infty$ (y $f\in C^\infty$, de modo que $\varphi f\in C_c^\infty$),
+  \begin{align*}
+    \int_{-\infty}^{\infty} \varphi(x)\big[f(x)\delta(x-x_0)\big]\dif x
+    &= \int_{-\infty}^{\infty} [\varphi(x)f(x)]\,\delta(x-x_0)\dif x \\
+    &= \varphi(x_0)f(x_0)
+    = \int_{-\infty}^{\infty} \varphi(x)\big[f(x_0)\delta(x-x_0)\big]\dif x.
+  \end{align*}
+  Tomando $f(x)=x$ y $x_0=0$ resulta $x\,\delta(x) = 0\cdot\delta(x) = 0$.
+
+  \item \textbf{Producto $f(x)\,\delta'(x-x_0) = f(x_0)\,\delta'(x-x_0) - f'(x_0)\,\delta(x-x_0)$ y caso $x\,\delta'(x)=-\delta(x)$:}
+  Evaluamos el miembro izquierdo sobre $\varphi\in C_c^\infty$ usando la definición con $n=1$ y la regla del producto de derivadas:
+  \begin{align*}
+    \int_{-\infty}^{\infty} \varphi(x)\big[f(x)\delta'(x-x_0)\big]\dif x
+    &= -\left.\frac{\dif}{\dif x}\big[\varphi(x)f(x)\big]\right|_{x=x_0}
+    = -\varphi'(x_0)f(x_0) - \varphi(x_0)f'(x_0).
+  \end{align*}
+  Por otra parte, evaluando el miembro derecho sobre la misma $\varphi$:
+  \[
+    \int_{-\infty}^{\infty} \varphi(x)\big[f(x_0)\delta'(x-x_0)-f'(x_0)\delta(x-x_0)\big]\dif x
+    = f(x_0)\big(-\varphi'(x_0)\big) - f'(x_0)\varphi(x_0).
+  \]
+  Ambos miembros coinciden para toda $\varphi\in C_c^\infty$. Particularizando $f(x)=x$ ($f'(x)=1$) y $x_0=0$ se obtiene $x\,\delta'(x) = 0\cdot\delta'(x) - 1\cdot\delta(x) = -\delta(x)$.
+
+  \item \textbf{Convolución $f(x)\conv\delta(x-x_0)=f(x-x_0)$ y $f(x)\conv\delta'(x-x_0)=f'(x-x_0)$:}
+  Por definición de convolución y el cambio de variable $u = x - x' - x_0$ (con $x' = x - x_0 - u$ y $\dif x' = -\dif u$, que al invertir los límites de $+\infty$ a $-\infty$ deja signo $+$):
+  \begin{align*}
+    \big(f\conv\delta(\cdot-x_0)\big)(x)
+    &= \int_{-\infty}^{\infty} f(x')\,\delta(x-x'-x_0)\dif x'
+    = \int_{-\infty}^{\infty} f(x-x_0-u)\,\delta(u)\dif u = f(x-x_0).
+  \end{align*}
+  Con el mismo cambio para $\delta'$ (usando la definición con $n=1$ y la regla de la cadena $\frac{\dif}{\dif u}f(x-x_0-u) = -f'(x-x_0-u)$):
+  \begin{align*}
+    \big(f\conv\delta'(\cdot-x_0)\big)(x)
+    &= \int_{-\infty}^{\infty} f(x-x_0-u)\,\delta'(u)\dif u \\
+    &= -\left.\frac{\dif}{\dif u}f(x-x_0-u)\right|_{u=0}
+    = -\big(-f'(x-x_0)\big) = f'(x-x_0).
+  \end{align*}
+
+  \item \textbf{Escalado $\delta(ax-x_0) = \frac{1}{\abs{a}}\delta(x-\frac{x_0}{a})$ y paridad $\delta(x)=\delta(-x)$:}
+  Hacemos el cambio $u = ax - x_0$, luego $x = \frac{u+x_0}{a}$ y $\dif x = \frac{\dif u}{a}$. \emph{Paso clave:} si $a>0$, los límites siguen siendo $-\infty\to+\infty$; si $a<0$, se invierten a $+\infty\to-\infty$, y al restablecer el orden $-\infty\to+\infty$ cambia el signo, convirtiendo $\frac{1}{a}$ en $-\frac{1}{a}=\frac{1}{\abs{a}}$. En ambos casos:
+  \begin{align*}
+    \int_{-\infty}^{\infty} \varphi(x)\,\delta(ax-x_0)\dif x
+    &= \frac{1}{\abs{a}}\int_{-\infty}^{\infty} \varphi\!\left(\frac{u+x_0}{a}\right)\delta(u)\dif u
+    = \frac{1}{\abs{a}}\,\varphi\!\left(\frac{x_0}{a}\right)
+    = \int_{-\infty}^{\infty} \varphi(x)\,\frac{1}{\abs{a}}\delta\!\left(x-\frac{x_0}{a}\right)\dif x.
+  \end{align*}
+  Tomando $a=-1$ y $x_0=0$ resulta $\delta(-x)=\frac{1}{\abs{-1}}\delta(x)=\delta(x)$ (paridad).
+
+  \item \textbf{Escalado del doblete $\delta'(ax-x_0)=\frac{1}{\abs{a}}\frac{1}{a}\delta'(x-\frac{x_0}{a})$ e imparidad $\delta'(x)=-\delta'(-x)$:}
+  Con el mismo cambio $u=ax-x_0$ ($x=\frac{u+x_0}{a}$, factor $\frac{1}{\abs{a}}$ por el signo de los límites) y aplicando la regla de la cadena al derivar respecto a $u$:
+  \begin{align*}
+    \int_{-\infty}^{\infty} \varphi(x)\,\delta'(ax-x_0)\dif x
+    &= \frac{1}{\abs{a}}\int_{-\infty}^{\infty} \varphi\!\left(\frac{u+x_0}{a}\right)\delta'(u)\dif u
+    = -\frac{1}{\abs{a}}\left.\frac{\dif}{\dif u}\varphi\!\left(\frac{u+x_0}{a}\right)\right|_{u=0} \\
+    &= -\frac{1}{\abs{a}}\cdot\frac{1}{a}\,\varphi'\!\left(\frac{x_0}{a}\right)
+    = \int_{-\infty}^{\infty} \varphi(x)\,\frac{1}{\abs{a}}\frac{1}{a}\,\delta'\!\left(x-\frac{x_0}{a}\right)\dif x.
+  \end{align*}
+  \emph{Observación:} aquí el factor $\frac{1}{\abs{a}}$ proviene del jacobiano de la integral y el factor adicional $\frac{1}{a}$ (con su signo) proviene de la regla de la cadena. Con $a=-1, x_0=0$ queda $\delta'(-x)=\frac{1}{1}\frac{1}{-1}\delta'(x)=-\delta'(x)$ (imparidad).
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 3: DSF — Variable continua (\texorpdfstring{$\xi_0 = \frac{2\pi}{X_0}$}{xi0 = 2pi/X0})}
+
+Recordemos las ecuaciones de análisis y síntesis:
+\[
+  a(m) = \frac{1}{X_0}\int_{\per{X_0}} f_0(x)\,e^{-jm\xi_0 x}\dif x,
+  \qquad
+  f_0(x) \approx \sum_{m=-\infty}^{\infty} a(m)\,e^{jm\xi_0 x},
+\]
+cuya deducción descansa en la ortogonalidad de la base $\int_{\per{X_0}} e^{j(k-m)\xi_0 x}\dif x = X_0\delta(m-k)$: si $k=m$ el integrando es $1$ (integral $X_0$); si $k\neq m$, la primitiva $\left[\frac{e^{j(k-m)\xi_0 x}}{j(k-m)\xi_0}\right]_0^{X_0} = \frac{e^{j2\pi(k-m)}-1}{j(k-m)\xi_0}=0$.
+
+\subsubsection*{Propiedades del DSF-VC}
+Sean $f_0\leftrightarrow a(m)$ y $g_0\leftrightarrow b(m)$ en $\Pesp(X_0)$:
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\frac{1}{X_0}\int_{\per{X_0}}(\alpha f_0+\beta g_0)e^{-jm\xi_0 x}\dif x = \alpha a(m)+\beta b(m)$ por linealidad de la integral.
+  \item \textbf{Desplazamiento $f_0(x-x_0)$:} haciendo $u=x-x_0$ ($\dif x=\dif u$, el intervalo de integración sigue teniendo longitud un periodo $X_0$):
+  \[
+    \frac{1}{X_0}\int_{\per{X_0}} f_0(x-x_0)e^{-jm\xi_0 x}\dif x
+    = \frac{1}{X_0}\int_{\per{X_0}} f_0(u)e^{-jm\xi_0(u+x_0)}\dif u
+    = e^{-jm\xi_0 x_0}\,a(m).
+  \]
+  \item \textbf{Modulación $f_0(x)e^{jm_0\xi_0 x}$:} agrupando las exponenciales en el integrando,
+  \[
+    \frac{1}{X_0}\int_{\per{X_0}} f_0(x)e^{jm_0\xi_0 x}e^{-jm\xi_0 x}\dif x
+    = \frac{1}{X_0}\int_{\per{X_0}} f_0(x)e^{-j(m-m_0)\xi_0 x}\dif x = a(m-m_0).
+  \]
+  \item \textbf{Conjugación $f_0^*(x)$:} conjugando la ecuación de análisis evaluada en $-m$ (usando $(e^{jm\xi_0 x})^*=e^{-jm\xi_0 x}$),
+  \[
+    a^*(-m) = \left(\frac{1}{X_0}\int_{\per{X_0}} f_0(x)e^{jm\xi_0 x}\dif x\right)^*
+    = \frac{1}{X_0}\int_{\per{X_0}} f_0^*(x)e^{-jm\xi_0 x}\dif x.
+  \]
+  \item \textbf{Reflexión $f_0(-x)$:} con el cambio $u=-x$ ($\dif x=-\dif u$) sobre $[-X_0/2, X_0/2]$,
+  \[
+    \frac{1}{X_0}\int_{-X_0/2}^{X_0/2} f_0(-x)e^{-jm\xi_0 x}\dif x
+    = \frac{1}{X_0}\int_{-X_0/2}^{X_0/2} f_0(u)e^{jm\xi_0 u}\dif u = a(-m).
+  \]
+  \item \textbf{Escalado $f_0(\alpha x)$ ($\alpha>0$):} el nuevo periodo es $X_0'=X_0/\alpha$ y la nueva pulsación fundamental es $\xi_0'=2\pi/X_0'=\alpha\xi_0$. Con $u=\alpha x$ ($\dif x=\dif u/\alpha$):
+  \[
+    a'(m) = \frac{1}{X_0'}\int_{0}^{X_0'} f_0(\alpha x)e^{-jm\xi_0' x}\dif x
+    = \frac{\alpha}{X_0}\int_{0}^{X_0} f_0(u)e^{-jm\xi_0 u}\frac{\dif u}{\alpha} = a(m).
+  \]
+  \item \textbf{Convolución periódica $(f_0\convc g_0)(x) = \int_{\per{X_0}} f_0(x')g_0(x-x')\dif x'$:} intercambiando el orden de integración y aplicando la propiedad de desplazamiento (propiedad~2) a la integral interior en $x$:
+  \begin{align*}
+    \frac{1}{X_0}\int_{\per{X_0}} &\left(\int_{\per{X_0}} f_0(x')g_0(x-x')\dif x'\right) e^{-jm\xi_0 x}\dif x \\
+    &= \int_{\per{X_0}} f_0(x')\left(\frac{1}{X_0}\int_{\per{X_0}} g_0(x-x')e^{-jm\xi_0 x}\dif x\right)\dif x' \\
+    &= \int_{\per{X_0}} f_0(x')\,b(m)e^{-jm\xi_0 x'}\dif x' = X_0\,a(m)\,b(m).
+  \end{align*}
+  \item \textbf{Producto $f_0(x)g_0(x)$:} sustituyendo $f_0(x)=\sum_{k=-\infty}^{\infty} a(k)e^{jk\xi_0 x}$ en el análisis del producto y usando la modulación (propiedad~3):
+  \begin{align*}
+    \frac{1}{X_0}\int_{\per{X_0}} &\left(\sum_{k=-\infty}^{\infty} a(k)e^{jk\xi_0 x}\right) g_0(x)e^{-jm\xi_0 x}\dif x \\
+    &= \sum_{k=-\infty}^{\infty} a(k)\,\frac{1}{X_0}\int_{\per{X_0}} g_0(x)e^{-j(m-k)\xi_0 x}\dif x = (a\conv b)(m).
+  \end{align*}
+  \item \textbf{Derivada $1.$ª y $n$-ésima:} integrando por partes sobre $[0,X_0]$:
+  \[
+    \frac{1}{X_0}\int_{0}^{X_0} f_0'(x)e^{-jm\xi_0 x}\dif x
+    = \frac{1}{X_0}\underbrace{\Big[f_0(x)e^{-jm\xi_0 x}\Big]_{0}^{X_0}}_{=0\text{ por periodicidad}} + \frac{jm\xi_0}{X_0}\int_{0}^{X_0} f_0(x)e^{-jm\xi_0 x}\dif x
+    = jm\xi_0\,a(m).
+  \]
+  Aplicando la regla $n$ veces por inducción resulta $\frac{\dif^n f_0}{\dif x^n}\leftrightarrow (jm\xi_0)^n a(m)$.
+  \item \textbf{Integración $\int f_0(x)\dif x$ (requiere $a(0)=0$):} sea $F_0(x)=\int f_0(x)\dif x$. Como $F_0(x+X_0)-F_0(x)=\int_x^{x+X_0} f_0(u)\dif u = X_0 a(0)$, $F_0$ solo es periódica si $a(0)=0$. Si elegimos su constante de integración tal que su media sea cero, derivando $F_0'=f_0$ y aplicando la propiedad~9 resulta $jm\xi_0 A(m)=a(m) \implies A(m)=\frac{a(m)}{jm\xi_0}$ ($m\neq 0$).
+  \item \textbf{Producto escalar (Parseval):} sustituyendo $f_0(x)=\sum_m a(m)e^{jm\xi_0 x}$ en $\prodesc{f_0}{g_0}$:
+  \[
+    \int_{\per{X_0}} f_0(x)g_0^*(x)\dif x
+    = \sum_{m=-\infty}^{\infty} a(m)\left(\int_{\per{X_0}} g_0(x)e^{-jm\xi_0 x}\dif x\right)^*
+    = X_0\sum_{m=-\infty}^{\infty} a(m)b^*(m) = X_0\prodesc{a}{b}.
+  \]
+  \item \textbf{Simetrías (real, par, impar):} si $f_0=f_0^*$, por la propiedad~4 resulta $a(m)=a^*(-m)$; si $f_0(x)=\pm f_0(-x)$, por la propiedad~5 resulta $a(m)=\pm a(-m)$.
+\end{enumerate}
+
+\subsubsection*{Pares transformados del DSF-VC}
+\begin{enumerate}
+  \item \textbf{$e^{jk\xi_0 x} \leftrightarrow \delta(m-k)$ y $K \leftrightarrow K\delta(m)$:} sustituyendo $f_0(x)=e^{jk\xi_0 x}$ en el análisis y usando la ortogonalidad de la base, $a(m)=\frac{1}{X_0}\int_{\per{X_0}} e^{j(k-m)\xi_0 x}\dif x = \delta(m-k)$. Tomando $k=0$ y multiplicando por $K$ (linealidad) se obtiene $K\leftrightarrow K\delta(m)$.
+  \item \textbf{$\cos(k\xi_0 x)$ y $\sin(k\xi_0 x)$:} descomponiendo con las fórmulas de Euler $\cos\theta=\frac{e^{j\theta}+e^{-j\theta}}{2}$ y $\sin\theta=\frac{e^{j\theta}-e^{-j\theta}}{2j}$ y aplicando linealidad + par~1:
+  \[
+    \cos(k\xi_0 x)\leftrightarrow \frac{1}{2}[\delta(m-k)+\delta(m+k)],
+    \qquad
+    \sin(k\xi_0 x)\leftrightarrow \frac{1}{2j}[\delta(m-k)-\delta(m+k)].
+  \]
+  \item \textbf{Tren de pulsos $\rect_{0,\Delta}(x) \leftrightarrow \frac{\Delta}{X_0}\sinc\!\left(m\pi\frac{\Delta}{X_0}\right)$ ($0<\Delta\le X_0$):} en el periodo centrado $[-X_0/2, X_0/2)$, la señal vale $1$ en $(-\Delta/2,\Delta/2)$ y $0$ fuera. Para $m=0$, $a(0)=\Delta/X_0$; para $m\neq 0$ (usando $\xi_0 X_0 = 2\pi$):
+  \begin{align*}
+    a(m) &= \frac{1}{X_0}\int_{-\Delta/2}^{\Delta/2} e^{-jm\xi_0 x}\dif x
+    = \frac{e^{-jm\xi_0\Delta/2}-e^{jm\xi_0\Delta/2}}{-jm\xi_0 X_0}
+    = \frac{\sin\!\left(m\pi\frac{\Delta}{X_0}\right)}{m\pi}
+    = \frac{\Delta}{X_0}\sinc\!\left(m\pi\frac{\Delta}{X_0}\right).
+  \end{align*}
+  \item \textbf{Tren de triángulos $\tri_{0,\Delta}(x) \leftrightarrow \frac{\Delta}{2X_0}\sinc^2\!\left(m\pi\frac{\Delta}{2X_0}\right)$ ($0<\Delta\le X_0$):} como la convolución de dos pulsos rectangulares de anchura $\Delta/2$ da un triángulo de base $\Delta$ y altura $\Delta/2$, tenemos $\tri_{0,\Delta}(x)=\frac{2}{\Delta}(\rect_{0,\Delta/2}\convc\rect_{0,\Delta/2})(x)$. Aplicando la propiedad de convolución periódica (propiedad~7) y el par~3 con anchura $\Delta/2$:
+  \[
+    a(m) = \frac{2}{\Delta}\cdot X_0\left[\frac{\Delta}{2X_0}\sinc\!\left(m\pi\frac{\Delta}{2X_0}\right)\right]^2
+    = \frac{\Delta}{2X_0}\sinc^2\!\left(m\pi\frac{\Delta}{2X_0}\right).
+  \]
+  \item \textbf{Tren de deltas $\delta_0(x)\leftrightarrow \frac{1}{X_0}$ y Fórmula de la Suma de Poisson:} en el periodo $(-X_0/2, X_0/2)$ solo cae $\delta(x)$, luego por la definición de $\delta$ (Bloque~2),
+  \[
+    a(m) = \frac{1}{X_0}\int_{-X_0/2}^{X_0/2} \delta(x)\,e^{-jm\xi_0 x}\dif x = \frac{e^0}{X_0} = \frac{1}{X_0}.
+  \]
+  Sustituyendo $a(m)=\frac{1}{X_0}$ en la ecuación de síntesis se obtiene directamente la \textbf{Fórmula de la Suma de Poisson}:
+  \[
+    \sum_{k=-\infty}^{\infty}\delta(x-kX_0) = \frac{1}{X_0}\sum_{m=-\infty}^{\infty} e^{jm\xi_0 x}.
+  \]
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 4: Transformada de Fourier (TF) — Variable continua}
+
+Recordemos las ecuaciones de análisis y síntesis de la TF-VC:
+\[
+  F(\xi) = \int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x,
+  \qquad
+  f(x) = \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)\,e^{j\xi x}\dif\xi.
+\]
+
+\subsubsection*{Propiedades de la TF-VC}
+Sean $f(x)\leftrightarrow F(\xi)$ y $g(x)\leftrightarrow G(\xi)$:
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\int_{-\infty}^{\infty}(\alpha f+\beta g)e^{-j\xi x}\dif x = \alpha F(\xi)+\beta G(\xi)$.
+  \item \textbf{Desplazamiento $f(x-x_0)$:} cambio $u=x-x_0$ ($\dif x=\dif u$):
+  \[
+    \int_{-\infty}^{\infty} f(x-x_0)e^{-j\xi x}\dif x = \int_{-\infty}^{\infty} f(u)e^{-j\xi(u+x_0)}\dif u = e^{-j\xi x_0}\,F(\xi).
+  \]
+  \item \textbf{Modulación $f(x)e^{j\xi_0 x}$:} $\int_{-\infty}^{\infty} f(x)e^{j\xi_0 x}e^{-j\xi x}\dif x = \int_{-\infty}^{\infty} f(x)e^{-j(\xi-\xi_0)x}\dif x = F(\xi-\xi_0)$.
+  \item \textbf{Conjugación $f^*(x)$:} conjugando $F(-\xi) = \int_{-\infty}^{\infty} f(x)e^{j\xi x}\dif x$ resulta $F^*(-\xi) = \int_{-\infty}^{\infty} f^*(x)e^{-j\xi x}\dif x$.
+  \item \textbf{Reflexión $f(-x)$:} con $u=-x$ ($\dif x=-\dif u$, invirtiendo los límites de $+\infty$ a $-\infty$):
+  \[
+    \int_{-\infty}^{\infty} f(-x)e^{-j\xi x}\dif x = \int_{-\infty}^{\infty} f(u)e^{j\xi u}\dif u = F(-\xi).
+  \]
+  \item \textbf{Escalado $f(ax)$ ($a\neq 0$):} cambio $u=ax$ ($x=u/a$, $\dif x=\dif u/a$). Como en el escalado de la delta (Bloque~2), si $a<0$ la inversión de límites cambia $1/a$ en $-1/a=1/\abs{a}$:
+  \[
+    \int_{-\infty}^{\infty} f(ax)e^{-j\xi x}\dif x
+    = \frac{1}{\abs{a}}\int_{-\infty}^{\infty} f(u)e^{-j\frac{\xi}{a}u}\dif u
+    = \frac{1}{\abs{a}}\,F\!\left(\frac{\xi}{a}\right).
+  \]
+  \item \textbf{Convolución $(f\conv g)(x)$:} intercambiando integrales (Fubini) y aplicando desplazamiento (propiedad~2) a la integral interior en $x$:
+  \begin{align*}
+    \int_{-\infty}^{\infty}\left(\int_{-\infty}^{\infty} f(x')g(x-x')\dif x'\right)e^{-j\xi x}\dif x
+    &= \int_{-\infty}^{\infty} f(x')\left(\int_{-\infty}^{\infty} g(x-x')e^{-j\xi x}\dif x\right)\dif x' \\
+    &= \int_{-\infty}^{\infty} f(x')\,G(\xi)e^{-j\xi x'}\dif x' = F(\xi)\,G(\xi).
+  \end{align*}
+  \item \textbf{Producto $f(x)g(x)$:} sustituyendo la ecuación de síntesis $f(x)=\frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi')e^{j\xi' x}\dif\xi'$ en la TF de $fg$ y usando modulación (propiedad~3):
+  \begin{align*}
+    \int_{-\infty}^{\infty} f(x)g(x)e^{-j\xi x}\dif x
+    &= \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi')\left(\int_{-\infty}^{\infty} g(x)e^{-j(\xi-\xi')x}\dif x\right)\dif\xi' \\
+    &= \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi')\,G(\xi-\xi')\dif\xi' = \frac{1}{2\pi}(F\conv G)(\xi).
+  \end{align*}
+  \item \textbf{Derivación espacial $\frac{\dif^n f}{\dif x^n}$:} derivando respecto a $x$ bajo el signo integral en la ecuación de síntesis $f(x)=\frac{1}{2\pi}\int F(\xi)e^{j\xi x}\dif\xi$ (o integrando por partes en el análisis suponiendo $f(x)\to 0$ cuando $\abs{x}\to\infty$), cada derivada baja un factor $j\xi$:
+  \[
+    \frac{\dif f(x)}{\dif x} = \frac{1}{2\pi}\int_{-\infty}^{\infty} \big[j\xi F(\xi)\big]e^{j\xi x}\dif\xi
+    \implies \frac{\dif f}{\dif x}\leftrightarrow j\xi F(\xi),
+    \qquad \frac{\dif^n f}{\dif x^n}\leftrightarrow (j\xi)^n F(\xi).
+  \]
+  \item \textbf{Multiplicación por $x^n$ (derivación en frecuencia):} derivando $F(\xi)=\int_{-\infty}^{\infty} f(x)e^{-j\xi x}\dif x$ respecto a $\xi$:
+  \[
+    \frac{\dif F(\xi)}{\dif\xi} = \int_{-\infty}^{\infty} (-jx)f(x)e^{-j\xi x}\dif x
+    \implies \text{multiplicando por } j\text{ (pues } j(-j)=1\text{):}\quad x f(x)\leftrightarrow j\frac{\dif F(\xi)}{\dif\xi}.
+  \]
+  Repitiendo $n$ veces por inducción se obtiene $x^n f(x)\leftrightarrow j^n\frac{\dif^n F(\xi)}{\dif\xi^n}$.
+  \item \textbf{Integración $\int_{-\infty}^{x} f(y)\dif y$:} \emph{truco clave:} expresamos la integral acumulada como la convolución de $f$ con el escalón unitario $u$:
+  \[
+    \int_{-\infty}^{x} f(y)\dif y = \int_{-\infty}^{\infty} f(y)\,u(x-y)\dif y = (f\conv u)(x).
+  \]
+  Aplicando la propiedad de convolución (propiedad~7), el par $u(x)\leftrightarrow \pi\delta(\xi)+\frac{1}{j\xi}$ (demostrado más abajo en el par~3) y la propiedad de muestreo $F(\xi)\delta(\xi)=F(0)\delta(\xi)$ (Bloque~2):
+  \[
+    \TF\left\{\int_{-\infty}^{x} f(y)\dif y\right\}
+    = F(\xi)\left[\frac{1}{j\xi} + \pi\delta(\xi)\right]
+    = \frac{1}{j\xi}F(\xi) + \pi F(0)\,\delta(\xi).
+  \]
+  \emph{Por qué aparece el término $\pi F(0)\delta(\xi)$:} la integral tiende a $F(0)=\int_{-\infty}^{\infty} f(y)\dif y$ cuando $x\to+\infty$ y a $0$ cuando $x\to-\infty$, por lo que posee un valor medio asintótico $\frac{1}{2}F(0)$ cuyo espectro es precisamente $\pi F(0)\delta(\xi)$.
+  \item \textbf{Dualidad $F(x)\leftrightarrow 2\pi f(-\xi)$:} en la síntesis $2\pi f(x) = \int_{-\infty}^{\infty} F(\xi)e^{j\xi x}\dif\xi$, sustituimos $x\mapsto -\xi$:
+  \[
+    2\pi f(-\xi) = \int_{-\infty}^{\infty} F(u)\,e^{-j\xi u}\dif u = \TF\{F(x)\}(\xi).
+  \]
+  \item \textbf{Producto escalar (Parseval):} sustituyendo $f(x)=\frac{1}{2\pi}\int F(\xi)e^{j\xi x}\dif\xi$ en $\prodesc{f}{g}$:
+  \[
+    \int_{-\infty}^{\infty} f(x)g^*(x)\dif x
+    = \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)\left(\int_{-\infty}^{\infty} g(x)e^{-j\xi x}\dif x\right)^*\dif\xi
+    = \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)G^*(\xi)\dif\xi = \frac{1}{2\pi}\prodesc{F}{G}.
+  \]
+  \item \textbf{Simetrías (real, par, impar):} consecuencia directa de las propiedades~4 y~5: si $f=f^*$, entonces $F(\xi)=F^*(-\xi)$; si $f(x)=\pm f(-x)$, entonces $F(\xi)=\pm F(-\xi)$.
+\end{enumerate}
+
+\subsubsection*{Pares transformados de la TF-VC}
+\begin{enumerate}
+  \item \textbf{$\delta(x)\leftrightarrow 1$ y $\delta(x-x_0)\leftrightarrow e^{-j\xi x_0}$:} por la propiedad de muestreo de $\delta$ (Bloque~2),
+  \[
+    \int_{-\infty}^{\infty} \delta(x)e^{-j\xi x}\dif x = e^0 = 1,
+    \qquad
+    \int_{-\infty}^{\infty} \delta(x-x_0)e^{-j\xi x}\dif x = e^{-j\xi x_0}.
+  \]
+  \item \textbf{$e^{j\xi_0 x}\leftrightarrow 2\pi\delta(\xi-\xi_0)$, $K\leftrightarrow 2\pi K\delta(\xi)$, $\cos(\xi_0 x)$ y $\sin(\xi_0 x)$:} evaluamos la síntesis de $2\pi\delta(\xi-\xi_0)$ usando el muestreo de $\delta$ (Bloque~2):
+  \[
+    \frac{1}{2\pi}\int_{-\infty}^{\infty} 2\pi\delta(\xi-\xi_0)\,e^{j\xi x}\dif\xi = e^{j\xi_0 x}.
+  \]
+  Tomando $\xi_0=0$ y linealidad se obtiene $K\leftrightarrow 2\pi K\delta(\xi)$. Descomponiendo $\cos(\xi_0 x)=\frac{e^{j\xi_0 x}+e^{-j\xi_0 x}}{2}$ y $\sin(\xi_0 x)=\frac{e^{j\xi_0 x}-e^{-j\xi_0 x}}{2j}$ por Euler + linealidad:
+  \[
+    \cos(\xi_0 x)\leftrightarrow \pi\big[\delta(\xi-\xi_0)+\delta(\xi+\xi_0)\big],
+    \qquad
+    \sin(\xi_0 x)\leftrightarrow \frac{\pi}{j}\big[\delta(\xi-\xi_0)-\delta(\xi+\xi_0)\big].
+  \]
+  \item \textbf{Escalón unitario $u(x)\leftrightarrow \pi\delta(\xi)+\frac{1}{j\xi}$:} descomponemos $u(x)$ en su parte par constante y su parte impar:
+  \[
+    u(x) = \frac{1}{2} + \frac{1}{2}\sgn(x).
+  \]
+  Por el par~2 con $K=\frac{1}{2}$, $\TF\{\frac{1}{2}\} = \pi\delta(\xi)$. Para hallar $S(\xi)=\TF\{\frac{1}{2}\sgn(x)\}$, observamos que $\frac{\dif}{\dif x}\big[\frac{1}{2}\sgn(x)\big]=\delta(x)$. Aplicando la propiedad de derivación (propiedad~9) y el par~1: $j\xi\,S(\xi) = 1$. La solución general distribucional es $S(\xi) = \frac{1}{j\xi} + C\delta(\xi)$ (pues $\xi\delta(\xi)=0$, Bloque~2); como $\frac{1}{2}\sgn(x)$ es impar, su TF $S(\xi)$ debe ser impar (propiedad~14), y dado que $\delta(\xi)$ es par (Bloque~2) necesariamente $C=0$, luego $S(\xi)=\frac{1}{j\xi}$. Sumando ambas partes: $\TF\{u(x)\} = \pi\delta(\xi) + \frac{1}{j\xi}$.
+  \item \textbf{Pulso rectangular $\rect(x/\Delta)\leftrightarrow \Delta\sinc(\frac{\Delta}{2}\xi)$ y $\frac{\Delta}{2\pi}\sinc(\frac{\Delta}{2}x)\leftrightarrow\rect(\xi/\Delta)$:}
+  \[
+    \int_{-\Delta/2}^{\Delta/2} 1\cdot e^{-j\xi x}\dif x
+    = \left[\frac{e^{-j\xi x}}{-j\xi}\right]_{-\Delta/2}^{\Delta/2}
+    = \frac{e^{j\frac{\Delta}{2}\xi}-e^{-j\frac{\Delta}{2}\xi}}{j\xi}
+    = \frac{2\sin\!\left(\frac{\Delta}{2}\xi\right)}{\xi}
+    = \Delta\,\sinc\!\left(\frac{\Delta}{2}\xi\right).
+  \]
+  Aplicando ahora la propiedad de \textbf{dualidad} (propiedad~12: $F(x)\leftrightarrow 2\pi f(-\xi)$) y la paridad de $\rect$:
+  \[
+    \Delta\sinc\!\left(\frac{\Delta}{2}x\right) \xleftrightarrow{\;\TF\;} 2\pi\rect\!\left(\frac{-\xi}{\Delta}\right) = 2\pi\rect\!\left(\frac{\xi}{\Delta}\right)
+    \implies \frac{\Delta}{2\pi}\sinc\!\left(\frac{\Delta}{2}x\right) \xleftrightarrow{\;\TF\;} \rect\!\left(\frac{\xi}{\Delta}\right).
+  \]
+  \item \textbf{Pulso triangular $\tri(x/\Delta)\leftrightarrow \frac{\Delta}{2}\sinc^2(\frac{\Delta}{4}\xi)$:} como $\tri(x/\Delta)=\frac{2}{\Delta}\big[\rect(\frac{x}{\Delta/2})\conv\rect(\frac{x}{\Delta/2})\big]$, aplicando la propiedad de convolución (propiedad~7) y el par~4 con anchura $\Delta/2$:
+  \[
+    \TF\!\left\{\tri\!\left(\frac{x}{\Delta}\right)\right\}
+    = \frac{2}{\Delta}\left[\frac{\Delta}{2}\sinc\!\left(\frac{\Delta}{4}\xi\right)\right]^2
+    = \frac{\Delta}{2}\sinc^2\!\left(\frac{\Delta}{4}\xi\right).
+  \]
+  \item \textbf{Exponenciales causales $\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(x)\leftrightarrow \frac{1}{(\alpha+j\xi)^n}$ ($\Re\{\alpha\}>0$, $n\ge 1$):}
+  Para $n=1$, integramos directamente (el límite en $+\infty$ se anula precisamente porque $\Re\{\alpha\}>0$):
+  \[
+    \int_{0}^{\infty} e^{-(\alpha+j\xi)x}\dif x
+    = \left[\frac{e^{-(\alpha+j\xi)x}}{-(\alpha+j\xi)}\right]_{0}^{\infty}
+    = \frac{1}{\alpha+j\xi}.
+  \]
+  Para $n=2$, aplicamos la propiedad de multiplicación por $x$ (propiedad~10: $xf(x)\leftrightarrow j\frac{\dif F}{\dif\xi}$):
+  \[
+    \TF\big\{x e^{-\alpha x}u(x)\big\} = j\frac{\dif}{\dif\xi}\left(\frac{1}{\alpha+j\xi}\right) = j\cdot\frac{-j}{(\alpha+j\xi)^2} = \frac{1}{(\alpha+j\xi)^2}.
+  \]
+  Por inducción sobre $n$: suponiendo $\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(x)\leftrightarrow (\alpha+j\xi)^{-n}$, multiplicamos por $\frac{x}{n}$ usando de nuevo $xf(x)\leftrightarrow j\frac{\dif F}{\dif\xi}$:
+  \[
+    \TF\!\left\{\frac{x^n}{n!}e^{-\alpha x}u(x)\right\}
+    = \frac{j}{n}\frac{\dif}{\dif\xi}(\alpha+j\xi)^{-n}
+    = \frac{j}{n}\big(-n\,j(\alpha+j\xi)^{-n-1}\big)
+    = \frac{1}{(\alpha+j\xi)^{n+1}}.
+  \]
+  \item \textbf{Señales periódicas, tren de deltas y tren de pulsos:}
+  Si $f_0(x)=\sum_{m=-\infty}^{\infty} a(m)e^{jm\xi_0 x}$, aplicando linealidad y el par~2 ($e^{jm\xi_0 x}\leftrightarrow 2\pi\delta(\xi-m\xi_0)$) se obtiene inmediatamente:
+  \[
+    \sum_{m=-\infty}^{\infty} a(m)e^{jm\xi_0 x} \xleftrightarrow{\;\TF\;} 2\pi\sum_{m=-\infty}^{\infty} a(m)\,\delta(\xi-m\xi_0).
+  \]
+  \begin{itemize}
+    \item \emph{Tren de deltas:} por la \textbf{Fórmula de la Suma de Poisson} (Bloque~3), $\sum_k\delta(x-kX_0)$ tiene coeficientes $a(m)=\frac{1}{X_0}$, luego su TF es $\frac{2\pi}{X_0}\sum_{m=-\infty}^{\infty}\delta(\xi-m\xi_0)$.
+    \item \emph{Tren de pulsos $\rect_{0,\Delta}(x)$:} sustituyendo sus coeficientes DSF $a(m)=\frac{\Delta}{X_0}\sinc(m\pi\frac{\Delta}{X_0})$ (Bloque~3) en la fórmula general resulta $\frac{2\pi\Delta}{X_0}\sum_{m=-\infty}^{\infty}\sinc\!\left(m\pi\frac{\Delta}{X_0}\right)\delta(\xi-m\xi_0)$.
+  \end{itemize}
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 5: DSF — Variable discreta (\texorpdfstring{$\Omega_0 = \frac{2\pi}{N_0}$}{Omega0 = 2pi/N0})}
+
+En variable discreta, las exponenciales armónicas $\phi(n;m)=e^{jm\Omega_0 n}$ son periódicas tanto en $n$ como en $m$ con periodo $N_0$, por lo que solo existen $N_0$ armónicos distintos. Su ortogonalidad se deduce directamente de la \textbf{serie geométrica} (Bloque~1) con $r=e^{j(k-m)\Omega_0}$:
+\[
+  \sum_{n=0}^{N_0-1} e^{j(k-m)\Omega_0 n}
+  = \begin{cases}
+      N_0, & \text{si } k-m = rN_0\ (r\in\Z)\ \text{pues } e^{j2\pi r n}=1,\\[4pt]
+      \dfrac{1 - e^{j(k-m)\Omega_0 N_0}}{1 - e^{j(k-m)\Omega_0}} = \dfrac{1-1}{1-e^{j(k-m)\Omega_0}} = 0, & \text{en otro caso.}
+    \end{cases}
+\]
+Multiplicando $x_0(n)=\sum_{k=\per{N_0}} a(k)e^{jk\Omega_0 n}$ por $e^{-jm\Omega_0 n}$ y sumando en $n=\per{N_0}$ sobrevive solo $k\equiv m\pmod{N_0}$, obteniendo la ecuación de análisis $a(m)=\frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)e^{-jm\Omega_0 n}$ (que es también $N_0$-periódica en $m$).
+
+\subsubsection*{Propiedades del DSF-VD}
+Sean $x_0(n)\leftrightarrow a(m)$ y $y_0(n)\leftrightarrow b(m)$ en $\Desp(N_0)$:
+\begin{enumerate}
+  \item \textbf{Linealidad, desplazamiento $x_0(n-n_0)$, modulación $x_0(n)e^{jM\Omega_0 n}$, conjugación $x_0^*(n)$ y reflexión $x_0(-n)$:} se demuestran con los mismos cambios de índice que en el Bloque~3 sobre la suma finita $\sum_{n=\per{N_0}}$ (al ser los sumandos $N_0$-periódicos, cualquier desplazamiento o inversión recorre exactamente los mismos $N_0$ residuos módulo $N_0$):
+  \begin{align*}
+    \frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n-n_0)e^{-jm\Omega_0 n} &= e^{-jm\Omega_0 n_0}\frac{1}{N_0}\sum_{u=\per{N_0}} x_0(u)e^{-jm\Omega_0 u} = a(m)e^{-jm\Omega_0 n_0}, \\
+    \frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)e^{j(M-m)\Omega_0 n} &= a(m-M), \qquad
+    a^*(-m) = \frac{1}{N_0}\sum_{n=\per{N_0}} x_0^*(n)e^{-jm\Omega_0 n},
+  \end{align*}
+  y con $u=-n$, $\frac{1}{N_0}\sum_{n=\per{N_0}} x_0(-n)e^{-jm\Omega_0 n} = \frac{1}{N_0}\sum_{u=\per{N_0}} x_0(u)e^{jm\Omega_0 u} = a(-m)$.
+  \item \textbf{Inserción de ceros (expansión por $p\in\N$):} sea $x_0^{(p)}(n)=x_0(n/p)$ si $p\mid n$ y $0$ en otro caso. Su periodo es $N_0'=pN_0$ y su pulsación fundamental $\Omega_0'=\frac{2\pi}{pN_0}=\frac{\Omega_0}{p}$. En el análisis sobre $n=0,\dots,pN_0-1$, solo contribuyen los índices múltiplos $n=pk$ ($k=0,\dots,N_0-1$):
+  \[
+    a'(m) = \frac{1}{pN_0}\sum_{k=0}^{N_0-1} x_0(k)\,e^{-jm\frac{\Omega_0}{p}(pk)}
+    = \frac{1}{p}\left(\frac{1}{N_0}\sum_{k=0}^{N_0-1} x_0(k)\,e^{-jm\Omega_0 k}\right)
+    = \frac{1}{p}\,a(m).
+  \]
+  (Obsérvese que $a'(m)$ tiene periodo $N_0$, repitiéndose $p$ veces dentro de un periodo $pN_0$.)
+  \item \textbf{Convolución periódica $(x_0\convc y_0)(n)=\sum_{k=\per{N_0}} x_0(k)y_0(n-k)$:} intercambiando sumas y aplicando desplazamiento:
+  \[
+    \frac{1}{N_0}\sum_{n=\per{N_0}}\sum_{k=\per{N_0}} x_0(k)y_0(n-k)e^{-jm\Omega_0 n}
+    = \sum_{k=\per{N_0}} x_0(k)\,b(m)e^{-jm\Omega_0 k} = N_0\,a(m)\,b(m).
+  \]
+  \item \textbf{Producto $x_0(n)y_0(n)$:} sustituyendo $x_0(n)=\sum_{k=\per{N_0}} a(k)e^{jk\Omega_0 n}$ y usando modulación:
+  \[
+    \frac{1}{N_0}\sum_{n=\per{N_0}}\left(\sum_{k=\per{N_0}} a(k)e^{jk\Omega_0 n}\right) y_0(n)e^{-jm\Omega_0 n}
+    = \sum_{k=\per{N_0}} a(k)\,b(m-k) = (a\convc b)(m).
+  \]
+  \item \textbf{Primera diferencia y suma acumulada:} por linealidad y desplazamiento en $n_0=1$,
+  \[
+    x_0(n) - x_0(n-1) \;\leftrightarrow\; a(m) - a(m)e^{-jm\Omega_0} = \big(1-e^{-jm\Omega_0}\big)a(m).
+  \]
+  Para la suma $s_0(n)=\sum_{k=-\infty}^{n} x_0(k)$, notar que $s_0(n+N_0)-s_0(n)=\sum_{k=n+1}^{n+N_0} x_0(k)=N_0 a(0)$, luego $s_0$ solo es $N_0$-periódica si $a(0)=0$. Como $s_0(n)-s_0(n-1)=x_0(n)$, aplicando la primera diferencia a $s_0\leftrightarrow c(m)$ resulta $(1-e^{-jm\Omega_0})c(m)=a(m) \implies c(m)=\frac{a(m)}{1-e^{-jm\Omega_0}}$ ($m\not\equiv 0\pmod{N_0}$).
+  \item \textbf{Parseval y simetrías:} sustituyendo $x_0(n)=\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}$ en el producto escalar resulta
+  \[
+    \prodesc{x_0}{y_0} = \sum_{n=\per{N_0}} x_0(n)y_0^*(n)
+    = N_0\sum_{m=\per{N_0}} a(m)b^*(m) = N_0\prodesc{a}{b}.
+  \]
+  Las simetrías (real, par, impar) siguen inmediatamente de conjugación y reflexión.
+\end{enumerate}
+
+\subsubsection*{Pares transformados del DSF-VD}
+\begin{enumerate}
+  \item \textbf{$e^{jp\Omega_0 n}$, $K$, $\cos(p\Omega_0 n)$ y $\sin(p\Omega_0 n)$:} por la relación de ortogonalidad demostrada al inicio de este bloque, el análisis de $e^{jp\Omega_0 n}$ vale $1$ siempre que $m-p=kN_0$ ($k\in\Z$) y $0$ en el resto, es decir, $a(m)=\sum_{k=-\infty}^{\infty}\delta(m-p-kN_0)$. Con $p=0$ y linealidad se obtiene $K\leftrightarrow \sum_k K\delta(m-kN_0)$; aplicando Euler y linealidad resultan los pares del coseno y del seno.
+  \item \textbf{Tren discreto de deltas $\delta_0(n)=\sum_k\delta(n-kN_0)\leftrightarrow \frac{1}{N_0}$:} en el periodo $n\in\{0,\dots,N_0-1\}$ solo es no nulo $n=0$ (donde vale $1$), luego $a(m)=\frac{1}{N_0}\cdot 1\cdot e^0 = \frac{1}{N_0}$ para todo $m\in\Z$.
+  \item \textbf{Tren de pulsos discretos $\sum_k\rect_{2N+1}(n-kN_0)$ ($2N+1\le N_0$):} elegimos el periodo centrado en $0$, donde la señal vale $1$ para $-N\le n\le N$ y $0$ en el resto. Para $m$ múltiplo de $N_0$, $e^{-jm\Omega_0 n}=1$ y $a(m)=\frac{2N+1}{N_0}$. Para $m$ no múltiplo de $N_0$, aplicamos la \textbf{serie geométrica simétrica} (Bloque~1) con $r=e^{-jm\Omega_0}$ y sacamos factor común $e^{-jm\Omega_0/2}$ en numerador y denominador:
+  \begin{align*}
+    a(m) &= \frac{1}{N_0}\sum_{n=-N}^{N} e^{-jm\Omega_0 n}
+    = \frac{1}{N_0}\,\frac{e^{jm\Omega_0 N} - e^{-jm\Omega_0(N+1)}}{1 - e^{-jm\Omega_0}} \\
+    &= \frac{1}{N_0}\,\frac{e^{-jm\Omega_0/2}\Big[e^{jm\Omega_0(N+\frac{1}{2})} - e^{-jm\Omega_0(N+\frac{1}{2})}\Big]}{e^{-jm\Omega_0/2}\Big[e^{jm\Omega_0/2} - e^{-jm\Omega_0/2}\Big]}
+    = \frac{1}{N_0}\,\frac{\sin\!\big(m\Omega_0(N+\frac{1}{2})\big)}{\sin\!\left(\frac{m\Omega_0}{2}\right)}.
+  \end{align*}
+  (Cuando $m\to kN_0$, por L'Hôpital el cociente tiende a $\frac{2N+1}{N_0}$, coincidiendo con el valor exacto.)
+  \item \textbf{Dualidad $a(n)\leftrightarrow \frac{1}{N_0}x_0(-m)$:} en la ecuación de síntesis $x_0(k)=\sum_{n=\per{N_0}} a(n)e^{jn\Omega_0 k}$, evaluamos en $k=-m$ y dividimos por $N_0$:
+  \[
+    \frac{1}{N_0}x_0(-m) = \frac{1}{N_0}\sum_{n=\per{N_0}} a(n)\,e^{-jm\Omega_0 n} = \DSF\{a(n)\}(m).
+  \]
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 6: Transformada de Fourier (TF) — Variable discreta}
+
+Recordemos las ecuaciones de análisis y síntesis de la TF-VD (DTFT):
+\[
+  X(\Omega) = \sum_{n=-\infty}^{\infty} x(n)\,e^{-j\Omega n},
+  \qquad
+  x(n) = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)\,e^{j\Omega n}\dif\Omega.
+\]
+
+\subsubsection*{Propiedades de la TF-VD}
+\begin{enumerate}
+  \item \textbf{Periodicidad $X(\Omega+2\pi)=X(\Omega)$:} para todo entero $n\in\Z$, $e^{-j(\Omega+2\pi)n}=e^{-j\Omega n}e^{-j2\pi n}=e^{-j\Omega n}$, luego cada término de la suma es $2\pi$-periódico en $\Omega$.
+  \item \textbf{Linealidad, desplazamiento $x(n-n_0)$, modulación $x(n)e^{j\Omega_0 n}$, conjugación $x^*(n)$ y reflexión $x(-n)$:} se prueban directamente sobre $\sum_{n=-\infty}^{\infty} x(n)e^{-j\Omega n}$ exactamente igual que en el Bloque~4 (sustituyendo integrales por sumas):
+  \begin{itemize}
+    \item $u=n-n_0 \implies \sum_n x(n-n_0)e^{-j\Omega n} = e^{-j\Omega n_0}\sum_u x(u)e^{-j\Omega u} = X(\Omega)e^{-j\Omega n_0}$.
+    \item $\sum_n x(n)e^{j\Omega_0 n}e^{-j\Omega n} = \sum_n x(n)e^{-j(\Omega-\Omega_0)n} = X(\Omega-\Omega_0)$.
+    \item $X^*(-\Omega) = \left(\sum_n x(n)e^{j\Omega n}\right)^* = \sum_n x^*(n)e^{-j\Omega n}$; \quad con $u=-n$, $\sum_n x(-n)e^{-j\Omega n} = X(-\Omega)$.
+  \end{itemize}
+  \item \textbf{Dualidad con el DSF-VC ($X_0=2\pi$, $\xi_0=1$):} sea $f_0(\Omega)=\sum_{m=-\infty}^{\infty} a(m)e^{jm\Omega}$ el DSF-VC de una señal $2\pi$-periódica. Renombrando $n=-m$ en la suma resulta $f_0(\Omega)=\sum_{n=-\infty}^{\infty} a(-n)e^{-j\Omega n}$, que es exactamente la ecuación de análisis TF-VD de la secuencia $x(n)=a(-n)$. Por tanto, $x(n)=a(-n) \xleftrightarrow{\text{TF-VD}} X(\Omega)=f_0(\Omega)$.
+  \item \textbf{Inserción de ceros $x^{(p)}(n)$ ($x(n/p)$ si $p\mid n$, $0$ en otro caso):} solo sobreviven los índices $n=pk$ ($k\in\Z$):
+  \[
+    \sum_{n=-\infty}^{\infty} x^{(p)}(n)e^{-j\Omega n} = \sum_{k=-\infty}^{\infty} x(k)e^{-j\Omega(pk)} = \sum_{k=-\infty}^{\infty} x(k)e^{-j(p\Omega)k} = X(p\Omega).
+  \]
+  \item \textbf{Convolución $(x\conv y)(n)$ y producto $x(n)y(n)$:} intercambiando sumas y aplicando desplazamiento:
+  \[
+    \sum_{n=-\infty}^{\infty}\sum_{k=-\infty}^{\infty} x(k)y(n-k)e^{-j\Omega n}
+    = \sum_{k=-\infty}^{\infty} x(k)\,Y(\Omega)e^{-j\Omega k} = X(\Omega)Y(\Omega).
+  \]
+  Para el producto, sustituyendo $x(n)=\frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega')e^{j\Omega' n}\dif\Omega'$ en la TF-VD de $xy$ y usando modulación:
+  \[
+    \sum_{n=-\infty}^{\infty} x(n)y(n)e^{-j\Omega n}
+    = \frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega')Y(\Omega-\Omega')\dif\Omega' = \frac{1}{2\pi}(X\convc Y)(\Omega).
+  \]
+  \item \textbf{Primera diferencia y suma acumulada:} por linealidad y desplazamiento, $x(n)-x(n-1)\leftrightarrow (1-e^{-j\Omega})X(\Omega)$. Para la suma acumulada, la escribimos como convolución discreta con el escalón $u(n)$: $\sum_{k=-\infty}^{n} x(k) = (x\conv u)(n)$. Usando convolución, el par de $u(n)$ (demostrado abajo) y la propiedad de muestreo $X(\Omega)\delta(\Omega-2\pi k)=X(2\pi k)\delta(\Omega-2\pi k)=X(0)\delta(\Omega-2\pi k)$ (por $2\pi$-periodicidad de $X$):
+  \[
+    \sum_{k=-\infty}^{n} x(k) \;\leftrightarrow\; X(\Omega)\left[\frac{1}{1-e^{-j\Omega}}+\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)\right]
+    = \frac{X(\Omega)}{1-e^{-j\Omega}} + \pi X(0)\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k).
+  \]
+  \item \textbf{Multiplicación por $n$ ($n\,x(n)\leftrightarrow j\frac{\dif X(\Omega)}{\dif\Omega}$):} derivando $X(\Omega)=\sum_n x(n)e^{-j\Omega n}$ respecto a $\Omega$ resulta $\frac{\dif X}{\dif\Omega}=\sum_n (-jn)x(n)e^{-j\Omega n}$; multiplicando por $j$ queda $j\frac{\dif X}{\dif\Omega}=\sum_n n\,x(n)e^{-j\Omega n}$.
+  \item \textbf{Parseval y simetrías:} sustituyendo $x(n)=\frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)e^{j\Omega n}\dif\Omega$ en $\sum_n x(n)y^*(n)$ se obtiene $\frac{1}{2\pi}\int_{\per{2\pi}} X(\Omega)Y^*(\Omega)\dif\Omega = \frac{1}{2\pi}\prodesc{X}{Y}$. Las simetrías real/par/impar siguen de conjugación y reflexión.
+\end{enumerate}
+
+\subsubsection*{Pares transformados de la TF-VD}
+\begin{enumerate}
+  \item \textbf{$\delta(n)\leftrightarrow 1$ y $\delta(n-n_0)\leftrightarrow e^{-j\Omega n_0}$:} en la suma $\sum_n \delta(n-n_0)e^{-j\Omega n}$ solo sobrevive $n=n_0$, dando $e^{-j\Omega n_0}$ (y $1$ para $n_0=0$).
+  \item \textbf{$e^{j\Omega_0 n}$, $K$, $\cos(\Omega_0 n)$ y $\sin(\Omega_0 n)$:} evaluamos la síntesis de $2\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-\Omega_0-2\pi k)$ en un periodo de longitud $2\pi$ que contenga exactamente una réplica $\Omega_0+2\pi k_0$:
+  \[
+    \frac{1}{2\pi}\int_{\per{2\pi}} 2\pi\delta(\Omega-\Omega_0-2\pi k_0)\,e^{j\Omega n}\dif\Omega
+    = e^{j(\Omega_0+2\pi k_0)n} = e^{j\Omega_0 n}.
+  \]
+  (La suma periódica en $2\pi k$ es imprescindible para preservar la $2\pi$-periodicidad de $X(\Omega)$.) Con $\Omega_0=0$ y linealidad resulta $K\leftrightarrow 2\pi K\sum_k\delta(\Omega-2\pi k)$; con Euler resultan $\cos(\Omega_0 n)$ y $\sin(\Omega_0 n)$.
+  \item \textbf{Escalón discreto $u(n)\leftrightarrow \frac{1}{1-e^{-j\Omega}}+\pi\sum_{k=-\infty}^{\infty}\delta(\Omega-2\pi k)$:} separamos $u(n)=\frac{1}{2}+\frac{1}{2}\sgn_d(n)$, donde $\sgn_d(n)=1$ para $n\ge 0$ y $-1$ para $n<0$. La constante $\frac{1}{2}$ aporta $\pi\sum_k\delta(\Omega-2\pi k)$ (par~2). Para la parte impar desplazada $s(n)=\frac{1}{2}\sgn_d(n)$, su primera diferencia es $s(n)-s(n-1)=\delta(n)$; aplicando la propiedad~6 queda $(1-e^{-j\Omega})S(\Omega)=1$. Su solución general $2\pi$-periódica es $S(\Omega)=\frac{1}{1-e^{-j\Omega}}+C\sum_k\delta(\Omega-2\pi k)$. Como $\frac{1}{1-e^{-j\Omega}} = \frac{1}{2}+\frac{1}{2j}\cot(\Omega/2)$ tiene media $\frac{1}{2}$ (justo igual a $s(0)=\frac{1}{2}$ en la síntesis $\frac{1}{2\pi}\int_{-\pi}^{\pi} S(\Omega)\dif\Omega$), se concluye $C=0$, de donde $\mathbf{TF}\{u(n)\} = \frac{1}{1-e^{-j\Omega}}+\pi\sum_k\delta(\Omega-2\pi k)$.
+  \item \textbf{Pulso discreto $\rect_{2N+1}(n)\leftrightarrow \frac{\sin((N+1/2)\Omega)}{\sin(\Omega/2)}$:} exactamente el mismo cálculo con la \textbf{serie geométrica simétrica} (Bloque~1) realizado en el par~3 del Bloque~5 (sin el factor $1/N_0$):
+  \[
+    \sum_{n=-N}^{N} e^{-j\Omega n}
+    = \frac{e^{j\Omega N}-e^{-j\Omega(N+1)}}{1-e^{-j\Omega}}
+    = \frac{e^{j(N+\frac{1}{2})\Omega}-e^{-j(N+\frac{1}{2})\Omega}}{e^{j\Omega/2}-e^{-j\Omega/2}}
+    = \frac{\sin\!\big((N+\frac{1}{2})\Omega\big)}{\sin\!\left(\frac{\Omega}{2}\right)}.
+  \]
+  \item \textbf{Exponenciales causales $\frac{(n+p-1)!}{n!(p-1)!}a^n u(n)\leftrightarrow \frac{1}{(1-ae^{-j\Omega})^p}$ ($\abs{a}<1$, $p\ge 1$):}
+  Para $p=1$, aplicamos la \textbf{serie geométrica infinita} (Bloque~1) con razón $r=ae^{-j\Omega}$ (converge porque $\abs{r}=\abs{a}<1$):
+  \[
+    \sum_{n=0}^{\infty} (ae^{-j\Omega})^n = \frac{1}{1-ae^{-j\Omega}}.
+  \]
+  Para $p=2$, derivamos la identidad anterior respecto al parámetro $a$ (dentro de $\abs{a}<1$ la serie de potencias puede derivarse término a término):
+  \[
+    \frac{\dif}{\dif a}\left(\frac{1}{1-ae^{-j\Omega}}\right) = \frac{e^{-j\Omega}}{(1-ae^{-j\Omega})^2}
+    = \sum_{n=1}^{\infty} n a^{n-1}e^{-j\Omega n}.
+  \]
+  Multiplicando ambos miembros por $e^{j\Omega}$ y renombrando $k=n-1\ge 0$ (luego $n=k+1$):
+  \[
+    \frac{1}{(1-ae^{-j\Omega})^2} = \sum_{k=0}^{\infty} (k+1)a^k e^{-j\Omega k}
+    \implies (n+1)a^n u(n)\leftrightarrow \frac{1}{(1-ae^{-j\Omega})^2}.
+  \]
+  Derivando $p-1$ veces respecto a $a$ y dividiendo por $(p-1)!$ (y ajustando el desplazamiento $e^{j(p-1)\Omega}$ con $k=n-(p-1)$) se obtiene la fórmula general $\binom{n+p-1}{p-1}a^n u(n) = \frac{(n+p-1)!}{n!(p-1)!}a^n u(n) \leftrightarrow \frac{1}{(1-ae^{-j\Omega})^p}$.
+  \item \textbf{Señales periódicas discretas, tren de deltas y tren de pulsos:}
+  Sea $x_0(n)=\sum_{m=0}^{N_0-1} a(m)e^{jm\Omega_0 n}$ una señal $N_0$-periódica ($\Omega_0=\frac{2\pi}{N_0}$). Aplicando el par~2 a cada término y agrupando $m'=m+kN_0$ (usando que $a(m+kN_0)=a(m)$ es $N_0$-periódica):
+  \[
+    X(\Omega) = 2\pi\sum_{m=0}^{N_0-1} a(m)\sum_{k=-\infty}^{\infty} \delta\big(\Omega - (m+kN_0)\Omega_0\big)
+    = 2\pi\sum_{m=-\infty}^{\infty} a(m)\,\delta(\Omega - m\Omega_0).
+  \]
+  \emph{(Nota: en el formulario impreso aparece $\sum_{m=-\infty}^{\infty}$ también en la síntesis izquierda; la síntesis correcta en VD suma sobre un único periodo $m=\per{N_0}$, mientras que la TF derecha sí suma sobre todo $m\in\Z$.)} Sustituyendo $a(m)=\frac{1}{N_0}$ (Bloque~5) resulta $\sum_k\delta(n-kN_0)\leftrightarrow \frac{2\pi}{N_0}\sum_m\delta(\Omega-m\Omega_0)$, y sustituyendo los $a(m)$ del tren de pulsos (Bloque~5) resulta el último par de la tabla.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 7: Transformada de Laplace (bilateral)}
+
+La Transformada de Laplace bilateral se define mediante
+\[
+  F(s) = \int_{-\infty}^{\infty} f(x)\,e^{-sx}\dif x, \qquad s = \sigma + j\xi \in \C,
+\]
+convergente en la \textbf{Región de Convergencia (ROC)} $R_F = \{s\in\C : \int_{-\infty}^{\infty}\abs{f(x)}e^{-\sigma x}\dif x < \infty\}$, que siempre es una franja vertical del plano $s$ (pues la convergencia absoluta solo depende de $\sigma=\Re\{s\}$).
+
+\subsubsection*{Propiedades de la Transformada de Laplace}
+Sean $f(x)\leftrightarrow F(s)$ (ROC $R_F$) y $g(x)\leftrightarrow G(s)$ (ROC $R_G$):
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\int (\alpha f+\beta g)e^{-sx}\dif x = \alpha F(s)+\beta G(s)$ siempre que ambas integrales converjan, es decir, al menos en $R_F\cap R_G$ (la ROC puede ampliarse si se produce una cancelación polo--cero entre los dos términos).
+  \item \textbf{Desplazamiento $f(x-x_0)$:} con el cambio $u=x-x_0$ ($\dif x=\dif u$),
+  \[
+    \int_{-\infty}^{\infty} f(x-x_0)e^{-sx}\dif x = e^{-sx_0}\int_{-\infty}^{\infty} f(u)e^{-su}\dif u = F(s)e^{-sx_0}.
+  \]
+  Como $\abs{e^{-sx_0}}=e^{-\sigma x_0}$ es finito y no nulo para todo $s\in\C$, la ROC no cambia: $R_F$.
+  \item \textbf{Desplazamiento en $s$ (modulación $f(x)e^{s_0 x}$):}
+  \[
+    \int_{-\infty}^{\infty} f(x)e^{s_0 x}e^{-sx}\dif x = \int_{-\infty}^{\infty} f(x)e^{-(s-s_0)x}\dif x = F(s-s_0).
+  \]
+  Converge si y solo si $s-s_0\in R_F \iff s\in R_F+\Re\{s_0\}$ (franja desplazada en $\Re\{s_0\}$).
+  \item \textbf{Conjugación $f^*(x)$:} conjugando $F(s^*) = \int_{-\infty}^{\infty} f(x)e^{-s^* x}\dif x$ (y usando $(e^{-s^* x})^*=e^{-sx}$ porque $x\in\R$):
+  \[
+    F^*(s^*) = \int_{-\infty}^{\infty} f^*(x)e^{-sx}\dif x.
+  \]
+  Como $\Re\{s^*\}=\Re\{s\}$, la ROC permanece igual: $R_F$.
+  \item \textbf{Reflexión $f(-x)$:} cambio $u=-x$ ($\dif x=-\dif u$, invirtiendo límites):
+  \[
+    \int_{-\infty}^{\infty} f(-x)e^{-sx}\dif x = \int_{-\infty}^{\infty} f(u)e^{-(-s)u}\dif u = F(-s),
+  \]
+  convergente si y solo si $-s\in R_F \iff s\in -R_F$ (ROC reflejada respecto al eje imaginario).
+  \item \textbf{Escalado $f(ax)$ ($a\neq 0$):} cambio $u=ax$ ($\dif x=\dif u/a$, con factor $\frac{1}{\abs{a}}$ por la posible inversión de límites si $a<0$):
+  \[
+    \int_{-\infty}^{\infty} f(ax)e^{-sx}\dif x = \frac{1}{\abs{a}}\int_{-\infty}^{\infty} f(u)e^{-\frac{s}{a}u}\dif u = \frac{1}{\abs{a}}\,F\!\left(\frac{s}{a}\right),
+  \]
+  convergente cuando $s/a\in R_F \iff s\in a R_F$ (ROC escalada —y reflejada si $a<0$—).
+  \item \textbf{Convolución $(f\conv g)(x)$:} intercambiando integrales (Fubini, válido para todo $s\in R_F\cap R_G$) y aplicando desplazamiento (propiedad~2):
+  \[
+    \int_{-\infty}^{\infty}\left(\int_{-\infty}^{\infty} f(x')g(x-x')\dif x'\right)e^{-sx}\dif x
+    = \int_{-\infty}^{\infty} f(x')G(s)e^{-sx'}\dif x' = F(s)G(s),
+  \]
+  con ROC al menos $R_F\cap R_G$ (puede ampliarse si un cero de $F$ cancela un polo de $G$ o viceversa).
+  \item \textbf{Derivada $1.$ª y $n$-ésima:} integrando por partes para $s\in R_F$ (donde $f(x)e^{-sx}\to 0$ cuando $x\to\pm\infty$):
+  \[
+    \int_{-\infty}^{\infty} f'(x)e^{-sx}\dif x = \underbrace{\Big[f(x)e^{-sx}\Big]_{-\infty}^{\infty}}_{=0} + s\int_{-\infty}^{\infty} f(x)e^{-sx}\dif x = sF(s).
+  \]
+  La ROC es al menos $R_F$ (puede ampliarse si $s$ cancela un polo en $s=0$). Repitiendo $n$ veces: $\frac{\dif^n f}{\dif x^n}\leftrightarrow s^n F(s)$.
+  \item \textbf{Integración $\int_{-\infty}^{x} f(y)\dif y$:} expresándola como convolución $(f\conv u)(x)$ y aplicando la propiedad~7 junto con el par $u(x)\leftrightarrow \frac{1}{s}$ ($\Re\{s\}>0$, demostrado abajo):
+  \[
+    \mathcal{L}\left\{\int_{-\infty}^{x} f(y)\dif y\right\} = F(s)\cdot\frac{1}{s},
+    \qquad \text{ROC: al menos } R_F\cap\{\Re\{s\}>0\}.
+  \]
+  (A diferencia de la TF-VC, aquí \emph{no} aparece ningún impulso $\pi F(0)\delta(\xi)$ porque la ROC exige $\Re\{s\}>0$, evitando el eje imaginario $\sigma=0$.)
+  \item \textbf{Derivación en $s$ ($-x\,f(x)\leftrightarrow \frac{\dif F(s)}{\dif s}$):} derivando bajo el signo integral (holomorfía en el interior de $R_F$):
+  \[
+    \frac{\dif F(s)}{\dif s} = \int_{-\infty}^{\infty} f(x)\,\frac{\partial}{\partial s}\big(e^{-sx}\big)\dif x = \int_{-\infty}^{\infty} \big[-x\,f(x)\big]e^{-sx}\dif x,
+    \qquad \text{ROC: } R_F.
+  \]
+\end{enumerate}
+
+\subsubsection*{Pares transformados de la Transformada de Laplace}
+\begin{enumerate}
+  \item \textbf{$\delta(x)\leftrightarrow 1$, $\delta(x-x_0)\leftrightarrow e^{-sx_0}$ y $\delta^{(n)}(x)\leftrightarrow s^n$ (ROC: $\forall s\in\C$):} aplicando directamente la definición de $\delta^{(n)}$ (Bloque~2) con $f(x)=e^{-sx}$ (cuya derivada $n$-ésima en $0$ es $(-s)^n$):
+  \[
+    \int_{-\infty}^{\infty} \delta^{(n)}(x)e^{-sx}\dif x = (-1)^n(-s)^n = s^n,
+    \qquad
+    \int_{-\infty}^{\infty} \delta(x-x_0)e^{-sx}\dif x = e^{-sx_0}.
+  \]
+  Todas son válidas en todo el plano complejo ($\forall s$).
+  \item \textbf{$\pm e^{-\alpha x}u(\pm x) \leftrightarrow \frac{1}{s+\alpha}$ ($\Re\{s\}\gtrless -\alpha$, $\alpha\in\R$) y caso $\alpha=0$: $\pm u(\pm x)\leftrightarrow \frac{1}{s}$ ($\Re\{s\}\gtrless 0$):}
+  \begin{itemize}
+    \item \emph{Caso causal $+e^{-\alpha x}u(x)$:} $\displaystyle\int_{0}^{\infty} e^{-(s+\alpha)x}\dif x = \left[\frac{e^{-(s+\alpha)x}}{-(s+\alpha)}\right]_{0}^{\infty}$. El límite en $+\infty$ existe y vale $0$ si y solo si $\Re\{s+\alpha\}>0 \iff \Re\{s\}>-\alpha$, dando $\frac{1}{s+\alpha}$.
+    \item \emph{Caso anticausal $-e^{-\alpha x}u(-x)$:} $\displaystyle-\int_{-\infty}^{0} e^{-(s+\alpha)x}\dif x = -\left[\frac{e^{-(s+\alpha)x}}{-(s+\alpha)}\right]_{-\infty}^{0}$. El límite en $-\infty$ existe y vale $0$ si y solo si $\Re\{s+\alpha\}<0 \iff \Re\{s\}<-\alpha$, dando $-\left(\frac{1}{-(s+\alpha)}-0\right)=\frac{1}{s+\alpha}$.
+  \end{itemize}
+  Obsérvese que ambas señales tienen la \emph{misma} expresión algebraica $\frac{1}{s+\alpha}$, distinguiéndose únicamente por su ROC. Tomando $\alpha=0$ se obtienen $\pm u(\pm x)\leftrightarrow \frac{1}{s}$ con $\Re\{s\}\gtrless 0$.
+  \item \textbf{Potencias $\pm\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(\pm x)\leftrightarrow \frac{1}{(s+\alpha)^n}$ ($\Re\{s\}\gtrless -\alpha$) y casos $\alpha=0$ ($xu(x)$, $\pm\frac{x^{n-1}}{(n-1)!}u(\pm x)$):}
+  Probamos por inducción sobre $n\ge 1$ usando la propiedad~10 ($-xf(x)\leftrightarrow \frac{\dif F}{\dif s}$, que preserva la ROC). El caso base $n=1$ es el par~2. Suponiendo cierto para $n$:
+  \[
+    \frac{\dif}{\dif s}\!\left(\frac{1}{(s+\alpha)^n}\right) = \frac{-n}{(s+\alpha)^{n+1}}
+    \;\xleftrightarrow{\;\mathcal{L}^{-1}\;}\;
+    (-x)\left[\pm\frac{x^{n-1}}{(n-1)!}e^{-\alpha x}u(\pm x)\right] = -n\left[\pm\frac{x^n}{n!}e^{-\alpha x}u(\pm x)\right].
+  \]
+  Dividiendo ambos miembros por $-n$ se obtiene el paso $n+1$ con la misma ROC $\Re\{s\}\gtrless -\alpha$ \emph{(nótese por qué el signo anticausal sigue siendo $-$ para todo $n$: al sustituir $u=-x$ en la integral directa se cancelan $(-1)^n$ del numerador y $(-1)^n$ del denominador $(-(s+\alpha))^n$)}. Tomando $\alpha=0$ resultan $xu(x)\leftrightarrow \frac{1}{s^2}$ ($n=2$) y $\pm\frac{x^{n-1}}{(n-1)!}u(\pm x)\leftrightarrow \frac{1}{s^n}$ ($\Re\{s\}\gtrless 0$).
+  \item \textbf{Sinusoides causales y amortiguadas ($\cos/\sin$ con $e^{-\alpha x}u(x)$):}
+  Por Euler y linealidad junto con el par~2 (admitiendo $\alpha$ complejo $\mp j\xi_0$, con ROC $\Re\{s\}>0$):
+  \begin{align*}
+    \mathcal{L}\big\{\cos(\xi_0 x)u(x)\big\} &= \frac{1}{2}\left(\frac{1}{s-j\xi_0}+\frac{1}{s+j\xi_0}\right) = \frac{s}{s^2+\xi_0^2} \qquad (\Re\{s\}>0), \\
+    \mathcal{L}\big\{\sin(\xi_0 x)u(x)\big\} &= \frac{1}{2j}\left(\frac{1}{s-j\xi_0}-\frac{1}{s+j\xi_0}\right) = \frac{\xi_0}{s^2+\xi_0^2} \qquad (\Re\{s\}>0).
+  \end{align*}
+  Multiplicando por $e^{-\alpha x}$ y aplicando la propiedad de desplazamiento en $s$ (propiedad~3: $s\mapsto s+\alpha$, ROC desplazada en $-\alpha$):
+  \[
+    e^{-\alpha x}\cos(\xi_0 x)u(x)\leftrightarrow \frac{s+\alpha}{(s+\alpha)^2+\xi_0^2},
+    \qquad
+    e^{-\alpha x}\sin(\xi_0 x)u(x)\leftrightarrow \frac{\xi_0}{(s+\alpha)^2+\xi_0^2},
+    \qquad \Re\{s\}>-\alpha.
+  \]
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Bloque 8: Transformada Z (bilateral)}
+
+La Transformada~Z bilateral de una secuencia $x(n)$ es la serie de Laurent
+\[
+  X(z) = \sum_{n=-\infty}^{\infty} x(n)\,z^{-n}, \qquad z = r\,e^{j\Omega}\in\C,
+\]
+convergente en la ROC $R_X = \{z\in\C : \sum_{n=-\infty}^{\infty}\abs{x(n)}\abs{z}^{-n} < \infty\}$, que es siempre un anillo centrado en el origen (pues la convergencia absoluta solo depende del módulo $r=\abs{z}$).
+
+\subsubsection*{Propiedades de la Transformada Z}
+Sean $x(n)\leftrightarrow X(z)$ (ROC $R_X$) e $y(n)\leftrightarrow Y(z)$ (ROC $R_Y$):
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\sum_n (\alpha x(n)+\beta y(n))z^{-n} = \alpha X(z)+\beta Y(z)$, con ROC al menos $R_X\cap R_Y$.
+  \item \textbf{Desplazamiento $x(n-n_0)$:} cambio $k=n-n_0$ ($n=k+n_0$):
+  \[
+    \sum_{n=-\infty}^{\infty} x(n-n_0)z^{-n} = z^{-n_0}\sum_{k=-\infty}^{\infty} x(k)z^{-k} = X(z)\,z^{-n_0}.
+  \]
+  \emph{Cuidado con el origen y el infinito:} multiplicar por $z^{-n_0}$ introduce un polo en $z=0$ si $n_0>0$ (o en $z=\infty$ si $n_0<0$), pudiendo excluir o incluir $z=0$ o $z=\infty$ respecto a $R_X$.
+  \item \textbf{Escalado en $z$ ($x(n)z_0^n$, $x(n)a^n$ y modulación $x(n)e^{j\Omega_0 n}$):}
+  \[
+    \sum_{n=-\infty}^{\infty} x(n)z_0^n z^{-n} = \sum_{n=-\infty}^{\infty} x(n)\left(\frac{z}{z_0}\right)^{-n} = X\!\left(\frac{z}{z_0}\right).
+  \]
+  Converge si y solo si $z/z_0\in R_X \iff z\in \abs{z_0}R_X$ (anillo escalado por $\abs{z_0}$). Con $z_0=a$ queda $X(z/a)$ (ROC $\abs{a}R_X$), y con $z_0=e^{j\Omega_0}$ (de módulo $\abs{z_0}=1$) queda $X(ze^{-j\Omega_0})$ con la misma ROC $R_X$.
+  \item \textbf{Conjugación $x^*(n)$:} conjugando $X(z^*)=\sum_n x(n)(z^*)^{-n}$ se obtiene $X^*(z^*)=\sum_n x^*(n)z^{-n}$, con ROC $R_X$ (ya que $\abs{z^*}=\abs{z}$).
+  \item \textbf{Reflexión $x(-n)$:} cambio $k=-n$: $\sum_n x(-n)z^{-n} = \sum_k x(k)(1/z)^{-k} = X(1/z)$, convergente si $1/z\in R_X \iff z\in 1/R_X$ (si $R_X$ es $r_1<\abs{z}<r_2$, entonces $1/R_X$ es $1/r_2<\abs{z}<1/r_1$).
+  \item \textbf{Inserción de ceros $x^{(p)}(n)$ ($x(n/p)$ si $p\mid n$, $0$ en otro caso):} solo sobreviven $n=pk$:
+  \[
+    \sum_{n=-\infty}^{\infty} x^{(p)}(n)z^{-n} = \sum_{k=-\infty}^{\infty} x(k)(z^p)^{-k} = X(z^p).
+  \]
+  Converge cuando $z^p\in R_X \iff \abs{z}^p \in R_X \iff \abs{z}\in [R_X]^{1/p}$.
+  \item \textbf{Convolución $(x\conv y)(n)$:} intercambiando sumas y aplicando desplazamiento (propiedad~2):
+  \[
+    \sum_{n=-\infty}^{\infty}\sum_{k=-\infty}^{\infty} x(k)y(n-k)z^{-n} = \sum_{k=-\infty}^{\infty} x(k)Y(z)z^{-k} = X(z)Y(z),
+  \]
+  con ROC al menos $R_X\cap R_Y$.
+  \item \textbf{Primera diferencia y suma acumulada:} por linealidad y desplazamiento en $n_0=1$, $x(n)-x(n-1)\leftrightarrow (1-z^{-1})X(z)$ (ROC al menos $R_X$, pudiendo añadir $z=0$ si se cancela un polo). Para la suma acumulada $\sum_{p=-\infty}^{n} x(p)=(x\conv u)(n)$, aplicamos convolución (propiedad~7) junto con el par $u(n)\leftrightarrow \frac{1}{1-z^{-1}}$ ($\abs{z}>1$, demostrado abajo):
+  \[
+    \sum_{p=-\infty}^{n} x(p) \;\leftrightarrow\; \frac{1}{1-z^{-1}}\,X(z),
+    \qquad \text{ROC: al menos } R_X\cap\{\abs{z}>1\}.
+  \]
+  \item \textbf{Derivación en $z$ ($n\,x(n)\leftrightarrow -z\frac{\dif X(z)}{\dif z}$):} derivando la serie de Laurent término a término en el interior de $R_X$:
+  \[
+    \frac{\dif X(z)}{\dif z} = \sum_{n=-\infty}^{\infty} x(n)\,(-n)z^{-n-1}
+    \implies -z\frac{\dif X(z)}{\dif z} = \sum_{n=-\infty}^{\infty} n\,x(n)z^{-n},
+    \qquad \text{ROC: } R_X.
+  \]
+\end{enumerate}
+
+\subsubsection*{Pares transformados de la Transformada Z}
+\begin{enumerate}
+  \item \textbf{$\delta(n)\leftrightarrow 1$ ($\forall z$) y $\delta(n-n_0)\leftrightarrow z^{-n_0}$ ($\forall z$, salvo $z=0$ si $n_0>0$ o $z=\infty$ si $n_0<0$):} la suma $\sum_n \delta(n-n_0)z^{-n}$ tiene un único término no nulo en $n=n_0$, igual a $z^{-n_0}$.
+  \item \textbf{$a^n u(n)\leftrightarrow \frac{1}{1-az^{-1}}$ ($\abs{z}>\abs{a}$) y $u(n)\leftrightarrow \frac{1}{1-z^{-1}}$ ($\abs{z}>1$):} aplicando la \textbf{serie geométrica infinita} (Bloque~1) con razón $r=az^{-1}$:
+  \[
+    \sum_{n=0}^{\infty} (az^{-1})^n = \frac{1}{1-az^{-1}},
+    \qquad \text{convergente} \iff \abs{az^{-1}}<1 \iff \abs{z}>\abs{a}.
+  \]
+  Tomando $a=1$ se obtiene $u(n)\leftrightarrow \frac{1}{1-z^{-1}}$ con ROC $\abs{z}>1$.
+  \item \textbf{$-a^n u(-n-1)\leftrightarrow \frac{1}{1-az^{-1}}$ ($\abs{z}<\abs{a}$) y $-u(-n-1)\leftrightarrow \frac{1}{1-z^{-1}}$ ($\abs{z}<1$):}
+  La señal solo vive para $n\le -1$. Haciendo el cambio de índice $k=-n\ge 1$ y aplicando la serie geométrica desde $k=1$ (Bloque~1) con razón $r=a^{-1}z$ (convergente cuando $\abs{a^{-1}z}<1 \iff \abs{z}<\abs{a}$):
+  \[
+    -\sum_{n=-\infty}^{-1} a^n z^{-n}
+    = -\sum_{k=1}^{\infty} (a^{-1}z)^k
+    = -\frac{a^{-1}z}{1-a^{-1}z}
+    = \frac{1}{1-az^{-1}},
+    \qquad \abs{z}<\abs{a},
+  \]
+  donde en el último paso se ha dividido numerador y denominador por $-a^{-1}z$. Con $a=1$ resulta $-u(-n-1)\leftrightarrow \frac{1}{1-z^{-1}}$ ($\abs{z}<1$).
+  \item \textbf{$n\,a^n u(n)\leftrightarrow \frac{az^{-1}}{(1-az^{-1})^2}$ ($\abs{z}>\abs{a}$) y $-n\,a^n u(-n-1)\leftrightarrow \frac{az^{-1}}{(1-az^{-1})^2}$ ($\abs{z}<\abs{a}$):}
+  Aplicamos la propiedad de derivación en $z$ (propiedad~9: $nx(n)\leftrightarrow -z\frac{\dif X}{\dif z}$, misma ROC) tanto al par~2 como al par~3, cuya expresión algebraica común es $X(z)=(1-az^{-1})^{-1}$:
+  \[
+    -z\frac{\dif}{\dif z}(1-az^{-1})^{-1}
+    = -z\big[-(1-az^{-1})^{-2}\cdot(a z^{-2})\big]
+    = \frac{az^{-1}}{(1-az^{-1})^2},
+  \]
+  con ROC $\abs{z}>\abs{a}$ para $n\,a^n u(n)$ y $\abs{z}<\abs{a}$ para $-n\,a^n u(-n-1)$.
+  \item \textbf{Sinusoides causales y exponencialmente ponderadas ($\cos/\sin$ con $u(n)$ y $a^n u(n)$):}
+  Por Euler, linealidad y el par~2 con bases $e^{\pm j\Omega_0}$ (de módulo $1$, luego ROC $\abs{z}>1$):
+  \begin{align*}
+    \mathcal{Z}\big\{\cos(\Omega_0 n)u(n)\big\}
+    &= \frac{1}{2}\left(\frac{1}{1-e^{j\Omega_0}z^{-1}}+\frac{1}{1-e^{-j\Omega_0}z^{-1}}\right)
+    = \frac{1 - z^{-1}\cos\Omega_0}{1 - 2z^{-1}\cos\Omega_0 + z^{-2}} \qquad (\abs{z}>1), \\
+    \mathcal{Z}\big\{\sin(\Omega_0 n)u(n)\big\}
+    &= \frac{1}{2j}\left(\frac{1}{1-e^{j\Omega_0}z^{-1}}-\frac{1}{1-e^{-j\Omega_0}z^{-1}}\right)
+    = \frac{z^{-1}\sin\Omega_0}{1 - 2z^{-1}\cos\Omega_0 + z^{-2}} \qquad (\abs{z}>1),
+  \end{align*}
+  donde se ha usado $e^{j\Omega_0}+e^{-j\Omega_0}=2\cos\Omega_0$, $e^{j\Omega_0}-e^{-j\Omega_0}=2j\sin\Omega_0$ y $e^{j\Omega_0}e^{-j\Omega_0}=1$. Finalmente, multiplicando por $a^n$ y aplicando la propiedad de escalado en $z$ (propiedad~3: $z\mapsto z/a$, equivalente a $z^{-1}\mapsto az^{-1}$, con ROC escalada $\abs{z}>\abs{a}$):
+  \begin{align*}
+    a^n\cos(\Omega_0 n)u(n) &\longleftrightarrow \frac{1-az^{-1}\cos\Omega_0}{1-2az^{-1}\cos\Omega_0+a^2 z^{-2}}, & \abs{z}&>\abs{a}, \\
+    a^n\sin(\Omega_0 n)u(n) &\longleftrightarrow \frac{az^{-1}\sin\Omega_0}{1-2az^{-1}\cos\Omega_0+a^2 z^{-2}}, & \abs{z}&>\abs{a}.
+  \end{align*}
+\end{enumerate}

@@ -1,0 +1,42 @@
+% =====================================================================
+% main.tex — Libro Maestro de <Nombre de la Asignatura>
+% Licencia: Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openright]{book}
+
+\input{preambulo}
+
+\hypersetup{
+  pdftitle={<Nombre de la Asignatura> — Libro Maestro},
+  pdfauthor={<Titulación>}
+}
+
+\begin{document}
+\frontmatter
+\portadaasignatura{cazul}{<TITULACIÓN>}{\ifsoluciones EDICIÓN COMPLETA\else AUTOEVALUACIÓN\fi}
+  {<Nombre de la Asignatura>}
+  {<Subtítulo descriptivo del libro>}
+  {<ETIQUETAS: TEORÍA · TESTS · DESARROLLO · CASOS PRÁCTICOS>}
+  {
+    % Ilustración TikZ vectorial opcional centrada en (0,0)
+  }
+  {
+    % Resumen breve de bloques o partes del libro
+    Apuntes completos, estructurados y verificados a partir del programa oficial de la asignatura.
+  }
+
+\thispagestyle{empty}
+\vspace*{\fill}
+\noindent\small
+Este documento se distribuye bajo la licencia
+\emph{Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional} (CC BY-SA 4.0).
+La teoría, los esquemas y las resoluciones son de redacción propia a partir del programa de la asignatura.
+\clearpage
+
+\tableofcontents
+
+\mainmatter
+% \part{Bloque I: ...}
+% \include{src/tema01}
+
+\end{document}

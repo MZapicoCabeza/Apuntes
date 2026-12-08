@@ -1,0 +1,2633 @@
+% =====================================================================
+% tema08.tex — Señales de partida importantes en variable discreta (VD)
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Señales de partida importantes en variable discreta}
+\label{cap:tema08}
+
+\begin{quote}\itshape
+\textbf{Objetivos del tema.} Al terminar este capítulo el estudiante será capaz de:
+(i) trabajar con fluidez en los espacios de señales discretas $\Desp(\Z)$ y $\Desp(N_0)$, calcular energía, potencia media, sumas de convolución (aperiódicas y periódicas) y aplicar transformaciones compuestas con diezmado y relleno con ceros en el orden seguro;
+(ii) manipular las señales elementales $\delta(n)$, $u(n)$, $\rect_{2N+1}(n)$ y analizar la periodicidad exacta de exponenciales y sinusoides discretas $e^{j\Omega_0 n}$, comprendiendo el contraste con la variable continua;
+(iii) demostrar y aplicar las cuatro caracterizaciones de sistemas lineales e invariantes (SLI) discretos a partir de su respuesta al impulso $h(n)$ (memoria, causalidad, invertibilidad y estabilidad BIBO);
+y (iv) resolver ecuaciones en diferencias lineales con coeficientes constantes por recursión directa y por descomposición homogénea más particular, entendiendo el papel de la condición de reposo inicial y construyendo diagramas de bloques en formas directas I y II.
+\end{quote}
+
+% =====================================================================
+\section{Introducción}
+\label{sec:tema08-intro}
+
+Con este capítulo se abre la \textbf{Parte III} del libro, dedicada íntegramente a las señales y sistemas de \textbf{variable discreta (VD)}. Una señal de variable discreta —o \textbf{secuencia}— es una aplicación $x:\Z\to\C$ que asigna a cada índice entero $n\in\Z$ un valor real o complejo $x(n)$. Como se enfatiza a lo largo del curso, reservamos los paréntesis $x(n)$ (y nunca corchetes) para denotar secuencias, distinguiéndolas de las señales continuas $f(x)$ mediante la letra de la variable independiente ($n,m,k\in\Z$ frente a $x,x'\in\R$).
+
+Las secuencias aparecen en ingeniería y ciencia de datos por dos vías principales:
+\begin{enumerate}
+  \item \textbf{Procesos intrínsecamente discretos:} series temporales diarias (cotizaciones bursátiles, recuentos de visitas, saldos mensuales de una hipoteca) o datos indexados por eventos.
+  \item \textbf{Muestreo uniforme de señales de variable continua:} a partir de una señal $f(x)$ y un intervalo de muestreo $T_s>0$ se extrae la secuencia $x(n)=f(nT_s)$ (Figura~\ref{fig:tema08-muestreo}). Esta segunda vía constituye la base del procesado digital de señales en ordenadores y será objeto de un análisis espectral riguroso en el Tema~\ref{cap:tema11}.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.6cm, height=3.8cm,
+  xmin=-0.5, xmax=12.8, ymin=-5.2, ymax=5.2,
+  xlabel={$x$}, ylabel={$f(x)$},
+  xtick={0,2,4,6,8,10,12},
+  xticklabels={$0$,$2T_s$,$4T_s$,$6T_s$,$8T_s$,$10T_s$,$12T_s$},
+  ytick={-4,0,4},
+  title={\small\color{gris} Señal de variable continua $f(x)$}]
+  \addplot[domain=0:12.2, samples=120, thick, cplot] {4.2*exp(-0.12*x)*sin(deg(0.75*x))};
+  \addplot[only marks, mark=*, mark size=1.5pt, cplotb, samples at={0,1,2,3,4,5,6,7,8,9,10,11,12}]
+    {4.2*exp(-0.12*x)*sin(deg(0.75*x))};
+\end{axis}
+\end{tikzpicture}
+\hspace{0.5cm}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.6cm, height=3.8cm,
+  xmin=-0.5, xmax=12.8, ymin=-5.2, ymax=5.2,
+  xlabel={$n$}, ylabel={$x(n)$},
+  xtick={0,2,4,6,8,10,12},
+  ytick={-4,0,4},
+  title={\small\color{gris} Secuencia muestreada $x(n)=f(nT_s)$}]
+  \addplot[ycomb, mark=*, mark size=1.6pt, thick, cplotb, samples at={0,1,2,3,4,5,6,7,8,9,10,11,12}]
+    {4.2*exp(-0.12*x)*sin(deg(0.75*x))};
+\end{axis}
+\end{tikzpicture}
+\caption{Obtención de una secuencia de variable discreta $x(n)=f(nT_s)$ por muestreo uniforme de una señal de variable continua $f(x)$ con periodo de muestreo $T_s$.}
+\label{fig:tema08-muestreo}
+\end{figure}
+
+% =====================================================================
+\section{Señales de variable discreta: espacios, operaciones y transformaciones}
+\label{sec:tema08-senales}
+
+\subsection{Espacios de señal $\Desp(\Z)$ y $\Desp(N_0)$}
+
+En paralelismo con $\Sesp(\R)$ y $\Pesp(X_0)$ de la variable continua (Tema~\ref{cap:tema02}), trabajamos fundamentalmente en dos espacios vectoriales de secuencias:
+\begin{itemize}
+  \item $\Desp(\Z)$: espacio de señales de variable discreta definidas sobre todo $n\in\Z$ (en particular, señales aperiódicas). Su producto escalar estándar (sobre secuencias de energía finita $\ell^2(\Z)$) es
+  \[
+    \prodesc{x(n)}{y(n)} = \sum_{n=-\infty}^{\infty} x(n)\,y^*(n).
+  \]
+  \item $\Desp(N_0)$: espacio de señales discretas periódicas de periodo $N_0\in\Z^+$, esto es, tales que $x_0(n)=x_0(n+N_0)$ para todo $n\in\Z$. Al estar determinadas por $N_0$ muestras consecutivas, $\Desp(N_0)$ es un espacio de Hilbert de \textbf{dimensión finita} igual a $N_0$ (isomorfo a $\C^{N_0}$), con producto escalar
+  \[
+    \prodesc{x_0(n)}{y_0(n)} = \sum_{n=\per{N_0}} x_0(n)\,y_0^*(n),
+  \]
+  donde $\sum_{n=\per{N_0}}$ denota la suma sobre cualquier conjunto de $N_0$ enteros consecutivos (por ejemplo, $n=0,1,\dots,N_0-1$).
+\end{itemize}
+En ambos espacios, la norma inducida por el producto escalar y la métrica asociada vienen dadas por
+\[
+  \norma{x(n)} = \sqrt{\prodesc{x(n)}{x(n)}}, \qquad d\bigl(x(n),y(n)\bigr) = \norma{x(n)-y(n)}.
+\]
+
+\subsection{Energía y potencia en variable discreta}
+
+La potencia instantánea de una secuencia en el instante $n$ es $P[x(n)]=\abs{x(n)}^2=x(n)x^*(n)$. La Tabla~\ref{tab:tema08-energia} recoge las definiciones de energía, potencia media y energía por periodo para señales de duración finita, infinita y periódicas.
+
+\begin{table}[htbp]
+\centering
+\caption{Magnitudes energéticas para señales de variable discreta (corrigiendo las erratas de la diapositiva 5/20 de \texttt{Tema8\_jm.pdf}: límite inferior $n=-N$ y argumento $x_0(n)$).}
+\label{tab:tema08-energia}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Magnitud} & \textbf{Longitud finita $[N_1,N_2]$} ($N=N_2-N_1+1$) & \textbf{Longitud infinita $\Z$} \\
+\midrule
+Potencia inst. & \multicolumn{2}{c}{$P[x(n)] = \abs{x(n)}^2 = x(n)\,x^*(n)$} \\
+Energía & $\displaystyle E[x(n)] = \sum_{n=N_1}^{N_2} \abs{x(n)}^2$ & $\displaystyle E[x(n)] = \sum_{n=-\infty}^{\infty} \abs{x(n)}^2$ \\
+Potencia media & $\displaystyle \media{P[x(n)]} = \frac{1}{N}\sum_{n=N_1}^{N_2} \abs{x(n)}^2$ & $\displaystyle \media{P[x(n)]} = \lim_{N\to\infty}\frac{1}{2N+1}\sum_{n=-N}^{N} \abs{x(n)}^2$ \\
+\midrule
+\multicolumn{3}{@{}l@{}}{\textbf{Caso periódico $x_0(n)\in\Desp(N_0)$:} \quad
+  $\displaystyle E_0[x_0(n)] = \sum_{n=\per{N_0}} \abs{x_0(n)}^2$, \quad
+  $\displaystyle \media{P[x_0(n)]} = \frac{E_0[x_0(n)]}{N_0}$.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Al igual que en VC, toda secuencia no nula de energía finita ($0<E<\infty$) tiene potencia media nula ($\media{P}=0$, señal de energía); toda señal periódica no nula tiene energía total infinita y potencia media finita positiva ($\media{P}=E_0/N_0>0$, señal de potencia); y existen secuencias crecientes (como $x(n)=n\,u(n)$) con energía y potencia media infinitas.
+
+\subsection{Convolución discreta (aperiódica y periódica)}
+
+\begin{definicion}{Suma de convolución discreta}{conv-vd}
+Dadas dos secuencias $x(n), y(n)\in\Desp(\Z)$, su \textbf{convolución aperiódica} (o suma de convolución) es
+\begin{equation}
+  c(n) = x(n)\conv y(n) = \sum_{m=-\infty}^{\infty} x(m)\,y(n-m).
+  \label{eq:tema08-conv}
+\end{equation}
+Para dos secuencias periódicas $x_0(n), y_0(n)\in\Desp(N_0)$ con el mismo periodo $N_0$, su \textbf{convolución periódica} es una nueva señal $c_0(n)\in\Desp(N_0)$ definida por
+\begin{equation}
+  c_0(n) = x_0(n)\conv y_0(n) = \sum_{m=\per{N_0}} x_0(m)\,y_0(n-m),
+  \label{eq:tema08-conv-per}
+\end{equation}
+cuyo valor es independiente del periodo de $N_0$ muestras consecutivas sobre el que se sume.
+\end{definicion}
+
+Ambas convoluciones satisfacen las propiedades algebraicas fundamentales:
+\begin{itemize}
+  \item \textbf{Conmutativa:} $x(n)\conv y(n) = y(n)\conv x(n)$ (basta el cambio $k=n-m$).
+  \item \textbf{Asociativa:} $x(n)\conv\bigl(y(n)\conv z(n)\bigr) = \bigl(x(n)\conv y(n)\bigr)\conv z(n)$ (siempre que las sumas dobles converjan absolutamente).
+  \item \textbf{Distributiva respecto a la suma:} $x(n)\conv\bigl(y(n)+z(n)\bigr) = x(n)\conv y(n)+x(n)\conv z(n)$.
+  \item \textbf{Invarianza al desplazamiento:} si $c(n)=x(n)\conv y(n)$, entonces $x(n-n_1)\conv y(n-n_2) = c(n-n_1-n_2)$.
+  \item \textbf{Soporte de secuencias finitas:} si $\supp(x)\subseteq [N_1,N_2]$ (longitud $L_x=N_2-N_1+1$) y $\supp(y)\subseteq [M_1,M_2]$ (longitud $L_y=M_2-M_1+1$), entonces $\supp(x\conv y)\subseteq [N_1+M_1,\, N_2+M_2]$, de longitud a lo sumo $L_x+L_y-1$.
+\end{itemize}
+
+\begin{nota}[identidades de series geométricas imprescindibles en VD]
+En la práctica, casi todas las convoluciones discretas analíticas se reducen a tres sumas cerradas que conviene dominar de memoria:
+\begin{align}
+  \sum_{k=N_1}^{N_2} \alpha^k &= \begin{cases}
+    \dfrac{\alpha^{N_1}-\alpha^{N_2+1}}{1-\alpha}, & \alpha\neq 1,\\[6pt]
+    N_2-N_1+1, & \alpha=1,
+  \end{cases}
+  \qquad (N_1\le N_2), \label{eq:tema08-geom-fin}\\
+  \sum_{k=0}^{\infty} \alpha^k &= \frac{1}{1-\alpha}, \qquad \sum_{k=0}^{\infty} k\,\alpha^k = \frac{\alpha}{(1-\alpha)^2}, \qquad \sum_{k=0}^{\infty} (k+1)\,\alpha^k = \frac{1}{(1-\alpha)^2} \quad (\abs{\alpha}<1). \label{eq:tema08-geom-inf}
+\end{align}
+\end{nota}
+
+\subsection{Transformaciones de la variable independiente: diezmado y relleno con ceros}
+
+Mientras las operaciones punto a punto (suma, producto, escalado en amplitud), el desplazamiento $x(n-n_0)$ y la reflexión $x(-n)$ funcionan exactamente igual que en VC, el cambio de escala en el eje entero exige un factor $p\in\Z\setminus\{0\}$ y da lugar a dos operaciones genuinamente discretas:
+\begin{itemize}
+  \item \textbf{Diezmado (submuestreo o compresión entera) por factor $p\in\Z^+$:}
+  \[
+    y(n) = x(pn).
+  \]
+  Solo se conservan las muestras de $x$ en múltiplos de $p$; las muestras intermedias se \emph{descartan} (operación con pérdida de información en general).
+  \item \textbf{Relleno con ceros (expansión entera) por factor $p\in\Z^+$:}
+  \[
+    y(n) = x(n/p) = \begin{cases}
+      x(m), & \text{si } n=mp \text{ para algún } m\in\Z,\\
+      0, & \text{si } n \text{ no es múltiplo de } p.
+    \end{cases}
+  \]
+  Inserta $p-1$ ceros entre cada dos muestras consecutivas de $x(n)$.
+\end{itemize}
+
+\begin{propiedad}{Orden seguro en transformaciones compuestas de VD}{orden-vd}
+Para construir $y(n)=x(an+b)$ (con $a\in\Z\setminus\{0\}$ o $a=1/p$, y $b\in\Z$) sin cometer errores por muestras descartadas ni índices fraccionarios, \textbf{deje siempre el diezmado o el relleno con ceros como última operación}:
+\begin{enumerate}
+  \item \textbf{Desplazamiento:} $x_1(n) = x(n+b)$ (adelanto de $b$ muestras si $b>0$; retardo si $b<0$).
+  \item \textbf{Reflexión (si $a<0$):} $x_2(n) = x_1(-n) = x(-n+b)$.
+  \item \textbf{Diezmado o relleno con ceros:} $y(n) = x_2(\abs{a}n) = x(an+b)$.
+\end{enumerate}
+Por ejemplo, para calcular $x(3-2n)$ se obtiene primero $x_1(n)=x(n+3)$ (o bien reflexión $x(-n)$ seguida de desplazamiento en $+3$, $x(-(n-3))=x(3-n)$) y \emph{al final} se diezma por $2$: $y(n)=x_2(2n)=x(3-2n)$. Si se diezmara primero ($x(2n)$) se perderían todas las muestras impares, que luego deberían ``reaparecer'' al desplazar un número impar de unidades (Figura~\ref{fig:tema08-transf}).
+\end{propiedad}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.2cm,
+  xmin=-2.5, xmax=5.5, ymin=-0.3, ymax=4.6,
+  xlabel={$n$}, ylabel={$x(n)$},
+  xtick={-2,-1,0,1,2,3,4,5}, ytick={1,2,3,4},
+  title={\scriptsize\color{gris} (1) Original $x(n)$}]
+  \addplot coordinates {(-1,1) (0,2) (1,3) (2,4) (3,2) (4,1)};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.2cm,
+  xmin=-2.5, xmax=5.5, ymin=-0.3, ymax=4.6,
+  xlabel={$n$}, ylabel={$x_2(n)$},
+  xtick={-2,-1,0,1,2,3,4,5}, ytick={1,2,3,4},
+  title={\scriptsize\color{gris} (2) $x_2(n)=x(3-n)$}]
+  \addplot coordinates {(-1,1) (0,2) (1,4) (2,3) (3,2) (4,1)};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.2cm,
+  xmin=-2.5, xmax=4.5, ymin=-0.3, ymax=4.6,
+  xlabel={$n$}, ylabel={$y(n)$},
+  xtick={-2,-1,0,1,2,3,4}, ytick={1,2,3,4},
+  title={\scriptsize\color{gris} (3) $y(n)=x_2(2n)=x(3-2n)$}]
+  \addplot[ycomb, mark=*, mark size=1.6pt, thick, cplotb] coordinates {(0,2) (1,3) (2,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Construcción de $y(n)=x(3-2n)$ aplicando el diezmado al final: primero se obtiene $x_2(n)=x(3-n)$ y luego se conservan los índices pares $n=0,2,4$ para formar $y(0)=x(3)=2$, $y(1)=x(1)=3$, $y(2)=x(-1)=1$.}
+\label{fig:tema08-transf}
+\end{figure}
+
+% =====================================================================
+\section{Principales señales de variable discreta}
+\label{sec:tema08-principales}
+
+\subsection{Señales aperiódicas fundamentales}
+
+A diferencia de la delta de Dirac continua (que es una distribución y no una función ordinaria), las señales singulares discretas son \textbf{secuencias ordinarias} bien definidas en todos los enteros $n\in\Z$:
+
+\begin{definicion}{Impulso unitario, escalón unitario y pulso discreto centrado}{basicas-vd}
+\begin{enumerate}
+  \item \textbf{Impulso unitario discreto (delta de Kronecker):}
+  \[
+    \destacar{\delta(n) = \begin{cases} 1, & n=0,\\ 0, & n\neq 0. \end{cases}}
+  \]
+  Es el elemento neutro de la convolución discreta y satisface las propiedades de muestreo y desplazamiento:
+  \[
+    x(n)\,\delta(n-n_0) = x(n_0)\,\delta(n-n_0), \qquad x(n)\conv\delta(n-n_0) = x(n-n_0).
+  \]
+  Todo SLI con $h(n)=\delta(n)$ es el sistema identidad, y con $h(n)=\delta(n-n_0)$ es un retardo puro de $n_0$ muestras.
+
+  \item \textbf{Escalón unitario discreto:}
+  \[
+    \destacar{u(n) = \begin{cases} 1, & n\ge 0,\\ 0, & n<0. \end{cases}}
+  \]
+  Está ligado a $\delta(n)$ mediante la primera diferencia y la suma acumulada:
+  \[
+    \delta(n) = u(n) - u(n-1), \qquad u(n) = \sum_{m=-\infty}^{n}\delta(m) = \sum_{k=0}^{\infty}\delta(n-k).
+  \]
+  Bajo convolución actúa como \textbf{acumulador} (contraparte discreta del integrador):
+  \[
+    x(n)\conv u(n-n_0) = \sum_{m=-\infty}^{n-n_0} x(m).
+  \]
+
+  \item \textbf{Pulso rectangular discreto centrado $\rect_{2N+1}(n)$ ($N\in\Z_{\ge 0}$):}
+  \[
+    \rect_{2N+1}(n) = \begin{cases} 1, & \abs{n}\le N,\\ 0, & \abs{n}>N \end{cases}
+    = u(n+N) - u(n-N-1)
+  \]
+  \textit{(corrigiendo la condición $n>N\to\abs{n}>N$ de la diapositiva 13/20 de \texttt{Tema8\_jm.pdf})}. Contiene $2N+1$ muestras iguales a $1$ centradas en el origen. Bajo convolución actúa como \textbf{suma móvil}:
+  \[
+    x(n)\conv\rect_{2N+1}(n-n_0) = \sum_{m=n-n_0-N}^{n-n_0+N} x(m).
+  \]
+\end{enumerate}
+\end{definicion}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.0cm,
+  xmin=-3.5, xmax=3.5, ymin=-0.2, ymax=1.4,
+  xlabel={$n$}, ylabel={$\delta(n)$}, xtick={-3,-2,-1,0,1,2,3}, ytick={0,1}]
+  \addplot coordinates {(-3,0) (-2,0) (-1,0) (0,1) (1,0) (2,0) (3,0)};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.0cm,
+  xmin=-3.5, xmax=4.5, ymin=-0.2, ymax=1.4,
+  xlabel={$n$}, ylabel={$u(n)$}, xtick={-3,-2,-1,0,1,2,3,4}, ytick={0,1}]
+  \addplot coordinates {(-3,0) (-2,0) (-1,0) (0,1) (1,1) (2,1) (3,1) (4,1)};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[discreta, width=4.6cm, height=3.0cm,
+  xmin=-3.5, xmax=3.5, ymin=-0.2, ymax=1.4,
+  xlabel={$n$}, ylabel={$\rect_5(n)$}, xtick={-3,-2,-1,0,1,2,3}, ytick={0,1}]
+  \addplot coordinates {(-3,0) (-2,1) (-1,1) (0,1) (1,1) (2,1) (3,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Señales aperiódicas elementales de variable discreta: impulso unitario $\delta(n)$, escalón unitario $u(n)$ y pulso centrado $\rect_5(n)$ ($N=2$).}
+\label{fig:tema08-basicas}
+\end{figure}
+
+También desempeñan un papel central las \textbf{exponenciales discretas} $x(n)=C\alpha^n$ ($C,\alpha\in\C\setminus\{0\}$):
+\begin{itemize}
+  \item Si $C,\alpha\in\R$: para $\alpha>1$ crece exponencialmente con $n$; para $0<\alpha<1$ decrece monótonamente; para $\alpha<0$ alterna de signo en cada muestra ($\alpha^n=(-1)^n\abs{\alpha}^n$).
+  \item En general, escribiendo $\alpha = r e^{j\Omega_0}$ ($r=\abs{\alpha}>0$, $\Omega_0\in\R$) y $C=\abs{C}e^{j\theta}$, se obtiene una exponencial compleja amortiguada ($0<r<1$) o creciente ($r>1$):
+  \[
+    x(n) = \abs{C}\,r^n\,e^{j(\Omega_0 n+\theta)} = \abs{C}\,r^n\cos(\Omega_0 n+\theta) + j\abs{C}\,r^n\sin(\Omega_0 n+\theta).
+  \]
+\end{itemize}
+
+\paragraph{Exponenciales truncadas.}
+Multiplicando $a^n$ ($a\in\C\setminus\{0\}$) por un escalón se obtienen las tres secuencias que aparecen en casi todos los problemas
+de sistemas discretos, TF-VD y transformada Z: la exponencial \emph{a derechas}, la exponencial \emph{a izquierdas} y la exponencial
+\emph{bilateral}:
+\[
+  \destacar{a^n u(n),\qquad a^n u(-n-1),\qquad a^{\abs n}}
+\]
+La primera vale $a^n$ para $n\ge0$; la segunda vale $a^n$ solo para $n\le-1$ (porque $-n-1\ge0\iff n\le-1$); la tercera es par,
+$a^{\abs n}=a^nu(n)+a^{-n}u(-n-1)$.
+
+\begin{propiedad}{Sumabilidad absoluta de las exponenciales truncadas}{exp-truncadas}
+\begin{enumerate}[label=(\arabic*)]
+  \item $\displaystyle\sum_{n=-\infty}^{\infty}\abs{a^nu(n)}=\frac{1}{1-\abs a}$ si $\abs a<1$, y diverge si $\abs a\ge1$.
+  \item $\displaystyle\sum_{n=-\infty}^{\infty}\abs{a^nu(-n-1)}=\frac{1}{\abs a-1}$ si $\abs a>1$, y diverge si $\abs a\le1$.
+  \item $\displaystyle\sum_{n=-\infty}^{\infty}\abs{a}^{\abs n}=\frac{1+\abs a}{1-\abs a}$ si $\abs a<1$, y diverge si
+        $\abs a\ge1$. Por ejemplo, con $a=\frac13$ la suma vale $2$.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+Todas se reducen a la serie geométrica $\sum_{k\ge0}q^k=\frac1{1-q}$, que converge si y solo si $\abs q<1$ (Tema~\ref{cap:tema01}).
+(1) $\sum_{n\ge0}\abs a^n$ es geométrica de razón $q=\abs a$.
+(2) Con $k=-n\ge1$: $\sum_{n\le-1}\abs a^{n}=\sum_{k\ge1}\abs a^{-k}=\frac{1/\abs a}{1-1/\abs a}=\frac{1}{\abs a-1}$, geométrica de razón
+$q=1/\abs a$, que converge si y solo si $\abs a>1$.
+(3) Separando $n=0$, $n\ge1$ y $n\le-1$ (que por simetría suman lo mismo):
+$1+2\sum_{n\ge1}\abs a^n=1+\frac{2\abs a}{1-\abs a}=\frac{1+\abs a}{1-\abs a}$. Con $\abs a=\frac13$: $\frac{4/3}{2/3}=2$.
+\end{demostracion}
+Como respuestas al impulso, (1) es causal y (2) anticausal; ambas tienen la misma transformada Z racional, $\frac{1}{1-az^{-1}}$
+(con signo cambiado en el caso (2), $-a^nu(-n-1)$), pero con regiones de convergencia complementarias, $\abs z>\abs a$ y
+$\abs z<\abs a$ (\cref{cap:anexo02}).
+
+\paragraph{Sinc discreta.}
+Muestreando la sinc continua se obtiene la respuesta al impulso del filtro paso bajo ideal discreto de corte $\Omega_c\in(0,\pi]$
+(Tema~\ref{cap:tema10}):
+\[
+  \destacar{\frac{\Omega_c}{\pi}\sinc(\Omega_cn)=\begin{cases}\dfrac{\sin(\Omega_cn)}{\pi n}, & n\ne0,\\[2mm]
+  \dfrac{\Omega_c}{\pi}, & n=0,\end{cases}}
+\]
+con $\sinc(u)=\sin u/u$ no normalizada (Tema~\ref{cap:tema04}). Se anula en los enteros $n\ne0$ con $\Omega_cn\in\pi\Z$, es par y
+decae como $1/\abs n$, de modo que tiene energía finita ($\sum_{n\ne0}\frac{1}{\pi^2n^2}<\infty$). Dos casos que aparecen en examen:
+con $\Omega_c=\pi$ es $\frac{\sin(\pi n)}{\pi n}=\delta(n)$ (todas las muestras con $n\ne0$ son nulas), y con $\Omega_c=\frac\pi2$ es
+$\frac12\sinc(\frac\pi2n)$, cuyas muestras son $\frac12,\frac1\pi,0,-\frac1{3\pi},0,\frac1{5\pi},\dots$ para $n=0,1,2,3,\dots$
+
+\subsection{Señales periódicas y periodicidad de la exponencial compleja $e^{j\Omega_0 n}$}
+
+Una secuencia $x_0(n)$ es \textbf{periódica} si existe un entero positivo $N_0\in\Z^+$ tal que
+\[
+  x_0(n) = x_0(n+N_0), \qquad \forall n\in\Z.
+\]
+El menor entero positivo $N_0$ que cumple la condición se denomina \textbf{periodo fundamental}. A diferencia de la variable continua —donde toda exponencial imaginaria $e^{j\xi_0 x}$ es periódica de periodo $2\pi/\abs{\xi_0}$—, en variable discreta el periodo debe ser necesariamente un \emph{entero}, lo que introduce dos fenómenos radicalmente nuevos: la \textbf{posible aperiodicidad} y la \textbf{indistinguibilidad de frecuencias separadas en $2\pi$}.
+
+\begin{teorema}{Periodicidad y equivalencia de frecuencias en $e^{j\Omega_0 n}$}{periodicidad-vd}
+Sea la exponencial compleja discreta $x(n)=e^{j\Omega_0 n}$ ($\Omega_0\in\R$). Se cumplen las tres propiedades siguientes:
+\begin{enumerate}
+  \item \textbf{Equivalencia módulo $2\pi$:} las exponenciales de frecuencias $\Omega_0$ y $\Omega_0+2\pi k$ ($k\in\Z$) son \emph{idénticas}:
+  \[
+    e^{j(\Omega_0+2\pi k)n} = e^{j\Omega_0 n}\,e^{j2\pi kn} = e^{j\Omega_0 n}, \qquad \forall n\in\Z.
+  \]
+  Por ello basta restringir la pulsación discreta a un intervalo de longitud $2\pi$, habitualmente $\Omega_0\in(-\pi,\pi]$ o $[0,2\pi)$. Las bajas frecuencias corresponden a $\Omega_0$ próximo a $0$ (o $2\pi k$) y la \textbf{máxima velocidad de oscilación} se alcanza en $\Omega_0=\pm\pi$, donde $e^{j\pi n}=(-1)^n$ alterna de signo en cada muestra.
+
+  \item \textbf{Criterio de periodicidad:} $e^{j\Omega_0 n}$ (y análogamente $\cos(\Omega_0 n+\phi)$ o $\sin(\Omega_0 n+\phi)$) es periódica si y solo si $\Omega_0/(2\pi)$ es un número racional:
+  \begin{equation}
+    \destacar{e^{j\Omega_0 n} \text{ periódica}
+    \iff \exists\,N_0\in\Z^+,\, k\in\Z \text{ tales que } \Omega_0 N_0 = 2\pi k
+    \iff \frac{\Omega_0}{2\pi} = \frac{k}{N_0} \in \Q.}
+    \label{eq:tema08-criterio-per}
+  \end{equation}
+
+  \item \textbf{Periodo fundamental:} si $\abs{\Omega_0}/(2\pi)=p/q$ con $p\in\Z_{\ge 0}$, $q\in\Z^+$ y $\gcd(p,q)=1$ (fracción irreducible), entonces el periodo fundamental es $N_0=q$ (si $\Omega_0=2\pi m$, $N_0=1$). En general, para una suma de señales periódicas con periodos fundamentales $N_1, N_2,\dots, N_r$ sin cancelaciones armónicas, un periodo común es $\operatorname{mcm}(N_1,N_2,\dots,N_r)$ (el periodo fundamental divide a este mínimo común múltiplo).
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+La condición de periodicidad $e^{j\Omega_0(n+N_0)}=e^{j\Omega_0 n}$ para todo $n\in\Z$ equivale a $e^{j\Omega_0 N_0}=1$, es decir, $\Omega_0 N_0 = 2\pi k$ para algún $k\in\Z$. Dividiendo entre $2\pi N_0$ resulta $\frac{\Omega_0}{2\pi}=\frac{k}{N_0}\in\Q$. Recíprocamente, si $\abs{\Omega_0}/(2\pi)=p/q$ en forma irreducible ($\gcd(p,q)=1$), los enteros positivos $N$ que verifican $N(p/q)\in\Z$ son exactamente los múltiplos positivos de $q$, de modo que el menor de todos es $N_0=q$. Por último, $e^{j2\pi kn}=1$ para todo $k,n\in\Z$ prueba la periodicidad en $\Omega_0$ de periodo $2\pi$.
+\end{demostracion}
+
+\begin{ejemplo}{Análisis de periodicidad (diapositiva 16/20 de \texttt{Tema8\_jm.pdf})}{tema08-diap16}
+Determine cuáles de las cinco señales siguientes son periódicas y halle su periodo fundamental $N_0$:
+\begin{enumerate}[label=(\arabic*)]
+  \item $x_1(n) = e^{j2\pi n}$: $\frac{\Omega_0}{2\pi}=\frac{2\pi}{2\pi}=1=\frac{1}{1}\in\Q\implies$ \textbf{periódica} con $N_0=1$ (es la constante $x_1(n)=1$).
+  \item $x_2(n) = e^{j\pi n}$: $\frac{\Omega_0}{2\pi}=\frac{\pi}{2\pi}=\frac{1}{2}\in\Q\implies$ \textbf{periódica} con $N_0=2$ ($x_2(n)=(-1)^n$).
+  \item $x_3(n) = e^{j0{,}2 n}$: $\frac{\Omega_0}{2\pi}=\frac{0{,}2}{2\pi}=\frac{1}{10\pi}\notin\Q$ (porque $\pi$ es irracional) $\implies$ \textbf{aperiódica}.
+  \item $x_4(n) = e^{j0{,}18\pi n}$: $\frac{\Omega_0}{2\pi}=\frac{0{,}18\pi}{2\pi}=0{,}09=\frac{9}{100}\in\Q$, y como $\gcd(9,100)=1$, es \textbf{periódica} con $N_0=100$.
+  \item $x_5(n) = \cos\!\left(\frac{2}{5}\,2\pi n\right) + \sin\!\left(\frac{2}{3}\,2\pi n\right)$: el primer sumando tiene $\frac{\Omega_1}{2\pi}=\frac{2}{5}$ ($N_1=5$) y el segundo $\frac{\Omega_2}{2\pi}=\frac{2}{3}$ ($N_2=3$). Sus frecuencias distintas no se cancelan, por lo que $x_5(n)$ es \textbf{periódica} con periodo fundamental $N_0=\operatorname{mcm}(5,3)=15$.
+\end{enumerate}
+\end{ejemplo}
+
+\begin{nota}[Clave de examen: periodo fundamental de sumas y productos]
+Para hallar $N_0$ de una combinación de sinusoides discretas:
+(i) escriba cada pulsación como $\frac{\Omega_i}{2\pi}=\frac{p_i}{q_i}$ \emph{irreducible} y tome $N_i=q_i$ (no $2\pi/\Omega_i$, que
+puede no ser entero);
+(ii) en un \emph{producto}, linealice antes con las fórmulas de Euler: aparecen las pulsaciones suma y diferencia
+$\Omega_1\pm\Omega_2$, y también hay que comprobar sus periodos;
+(iii) $N_0=\operatorname{mcm}(N_i)$ de los términos que \emph{sobreviven} (una constante no impone periodo).
+Se penaliza dar el menor de los periodos, olvidar simplificar la fracción o aplicar en VD la regla de VC «toda sinusoide es
+periódica». Ejemplo (Examen Junio 2023, Ej.~3): $1+\cos(\frac\pi3n)$ y $\sin(\frac\pi3n+\frac\pi4)$ tienen $N_0=6$, y su producto
+también (Ejercicio~\ref{ej:tema08-examen-periodo}).
+\end{nota}
+
+% =====================================================================
+\section{Sistemas y SLI en variable discreta}
+\label{sec:tema08-sistemas}
+
+Un sistema de variable discreta se modela como un operador $\mathbf{F}:\Desp(\Z)\to\Desp(\Z)$ que transforma una secuencia de entrada $x(n)$ en una secuencia de salida $y(n)=\mathbf{F}\{x(n)\}$. Las seis propiedades estructurales —\textbf{linealidad, invarianza ante desplazamientos, ausencia de memoria, invertibilidad, causalidad y estabilidad BIBO}— se definen de manera idéntica al caso continuo (Tema~\ref{cap:tema03}), sustituyendo la variable $x\in\R$ por $n\in\Z$.
+
+\subsection{Representación por suma de convolución}
+
+Por la propiedad de muestreo de $\delta(n)$, toda secuencia se descompone como combinación lineal de impulsos desplazados:
+\[
+  x(n) = x(n)\conv\delta(n) = \sum_{n'=-\infty}^{\infty} x(n')\,\delta(n-n').
+\]
+Si el sistema $\mathbf{F}$ es \textbf{lineal} (y continuo respecto a sumas infinitas), aplicando $\mathbf{F}$ término a término y definiendo la respuesta al impulso desplazado $h(n;n')=\mathbf{F}\{\delta(n-n')\}$ resulta
+\[
+  y(n) = \mathbf{F}\!\left\{\sum_{n'=-\infty}^{\infty} x(n')\,\delta(n-n')\right\}
+       = \sum_{n'=-\infty}^{\infty} x(n')\,h(n;n').
+\]
+Si además $\mathbf{F}$ es \textbf{invariante} ante desplazamientos (sistema \textbf{SLI}), entonces $h(n;n')=h(n-n')$, donde $h(n)=\mathbf{F}\{\delta(n)\}$ es la \textbf{respuesta al impulso}, y la relación entrada--salida se reduce a la suma de convolución:
+\begin{equation}
+  y(n) = x(n)\conv h(n) = \sum_{m=-\infty}^{\infty} x(m)\,h(n-m) = \sum_{k=-\infty}^{\infty} h(k)\,x(n-k).
+  \label{eq:tema08-sli}
+\end{equation}
+
+\subsection{Caracterización de SLI discretos en función de $h(n)$}
+
+\begin{teorema}{Propiedades de un SLI discreto vía $h(n)$ (diapositivas 19--20/20)}{prop-sli-vd-t8}
+Sea un SLI de variable discreta caracterizado por su respuesta al impulso $h(n)$. Se verifican las siguientes equivalencias:
+\begin{enumerate}
+  \item \textbf{Sin memoria:} el SLI carece de memoria $\iff h(n)=K\delta(n)$ para alguna constante $K\in\C$ (es decir, $h(n)=0$ para todo $n\neq 0$).
+  \item \textbf{Causalidad:} el SLI es causal $\iff h(n)=0$ para todo $n<0$.
+  \item \textbf{Invertibilidad:} el SLI es invertible $\iff$ existe un SLI inverso con respuesta al impulso $h^{-1}(n)$ tal que $h(n)\conv h^{-1}(n) = \delta(n)$.
+  \item \textbf{Estabilidad BIBO:} el SLI es estable BIBO $\iff$ $h(n)$ es absolutamente sumable:
+  \begin{equation}
+    S_h \coloneqq \sum_{k=-\infty}^{\infty} \abs{h(k)} < \infty.
+    \label{eq:tema08-bibo}
+  \end{equation}
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+Demostramos rigurosamente las cuatro afirmaciones (ejercicio de la diapositiva 20/20):
+\begin{enumerate}
+  \item \textit{Sin memoria.} $(\Leftarrow)$ Si $h(n)=K\delta(n)$, entonces $y(n)=x(n)\conv K\delta(n)=Kx(n)$, que depende únicamente de $x(n)$. $(\Rightarrow)$ Si el sistema no tiene memoria, para cualquier $n_0\neq 0$ la salida $y(n_0)$ solo puede depender de $x(n_0)$. Aplicando $x(n)=\delta(n)$, que cumple $x(n_0)=0$ igual que la entrada nula $x_0(n)\equiv 0$, debe tenerse $h(n_0)=y(n_0)=0$ para todo $n_0\neq 0$; poniendo $K=h(0)$ resulta $h(n)=K\delta(n)$.
+
+  \item \textit{Causalidad.} $(\Leftarrow)$ Si $h(k)=0$ para $k<0$, la suma de convolución se trunca a
+  \[
+    y(n) = \sum_{k=0}^{\infty} h(k)\,x(n-k) = \sum_{m=-\infty}^{n} x(m)\,h(n-m),
+  \]
+  que únicamente usa muestras $x(m)$ con $m\le n$. $(\Rightarrow)$ Si el sistema es causal, al aplicar $x(n)=\delta(n)$ —que coincide con la entrada nula para $n<0$— la salida debe ser nula para $n<0$ (un sistema lineal transforma la entrada nula en salida nula), luego $h(n)=0$ para todo $n<0$.
+
+  \item \textit{Invertibilidad.} Si existe $h^{-1}(n)$ con $h(n)\conv h^{-1}(n)=\delta(n)$, la cascada de ambos SLI verifica $\bigl(x\conv h\bigr)\conv h^{-1} = x\conv(h\conv h^{-1}) = x\conv\delta = x$, recuperando unívocamente $x(n)$. Recíprocamente, si un SLI es biyectivo, su operador inverso $\mathbf{F}^{-1}$ también es lineal e invariante, por lo que queda caracterizado por $h^{-1}(n)=\mathbf{F}^{-1}\{\delta(n)\}$ y cumple $h^{-1}\conv h = \mathbf{F}^{-1}\{\mathbf{F}\{\delta\}\}=\delta(n)$.
+
+  \item \textit{Estabilidad BIBO.} $(\Leftarrow)$ Supongamos $S_h=\sum_{k=-\infty}^{\infty}\abs{h(k)}<\infty$ y sea una entrada acotada $\abs{x(n)}\le B_x<\infty$ para todo $n\in\Z$. Por la desigualdad triangular:
+  \[
+    \abs{y(n)} = \abs{\sum_{k=-\infty}^{\infty} h(k)\,x(n-k)}
+    \le \sum_{k=-\infty}^{\infty} \abs{h(k)}\,\abs{x(n-k)}
+    \le B_x \sum_{k=-\infty}^{\infty} \abs{h(k)} = B_x S_h < \infty,
+  \]
+  luego la salida es acotada. $(\Rightarrow)$ Para probar la \textbf{necesidad} por contrarrecíproco, supongamos $\sum_{k=-\infty}^{\infty}\abs{h(k)}=\infty$ y definamos la entrada acotada ($\abs{x(n)}\le 1$ para todo $n\in\Z$):
+  \[
+    x(n) = \begin{cases}
+      \dfrac{h^*(-n)}{\abs{h(-n)}}, & \text{si } h(-n)\neq 0,\\[6pt]
+      0, & \text{si } h(-n)=0.
+    \end{cases}
+  \]
+  Evaluando la salida en $n=0$:
+  \[
+    y(0) = \sum_{k=-\infty}^{\infty} h(k)\,x(-k)
+         = \sum_{\substack{k=-\infty\\ h(k)\neq 0}}^{\infty} h(k)\,\frac{h^*(k)}{\abs{h(k)}}
+         = \sum_{k=-\infty}^{\infty} \abs{h(k)} = \infty,
+  \]
+  por lo que una entrada acotada produce salida no acotada y el sistema no es BIBO estable.
+\end{enumerate}
+\end{demostracion}
+
+\subsection{Respuesta al escalón, autofunciones y clasificación FIR frente a IIR}
+
+\begin{itemize}
+  \item \textbf{Respuesta al escalón $s(n)$:} es la salida ante $x(n)=u(n)$, es decir,
+  \[
+    s(n) = h(n)\conv u(n) = \sum_{k=-\infty}^{n} h(k) \quad\Longleftrightarrow\quad h(n) = s(n) - s(n-1).
+  \]
+  \item \textbf{Autofunciones exponenciales:} al introducir $x(n)=z^n$ ($z\in\C\setminus\{0\}$) en un SLI con respuesta al impulso $h(n)$, la salida es un múltiplo escalar de la misma exponencial:
+  \[
+    y(n) = \sum_{k=-\infty}^{\infty} h(k)\,z^{n-k} = \left(\sum_{k=-\infty}^{\infty} h(k)\,z^{-k}\right) z^n = H(z)\,z^n,
+  \]
+  siempre que la serie $H(z)=\sum_{k=-\infty}^{\infty} h(k)\,z^{-k}$ converja (en particular, sobre el círculo unidad $z=e^{j\Omega}$ se obtendrá la respuesta en frecuencia $H(\Omega)$ del Tema~\ref{cap:tema10} y, para $z$ general, la Transformada Z del Anexo~2).
+  \item \textbf{Sistemas FIR frente a IIR:} un SLI discreto se denomina \textbf{FIR} (\emph{Finite Impulse Response}) si $h(n)$ tiene soporte finito (es nulo fuera de un intervalo $[N_1,N_2]$); todo sistema FIR es automáticamente estable BIBO. Se denomina \textbf{IIR} (\emph{Infinite Impulse Response}) si $h(n)$ posee infinitas muestras no nulas (p. ej. $h(n)=\alpha^n u(n)$ con $\alpha\neq 0$).
+\end{itemize}
+
+% =====================================================================
+\section{Ecuaciones en diferencias lineales con coeficientes constantes}
+\label{sec:tema08-ec-dif}
+
+Una amplia y fundamental familia de sistemas discretos —y el núcleo de casi la mitad de la Hoja de Ejercicios del Tema 8— viene descrita por una \textbf{ecuación en diferencias lineal con coeficientes constantes} de orden $N$:
+\begin{equation}
+  \sum_{k=0}^{N} a_k\,y(n-k) = \sum_{k=0}^{M} b_k\,x(n-k), \qquad a_0\neq 0.
+  \label{eq:tema08-edif}
+\end{equation}
+Dividiendo por $a_0$ (o asumiendo sin pérdida de generalidad $a_0=1$), podemos despejar la salida actual $y(n)$ en función de la entrada actual, entradas pasadas y salidas pasadas:
+\begin{equation}
+  y(n) = \frac{1}{a_0}\left[\sum_{k=0}^{M} b_k\,x(n-k) - \sum_{k=1}^{N} a_k\,y(n-k)\right].
+  \label{eq:tema08-recursion}
+\end{equation}
+\begin{itemize}
+  \item Si $N=0$ (no hay términos $y(n-k)$ para $k\ge 1$), la ecuación es \textbf{no recursiva} y define directamente un sistema \textbf{FIR} causal con $h(n)=\sum_{k=0}^{M}(b_k/a_0)\delta(n-k)$.
+  \item Si $N\ge 1$, la ecuación es \textbf{recursiva}: requiere $N$ condiciones auxiliares (p. ej. $y(-1),\dots,y(-N)$) para fijar una solución única y suele generar respuestas \textbf{IIR}.
+\end{itemize}
+
+\subsection{Condición de reposo inicial}
+
+Una ecuación en diferencias por sí sola no determina un único sistema hasta que se especifican sus condiciones auxiliares. Para que~\eqref{eq:tema08-edif} defina un sistema \textbf{lineal, invariante y causal}, se impone la \textbf{condición de reposo inicial}:
+\[
+  \text{si } x(n)=0 \text{ para todo } n<n_0, \quad\text{entonces}\quad y(n)=0 \text{ para todo } n<n_0.
+\]
+\begin{nota}[reposo inicial frente a una condición en un instante fijo]
+Es crucial no confundir el \emph{reposo inicial} con fijar un valor en un instante concreto del calendario (como $y(0)=0$ o $y(-1)=c\neq 0$). Si imponemos $y(-1)=c\neq 0$, el sistema deja de ser lineal (la entrada nula produce salida no nula). Si imponemos $y(0)=0$ para toda entrada (incluso entradas que comienzan en $n=-3$), el sistema se vuelve \textbf{no invariante} y \textbf{no causal} para $n<0$ (véase el Ejercicio~8.10 / Opp.~2.36). Con reposo inicial, en cambio, la condición ``acompaña'' al instante de inicio $n_0$ de cada entrada causal y preserva las tres propiedades: linealidad, invarianza y causalidad.
+\end{nota}
+
+\subsection{Resolución en el dominio del índice $n$}
+
+Disponemos de dos procedimientos complementarios (antes de introducir la DTFT en el Tema~\ref{cap:tema10} o la Transformada Z en el Anexo~2):
+
+\begin{enumerate}
+  \item \textbf{Recursión directa:} partiendo de las condiciones iniciales $y(n_0-1),\dots,y(n_0-N)$ (nulas bajo reposo inicial si $x(n)=0$ para $n<n_0$), se aplica iterativamente~\eqref{eq:tema08-recursion} para $n=n_0, n_0+1, n_0+2,\dots$ (o hacia atrás para $n<n_0$ si se busca la solución anticausal). Permite obtener los valores iniciales de $y(n)$ o identificar el patrón cerrado de $h(n)$.
+
+  \item \textbf{Método de solución homogénea más particular ($y(n)=y_h(n)+y_p(n)$):}
+  \begin{itemize}
+    \item \emph{Solución homogénea $y_h(n)$:} satisface $\sum_{k=0}^{N} a_k y_h(n-k)=0$. Probando $y_h(n)=r^n$ se obtiene la \textbf{ecuación característica}
+    \[
+      \sum_{k=0}^{N} a_k\,r^{N-k} = a_0 r^N + a_1 r^{N-1} + \dots + a_N = 0.
+    \]
+    Cada raíz simple $r_i$ aporta un término $C_i r_i^n$; una raíz $r_i$ de multiplicidad $m_i$ aporta $(C_{i,0}+C_{i,1}n+\dots+C_{i,m_i-1}n^{m_i-1})r_i^n$; y un par complejo conjugado $\rho e^{\pm j\theta}$ puede escribirse en forma real como $\rho^n\bigl(A\cos(\theta n)+B\sin(\theta n)\bigr)$.
+    \item \emph{Solución particular $y_p(n)$:} se propone una forma de prueba del mismo tipo que la entrada $x(n)$ (constante $K\to C$; exponencial $\alpha^n\to C\alpha^n$; polinomio $n^p\to\sum_{i=0}^p c_i n^i$; sinusoide $\cos(\Omega_0 n)\to A\cos(\Omega_0 n)+B\sin(\Omega_0 n)$). Si el modo de entrada coincide con una raíz característica de multiplicidad $m$, se multiplica la propuesta por $n^m$.
+    \item \emph{Ajuste de constantes:} las $N$ constantes de $y_h(n)$ se determinan imponiendo que la solución \textbf{total} $y(n)=y_h(n)+y_p(n)$ (nunca $y_h(n)$ por separado) coincida con los valores de arranque $y(0),y(1),\dots,y(N-1)$ calculados mediante recursión desde las condiciones iniciales $y(-1),\dots,y(-N)$.
+  \end{itemize}
+\end{enumerate}
+
+\begin{propiedad}{Cálculo de la respuesta al impulso $h(n)$ de un SLI causal}{h-edif}
+Para hallar $h(n)$ en~\eqref{eq:tema08-edif} bajo reposo inicial ($h(n)=0$ para $n<0$):
+\begin{itemize}
+  \item Si $M=0$ ($\sum_{k=0}^N a_k h(n-k) = b_0\delta(n)$), para $n\ge 1$ el segundo miembro se anula, luego $h(n)=y_h(n)$ para todo $n\ge 0$ con $N$ constantes fijadas por los valores iniciales $h(0)=b_0/a_0$ y $h(1),\dots,h(N-1)$ obtenidos por recursión (o equivalentemente $h(-1)=\dots=h(-(N-1))=0$ y $h(0)=b_0/a_0$, siempre que $a_N\neq 0$).
+  \item Si $M\ge 1$, por linealidad e invarianza del operador izquierdo, si $h_0(n)$ es la respuesta al impulso de $\sum_{k=0}^N a_k h_0(n-k)=\delta(n)$, entonces
+  \begin{equation}
+    h(n) = \sum_{k=0}^{M} b_k\,h_0(n-k).
+    \label{eq:tema08-h-general}
+  \end{equation}
+  Alternativamente, si $M\ge N$, se extraen $M-N+1$ impulsos discretos al comienzo (por recursión o división de polinomios en el operador retardo) y para $n>M-N$ la respuesta coincide con una solución homogénea $y_h(n)$.
+\end{itemize}
+\end{propiedad}
+
+\subsection{Diagramas de bloques con retardos unitarios (Formas Directas I y II)}
+
+Toda ecuación en diferencias~\eqref{eq:tema08-edif} con $a_0=1$ se implementa con tres bloques elementales: sumadores, multiplicadores por constante y \textbf{retardos unitarios} (denotados $D$ o $z^{-1}$, que transforman $w(n)$ en $w(n-1)$). Descomponiendo el sistema como cascada de la parte no recursiva $v(n)=\sum_{k=0}^M b_k x(n-k)$ y la parte recursiva $y(n)=v(n)-\sum_{k=1}^N a_k y(n-k)$ se obtiene la \textbf{Forma Directa I} ($N+M$ retardos). Como ambos subsistemas son SLI, podemos permutar su orden en cascada introduciendo la secuencia intermedia $w(n)$ tal que
+\[
+  w(n) = x(n) - \sum_{k=1}^{N} a_k\,w(n-k), \qquad y(n) = \sum_{k=0}^{M} b_k\,w(n-k),
+\]
+con lo que ambas ramas comparten la misma cadena de retardos: esta es la \textbf{Forma Directa II} (o \textbf{forma canónica}), que emplea el número mínimo de $\max(N,M)$ retardos unitarios (Figura~\ref{fig:tema08-formas}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex, node distance=0.8cm, color=tinta,
+  blk/.style={draw=cazul!75, fill=cazul!6, rounded corners=2.5pt, thick, minimum width=0.8cm, minimum height=0.6cm, font=\scriptsize\bfseries, text=cazul!90!black},
+  sum/.style={draw=tinta!70, fill=white, thick, circle, inner sep=1pt, font=\scriptsize}]
+  % Forma Directa II (N=M=2)
+  \node (in) {\scriptsize $x(n)$};
+  \node[sum, right=0.8cm of in] (sL) {$+$};
+  \node[coordinate, right=1.3cm of sL] (w0) {};
+  \node[sum, right=1.4cm of w0] (sR) {$+$};
+  \node[right=0.8cm of sR] (out) {\scriptsize $y(n)$};
+
+  \node[blk, below=0.75cm of w0] (D1) {$D$};
+  \node[coordinate, below=0.55cm of D1] (w1) {};
+  \node[blk, below=0.55cm of w1] (D2) {$D$};
+  \node[coordinate, below=0.45cm of D2] (w2) {};
+
+  \node[sum, left=1.3cm of w1] (sL1) {$+$};
+  \node[sum, right=1.4cm of w1] (sR1) {$+$};
+
+  \draw[->] (in) -- (sL);
+  \draw[->] (sL) -- node[above, font=\scriptsize] {$w(n)$} (w0) -- node[above, font=\scriptsize] {$b_0$} (sR);
+  \draw[->] (sR) -- (out);
+
+  \draw[->] (w0) -- (D1);
+  \draw[->] (D1) -- (w1) -- (D2);
+  \draw (D2) -- (w2);
+
+  \draw[->] (w1) -- node[above, font=\scriptsize] {$-a_1$} (sL1);
+  \draw[->] (w2) -| node[pos=0.25, below, font=\scriptsize] {$-a_2$} (sL1);
+  \draw[->] (sL1) -- (sL);
+
+  \draw[->] (w1) -- node[above, font=\scriptsize] {$b_1$} (sR1);
+  \draw[->] (w2) -| node[pos=0.25, below, font=\scriptsize] {$b_2$} (sR1);
+  \draw[->] (sR1) -- (sR);
+\end{tikzpicture}
+\caption{Diagrama de bloques en \textbf{Forma Directa II} (canónica, solo 2 retardos unitarios $D$) para la ecuación de segundo orden $y(n)+a_1 y(n-1)+a_2 y(n-2) = b_0 x(n)+b_1 x(n-1)+b_2 x(n-2)$.}
+\label{fig:tema08-formas}
+\end{figure}
+
+\subsection{Funciones singulares discretas}
+
+Análogamente a los operadores derivada e integral reiterada en VC ($\delta^{(k)}(x)$ y $u_{-k}(x)$ del Tema~\ref{cap:tema05}), en variable discreta se definen mediante convoluciones reiteradas la \textbf{primera diferencia regresiva} $u_1(n)=\delta(n)-\delta(n-1)$ y el \textbf{acumulador} $u_{-1}(n)=u(n)$, que son inversos entre sí ($u_1\conv u_{-1}=\delta$). Reiterando $k\ge 1$ veces la convolución se construye la familia de funciones singulares discretas $u_k(n)=u_1\conv\dots\conv u_1$ (diferencia finita de orden $k$, dada por coeficientes binomiales alternados) y $u_{-k}(n)=u\conv\dots\conv u$ (acumulación reiterada de orden $k$, dada por números combinatorios), que se demuestran rigurosamente por inducción en la sección de ejercicios (Hoja~T8, Ej.~14 / Opp.~2.70).
+
+% =====================================================================
+\section{Resumen y errores frecuentes}
+\label{sec:tema08-resumen}
+
+\begin{itemize}
+  \item \textbf{Resumen esencial:}
+  \begin{enumerate}
+    \item Las secuencias viven en $\Desp(\Z)$ (infinito-dimensional) o $\Desp(N_0)$ (dimensión finita $N_0$).
+    \item En transformaciones compuestas $x(an+b)$, aplique siempre \textbf{diezmado o relleno con ceros al final}.
+    \item $e^{j\Omega_0 n}$ es periódica $\iff \Omega_0/(2\pi)=k/N_0\in\Q$; las frecuencias solo son distintas módulo $2\pi$ y la oscilación máxima está en $\Omega_0=\pi$.
+    \item Un SLI discreto es sin memoria $\iff h(n)=K\delta(n)$, causal $\iff h(n)=0$ ($n<0$), invertible $\iff \exists h^{-1}$ con $h\conv h^{-1}=\delta$, y estable BIBO $\iff \sum_{n=-\infty}^{\infty}\abs{h(n)}<\infty$.
+    \item En ecuaciones en diferencias lineales, el \textbf{reposo inicial} garantiza linealidad, invarianza y causalidad; las constantes de $y_h(n)$ siempre se ajustan sobre la solución \emph{total} $y_h(n)+y_p(n)$.
+  \end{enumerate}
+
+  \item \textbf{Errores frecuentes en examen:}
+  \begin{enumerate}
+    \item \emph{Afirmar que $\cos(0{,}2n)$ o $e^{j3n}$ es periódica:} como $\frac{0{,}2}{2\pi}\notin\Q$, no existe entero $N_0>0$ que repita los valores exactamente.
+    \item \emph{Olvidar que $\gcd(p,q)=1$ al hallar $N_0$:} en $e^{j\frac{6\pi}{10}n}$, $\frac{\Omega_0}{2\pi}=\frac{3}{10}$ (y no $\frac{6}{10}$), luego $N_0=10$ (y no $20$).
+    \item \emph{Confundir el índice inicial en la serie geométrica:} $\sum_{k=0}^{n}\alpha^k=\frac{1-\alpha^{n+1}}{1-\alpha}$ tiene exponente $n+1$ (no $n$), y si $n<0$ la suma es vacía ($0$).
+    \item \emph{Diezmar antes de desplazar en $x(3-2n)$:} descarta muestras impares que sí pertenecen al resultado final.
+    \item \emph{Ajustar constantes solo con $y_h(0)$ en lugar de $y(0)=y_h(0)+y_p(0)$}, o evaluar $y(-1)=0$ en $y_p(n)$ cuando el término forzado solo actúa para $n\ge 0$ (para $n\ge 0$ hay que calcular $y(0),\dots,y(N-1)$ por recursión e imponer esas condiciones a $y_h+y_p$).
+  \end{enumerate}
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema08-ejercicios}
+
+% =====================================================================
+% Bloque I: Señales de VD — transformaciones, escalón/impulso y series (8 ejs.)
+% =====================================================================
+\subsection*{Bloque I: Transformaciones de secuencias, señales básicas y series geométricas}
+
+% --- Ej. 01: Soliman 6.1 ---
+\begin{ejercicio}[Básico]{Soliman, 6.1}
+\label{ej:tema08-01}
+Considere la secuencia de longitud finita con muestras no nulas en $-2\le n\le 3$:
+\[
+  x(n) = \{-3,\; 1,\; \underset{\uparrow}{2},\; -2,\; 3,\; -1\}
+\]
+(es decir, $x(-2)=-3$, $x(-1)=1$, $x(0)=2$, $x(1)=-2$, $x(2)=3$, $x(3)=-1$),
+siendo $x(n)=0$ fuera de dicho intervalo. Determine todas las muestras no nulas de las secuencias:
+(a) $x(2-n)$; (b) $x(3n-4)$; (c) $x\bigl(\tfrac{2}{3}n+1\bigr)$; (d) $x\bigl(-\tfrac{n+8}{4}\bigr)$; (e) $x(n^3)$; (f) parte par $x_e(n)$; (g) parte impar $x_o(n)$; (h) $x(2-n)+x(3n-4)$.
+\end{ejercicio}
+\begin{solucion}
+Evaluamos el argumento entero $k=g(n)$ en cada caso (tomando $0$ cuando $k\notin\Z$ o $k\notin[-2,3]$):
+\begin{enumerate}[label=(\alph*)]
+  \item $k=2-n\in[-2,3]\iff n\in[-1,4]$:
+  $\{(-1,-1),\,(0,3),\,(1,-2),\,(2,2),\,(3,1),\,(4,-3)\}$.
+  \item $k=3n-4\in[-2,3]\iff n\in\{1,2\}$ ($k=-1,2$):
+  $\{(1,1),\,(2,3)\}$.
+  \item $k=\frac{2}{3}n+1\in\Z\iff n=3m$, dando $k=2m+1\in[-2,3]\iff m\in\{-1,0,1\}$ ($n=-3,0,3$ y $k=-1,1,3$):
+  $\{(-3,1),\,(0,-2),\,(3,-1)\}$.
+  \item $k=-\frac{n+8}{4}\in\Z\iff n=-4k-8$. Recorriendo $k=3,2,1,0,-1,-2$ se obtienen:
+  $\{(-20,-1),\,(-16,3),\,(-12,-2),\,(-8,2),\,(-4,1),\,(0,-3)\}$ \textit{(el manual de soluciones coloca erróneamente $-3$ en $n=4$ en vez de $n=0$)}.
+  \item $k=n^3\in[-2,3]\iff n\in\{-1,0,1\}$:
+  $\{(-1,1),\,(0,2),\,(1,-2)\}$.
+  \item $x_e(n)=\frac{1}{2}[x(n)+x(-n)]$ en $[-3,3]$:
+  $(-3,-\tfrac{1}{2})$, $(-2,0)$, $(-1,-\tfrac{1}{2})$, $(0,2)$, $(1,-\tfrac{1}{2})$, $(2,0)$, $(3,-\tfrac{1}{2})$.
+  \item $x_o(n)=\frac{1}{2}[x(n)-x(-n)]$ en $[-3,3]$:
+  $(-3,\tfrac{1}{2})$, $(-2,-3)$, $(-1,\tfrac{3}{2})$, $(0,0)$, $(1,-\tfrac{3}{2})$, $(2,3)$, $(3,-\tfrac{1}{2})$.
+  \item Sumando (a) y (b) punto a punto:
+  $\{(-1,-1),\,(0,3),\,(1,-1),\,(2,5),\,(3,1),\,(4,-3)\}$ \textit{(el manual omite $(4,-3)$)}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 02: Soliman 6.2 ---
+\begin{ejercicio}[Básico]{Soliman, 6.2}
+\label{ej:tema08-02}
+Repita los apartados (a)--(h) del Ejercicio~\ref{ej:tema08-01} para la secuencia de soporte $-1\le n\le 4$:
+\[
+  x(n) = \left\{-1,\; \underset{\uparrow}{\tfrac{1}{3}},\; 0,\; 1,\; -\tfrac{3}{2},\; -1\right\}.
+\]
+\end{ejercicio}
+\begin{solucion}
+Tenemos $x(-1)=-1$, $x(0)=\frac{1}{3}$, $x(1)=0$, $x(2)=1$, $x(3)=-\frac{3}{2}$, $x(4)=-1$ (y $0$ en el resto):
+\begin{enumerate}[label=(\alph*)]
+  \item $x(2-n)$ ($n\in[-2,3]$): $\bigl\{(-2,-1),\,(-1,-\tfrac{3}{2}),\,(0,1),\,(1,0),\,(2,\tfrac{1}{3}),\,(3,-1)\bigr\}$.
+  \item $x(3n-4)$ ($3n-4\in[-1,4]\iff n\in\{1,2\}$, $k=-1,2$): $\{(1,-1),\,(2,1)\}$.
+  \item $x\bigl(\frac{2}{3}n+1\bigr)$ ($n=3m$, $k=2m+1\in[-1,4]\iff m\in\{-1,0,1\}$, $k=-1,1,3$): como $x(1)=0$, las muestras no nulas son $\bigl\{(-3,-1),\,(3,-\tfrac{3}{2})\bigr\}$ \textit{(el manual evalúa erróneamente índices no enteros)}.
+  \item $x\bigl(-\frac{n+8}{4}\bigr)$ ($n=-4k-8$, $k=4,3,2,1,0,-1$): $(-24,-1)$, $(-20,-\tfrac{3}{2})$, $(-16,1)$, $(-8,\tfrac{1}{3})$, $(-4,-1)$ (con $0$ en $n=-12$).
+  \item $x(n^3)$ ($n^3\in[-1,4]\iff n\in\{-1,0,1\}$): como $x(1)=0$, quedan $\bigl\{(-1,-1),\,(0,\tfrac{1}{3})\bigr\}$ \textit{(el manual confunde $x(n^3)$ con $x(n^{1/3})$)}.
+  \item $x_e(n)=\frac{1}{2}[x(n)+x(-n)]$ en $[-4,4]$:
+  $\bigl\{-\tfrac{1}{2},\,-\tfrac{3}{4},\,\tfrac{1}{2},\,-\tfrac{1}{2},\,\underset{\uparrow}{\tfrac{1}{3}},\,-\tfrac{1}{2},\,\tfrac{1}{2},\,-\tfrac{3}{4},\,-\tfrac{1}{2}\bigr\}$.
+  \item $x_o(n)=\frac{1}{2}[x(n)-x(-n)]$ en $[-4,4]$:
+  $\bigl\{\tfrac{1}{2},\,\tfrac{3}{4},\,-\tfrac{1}{2},\,-\tfrac{1}{2},\,\underset{\uparrow}{0},\,\tfrac{1}{2},\,\tfrac{1}{2},\,-\tfrac{3}{4},\,-\tfrac{1}{2}\bigr\}$.
+  \item $x(2-n)+x(3n-4)$ en $[-2,3]$:
+  $\bigl\{(-2,-1),\,(-1,-\tfrac{3}{2}),\,(0,1),\,(1,-1),\,(2,\tfrac{4}{3}),\,(3,-1)\bigr\}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 03: Hsu 1.23 ---
+\begin{ejercicio}[Básico]{Hsu, 1.23}
+\label{ej:tema08-03}
+Dada la señal discreta $x(n)=\abs{n}$ para $-3\le n\le 3$ y $x(n)=0$ fuera de dicho intervalo, determine y exprese las muestras no nulas de:
+(a) $x(n)\,u(1-n)$; (b) $x(n)\bigl[u(n+2)-u(n)\bigr]$; (c) $x(n)\,\delta(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+Las muestras no nulas de $x(n)$ son $(-3,3),\,(-2,2),\,(-1,1),\,(1,1),\,(2,2),\,(3,3)$ (con $x(0)=0$):
+\begin{enumerate}[label=(\alph*)]
+  \item $u(1-n)=1\iff 1-n\ge 0\iff n\le 1$, luego se suprimen $n=2,3$: quedan $\boxed{\{(-3,3),\,(-2,2),\,(-1,1),\,(1,1)\}}$ (y $0$ en el resto).
+  \item $u(n+2)-u(n)=1\iff -2\le n\le -1$, luego se conservan únicamente $\boxed{\{(-2,2),\,(-1,1)\}}$.
+  \item Por la propiedad de cribado, $x(n)\,\delta(n-1) = x(1)\,\delta(n-1) = \boxed{\delta(n-1)}$ (única muestra no nula $(1,1)$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 04: Hsu 1.47 ---
+\begin{ejercicio}[Básico]{Hsu, 1.47 (comp.)}
+\label{ej:tema08-04}
+Exprese únicamente mediante escalones unitarios desplazados o reflejados las tres secuencias siguientes:
+(a) $x_a(n)=1$ para $0\le n\le N$ y $0$ en el resto ($N\in\Z_{\ge 0}$);
+(b) $x_b(n)=-1$ para $n\le -1$ y $0$ para $n\ge 0$;
+(c) $x_c(n)=1$ para $-2\le n\le 3$ y $0$ en el resto.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item El escalón $u(n)$ activa en $n=0$ y $-u(n-N-1)$ desactiva a partir de $n=N+1$: $\boxed{x_a(n)=u(n)-u(n-N-1)}$.
+  \item Como $u(-n-1)=1\iff -n-1\ge 0\iff n\le -1$, resulta $\boxed{x_b(n)=-u(-n-1)}$.
+  \item Activación en $n=-2$ y desactivación en $n=4$: $\boxed{x_c(n)=u(n+2)-u(n-4)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 05: Oppenheim 1.12 ---
+\begin{ejercicio}[Básico]{Oppenheim, 1.12}
+\label{ej:tema08-05}
+Considere la secuencia
+\[
+  x(n) = 1 - \sum_{k=3}^{\infty}\delta(n-1-k).
+\]
+Halle los enteros $M$ y $n_0$ tales que $x(n)=u(Mn-n_0)$.
+\end{ejercicio}
+\begin{solucion}
+El sumatorio $\sum_{k=3}^{\infty}\delta(n-(k+1)) = \sum_{m=4}^{\infty}\delta(n-m) = u(n-4)$ vale $1$ para $n\ge 4$ y $0$ para $n\le 3$. Por tanto,
+\[
+  x(n) = 1 - u(n-4) = \begin{cases} 1, & n\le 3,\\ 0, & n\ge 4. \end{cases}
+\]
+La condición $n\le 3$ equivale a $-n+3\ge 0$, es decir, $x(n)=u(-n+3)=u\bigl((-1)n-(-3)\bigr)$, de donde $\boxed{M=-1,\; n_0=-3}$.
+\end{solucion}
+
+% --- Ej. 06: Hsu 1.53(b) ---
+\begin{ejercicio}[Básico]{Hsu, 1.53(b) (comp.)}
+\label{ej:tema08-06}
+Determine la secuencia $\delta(2n)$ y compare este resultado con el escalado de la delta de Dirac continua $\delta(2x)$.
+\end{ejercicio}
+\begin{solucion}
+Por definición del impulso unitario discreto, $\delta(2n)=1\iff 2n=0\iff n=0$, y vale $0$ para todo $n\neq 0$. Por consiguiente,
+\[
+  \boxed{\delta(2n) = \delta(n)}
+\]
+(en general $\delta(pn)=\delta(n)$ para todo $p\in\Z\setminus\{0\}$). A diferencia de la delta de Dirac continua —que lleva un factor jacobiano $\delta(2x)=\frac{1}{2}\delta(x)$ por ser una distribución integrada sobre $\R$—, en variable discreta $\delta(n)$ es una secuencia ordinaria y no aparece ningún factor de amplitud.
+\end{solucion}
+
+% --- Ej. 07: Hsu 1.19 ---
+\begin{ejercicio}[Básico]{Hsu, 1.19}
+\label{ej:tema08-07}
+Demuestre las cuatro identidades de series geométricas siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $\displaystyle\sum_{n=0}^{N-1}\alpha^n = \begin{cases}\dfrac{1-\alpha^N}{1-\alpha}, & \alpha\neq 1,\\ N, & \alpha=1;\end{cases}$
+  \item $\displaystyle\sum_{n=0}^{\infty}\alpha^n = \frac{1}{1-\alpha}$ ($\abs{\alpha}<1$);
+  \item $\displaystyle\sum_{n=k}^{\infty}\alpha^n = \frac{\alpha^k}{1-\alpha}$ ($\abs{\alpha}<1$);
+  \item $\displaystyle\sum_{n=0}^{\infty} n\alpha^n = \frac{\alpha}{(1-\alpha)^2}$ ($\abs{\alpha}<1$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Si $\alpha=1$, la suma de $N$ unos vale $N$. Si $\alpha\neq 1$, sea $S_N=\sum_{n=0}^{N-1}\alpha^n$; entonces $S_N - \alpha S_N = \sum_{n=0}^{N-1}\alpha^n - \sum_{n=1}^{N}\alpha^n = 1-\alpha^N$, y despejando resulta $S_N=\frac{1-\alpha^N}{1-\alpha}$.
+  \item Para $\abs{\alpha}<1$ se cumple $\lim_{N\to\infty}\alpha^N=0$, luego tomando el límite $N\to\infty$ en (a) se obtiene $\sum_{n=0}^{\infty}\alpha^n = \frac{1}{1-\alpha}$.
+  \item Con el cambio $m=n-k$: $\sum_{n=k}^{\infty}\alpha^n = \alpha^k\sum_{m=0}^{\infty}\alpha^m = \frac{\alpha^k}{1-\alpha}$.
+  \item Dentro del disco de convergencia $\abs{\alpha}<1$ podemos derivar término a término la serie (b):
+  \[
+    \frac{\dif}{\dif\alpha}\sum_{n=0}^{\infty}\alpha^n = \sum_{n=1}^{\infty} n\alpha^{n-1} = \frac{1}{(1-\alpha)^2}.
+  \]
+  Multiplicando ambos miembros por $\alpha$ (y añadiendo el término nulo $n=0$) queda $\sum_{n=0}^{\infty} n\alpha^n = \frac{\alpha}{(1-\alpha)^2}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 08: Soliman 6.6 ---
+\begin{ejercicio}[Básico]{Soliman, 6.6}
+\label{ej:tema08-08}
+Demuestre las siguientes identidades de sumas geométricas:
+(a) $\sum_{n=0}^{N-1}\alpha^n = \frac{1-\alpha^N}{1-\alpha}$ ($\alpha\neq 1$) y $N$ ($\alpha=1$);
+(b) $\sum_{n=0}^{\infty}\alpha^n = \frac{1}{1-\alpha}$ ($\abs{\alpha}<1$);
+(c) $\sum_{n=n_0}^{n_1}\alpha^n = \frac{\alpha^{n_0}-\alpha^{n_1+1}}{1-\alpha}$ para $\alpha\neq 1$ y $n_1\ge n_0$.
+\end{ejercicio}
+\begin{solucion}
+Los apartados (a) y (b) coinciden con el Ejercicio~\ref{ej:tema08-07}. Para (c), sacando factor común $\alpha^{n_0}$ y cambiando el índice a $m=n-n_0$ (que recorre desde $0$ hasta $N-1=n_1-n_0$, es decir, $N=n_1-n_0+1$ términos), aplicamos (a):
+\[
+  \sum_{n=n_0}^{n_1}\alpha^n
+  = \alpha^{n_0}\sum_{m=0}^{n_1-n_0}\alpha^m
+  = \alpha^{n_0}\,\frac{1-\alpha^{n_1-n_0+1}}{1-\alpha}
+  = \boxed{\frac{\alpha^{n_0}-\alpha^{n_1+1}}{1-\alpha}} \qquad (\alpha\neq 1).
+\]
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Periodicidad de exponenciales, sinusoides y muestreadas (13 ejs.)
+% =====================================================================
+\subsection*{Bloque II: Periodicidad en variable discreta y señales muestreadas}
+
+% --- Ej. 09: Hsu 1.11 ---
+\begin{ejercicio}[Básico]{Hsu, 1.11}
+\label{ej:tema08-09}
+Demuestre que la exponencial compleja discreta $x(n)=e^{j\Omega_0 n}$ es periódica si y solo si $\Omega_0/(2\pi)$ es un número racional.
+\end{ejercicio}
+\begin{solucion}
+La secuencia $x(n)$ es periódica si y solo si existe un entero positivo $N_0\in\Z^+$ tal que $x(n+N_0)=x(n)$ para todo $n\in\Z$:
+\begin{align*}
+  e^{j\Omega_0(n+N_0)} = e^{j\Omega_0 n}\,e^{j\Omega_0 N_0} = e^{j\Omega_0 n}
+  &\iff e^{j\Omega_0 N_0} = 1 \\
+  &\iff \exists\,k\in\Z \text{ tal que } \Omega_0 N_0 = 2\pi k
+   \iff \frac{\Omega_0}{2\pi} = \frac{k}{N_0}\in\Q.
+\end{align*}
+\end{solucion}
+
+% --- Ej. 10: Oppenheim 1.35 ---
+\begin{ejercicio}[Básico]{Oppenheim, 1.35}
+\label{ej:tema08-10}
+Considere la exponencial periódica discreta $x(n)=e^{jm(2\pi/N)n}$ con $m,N\in\Z^+$. Demuestre que su periodo fundamental es $N_0 = \dfrac{N}{\gcd(m,N)}$.
+\end{ejercicio}
+\begin{solucion}
+Sea $d=\gcd(m,N)$ y escribamos $m=d\,p$ y $N=d\,q$, donde $p,q\in\Z^+$ son coprimos ($\gcd(p,q)=1$). Un entero positivo $N_1$ es periodo de $x(n)$ si y solo si
+\[
+  e^{j m\frac{2\pi}{N}N_1} = 1
+  \iff m\frac{N_1}{N}\in\Z
+  \iff \frac{p\,N_1}{q}\in\Z.
+\]
+Como $\gcd(p,q)=1$, por el lema de Euclides $q$ debe dividir a $N_1$. Por tanto, el menor entero positivo $N_1$ que satisface la condición es precisamente
+\[
+  \boxed{N_0 = q = \frac{N}{\gcd(m,N)}.}
+\]
+En particular, si $m$ y $N$ son primos entre sí ($\gcd(m,N)=1$), entonces $N_0=N$.
+\end{solucion}
+
+% --- Ej. 11: Oppenheim 1.9 (c, d, e) ---
+\begin{ejercicio}[Básico]{Oppenheim, 1.9(c--e)}
+\label{ej:tema08-11}
+Determine si cada una de las siguientes secuencias es periódica y, en caso afirmativo, halle su periodo fundamental $N_0$:
+(c) $x_3(n)=e^{j7\pi n}$; (d) $x_4(n)=3e^{j3\pi(n+1/2)/5}$; (e) $x_5(n)=3e^{j(3/5)(n+1/2)}$.
+\end{ejercicio}
+\begin{solucion}
+Aplicamos el criterio $\frac{\Omega_0}{2\pi}\in\Q$:
+\begin{enumerate}[label=(\alph*), start=3]
+  \item $\Omega_0=7\pi \implies \frac{\Omega_0}{2\pi}=\frac{7}{2}$ (irreducible) $\implies$ \textbf{periódica} con $\boxed{N_0=2}$ (en efecto, $e^{j7\pi n}=(-1)^n$).
+  \item $x_4(n)=3e^{j3\pi/10}\,e^{j(3\pi/5)n}$: la fase constante no afecta a la periodicidad; $\frac{\Omega_0}{2\pi}=\frac{3\pi/5}{2\pi}=\frac{3}{10}$ (irreducible) $\implies$ \textbf{periódica} con $\boxed{N_0=10}$.
+  \item $\Omega_0=\frac{3}{5}\implies \frac{\Omega_0}{2\pi}=\frac{3}{10\pi}\notin\Q$ $\implies$ \textbf{no periódica}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 12: Oppenheim 1.11 ---
+\begin{ejercicio}[Básico]{Oppenheim, 1.11}
+\label{ej:tema08-12}
+Determine el periodo fundamental de la señal discreta
+\[
+  x(n) = 1 + e^{j\frac{4\pi}{7}n} - e^{j\frac{2\pi}{5}n}.
+\]
+\end{ejercicio}
+\begin{solucion}
+Analizamos cada sumando por separado:
+\begin{itemize}
+  \item $x_1(n)=1$: periodo fundamental $N_1=1$.
+  \item $x_2(n)=e^{j\frac{4\pi}{7}n}$: $\frac{\Omega_2}{2\pi}=\frac{2}{7}\implies N_2=7$.
+  \item $x_3(n)=-e^{j\frac{2\pi}{5}n}$: $\frac{\Omega_3}{2\pi}=\frac{1}{5}\implies N_3=5$.
+\end{itemize}
+Al ser las tres frecuencias distintas módulo $2\pi$ ($0$, $4\pi/7$ y $2\pi/5$), no hay cancelaciones armónicas y el periodo fundamental es
+\[
+  \boxed{N_0 = \operatorname{mcm}(1,7,5) = 35.}
+\]
+\end{solucion}
+
+% --- Ej. 13: Hsu 1.16 (g-j) ---
+\begin{ejercicio}[Básico]{Hsu, 1.16(g--j)}
+\label{ej:tema08-13}
+Determine si cada secuencia es periódica y, de serlo, halle su periodo fundamental:
+(g) $e^{j(\pi/4)n}$; (h) $\cos(n/4)$; (i) $\cos\bigl(\frac{\pi}{3}n\bigr)+\sin\bigl(\frac{\pi}{4}n\bigr)$; (j) $\cos^2\bigl(\frac{\pi}{8}n\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*), start=7]
+  \item $\frac{\Omega_0}{2\pi}=\frac{1}{8}\in\Q\implies$ \textbf{periódica}, $\boxed{N_0=8}$.
+  \item $\frac{\Omega_0}{2\pi}=\frac{1}{8\pi}\notin\Q\implies$ \textbf{no periódica}.
+  \item $\cos(\frac{\pi}{3}n)$ tiene $\frac{\Omega_1}{2\pi}=\frac{1}{6}$ ($N_1=6$) y $\sin(\frac{\pi}{4}n)$ tiene $\frac{\Omega_2}{2\pi}=\frac{1}{8}$ ($N_2=8$); frecuencias distintas $\implies$ \textbf{periódica}, $\boxed{N_0=\operatorname{mcm}(6,8)=24}$.
+  \item Usando la identidad del ángulo doble, $\cos^2\bigl(\frac{\pi}{8}n\bigr)=\frac{1}{2}+\frac{1}{2}\cos\bigl(\frac{\pi}{4}n\bigr)$, que suma una constante ($N_1=1$) y un coseno de $\Omega_2=\pi/4$ ($N_2=8$) $\implies$ \textbf{periódica}, $\boxed{N_0=8}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 14: Hsu 1.51 (e-h) ---
+\begin{ejercicio}[Medio]{Hsu, 1.51(e--h) (comp.)}
+\label{ej:tema08-14}
+Determine si cada secuencia es periódica y, en caso afirmativo, halle su periodo fundamental:
+(e) $e^{j[(n/4)-\pi]}$; (f) $\cos\bigl(\frac{\pi n^2}{8}\bigr)$; (g) $\cos\bigl(\frac{n}{2}\bigr)\cos\bigl(\frac{\pi n}{4}\bigr)$; (h) $\cos\bigl(\frac{\pi n}{4}\bigr)+\sin\bigl(\frac{\pi n}{8}\bigr)-2\cos\bigl(\frac{\pi n}{2}\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*), start=5]
+  \item $\Omega_0=\frac{1}{4}\implies \frac{\Omega_0}{2\pi}=\frac{1}{8\pi}\notin\Q\implies$ \textbf{no periódica}.
+  \item Para $x(n)=\cos(\frac{\pi n^2}{8})$ examinamos el incremento del argumento al desplazar $N$ muestras:
+  \[
+    \frac{\pi(n+N)^2}{8} - \frac{\pi n^2}{8} = \frac{\pi N(2n+N)}{8}.
+  \]
+  Si $N=8$, esta diferencia es $2\pi(n+4)\in 2\pi\Z$ para todo $n\in\Z$, luego $N=8$ es periodo. Los divisores propios $N\in\{1,2,4\}$ fallan (p. ej. $x(0)=1$, mientras $x(1)=\cos(\pi/8)$, $x(2)=0$, $x(4)=1$ pero $x(1)=\cos(\pi/8)\neq x(5)=\cos(25\pi/8)=-\cos(\pi/8)$). Así, es \textbf{periódica} con $\boxed{N_0=8}$.
+  \item Por producto a suma, $x(n)=\frac{1}{2}\cos\bigl((\frac{1}{2}+\frac{\pi}{4})n\bigr)+\frac{1}{2}\cos\bigl((\frac{1}{2}-\frac{\pi}{4})n\bigr)$. Como $\frac{1/2\pm\pi/4}{2\pi}=\frac{1}{4\pi}\pm\frac{1}{8}\notin\Q$, es \textbf{no periódica}.
+  \item Los tres sumandos tienen frecuencias distintas y periodos $N_1=8$, $N_2=16$ y $N_3=4$, luego es \textbf{periódica} con $\boxed{N_0=\operatorname{mcm}(8,16,4)=16}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 15: Oppenheim 1.26 ---
+\begin{ejercicio}[Medio]{Oppenheim, 1.26}
+\label{ej:tema08-15}
+Determine si las siguientes señales discretas son periódicas y, si lo son, encuentre su periodo fundamental:
+(a) $\sin\bigl(\frac{6\pi}{7}n+1\bigr)$; (b) $\cos\bigl(\frac{n}{8}-\pi\bigr)$; (c) $\cos\bigl(\frac{\pi}{8}n^2\bigr)$; (d) $\cos\bigl(\frac{\pi}{2}n\bigr)\cos\bigl(\frac{\pi}{4}n\bigr)$; (e) $2\cos\bigl(\frac{\pi}{4}n\bigr)+\sin\bigl(\frac{\pi}{8}n\bigr)-2\cos\bigl(\frac{\pi}{2}n+\frac{\pi}{6}\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\frac{\Omega_0}{2\pi}=\frac{3}{7}$ (irreducible) $\implies$ \textbf{periódica}, $\boxed{N_0=7}$.
+  \item $\frac{\Omega_0}{2\pi}=\frac{1}{16\pi}\notin\Q\implies$ \textbf{no periódica}.
+  \item Igual que el Ejercicio~\ref{ej:tema08-14}(f): \textbf{periódica}, $\boxed{N_0=8}$.
+  \item $\cos\bigl(\frac{\pi}{2}n\bigr)\cos\bigl(\frac{\pi}{4}n\bigr) = \frac{1}{2}\cos\bigl(\frac{3\pi}{4}n\bigr)+\frac{1}{2}\cos\bigl(\frac{\pi}{4}n\bigr)$. Ambos términos tienen periodo $8$ ($N_1=N_2=8$); verificamos $x(0)=1$ y $x(4)=1\cdot(-1)=-1\neq x(0)$, luego $4$ no es periodo y $\boxed{N_0=8}$.
+  \item Frecuencias distintas $\pi/4, \pi/8, \pi/2$ con periodos $8, 16, 4\implies$ \textbf{periódica}, $\boxed{N_0=\operatorname{mcm}(8,16,4)=16}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 16: Soliman 6.3 ---
+\begin{ejercicio}[Básico]{Soliman, 6.3}
+\label{ej:tema08-16}
+Determine si cada una de las siguientes secuencias es periódica y, en caso afirmativo, encuentre su periodo fundamental:
+(a) $\sin\bigl(\frac{\pi n}{4}+\frac{\pi}{8}\bigr)$;
+(b) $\sin\bigl(\frac{3\pi n}{4}\bigr)+\sin\bigl(\frac{\pi n}{3}\bigr)$;
+(c) $\sin\bigl(\frac{3\pi n}{4}\bigr)\sin\bigl(\frac{\pi n}{3}\bigr)$;
+(d) $e^{\frac{6\pi}{5}n}$;
+(e) $e^{j\frac{5\pi}{6}n}$;
+(f) $\sum_{m=-\infty}^{\infty}\bigl[\delta(n-2m)+2\delta(n-3m)\bigr]$;
+(g) $\sin\bigl(\frac{3\pi n}{4}\bigr)+\cos\bigl(\frac{\pi n}{3}\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\frac{\Omega_0}{2\pi}=\frac{1}{8}\implies$ \textbf{periódica}, $\boxed{N_0=8}$.
+  \item $N_1=8$ (de $\frac{3}{8}$) y $N_2=6$ (de $\frac{1}{6}$), frecuencias distintas $\implies$ \textbf{periódica}, $\boxed{N_0=\operatorname{mcm}(8,6)=24}$.
+  \item $x(n)=\frac{1}{2}\cos\bigl(\frac{5\pi}{12}n\bigr)-\frac{1}{2}\cos\bigl(\frac{13\pi}{12}n\bigr)$. Ambos cosenos tienen periodo $24$ ($\frac{5}{24}$ y $\frac{13}{24}$ son irreducibles). Comprobando el divisor $N=12$: $x(1)=\sin(3\pi/4)\sin(\pi/3)=\frac{\sqrt{6}}{4}$, mientras $x(13)=\sin(39\pi/4)\sin(13\pi/3)=(-\frac{\sqrt{2}}{2})(\frac{\sqrt{3}}{2})=-\frac{\sqrt{6}}{4}\neq x(1)$, luego $\boxed{N_0=24}$.
+  \item Exponencial real estrictamente creciente ($e^{6\pi/5}>1$): \textbf{no periódica}.
+  \item $\frac{\Omega_0}{2\pi}=\frac{5}{12}$ (irreducible) $\implies$ \textbf{periódica}, $\boxed{N_0=12}$.
+  \item Suma de un tren de impulsos de periodo $N_1=2$ y otro de periodo $N_2=3$ (corrigiendo el índice inferior $n\to m$ de la edición española). En $n=0,1,2,3,4,5$ toma los valores $\{3,0,1,2,1,0\}$, que se repiten cada $6$ muestras sin subperiodo menor $\implies$ \textbf{periódica}, $\boxed{N_0=\operatorname{mcm}(2,3)=6}$.
+  \item Igual que (b), $N_1=8$, $N_2=6\implies$ \textbf{periódica}, $\boxed{N_0=24}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 17: Hsu 1.12 ---
+\begin{ejercicio}[Básico]{Hsu, 1.12}
+\label{ej:tema08-17}
+Sea $f(x)=e^{j\xi_0 x}$ una exponencial compleja de variable continua con periodo fundamental $X_0=2\pi/\xi_0$. Al muestrearla uniformemente cada $T_s>0$ se obtiene $x(n)=f(nT_s)=e^{j\xi_0 T_s n}$. Halle la condición sobre $T_s$ para que $x(n)$ sea periódica.
+\end{ejercicio}
+\begin{solucion}
+La pulsación discreta equivalente es $\Omega_0=\xi_0 T_s$. Aplicando el Teorema~\ref{teo:periodicidad-vd}:
+\[
+  x(n) \text{ periódica}
+  \iff \frac{\Omega_0}{2\pi} = \frac{\xi_0 T_s}{2\pi} = \frac{T_s}{X_0} \in \Q.
+\]
+Por tanto, $x(n)$ es periódica si y solo si el cociente $\boxed{T_s/X_0 = k/N_0 \in \Q^+}$ (el paso de muestreo es un múltiplo racional del periodo continuo $X_0$).
+\end{solucion}
+
+% --- Ej. 18: Oppenheim 1.36 ---
+\begin{ejercicio}[Medio]{Oppenheim, 1.36}
+\label{ej:tema08-18}
+Considere $x(n)=f(nT)=e^{j\xi_0 nT}$ obtenida al muestrear $f(x)=e^{j\xi_0 x}$ ($X_0=2\pi/\xi_0$) cada $T>0$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que $x(n)$ es periódica si y solo si $T/X_0\in\Q$.
+  \item Suponga que $T/X_0 = p/q$ con $p,q\in\Z^+$ y $d=\gcd(p,q)$. Halle el periodo fundamental $N_0$ y la frecuencia fundamental $\Omega_0$ de $x(n)$ expresada como fracción de $\xi_0 T$.
+  \item ¿Cuántos periodos de $f(x)$ se requieren para recoger las muestras que forman un único periodo fundamental de $x(n)$?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n+N)=x(n)\iff e^{j\xi_0 NT}=1\iff \xi_0 NT = 2\pi k \iff NT = kX_0 \iff \frac{T}{X_0}=\frac{k}{N}\in\Q$ (algún múltiplo entero de $T$ iguala a un múltiplo entero de $X_0$).
+  \item Escribiendo la fracción irreducible $\frac{T}{X_0}=\frac{p/d}{q/d}=\frac{p'}{q'}$ con $\gcd(p',q')=1$, resulta $\frac{\xi_0 T}{2\pi}=\frac{p'}{q'}$, luego el periodo fundamental es $\boxed{N_0 = q' = \frac{q}{\gcd(p,q)}}$ y la frecuencia fundamental discreta vale
+  \[
+    \Omega_0 = \frac{2\pi}{N_0} = \frac{2\pi}{q'} = \frac{\xi_0 T}{p'} = \boxed{\frac{\gcd(p,q)}{p}\,(\xi_0 T)}
+  \]
+  (si $p/q$ ya es irreducible, $N_0=q$ y $\Omega_0=\frac{1}{p}\xi_0 T$).
+  \item La duración continua abarcada por un periodo fundamental de $N_0$ muestras es $N_0 T = q' T = p' X_0$, es decir, se necesitan exactamente $\boxed{p' = \frac{p}{\gcd(p,q)}}$ periodos de $f(x)$ ($p$ periodos cuando $\gcd(p,q)=1$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 19: Hsu 1.13 ---
+\begin{ejercicio}[Básico]{Hsu, 1.13}
+\label{ej:tema08-19}
+Se muestrea uniformemente la sinusoide continua $f(x)=\cos(15x)$ con intervalo de muestreo $T_s>0$, obteniendo $x(n)=\cos(15T_s n)$.
+(a) Determine los valores de $T_s$ que hacen periódica a $x(n)$.
+(b) Halle el periodo fundamental $N_0$ si $T_s=0{,}1\pi$.
+\end{ejercicio}
+\begin{solucion}
+El periodo continuo es $X_0 = \frac{2\pi}{15}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Por el Ejercicio~\ref{ej:tema08-17}, se requiere $\frac{T_s}{X_0}=\frac{k}{N_0}\in\Q^+$, es decir, $\boxed{T_s = \frac{k}{N_0}\cdot\frac{2\pi}{15}}$ ($k,N_0\in\Z^+$), todo múltiplo racional positivo de $\pi$.
+  \item Para $T_s = \frac{\pi}{10}$, tenemos $\frac{T_s}{X_0} = \frac{\pi/10}{2\pi/15} = \frac{15}{20} = \frac{3}{4}$ (irreducible), por lo que el periodo fundamental es $\boxed{N_0=4}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 20: Soliman 6.4 ---
+\begin{ejercicio}[Básico]{Soliman, 6.4}
+\label{ej:tema08-20}
+La señal continua $f(x)=5\cos(120\pi x - \pi/3)$ se muestrea uniformemente cada $T>0$ segundos. ¿Qué valores de $T$ hacen periódica la secuencia resultante $x(n)=f(nT)$? \textit{(Nota: la edición española de Soliman omite erróneamente $\pi$ y escribe $120x$; discuta ambos casos.)}
+\end{ejercicio}
+\begin{solucion}
+\begin{itemize}
+  \item \textbf{Caso original $f(x)=5\cos(120\pi x-\pi/3)$:} la pulsación discreta es $\Omega_0=120\pi T$, de modo que $\frac{\Omega_0}{2\pi}=60T$. La secuencia es periódica si y solo si $60T\in\Q^+$, es decir, para \textbf{cualquier número racional positivo} $\boxed{T\in\Q^+}$ \textit{(el manual de soluciones restringe erróneamente a $T$ entero positivo)}.
+  \item \textbf{Caso literal con errata $f(x)=5\cos(120x-\pi/3)$:} aquí $\frac{\Omega_0}{2\pi}=\frac{60T}{\pi}\in\Q^+$, lo que exige que $T$ sea un \textbf{múltiplo racional positivo de $\pi$}, $T=\frac{k\pi}{60N_0}$ ($k,N_0\in\Z^+$).
+\end{itemize}
+\end{solucion}
+
+% --- Ej. 21: Soliman 6.5 ---
+\begin{ejercicio}[Básico]{Soliman, 6.5}
+\label{ej:tema08-21}
+Repita el Ejercicio~\ref{ej:tema08-20} para $f(x)=3\sin(100\pi x)+4\cos(120\pi x)$ \textit{(comentando igualmente la errata de la edición española que imprime $4\cos(120x)$ sin $\pi$)}.
+\end{ejercicio}
+\begin{solucion}
+\begin{itemize}
+  \item \textbf{Caso original ($100\pi x$ y $120\pi x$):} las pulsaciones discretas son $\Omega_1=100\pi T$ y $\Omega_2=120\pi T$, con $\frac{\Omega_1}{2\pi}=50T$ y $\frac{\Omega_2}{2\pi}=60T$. Ambas componentes son periódicas simultáneamente si y solo si $\boxed{T\in\Q^+}$ (en cuyo caso cada una tiene un periodo entero $N_1,N_2$ y la suma tiene periodo común $\operatorname{mcm}(N_1,N_2)$).
+  \item \textbf{Caso literal con errata ($100\pi x$ y $120x$):} el primer término exige $T\in\Q^+$ y el segundo $T/\pi\in\Q^+$; como $\pi$ es irracional, ambas condiciones son incompatibles y la secuencia muestreada \textbf{no es periódica para ningún $T>0$}.
+\end{itemize}
+\end{solucion}
+
+% --- Examen Junio 2023, Ej. 3 (periodos) ---
+\begin{ejercicio}[Examen]{Examen Junio 2023, Ej. 3 (periodos)}
+\label{ej:tema08-examen-periodo}
+Sean $x_0(n)=1+\cos\!\big(\frac\pi3n\big)$, $y_0(n)=\sin\!\big(\frac\pi3n+\frac\pi4\big)$ y $z_0(n)=x_0(n)\,y_0(n)$. Halle el periodo
+fundamental de las tres secuencias y escriba $z_0(n)$ como suma de sinusoides. (El cálculo de sus coeficientes DSF, que es el resto
+del ejercicio de examen, se hace en el Ejercicio~\ref{ej:tema09-ex-j23-3} del Tema~\ref{cap:tema09}.)
+\end{ejercicio}
+\begin{solucion}
+\textbf{$x_0(n)$.} La constante $1$ es periódica con cualquier periodo. Para $\cos(\frac\pi3n)$,
+$\frac{\Omega_0}{2\pi}=\frac{\pi/3}{2\pi}=\frac16$, fracción irreducible, luego $N_0=6$. Así $\boxed{N_0[x_0]=6}$; la secuencia,
+para $n=0,\dots,5$, vale $2,\frac32,\frac12,0,\frac12,\frac32$.
+
+\textbf{$y_0(n)$.} La fase inicial no cambia el periodo: misma pulsación $\frac\pi3$, luego $\boxed{N_0[y_0]=6}$.
+
+\textbf{$z_0(n)$.} Linealizamos con $\sin A\cos B=\frac12[\sin(A+B)+\sin(A-B)]$, tomando $A=\frac\pi3n+\frac\pi4$ y $B=\frac\pi3n$:
+\[
+  z_0(n)=\sin\!\Big(\frac\pi3n+\frac\pi4\Big)+\frac12\sin\!\Big(\frac{2\pi}3n+\frac\pi4\Big)+\frac12\sin\frac\pi4
+  =\frac{\sqrt2}{4}+\sin\!\Big(\frac\pi3n+\frac\pi4\Big)+\frac12\sin\!\Big(\frac{2\pi}3n+\frac\pi4\Big).
+\]
+Aparece una componente nueva de pulsación $\frac{2\pi}3$ (suma de las pulsaciones), con $\frac{\Omega}{2\pi}=\frac13$, es decir,
+periodo $3$; la constante $\frac{\sqrt2}4$ (diferencia de pulsaciones, $\Omega=0$) no impone periodo. Por tanto
+$N_0[z_0]=\operatorname{mcm}(6,3)=\boxed{6}$. Que $6$ es el periodo \emph{fundamental} se comprueba con los divisores de $6$:
+un periodo $N\in\{1,2,3\}$ exigiría $z_0(N)=z_0(0)=\sqrt2$, pero $z_0(1)=\frac32\sin\frac{7\pi}{12}=\frac{3(\sqrt6+\sqrt2)}8$,
+$z_0(2)=\frac12\sin\frac{11\pi}{12}=\frac{\sqrt6-\sqrt2}8$ y $z_0(3)=0$, todos distintos de $\sqrt2$.
+
+\emph{Comentario:} el producto de dos señales de periodo $6$ tiene periodo $6$ (o un divisor); nunca hay que multiplicar los
+periodos. Las tres pulsaciones $0,\frac\pi3,\frac{2\pi}3$ son múltiplos de $\Omega_0=\frac{2\pi}6$, lo que anticipa que solo
+$a(0)$, $a(\pm1)$ y $a(\pm2)$ serán no nulos en la DSF con $N_0=6$.
+\end{solucion}
+
+% =====================================================================
+% Bloque III: Suma de convolución discreta (13 ejercicios)
+% =====================================================================
+\subsection*{Bloque III: Suma de convolución discreta (propiedades, analítica, finita y periódica)}
+
+% --- Ej. 22: Hsu 2.26 ---
+\begin{ejercicio}[Básico]{Hsu, 2.26}
+\label{ej:tema08-22}
+Demuestre las propiedades (a) conmutativa $x(n)\conv h(n)=h(n)\conv x(n)$ y (b) asociativa $\bigl(x(n)\conv h_1(n)\bigr)\conv h_2(n)=x(n)\conv\bigl(h_1(n)\conv h_2(n)\bigr)$ de la suma de convolución discreta.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con el cambio de índice $m=n-k$ ($k=n-m$, recorriendo también todo $\Z$):
+  \[
+    x(n)\conv h(n) = \sum_{k=-\infty}^{\infty} x(k)\,h(n-k) = \sum_{m=-\infty}^{\infty} h(m)\,x(n-m) = h(n)\conv x(n).
+  \]
+  \item Llamando $w(n)=x(n)\conv h_1(n)$ e intercambiando las sumas (bajo convergencia absoluta) con el cambio $r=m-k$ ($m=k+r$):
+  \begin{align*}
+    \bigl(x\conv h_1\bigr)\conv h_2(n)
+    &= \sum_{m=-\infty}^{\infty}\left(\sum_{k=-\infty}^{\infty} x(k)\,h_1(m-k)\right)h_2(n-m) \\
+    &= \sum_{k=-\infty}^{\infty} x(k)\left(\sum_{r=-\infty}^{\infty} h_1(r)\,h_2\bigl((n-k)-r\bigr)\right)
+     = x(n)\conv\bigl(h_1(n)\conv h_2(n)\bigr).
+  \end{align*}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 23: Hsu 2.27 ---
+\begin{ejercicio}[Básico]{Hsu, 2.27}
+\label{ej:tema08-23}
+Demuestre las siguientes identidades de convolución discreta:
+(a) $x(n)\conv\delta(n)=x(n)$;
+(b) $x(n)\conv\delta(n-n_0)=x(n-n_0)$;
+(c) $x(n)\conv u(n)=\sum_{k=-\infty}^{n} x(k)$ \textit{(corrigiendo el límite superior $\infty$ impreso por errata en la ec.~2.132 de Hsu)};
+(d) $x(n)\conv u(n-n_0)=\sum_{k=-\infty}^{n-n_0} x(k)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n)\conv\delta(n)=\sum_{k=-\infty}^{\infty}x(k)\delta(n-k)=x(n)$ (solo sobrevive $k=n$).
+  \item $x(n)\conv\delta(n-n_0)=\sum_{k=-\infty}^{\infty}x(k)\delta(n-n_0-k)=x(n-n_0)$ (solo sobrevive $k=n-n_0$).
+  \item Como $u(n-k)=1\iff k\le n$, resulta $x(n)\conv u(n)=\sum_{k=-\infty}^{\infty}x(k)u(n-k)=\sum_{k=-\infty}^{n}x(k)$.
+  \item Como $u(n-n_0-k)=1\iff k\le n-n_0$, resulta $x(n)\conv u(n-n_0)=\sum_{k=-\infty}^{n-n_0}x(k)$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 24: Hsu 2.50 ---
+\begin{ejercicio}[Básico]{Hsu, 2.50 (comp.)}
+\label{ej:tema08-24}
+Si $y(n)=x(n)\conv h(n)$, demuestre la propiedad de invarianza al desplazamiento:
+\[
+  x(n-n_1)\conv h(n-n_2) = y(n-n_1-n_2).
+\]
+\end{ejercicio}
+\begin{solucion}
+Con el cambio $m=k-n_1$ ($k=m+n_1$):
+\[
+  x(n-n_1)\conv h(n-n_2)
+  = \sum_{k=-\infty}^{\infty} x(k-n_1)\,h(n-k-n_2)
+  = \sum_{m=-\infty}^{\infty} x(m)\,h\bigl((n-n_1-n_2)-m\bigr)
+  = y(n-n_1-n_2).
+\]
+\end{solucion}
+
+% --- Ej. 25: Hsu 2.31 ---
+\begin{ejercicio}[Básico]{Hsu, 2.31}
+\label{ej:tema08-25}
+Sean $x_1(n), x_2(n)\in\Desp(N_0)$ dos secuencias periódicas con periodo común $N_0$. Demuestre que su convolución periódica $c_0(n)=\sum_{k=0}^{N_0-1} x_1(k)\,x_2(n-k)$ es también periódica de periodo $N_0$.
+\end{ejercicio}
+\begin{solucion}
+Evaluando en $n+N_0$ y usando la periodicidad $x_2(m+N_0)=x_2(m)$:
+\[
+  c_0(n+N_0) = \sum_{k=0}^{N_0-1} x_1(k)\,x_2(n+N_0-k)
+             = \sum_{k=0}^{N_0-1} x_1(k)\,x_2\bigl((n-k)+N_0\bigr)
+             = \sum_{k=0}^{N_0-1} x_1(k)\,x_2(n-k) = c_0(n).
+\]
+\end{solucion}
+
+% --- Ej. 26: Hsu 2.51 ---
+\begin{ejercicio}[Básico]{Hsu, 2.51 (comp.)}
+\label{ej:tema08-26}
+Demuestre que la convolución periódica de dos secuencias de periodo común $N_0$ es independiente del índice inicial $n_0$ elegido para el sumatorio:
+\[
+  \sum_{k=n_0}^{n_0+N_0-1} x_1(k)\,x_2(n-k) = \sum_{k=0}^{N_0-1} x_1(k)\,x_2(n-k), \qquad \forall n_0\in\Z.
+\]
+\end{ejercicio}
+\begin{solucion}
+Para $n$ fijo, la secuencia $g(k)=x_1(k)\,x_2(n-k)$ es periódica en $k$ de periodo $N_0$, pues $g(k+N_0)=x_1(k+N_0)x_2(n-k-N_0)=x_1(k)x_2(n-k)=g(k)$. En cualquier bloque de $N_0$ enteros consecutivos $\{n_0,\dots,n_0+N_0-1\}$ aparece exactamente un representante de cada clase de restos módulo $N_0$, por lo que la suma $\sum_{k=n_0}^{n_0+N_0-1}g(k)$ coincide con $\sum_{k=0}^{N_0-1}g(k)$ para todo $n_0\in\Z$.
+\end{solucion}
+
+% --- Ej. 27: Hsu 2.28 ---
+\begin{ejercicio}[Básico]{Hsu, 2.28}
+\label{ej:tema08-27}
+Calcule la convolución $y(n)=x(n)\conv h(n)$ para $x(n)=u(n)$ y $h(n)=\alpha^n u(n)$ ($0<\alpha<1$) usando: (a) $\sum_{k=-\infty}^{\infty} x(k)h(n-k)$ y (b) $\sum_{k=-\infty}^{\infty} h(k)x(n-k)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $y(n)=\sum_{k=-\infty}^{\infty} u(k)\alpha^{n-k}u(n-k)$. El integrando solo es no nulo si $k\ge 0$ y $k\le n$ (lo que exige $n\ge 0$). Haciendo $m=n-k$:
+  \[
+    y(n) = \sum_{k=0}^{n}\alpha^{n-k} = \sum_{m=0}^{n}\alpha^m = \boxed{\frac{1-\alpha^{n+1}}{1-\alpha}\,u(n).}
+  \]
+  \item $y(n)=\sum_{k=-\infty}^{\infty}\alpha^k u(k)\,u(n-k) = \left(\sum_{k=0}^{n}\alpha^k\right)u(n) = \boxed{\frac{1-\alpha^{n+1}}{1-\alpha}\,u(n)}$, idéntico por conmutatividad.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 28: Hsu 2.29 ---
+\begin{ejercicio}[Medio]{Hsu, 2.29}
+\label{ej:tema08-28}
+Calcule $y(n)=x(n)\conv h(n)$ en los dos casos siguientes:
+(a) $x(n)=\alpha^n u(n)$ y $h(n)=\beta^n u(n)$;
+(b) $x(n)=\alpha^n u(n)$ y $h(n)=\alpha^{-n}u(-n)$ con $0<\alpha<1$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Para $n<0$ no hay solapamiento ($y(n)=0$). Para $n\ge 0$:
+  \[
+    y(n) = \sum_{k=0}^{n}\alpha^k\beta^{n-k} = \beta^n\sum_{k=0}^{n}\left(\frac{\alpha}{\beta}\right)^k
+    = \boxed{\begin{cases}
+      \dfrac{\beta^{n+1}-\alpha^{n+1}}{\beta-\alpha}\,u(n), & \alpha\neq\beta,\\[6pt]
+      (n+1)\beta^n\,u(n), & \alpha=\beta.
+    \end{cases}}
+  \]
+  \item El sumando $\alpha^k u(k)\,\alpha^{-(n-k)}u(k-n)$ es no nulo para $k\ge\max(0,n)$:
+  \begin{itemize}
+    \item Si $n\le 0$: $k\ge 0\implies y(n)=\alpha^{-n}\sum_{k=0}^{\infty}(\alpha^2)^k = \dfrac{\alpha^{-n}}{1-\alpha^2}$.
+    \item Si $n\ge 0$: $k\ge n\implies y(n)=\alpha^{-n}\sum_{k=n}^{\infty}(\alpha^2)^k = \alpha^{-n}\dfrac{\alpha^{2n}}{1-\alpha^2}=\dfrac{\alpha^n}{1-\alpha^2}$.
+  \end{itemize}
+  Unificando ambos casos resulta la secuencia bilateral simétrica $\boxed{y(n)=\dfrac{\alpha^{\abs{n}}}{1-\alpha^2}}$ ($\forall n\in\Z$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 29: Hsu 2.47 ---
+\begin{ejercicio}[Medio]{Hsu, 2.47 (comp.)}
+\label{ej:tema08-29}
+Calcule la suma de convolución $y(n)=x(n)\conv h(n)$ para las tres parejas:
+(a) $x(n)=u(n)$, $h(n)=2^n u(-n)$;
+(b) $x(n)=u(n)-u(n-N)$ ($N\in\Z^+$), $h(n)=\alpha^n u(n)$ ($0<\alpha<1$);
+(c) $x(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $h(n)=\delta(n)-\frac{1}{2}\delta(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $y(n)=\sum_{k=-\infty}^{\infty} u(k)\,2^{n-k}u(k-n) = 2^n\sum_{k=\max(0,n)}^{\infty} 2^{-k}$.
+  \begin{itemize}
+    \item Si $n\le 0$: $\max(0,n)=0\implies y(n)=2^n\sum_{k=0}^{\infty}2^{-k}=2^n\cdot 2 = 2^{n+1}$.
+    \item Si $n>0$: $\max(0,n)=n\implies y(n)=2^n\sum_{k=n}^{\infty}2^{-k}=2^n\cdot 2^{1-n}=2$.
+  \end{itemize}
+  Por tanto,
+  \[
+    \boxed{y(n) = \begin{cases} 2^{n+1}, & n\le 0,\\ 2, & n>0. \end{cases}}
+  \]
+  \textit{(Errata grave en la pág.~75 de Hsu: el libro imprime $2^{1-n}$ para $n\le 0$, que diverge al crecer $\abs{n}$; p.~ej. en $n=-1$ la suma exacta es $\sum_{k=0}^{\infty} 2^{-1-k}=1=2^0$.)}
+
+  \item $x(n)=1$ para $0\le n\le N-1$ y $0$ fuera. Por tanto, $y(n)=0$ si $n<0$; si $0\le n\le N-1$, $y(n)=\sum_{k=0}^{n}\alpha^{n-k}=\frac{1-\alpha^{n+1}}{1-\alpha}$; y si $n\ge N$, $y(n)=\sum_{k=0}^{N-1}\alpha^{n-k}=\alpha^{n-N+1}\frac{1-\alpha^N}{1-\alpha}$:
+  \[
+    \boxed{y(n) = \begin{cases}
+      0, & n<0,\\[2pt]
+      \dfrac{1-\alpha^{n+1}}{1-\alpha}, & 0\le n\le N-1,\\[6pt]
+      \alpha^{n-N+1}\dfrac{1-\alpha^N}{1-\alpha}, & n\ge N.
+    \end{cases}}
+  \]
+  \item Por linealidad y desplazamiento:
+  \[
+    y(n) = \left(\frac{1}{2}\right)^n u(n) - \frac{1}{2}\left(\frac{1}{2}\right)^{n-1}u(n-1)
+         = \left(\frac{1}{2}\right)^n\bigl[u(n)-u(n-1)\bigr] = \boxed{\delta(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 30: Soliman 6.8 ---
+\begin{ejercicio}[Medio]{Soliman, 6.8}
+\label{ej:tema08-30}
+Calcule analíticamente la convolución $y(n)=x(n)\conv h(n)$ de las seis parejas siguientes:
+\begin{enumerate}[label=(\roman*)]
+  \item $x(n)=-1$ en $-5\le n\le -1$, $x(n)=1$ en $0\le n\le 4$ ($0$ fuera), $\;h(n)=2u(n)$;
+  \item $x(n)=\bigl(\tfrac{1}{2}\bigr)^n u(n)$, $\;h(n)=\delta(n)+\delta(n-1)+\bigl(\tfrac{1}{3}\bigr)^n u(n)$;
+  \item $x(n)=u(n)$, $\;h(n)=1$ en $0\le n\le 9$ ($0$ fuera);
+  \item $x(n)=\bigl(\tfrac{1}{3}\bigr)^n u(n)$, $\;h(n)=\delta(n)+\bigl(\tfrac{1}{3}\bigr)^n u(n)$;
+  \item $x(n)=\bigl(\tfrac{1}{3}\bigr)^n u(n)$, $\;h(n)=\delta(n)+\bigl(\tfrac{1}{2}\bigr)^n u(n)$;
+  \item $x(n)=n\,u(n)$, $\;h(n)=u(n)-u(n-10)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\roman*)]
+  \item $y(n)=2\sum_{k=-\infty}^{n}x(k)$. Para $n<-5$, $y(n)=0$; para $-5\le n\le -1$, suma $(n+6)$ veces $-1$, dando $y(n)=-2(n+6)$; para $0\le n\le 4$, parte de $-10$ y suma $2(n+1)$, dando $y(n)=2(n-4)$; para $n\ge 5$, la suma total de $x$ es cero ($y(n)=0$):
+  \[
+    \boxed{y(n) = \begin{cases} -2(n+6), & -5\le n\le -1,\\ 2(n-4), & 0\le n\le 4,\\ 0, & \text{en el resto.} \end{cases}}
+  \]
+  \item Usando la linealidad y el Ejercicio~\ref{ej:tema08-28}(a) con $\alpha=\frac{1}{2},\beta=\frac{1}{3}$ (donde $\frac{(1/2)^{n+1}-(1/3)^{n+1}}{1/2-1/3}=3(1/2)^n-2(1/3)^n$):
+  \begin{align*}
+    y(n) &= \left(\frac{1}{2}\right)^n u(n) + \left(\frac{1}{2}\right)^{n-1}u(n-1) + \left[3\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n\right]u(n) \\
+         &= \boxed{\left[4\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n\right]u(n) + \left(\frac{1}{2}\right)^{n-1}u(n-1).}
+  \end{align*}
+  \item $y(n)=\sum_{k=0}^{9} u(n-k)$ cuenta cuántos enteros $k\in[0,9]$ cumplen $k\le n$:
+  \[
+    \boxed{y(n) = \begin{cases} 0, & n<0,\\ n+1, & 0\le n\le 9,\\ 10, & n\ge 10. \end{cases}}
+  \]
+  \item Con $\alpha=\beta=\frac{1}{3}$ en el Ejercicio~\ref{ej:tema08-28}(a):
+  \[
+    y(n) = \left(\frac{1}{3}\right)^n u(n) + (n+1)\left(\frac{1}{3}\right)^n u(n) = \boxed{(n+2)\left(\frac{1}{3}\right)^n u(n).}
+  \]
+  \item Con $\alpha=\frac{1}{3},\beta=\frac{1}{2}$:
+  \[
+    y(n) = \left(\frac{1}{3}\right)^n u(n) + \left[3\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n\right]u(n)
+         = \boxed{\left[3\left(\frac{1}{2}\right)^n - \left(\frac{1}{3}\right)^n\right]u(n)}
+  \]
+  \textit{(el manual de Soliman olvida sumar $+\left(\frac{1}{3}\right)^n$ en el último paso)}.
+  \item $y(n)=\sum_{k=\max(0,n-9)}^{n} k$. Para $n<0$, $y(n)=0$; para $0\le n\le 9$, $y(n)=\sum_{k=0}^{n}k=\frac{1}{2}n(n+1)$; para $n\ge 10$, suma 10 enteros consecutivos de media $n-\frac{9}{2}$: $\sum_{k=n-9}^{n}k = 10n - 45$:
+  \[
+    \boxed{y(n) = \begin{cases} 0, & n<0,\\ \frac{1}{2}n(n+1), & 0\le n\le 9,\\ 10n-45, & n\ge 10 \end{cases}}
+  \]
+  \textit{(el manual de Soliman imprime erróneamente $10n-4$ en lugar de $10n-45$)}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 31: Hsu 2.30 ---
+\begin{ejercicio}[Básico]{Hsu, 2.30}
+\label{ej:tema08-31}
+Calcule $y(n)=x(n)\conv h(n)$ para las secuencias finitas $x(n)=\{\underset{\uparrow}{1},1,1,1\}$ ($0\le n\le 3$) y $h(n)=\{\underset{\uparrow}{1},1,1\}$ ($0\le n\le 2$), mediante el método analítico y el método tabular/gráfico.
+\end{ejercicio}
+\begin{solucion}
+El soporte de $y(n)$ es $[0+0,\, 3+2]=[0,5]$ (longitud $4+3-1=6$). Escribiendo $x(n)=\sum_{k=0}^{3}\delta(n-k)$ y $h(n)=\delta(n)+\delta(n-1)+\delta(n-2)$, por distributividad:
+\[
+  y(n) = x(n) + x(n-1) + x(n-2)
+       = \boxed{\delta(n)+2\delta(n-1)+3\delta(n-2)+3\delta(n-3)+2\delta(n-4)+\delta(n-5),}
+\]
+es decir, $y(n)=\{\underset{\uparrow}{1},\,2,\,3,\,3,\,2,\,1\}$ (resultado inmediato al sumar las diagonales de la tabla de productos $4\times 3$ de unos).
+\end{solucion}
+
+% --- Ej. 32: Soliman 6.9 ---
+\begin{ejercicio}[Básico]{Soliman, 6.9}
+\label{ej:tema08-32}
+Calcule la convolución $y(n)=h(n)\conv x(n)$ para las cuatro parejas de secuencias finitas siguientes (cuando no se indica flecha $\uparrow$, el primer elemento corresponde a $n=0$):
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n)=\bigl\{1,-\tfrac{1}{2},\underset{\uparrow}{\tfrac{1}{4}},-\tfrac{1}{8},\tfrac{1}{16}\bigr\}$, $\;h(n)=\{1,-1,1,-1\}$;
+  \item $x(n)=\{1,2,3,0,-1\}$, $\;h(n)=\{2,-1,3,1,-2\}$;
+  \item $x(n)=\bigl\{3,\tfrac{1}{2},\underset{\uparrow}{-\tfrac{1}{4}},1,4\bigr\}$, $\;h(n)=\bigl\{2,-1,\tfrac{1}{2},-\tfrac{1}{2}\bigr\}$;
+  \item $x(n)=\bigl\{-1,\tfrac{1}{2},\tfrac{3}{4},-\tfrac{1}{5},1\bigr\}$, $\;h(n)=\{1,1,1,1,1\}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Aplicando el producto de polinomios (o suma por diagonales) y sumando los índices iniciales para fijar el soporte:
+\begin{enumerate}[label=(\alph*)]
+  \item Soporte $[-2,2]+[0,3]=[-2,5]$:
+  \[
+    \boxed{y(n) = \left\{1,\; -\tfrac{3}{2},\; \underset{\uparrow}{\tfrac{7}{4}},\; -\tfrac{15}{8},\; \tfrac{15}{16},\; -\tfrac{7}{16},\; \tfrac{3}{16},\; -\tfrac{1}{16}\right\}.}
+  \]
+  \item Soporte $[0,4]+[0,4]=[0,8]$:
+  \[
+    \boxed{y(n) = \left\{\underset{\uparrow}{2},\; 3,\; 7,\; 4,\; 7,\; 0,\; -9,\; -1,\; 2\right\}.}
+  \]
+  \item Soporte $[-2,2]+[0,3]=[-2,5]$:
+  \[
+    \boxed{y(n) = \left\{6,\; -2,\; \underset{\uparrow}{\tfrac{1}{2}},\; 1,\; \tfrac{53}{8},\; -\tfrac{27}{8},\; \tfrac{3}{2},\; -2\right\}.}
+  \]
+  \item Soporte $[0,4]+[0,4]=[0,8]$ (suma móvil de 5 muestras):
+  \[
+    \boxed{y(n) = \left\{\underset{\uparrow}{-1},\; -\tfrac{1}{2},\; \tfrac{1}{4},\; \tfrac{1}{20},\; \tfrac{21}{20},\; \tfrac{41}{20},\; \tfrac{31}{20},\; \tfrac{4}{5},\; 1\right\}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 33: Hsu 2.34 ---
+\begin{ejercicio}[Básico]{Hsu, 2.34}
+\label{ej:tema08-33}
+Un SLI discreto posee respuesta al impulso $h(n)=\{\underset{\uparrow}{1},1,1,1,-1,-1\}$ ($0\le n\le 5$, nula fuera). Sin calcular explícitamente la suma de convolución, halle la salida $y(n)$ ante la entrada $x(n)=\delta(n-2)-\delta(n-4)$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad e invarianza ante desplazamientos, $y(n)=h(n-2)-h(n-4)$. Desplazando las muestras de $h(n)$ dos y cuatro posiciones a la derecha y restando:
+\begin{itemize}
+  \item $n=2,3$: $h(n-2)=1$, $h(n-4)=0\implies y(2)=y(3)=1$.
+  \item $n=4,5$: $h(n-2)=1$, $h(n-4)=1\implies y(4)=y(5)=0$.
+  \item $n=6,7$: $h(n-2)=-1$, $h(n-4)=1\implies y(6)=y(7)=-2$.
+  \item $n=8,9$: $h(n-2)=0$, $h(n-4)=-1\implies y(8)=y(9)=1$.
+\end{itemize}
+En resumen, las muestras no nulas son $\boxed{(2,1),\,(3,1),\,(6,-2),\,(7,-2),\,(8,1),\,(9,1)}$ (nula para $n\le 1$, $n\in\{4,5\}$ y $n\ge 10$).
+\end{solucion}
+
+% --- Ej. 34: Hsu 2.56 ---
+\begin{ejercicio}[Básico]{Hsu, 2.56 (comp.)}
+\label{ej:tema08-34}
+Un SLI discreto tiene respuesta al impulso $h(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$ y recibe la entrada $x(n)=2\delta(n)+\delta(n-3)$. Calcule $y(1)$ e $y(4)$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad e invarianza, $y(n)=2h(n)+h(n-3)=2\bigl(\frac{1}{2}\bigr)^n u(n)+\bigl(\frac{1}{2}\bigr)^{n-3}u(n-3)$. Evaluando:
+\[
+  y(1) = 2\left(\frac{1}{2}\right)^1 + 0 = \boxed{1}, \qquad
+  y(4) = 2\left(\frac{1}{2}\right)^4 + \left(\frac{1}{2}\right)^1 = \frac{1}{8} + \frac{1}{2} = \boxed{\frac{5}{8}.}
+\]
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: Sistemas y SLI en VD — propiedades, interconexiones, inversión y singulares (23 ejs.)
+% =====================================================================
+\subsection*{Bloque IV: Sistemas y SLI en VD, propiedades vía $h(n)$, inversión y funciones singulares}
+
+% --- Ej. 35: Hoja T8 Ej. 1 (Opp 2.7) ---
+\begin{ejercicio}[Medio]{Hoja T8, Ej.~1 (Oppenheim, 2.7)}
+\label{ej:tema08-35}
+Un sistema lineal $S$ relaciona entrada $x(n)$ y salida $y(n)$ mediante
+\[
+  y(n) = \sum_{m=-\infty}^{\infty} x(m)\,p(n-2m), \qquad p(n) = u(n) - u(n-4).
+\]
+(a) Determine $y(n)$ para $x(n)=\delta(n-1)$.
+(b) Determine $y(n)$ para $x(n)=\delta(n-2)$.
+(c) ¿Es $S$ lineal e invariante (SLI)?
+(d) Determine $y(n)$ para $x(n)=u(n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Si $x(n)=\delta(n-1)$, solo contribuye $m=1$: $\boxed{y_1(n) = p(n-2) = u(n-2)-u(n-6)}$ (vale $1$ para $n\in\{2,3,4,5\}$).
+  \item Si $x(n)=\delta(n-2)$, solo contribuye $m=2$: $\boxed{y_2(n) = p(n-4) = u(n-4)-u(n-8)}$ (vale $1$ para $n\in\{4,5,6,7\}$).
+  \item \textbf{No es SLI:} aunque es lineal, \textbf{no es invariante}. Al retrasar la entrada $1$ muestra (de $\delta(n-1)$ a $\delta(n-2)$), la salida se retrasa $2$ muestras: $y_2(n)=p(n-4)=y_1(n-2)\neq y_1(n-1)$.
+  \item Para $x(n)=u(n)$, tenemos $y(n)=\sum_{m=0}^{\infty} p(n-2m)$. Cada término $p(n-2m)$ vale $1$ cuando $0\le n-2m\le 3\iff \frac{n-3}{2}\le m\le \frac{n}{2}$ (con $m\ge 0$):
+  \begin{itemize}
+    \item $n<0$: ningún $m\ge 0$, luego $y(n)=0$.
+    \item $n=0,1$: solo $m=0$, luego $y(0)=y(1)=1$.
+    \item $n\ge 2$: si $n=2k$ ($k\ge 1$), valen $m=k-1$ y $m=k$ (dos términos); si $n=2k+1$ ($k\ge 1$), valen $m=k-1$ y $m=k$ (dos términos). En todos los casos $n\ge 2$ hay exactamente $2$ sumandos iguales a $1$.
+  \end{itemize}
+  Por consiguiente, $\boxed{y(n) = u(n) + u(n-2)}$ (vale $0$ para $n<0$, $1$ para $n=0,1$, y $2$ para $n\ge 2$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 36: Hoja T8 Ej. 12 (Opp 2.51) ---
+\begin{ejercicio}[Medio]{Hoja T8, Ej.~12 (Oppenheim, 2.51)}
+\label{ej:tema08-36}
+Sea $A$ el SLI discreto con respuesta al impulso $h(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$. Ilustre que la conmutatividad de la conexión en cascada falla si el segundo sistema $B$ pierde la invarianza o la linealidad, calculando la respuesta a $x(n)=\delta(n)$ de las cascadas $A\to B$ y $B\to A$ cuando:
+(a) $B$ es lineal pero variante: $z(n)=n\,w(n)$;
+(b) $B$ es invariante pero no lineal: $z(n)=w(n)+2$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Cascada $A\to B$:} la salida de $A$ ante $\delta(n)$ es $w(n)=h(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, y tras $B$ resulta $\boxed{y_{AB}(n) = n\bigl(\tfrac{1}{2}\bigr)^n u(n)}$. \\
+  \emph{Cascada $B\to A$:} la salida de $B$ ante $\delta(n)$ es $z(n)=n\,\delta(n)=0$, por lo que tras $A$ resulta $\boxed{y_{BA}(n) = 0}$. Como $y_{AB}\neq y_{BA}$, la cascada no conmuta.
+  \item \emph{Cascada $A\to B$:} $w(n)=\bigl(\frac{1}{2}\bigr)^n u(n)\implies \boxed{y_{AB}(n) = \bigl(\tfrac{1}{2}\bigr)^n u(n) + 2}$. \\
+  \emph{Cascada $B\to A$:} $z(n)=\delta(n)+2$. Aplicando el SLI $A$ (que suma $2\sum_{k=0}^{\infty}(1/2)^k = 4$ ante la constante $2$):
+  \[
+    y_{BA}(n) = \bigl(\delta(n)+2\bigr)\conv h(n) = \left(\frac{1}{2}\right)^n u(n) + 2\sum_{k=0}^{\infty}\left(\frac{1}{2}\right)^k
+              = \boxed{\left(\frac{1}{2}\right)^n u(n) + 4 \neq y_{AB}(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 37: Hsu 1.45 ---
+\begin{ejercicio}[Básico]{Hsu, 1.45}
+\label{ej:tema08-37}
+Demuestre que para cualquier SLI de variable discreta $\mathbf{F}$ \textit{(corrigiendo el lapsus «tiempo continuo» de la edición española de Hsu)}, toda exponencial compleja $x(n)=z^n$ ($z\in\C\setminus\{0\}$) es una autofunción del sistema: $\mathbf{F}\{z^n\}=\lambda z^n$ para una constante compleja $\lambda$ dependiente de $z$.
+\end{ejercicio}
+\begin{solucion}
+Sea $y(n)=\mathbf{F}\{z^n\}$. Para cualquier desplazamiento entero $n_0\in\Z$:
+\begin{itemize}
+  \item Por invarianza ante desplazamientos: $\mathbf{F}\{z^{n+n_0}\} = y(n+n_0)$.
+  \item Por linealidad (homogeneidad): $\mathbf{F}\{z^{n+n_0}\} = \mathbf{F}\{z^{n_0}z^n\} = z^{n_0}\mathbf{F}\{z^n\} = z^{n_0}y(n)$.
+\end{itemize}
+Igualando ambas expresiones resulta $y(n+n_0)=z^{n_0}y(n)$. Evaluando en $n=0$ y renombrando $n_0\to n$ se obtiene $\boxed{y(n) = y(0)\,z^n = \lambda z^n}$, con autovalor $\lambda = y(0) = \sum_{k=-\infty}^{\infty} h(k)z^{-k} = H(z)$.
+\end{solucion}
+
+% --- Ej. 38: Hsu 2.33 ---
+\begin{ejercicio}[Básico]{Hsu, 2.33}
+\label{ej:tema08-38}
+Demuestre que si la entrada $x(n)$ a un SLI discreto (con suma de convolución convergente) es periódica de periodo $N_0$, entonces la salida $y(n)$ también es periódica de periodo $N_0$.
+\end{ejercicio}
+\begin{solucion}
+Usando $x(m+N_0)=x(m)$ en la suma de convolución $y(n)=\sum_{k=-\infty}^{\infty} h(k)\,x(n-k)$:
+\[
+  y(n+N_0) = \sum_{k=-\infty}^{\infty} h(k)\,x\bigl((n-k)+N_0\bigr)
+           = \sum_{k=-\infty}^{\infty} h(k)\,x(n-k) = y(n), \qquad \forall n\in\Z.
+\]
+(Nótese que $N_0$ es un periodo de $y(n)$, aunque el periodo fundamental de $y(n)$ podría ser un divisor de $N_0$ si el sistema anula algunos armónicos.)
+\end{solucion}
+
+% --- Ej. 39: Hsu 2.55 ---
+\begin{ejercicio}[Básico]{Hsu, 2.55 (comp.)}
+\label{ej:tema08-39}
+Determine si el SLI discreto con respuesta al impulso $h(n)=\delta(n-1)$ carece de memoria.
+\end{ejercicio}
+\begin{solucion}
+\textbf{No:} por el Teorema~\ref{teo:prop-sli-vd-t8}, un SLI carece de memoria si y solo si $h(n)=K\delta(n)$ (nula para todo $n\neq 0$). Aquí $h(1)=1\neq 0$ y la salida $y(n)=x(n-1)$ depende del valor pasado de la entrada, luego \textbf{tiene memoria}.
+\end{solucion}
+
+% --- Ej. 40: Hsu 2.63 ---
+\begin{ejercicio}[Básico]{Hsu, 2.63 (comp.)}
+\label{ej:tema08-40}
+Un SLI discreto tiene respuesta al impulso $h(n)=1$ para $n\in\{0,1\}$ y $h(n)=0$ en el resto. Escriba su relación entrada--salida.
+\end{ejercicio}
+\begin{solucion}
+Como $h(n)=\delta(n)+\delta(n-1)$, se trata de un sistema FIR de orden 1:
+\[
+  y(n) = x(n)\conv\bigl[\delta(n)+\delta(n-1)\bigr] = \boxed{x(n) + x(n-1).}
+\]
+\end{solucion}
+
+% --- Ej. 41: Hsu 2.35 ---
+\begin{ejercicio}[Básico]{Hsu, 2.35}
+\label{ej:tema08-41}
+A partir de la definición de causalidad, demuestre que un SLI discreto es causal si y solo si su respuesta al impulso satisface $h(n)=0$ para todo $n<0$.
+\end{ejercicio}
+\begin{solucion}
+Separamos la suma de convolución en muestras futuras ($k<0$) y presentes/pasadas ($k\ge 0$):
+\[
+  y(n) = \sum_{k=-\infty}^{-1} h(k)\,x(n-k) + \sum_{k=0}^{\infty} h(k)\,x(n-k).
+\]
+Si $h(k)=0$ para todo $k<0$, la primera suma desaparece y $y(n)$ depende solo de $x(m)$ con $m\le n$ (causal). Recíprocamente, si el sistema es causal, al aplicar $x(n)=\delta(n)$ (que es nula para $n<0$ al igual que la entrada idénticamente nula), la salida debe anularse para todo $n<0$, luego $h(n)=0$ para todo $n<0$.
+\end{solucion}
+
+% --- Ej. 42: Hsu 2.36 ---
+\begin{ejercicio}[Básico]{Hsu, 2.36}
+\label{ej:tema08-42}
+Considere el SLI discreto dado por $y(n)=\sum_{k=-\infty}^{n} 2^{k-n}x(k+1)$. Halle su respuesta al impulso $h(n)$ y determine si es causal.
+\end{ejercicio}
+\begin{solucion}
+Sustituyendo $x(m)=\delta(m)$ resulta
+\[
+  h(n) = \sum_{k=-\infty}^{n} 2^{k-n}\delta(k+1).
+\]
+El impulso $\delta(k+1)$ selecciona $k=-1$, que pertenece al rango $k\le n$ si y solo si $n\ge -1$:
+\[
+  \boxed{h(n) = 2^{-1-n}u(n+1) = 2^{-(n+1)}u(n+1).}
+\]
+Como $h(-1)=2^0=1\neq 0$, el sistema \textbf{no es causal} (en efecto, $y(n)$ depende de la muestra futura $x(n+1)$).
+\end{solucion}
+
+% --- Ej. 43: Hsu 2.37 ---
+\begin{ejercicio}[Básico]{Hsu, 2.37}
+\label{ej:tema08-43}
+Demuestre que la sumabilidad absoluta $\sum_{k=-\infty}^{\infty}\abs{h(k)}<\infty$ es condición suficiente para que un SLI discreto sea estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+Supongamos $S_h=\sum_{k=-\infty}^{\infty}\abs{h(k)}<\infty$ y sea $x(n)$ una entrada acotada con $\abs{x(n)}\le B_x<\infty$ para todo $n\in\Z$. Por la desigualdad triangular:
+\[
+  \abs{y(n)} = \abs{\sum_{k=-\infty}^{\infty} h(k)\,x(n-k)}
+             \le \sum_{k=-\infty}^{\infty} \abs{h(k)}\,\abs{x(n-k)}
+             \le B_x\sum_{k=-\infty}^{\infty}\abs{h(k)} = B_x S_h < \infty,
+\]
+luego la salida es acotada y el sistema es estable BIBO.
+\end{solucion}
+
+% --- Ej. 44: Hoja T8 Ej. 11 (Opp 2.49 a-b) ---
+\begin{ejercicio}[Examen]{Hoja T8, Ej.~11 (Oppenheim, 2.49a--b)}
+\label{ej:tema08-44}
+Sea un SLI discreto cuya respuesta al impulso no es absolutamente sumable: $\sum_{n=-\infty}^{\infty}\abs{h(n)}=\infty$.
+\begin{enumerate}[label=(\alph*)]
+  \item Considere la entrada
+  \[
+    x(n) = \begin{cases}
+      0, & \text{si } h(-n)=0,\\
+      \dfrac{h^*(-n)}{\abs{h(-n)}}, & \text{si } h(-n)\neq 0.
+    \end{cases}
+  \]
+  ¿Está acotada $x(n)$? En caso afirmativo, indique la mínima cota superior $B$ tal que $\abs{x(n)}\le B$ para todo $n\in\Z$.
+  \item Calcule la salida $y(0)$ para esta entrada y justifique que ello demuestra la \textbf{necesidad} de la sumabilidad absoluta para la estabilidad BIBO.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Cuando $h(-n)\neq 0$, $\abs{x(n)} = \frac{\abs{h^*(-n)}}{\abs{h(-n)}} = 1$, y cuando $h(-n)=0$, $\abs{x(n)}=0$. Como $h$ no es idénticamente nula (su suma de módulos diverge), existe algún $n$ con $\abs{x(n)}=1$. Luego $x(n)$ \textbf{sí está acotada} con cota mínima $\boxed{B = 1}$. \textit{(Nótese que la Hoja 8 corrige la omisión del conjugado en la edición inglesa de Oppenheim, válida solo para $h(n)$ real.)}
+  \item Evaluando la convolución en $n=0$:
+  \[
+    y(0) = \sum_{k=-\infty}^{\infty} h(k)\,x(-k)
+         = \sum_{\substack{k=-\infty\\ h(k)\neq 0}}^{\infty} h(k)\,\frac{h^*(k)}{\abs{h(k)}}
+         = \sum_{k=-\infty}^{\infty} \frac{\abs{h(k)}^2}{\abs{h(k)}}
+         = \sum_{k=-\infty}^{\infty} \abs{h(k)} = \infty.
+  \]
+  Hemos construido explícitamente una entrada acotada ($\abs{x(n)}\le 1$) que produce una salida no acotada ($y(0)=\infty$). Por contrarrecíproco, todo SLI BIBO estable satisface necesariamente $\sum_{n=-\infty}^{\infty}\abs{h(n)}<\infty$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 45: Oppenheim 2.48 (c, d, h) ---
+\begin{ejercicio}[Medio]{Oppenheim, 2.48(c,d,h)}
+\label{ej:tema08-45}
+Indique si cada afirmación referente a un SLI discreto es verdadera o falsa y justifíquelo:
+(c) Si $\abs{h(n)}\le K$ para todo $n\in\Z$, el sistema es estable BIBO.
+(d) Si $h(n)$ tiene duración finita (y muestras finitas), el sistema es estable BIBO.
+(h) El sistema es causal si y solo si su respuesta al escalón $s(n)$ es nula para todo $n<0$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item[(c)] \textbf{Falsa.} Que $h(n)$ esté acotada no implica que sea absolutamente sumable. Contraejemplo: el acumulador $h(n)=u(n)$ cumple $\abs{h(n)}\le 1$ para todo $n$, pero $\sum_{n=0}^{\infty} 1=\infty$ (es inestable).
+  \item[(d)] \textbf{Verdadera.} Si $h(n)=0$ fuera de $[N_1,N_2]$ con $\abs{h(n)}<\infty$, la suma $\sum_{n=N_1}^{N_2}\abs{h(n)}$ tiene un número finito de sumandos finitos, por lo que siempre converge (todo FIR es BIBO estable).
+  \item[(h)] \textbf{Verdadera.} Si el SLI es causal ($h(k)=0$ para $k<0$), entonces para $n<0$ se tiene $s(n)=\sum_{k=-\infty}^{n} h(k)=0$. Recíprocamente, si $s(n)=0$ para todo $n<0$, entonces $h(n)=s(n)-s(n-1)=0-0=0$ para todo $n<0$, luego el sistema es causal.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 46: Hsu 2.38 ---
+\begin{ejercicio}[Básico]{Hsu, 2.38}
+\label{ej:tema08-46}
+Considere el SLI discreto con respuesta al impulso $h(n)=\alpha^n u(n)$ ($\alpha\in\C$). Determine si es (a) causal y (b) estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Sí es causal} para todo $\alpha\in\C$, porque el factor $u(n)$ anula $h(n)$ para todo $n<0$.
+  \item $\sum_{n=-\infty}^{\infty}\abs{h(n)} = \sum_{n=0}^{\infty}\abs{\alpha}^n$, serie geométrica que converge a $\frac{1}{1-\abs{\alpha}}<\infty$ si y solo si $\boxed{\abs{\alpha}<1}$ (inestable si $\abs{\alpha}\ge 1$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 47: Hsu 2.57 ---
+\begin{ejercicio}[Básico]{Hsu, 2.57 (comp.)}
+\label{ej:tema08-47}
+Determine si el SLI discreto con $h(n)=\bigl(-\frac{1}{2}\bigr)^n u(n-1)$ es (a) causal y (b) estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Causal:} $u(n-1)=0$ para $n<1$, por lo que $h(n)=0$ para todo $n<0$ (de hecho también $h(0)=0$).
+  \item \textbf{Estable BIBO:} $\sum_{n=-\infty}^{\infty}\abs{h(n)} = \sum_{n=1}^{\infty}\bigl(\frac{1}{2}\bigr)^n = \frac{1/2}{1-1/2} = 1 < \infty$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 48: Hoja T8 Ej. 3 (Opp 2.15) ---
+\begin{ejercicio}[Básico]{Hoja T8, Ej.~3 (Oppenheim, 2.15)}
+\label{ej:tema08-48}
+Determine si los SLI discretos con las respuestas al impulso siguientes son estables BIBO:
+(a) $h_1(n) = n\cos\bigl(\frac{\pi}{4}n\bigr)u(n)$;
+(b) $h_2(n) = 3^n u(-n+10)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Inestable:} para $n=4k$ ($k\ge 1$), $\abs{h_1(4k)}=4k\to\infty$, por lo que el término general ni siquiera tiende a cero y $\sum_{n=0}^{\infty}\abs{h_1(n)}=\infty$.
+  \item \textbf{Estable BIBO:} como $u(-n+10)=1\iff n\le 10$, haciendo $m=10-n\ge 0$:
+  \[
+    \sum_{n=-\infty}^{\infty}\abs{h_2(n)} = \sum_{n=-\infty}^{10} 3^n = 3^{10}\sum_{m=0}^{\infty}\left(\frac{1}{3}\right)^m = \frac{3^{10}}{1-1/3} = \frac{3^{11}}{2} < \infty.
+  \]
+  (Eso sí, es \textbf{no causal} por ser no nulo para $n<0$.)
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 49: Hoja T8 Ej. 7 (Opp 2.28) ---
+\begin{ejercicio}[Medio]{Hoja T8, Ej.~7 (Oppenheim, 2.28)}
+\label{ej:tema08-49}
+Determine si cada uno de los siguientes SLI discretos es causal y/o estable BIBO:
+(a) $h(n)=\bigl(\frac{1}{5}\bigr)^n u(n)$;
+(b) $h(n)=(0{,}8)^n u(n+2)$;
+(c) $h(n)=\bigl(\frac{1}{2}\bigr)^n u(-n)$;
+(d) $h(n)=5^n u(3-n)$;
+(e) $h(n)=\bigl(-\frac{1}{2}\bigr)^n u(n)+(1{,}01)^n u(n-1)$;
+(f) $h(n)=\bigl(-\frac{1}{2}\bigr)^n u(n)+(1{,}01)^n u(1-n)$;
+(g) $h(n)=n\bigl(\frac{1}{3}\bigr)^n u(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Causal y estable:} $h(n)=0$ para $n<0$, y $\sum_{n=0}^{\infty}(1/5)^n = \frac{5}{4}<\infty$.
+  \item \textbf{No causal, estable:} $h(-2)=(0{,}8)^{-2}\neq 0$ (no causal); $\sum_{n=-2}^{\infty}(0{,}8)^n = \frac{(0{,}8)^{-2}}{1-0{,}8} = \frac{125}{16}<\infty$.
+  \item \textbf{No causal, inestable:} $h(n)=(1/2)^n$ para $n\le 0$; poniendo $m=-n\ge 0$, $\sum_{m=0}^{\infty} 2^m=\infty$.
+  \item \textbf{No causal, estable:} soporte $n\le 3$ (no causal); poniendo $m=3-n\ge 0$, $\sum_{n=-\infty}^{3} 5^n = 5^3\sum_{m=0}^{\infty}5^{-m} = \frac{625}{4}<\infty$.
+  \item \textbf{Causal, inestable:} ambos términos se anulan para $n<0$ (causal), pero $(1{,}01)^n\to\infty$ cuando $n\to\infty$ y la serie diverge.
+  \item \textbf{No causal, estable:} $u(1-n)=1$ para $n\le 1$ (no causal); sumabilidad absoluta acotada por
+  \[
+    \sum_{n=-\infty}^{\infty}\abs{h(n)} \le \sum_{n=0}^{\infty}\left(\frac{1}{2}\right)^n + \sum_{n=-\infty}^{1}(1{,}01)^n = 2 + \frac{1{,}01}{1 - 1/1{,}01} = 2 + \frac{1{,}01^2}{0{,}01} = 104{,}01 < \infty.
+  \]
+  \item \textbf{Causal y estable:} soporte $n\ge 1$ (causal); usando $\sum_{n=1}^{\infty} n r^{n-1}=(1-r)^{-2}$ con $r=1/3$:
+  \[
+    \sum_{n=1}^{\infty} n\left(\frac{1}{3}\right)^n = \frac{1}{3}\cdot\frac{1}{(1-1/3)^2} = \frac{3}{4} < \infty.
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 50: Soliman 6.32 (a-f) ---
+\begin{ejercicio}[Medio]{Soliman, 6.32(a--f)}
+\label{ej:tema08-50}
+Determine cuáles de los siguientes sistemas discretos (asumidos causales cuando vienen dados por ecuación en diferencias) son estables BIBO:
+\begin{enumerate}[label=(\alph*)]
+  \item $h(n)=\bigl(\frac{1}{2}\bigr)^n$ ($n\ge 0$), $h(n)=\bigl(\frac{1}{3}\bigr)^n$ ($n<0$);
+  \item $h(n)=3^n$ para $0\le n\le 100$ y $0$ en el resto;
+  \item $h(n)=\bigl(\frac{1}{3}\bigr)^n\cos(5n)$ ($n\ge 0$), $h(n)=2^n\cos(3n)$ ($n<0$);
+  \item $y(n)=x(n)+2x(n-1)+\frac{1}{2}x(n-2)$;
+  \item $y(n)-2y(n-1)+y(n-2)=x(n)+x(n-1)$;
+  \item $y(n+2)-\frac{2}{3}y(n-1)-\frac{1}{3}y(n-2)=x(n)$ \textit{(y su variante de orden 2 del manual: $y(n)-\frac{2}{3}y(n-1)-\frac{1}{3}y(n-2)=x(n)$)}.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Inestable:} para $n<0$ ($m=-n\ge 1$), $\sum_{m=1}^{\infty} 3^m = \infty$.
+  \item \textbf{Estable:} respuesta al impulso de duración finita (FIR), $\sum_{n=0}^{100} 3^n = \frac{3^{101}-1}{2}<\infty$.
+  \item \textbf{Estable:} acotando $\abs{\cos(\cdot)}\le 1$:
+  \[
+    \sum_{n=-\infty}^{\infty}\abs{h(n)} \le \sum_{n=0}^{\infty}\left(\frac{1}{3}\right)^n + \sum_{m=1}^{\infty}\left(\frac{1}{2}\right)^m = \frac{3}{2} + 1 = \frac{5}{2} < \infty.
+  \]
+  \item \textbf{Estable:} sistema FIR con $h(n)=\delta(n)+2\delta(n-1)+\frac{1}{2}\delta(n-2)$, $\sum\abs{h(n)}=\frac{7}{2}<\infty$.
+  \item \textbf{Inestable:} la ecuación característica $r^2-2r+1=(r-1)^2=0$ tiene raíz doble $r=1$ sobre el círculo unidad (sin cancelación con $r+1=0$ del segundo miembro), lo que genera un término lineal creciente $(2n+1)u(n)$ en $h(n)$.
+  \item \textbf{Inestable:} tanto en la versión impresa de orden 4 ($r^4-\frac{2}{3}r-\frac{1}{3}=0$) como en la de orden 2 ($r^2-\frac{2}{3}r-\frac{1}{3}=0$), $r=1$ es raíz del polinomio característico ($1-\frac{2}{3}-\frac{1}{3}=0$) sin cancelación en el numerador, por lo que $h(n)$ tiende a una constante no nula y $\sum_{n=0}^{\infty}\abs{h(n)}=\infty$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 51: Hsu 2.32 ---
+\begin{ejercicio}[Básico]{Hsu, 2.32}
+\label{ej:tema08-51}
+La respuesta al escalón de un SLI discreto es $s(n)=\alpha^n u(n)$ ($0<\alpha<1$). Halle su respuesta al impulso $h(n)$.
+\end{ejercicio}
+\begin{solucion}
+Usando $h(n)=s(n)-s(n-1)$ y descomponiendo $u(n)=\delta(n)+u(n-1)$:
+\begin{align*}
+  h(n) &= \alpha^n u(n) - \alpha^{n-1}u(n-1)
+        = \alpha^0\delta(n) + \alpha^n u(n-1) - \alpha^{n-1}u(n-1) \\
+       &= \boxed{\delta(n) - (1-\alpha)\alpha^{n-1}u(n-1).}
+\end{align*}
+\end{solucion}
+
+% --- Ej. 52: Hoja T8 Ej. 13 (Opp 2.52) ---
+\begin{ejercicio}[Examen]{Hoja T8, Ej.~13 (Oppenheim, 2.52)}
+\label{ej:tema08-52}
+Sea un SLI discreto con respuesta al impulso $h(n)=(n+1)\alpha^n u(n)$ ($\abs{\alpha}<1$). Demuestre que su respuesta al escalón es
+\[
+  s(n) = \left[\frac{1}{(\alpha-1)^2} - \frac{\alpha^2}{(\alpha-1)^2}\alpha^n + \frac{\alpha}{\alpha-1}(n+2)\alpha^n\right]u(n).
+\]
+\end{ejercicio}
+\begin{solucion}
+Para $n<0$ se tiene $s(n)=0$. Para $n\ge 0$, empleamos la sugerencia derivando la serie geométrica finita respecto a $\alpha$:
+\[
+  s(n) = \sum_{m=0}^{n} (m+1)\alpha^m
+       = \frac{\dif}{\dif\alpha}\left(\sum_{m=0}^{n+1}\alpha^m\right)
+       = \frac{\dif}{\dif\alpha}\left(\frac{\alpha^{n+2}-1}{\alpha-1}\right).
+\]
+Aplicando la regla del cociente:
+\begin{align*}
+  s(n) &= \frac{(n+2)\alpha^{n+1}(\alpha-1) - (\alpha^{n+2}-1)}{(\alpha-1)^2} \\
+       &= \frac{1}{(\alpha-1)^2} - \frac{\alpha^2}{(\alpha-1)^2}\alpha^n + \frac{\alpha}{\alpha-1}(n+2)\alpha^n \qquad (n\ge 0).
+\end{align*}
+Multiplicando por $u(n)$ queda demostrada exactamente la identidad pedida.
+\end{solucion}
+
+% --- Ej. 53: Soliman 6.10 ---
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex, node distance=0.6cm, color=tinta,
+  blk/.style={draw=cazul!75, fill=cazul!6, rounded corners=2.5pt, thick, minimum width=1.1cm, minimum height=0.55cm, font=\scriptsize, text=tinta},
+  sum/.style={draw=tinta!70, fill=white, thick, circle, inner sep=1pt, font=\scriptsize}]
+  \node (x) {\scriptsize $x(n)$};
+  \node[coordinate, right=0.5cm of x] (split) {};
+  \node[blk, above right=0.25cm and 0.6cm of split] (h1) {$h_1(n)$};
+  \node[blk, right=0.6cm of h1] (h2) {$h_2(n)$};
+  \node[blk, below right=0.25cm and 1.4cm of split] (h4) {$h_4(n)$};
+  \node[sum, right=3.8cm of split] (sm) {$\Sigma$};
+  \node[blk, right=0.6cm of sm] (h3) {$h_3(n)$};
+  \node[right=0.6cm of h3] (y) {\scriptsize $y(n)$};
+  \draw (x) -- (split);
+  \draw[->] (split) |- (h1);
+  \draw[->] (h1) -- (h2);
+  \draw[->] (h2) -| node[pos=0.85, right, font=\tiny] {$+$} (sm);
+  \draw[->] (split) |- (h4);
+  \draw[->] (h4) -| node[pos=0.85, right, font=\tiny] {$-$} (sm);
+  \draw[->] (sm) -- (h3);
+  \draw[->] (h3) -- (y);
+\end{tikzpicture}
+\caption{Interconexión de los Ejercicios~\ref{ej:tema08-53} y~\ref{ej:tema08-54} (Fig.~P6.10 de Soliman).}
+\label{fig:tema08-sol610}
+\end{figure}
+
+\begin{ejercicio}[Medio]{Soliman, 6.10}
+\label{ej:tema08-53}
+Un sistema discreto interconectado consta de dos ramas en paralelo —la superior con $h_1(n)$ en cascada con $h_2(n)$ (signo $+$ en el sumador) y la inferior con $h_4(n)$ (signo $-$ en el sumador)—, seguidas en cascada por un bloque $h_3(n)$ (Figura~\ref{fig:tema08-sol610}). Si $h_1(n)=h_2(n)=\bigl(\frac{1}{3}\bigr)^n u(n)$, $h_3(n)=u(n)$ y $h_4(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, calcule: (a) la respuesta al impulso total $h(n)$; (b) la respuesta al escalón $s(n)$.
+\end{ejercicio}
+\begin{solucion}
+La respuesta al impulso global es $h(n)=\bigl[h_1(n)\conv h_2(n) - h_4(n)\bigr]\conv h_3(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Por el Ejercicio~\ref{ej:tema08-28}(a), $h_1(n)\conv h_2(n)=(n+1)\bigl(\frac{1}{3}\bigr)^n u(n)$. Convolucionando con $h_3(n)=u(n)$ (acumulador) para $n\ge 0$, usando el Ejercicio~\ref{ej:tema08-52} con $\alpha=\frac{1}{3}$ (donde $\frac{1}{(1/3-1)^2}=\frac{9}{4}$, $-\frac{1/9}{4/9}=-\frac{1}{4}$, $\frac{1/3}{-2/3}=-\frac{1}{2}$):
+  \begin{align*}
+    h(n) &= \sum_{k=0}^{n}(k+1)\left(\frac{1}{3}\right)^k - \sum_{k=0}^{n}\left(\frac{1}{2}\right)^k \\
+         &= \left[\frac{9}{4} - \frac{1}{4}\left(\frac{1}{3}\right)^n - \frac{1}{2}(n+2)\left(\frac{1}{3}\right)^n\right] - \left[2 - \left(\frac{1}{2}\right)^n\right] \\
+         &= \boxed{\left[\frac{1}{4} + \left(\frac{1}{2}\right)^n - \left(\frac{5}{4} + \frac{1}{2}n\right)\left(\frac{1}{3}\right)^n\right]u(n).}
+  \end{align*}
+  (Comprobación: $h(0)=\frac{1}{4}+1-\frac{5}{4}=0$, $h(1)=\frac{1}{4}+\frac{1}{2}-\frac{7}{12}=\frac{1}{6}$.)
+  \item Acumulando nuevamente $s(n)=\sum_{k=0}^{n} h(k)$ para $n\ge 0$:
+  \begin{itemize}
+    \item $\sum_{k=0}^{n}\frac{1}{4}=\frac{n+1}{4}$; $\quad\sum_{k=0}^{n}\bigl(\frac{1}{2}\bigr)^k=2-\bigl(\frac{1}{2}\bigr)^n$;
+    \item $\sum_{k=0}^{n}\bigl(\frac{1}{3}\bigr)^k = \frac{3}{2}-\frac{1}{2}\bigl(\frac{1}{3}\bigr)^n$; $\quad\sum_{k=0}^{n} k\bigl(\frac{1}{3}\bigr)^k = \frac{3}{4}-\frac{2n+3}{4}\bigl(\frac{1}{3}\bigr)^n$.
+  \end{itemize}
+  Sustituyendo y simplificando:
+  \begin{align*}
+    s(n) &= \frac{n+1}{4} + 2 - \left(\frac{1}{2}\right)^n - \frac{5}{4}\left[\frac{3}{2}-\frac{1}{2}\left(\frac{1}{3}\right)^n\right] - \frac{1}{2}\left[\frac{3}{4}-\frac{2n+3}{4}\left(\frac{1}{3}\right)^n\right] \\
+         &= \boxed{\left[\frac{1}{4}n + \left(1+\frac{1}{4}n\right)\left(\frac{1}{3}\right)^n - \left(\frac{1}{2}\right)^n\right]u(n).}
+  \end{align*}
+  \textit{(El manual de Soliman contiene una errata en (b) que da $s(0)=1/3\neq h(0)=0$; la expresión aquí obtenida da $s(0)=0,\, s(1)=1/6,\, s(2)=5/12$, verificada exactamente con SymPy.)}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 54: Soliman 6.11 ---
+\begin{ejercicio}[Medio]{Soliman, 6.11}
+\label{ej:tema08-54}
+Repita el Ejercicio~\ref{ej:tema08-53} para la misma interconexión de la Figura~\ref{fig:tema08-sol610} con $h_1(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $h_2(n)=\delta(n)$ y $h_3(n)=h_4(n)=\bigl(\frac{1}{3}\bigr)^n u(n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $h_1\conv h_2 = \bigl(\frac{1}{2}\bigr)^n u(n)$, usando el Ejercicio~\ref{ej:tema08-28}(a):
+  \begin{align*}
+    h(n) &= \left[\left(\frac{1}{2}\right)^n u(n) - \left(\frac{1}{3}\right)^n u(n)\right]\conv \left(\frac{1}{3}\right)^n u(n) \\
+         &= \left[3\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n - (n+1)\left(\frac{1}{3}\right)^n\right]u(n)
+          = \boxed{\left[3\left(\frac{1}{2}\right)^n - (n+3)\left(\frac{1}{3}\right)^n\right]u(n).}
+  \end{align*}
+  \item Acumulando $s(n)=\sum_{k=0}^{n} h(k)$ para $n\ge 0$:
+  \begin{align*}
+    s(n) &= 3\left[2-\left(\frac{1}{2}\right)^n\right] - 3\left[\frac{3}{2}-\frac{1}{2}\left(\frac{1}{3}\right)^n\right] - \left[\frac{3}{4}-\frac{2n+3}{4}\left(\frac{1}{3}\right)^n\right] \\
+         &= \boxed{\left[\frac{3}{4} - 3\left(\frac{1}{2}\right)^n + \left(\frac{9}{4} + \frac{1}{2}n\right)\left(\frac{1}{3}\right)^n\right]u(n).}
+  \end{align*}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 55: Hoja T8 Ej. 2 (Opp 2.13) ---
+\begin{ejercicio}[Básico]{Hoja T8, Ej.~2 (Oppenheim, 2.13)}
+\label{ej:tema08-55}
+Sea $S_1$ un SLI discreto con respuesta al impulso $h(n)=\bigl(\frac{1}{5}\bigr)^n u(n)$.
+(a) Determine la constante $A$ tal que $h(n)-A\,h(n-1)=\delta(n)$ \textit{(la Hoja 8 pide erróneamente «el entero $A$», traducción imprecisa de constante real)}.
+(b) Deduzca la respuesta al impulso $h^{-1}(n)$ del sistema inverso $S_2$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Para $n<0$ ambos términos son nulos; en $n=0$, $h(0)-Ah(-1)=1=\delta(0)$ para todo $A$; para $n\ge 1$:
+  \[
+    \left(\frac{1}{5}\right)^n - A\left(\frac{1}{5}\right)^{n-1} = \left(\frac{1}{5}-A\right)\left(\frac{1}{5}\right)^{n-1} = 0
+    \implies \boxed{A = \frac{1}{5}\notin\Z.}
+  \]
+  \item Reescribiendo la identidad anterior como convolución:
+  \[
+    h(n) - \frac{1}{5}h(n-1) = h(n)\conv\left[\delta(n)-\frac{1}{5}\delta(n-1)\right] = \delta(n),
+  \]
+  de donde el SLI inverso tiene respuesta al impulso FIR $\boxed{h^{-1}(n) = \delta(n)-\frac{1}{5}\delta(n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 56: Hoja T8 Ej. 6 (Opp 2.24) ---
+\begin{ejercicio}[Examen]{Hoja T8, Ej.~6 (Oppenheim, 2.24)}
+\label{ej:tema08-56}
+Tres SLI discretos causales están conectados en cascada como $x(n)\to h_1(n)\to h_2(n)\to h_2(n)\to y(n)$, donde $h_2(n)=\delta(n)+\delta(n-1)$ y la respuesta total al impulso $h(n)$ tiene soporte $0\le n\le 6$ con muestras
+\[
+  h(n) = \{\underset{\uparrow}{1},\; 5,\; 10,\; 11,\; 8,\; 4,\; 1\}.
+\]
+(a) Halle la respuesta al impulso $h_1(n)$ por deconvolución.
+(b) Calcule la salida $y(n)$ del sistema total ante la entrada $x(n)=\delta(n)-\delta(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item La cascada de los dos bloques idénticos $h_2$ equivale a
+  \[
+    g(n) = h_2(n)\conv h_2(n) = \delta(n) + 2\delta(n-1) + \delta(n-2) = \{\underset{\uparrow}{1},\,2,\,1\}.
+  \]
+  Como $h(n)=h_1(n)\conv g(n)$ tiene soporte $[0,6]$ y $g(n)$ tiene soporte $[0,2]$, el sistema causal $h_1(n)$ debe tener soporte $[0,4]$, y satisface la recursión exacta $h(n)=h_1(n)+2h_1(n-1)+h_1(n-2)$, es decir, $h_1(n)=h(n)-2h_1(n-1)-h_1(n-2)$:
+  \begin{align*}
+    h_1(0) &= h(0) = 1, \\
+    h_1(1) &= 5 - 2(1) = 3, \\
+    h_1(2) &= 10 - 2(3) - 1 = 3, \\
+    h_1(3) &= 11 - 2(3) - 3 = 2, \\
+    h_1(4) &= 8 - 2(2) - 3 = 1,
+  \end{align*}
+  y verificamos las dos colas restantes: $h_1(5)=4-2(1)-2=0$, $h_1(6)=1-2(0)-1=0$. Así pues,
+  \[
+    \boxed{h_1(n) = \delta(n)+3\delta(n-1)+3\delta(n-2)+2\delta(n-3)+\delta(n-4) = \{\underset{\uparrow}{1},\,3,\,3,\,2,\,1\}.}
+  \]
+  \item Para $x(n)=\delta(n)-\delta(n-1)$, resulta $y(n)=h(n)-h(n-1)$ en el soporte $[0,7]$:
+  \[
+    \boxed{y(n) = \{\underset{\uparrow}{1},\; 4,\; 5,\; 1,\; -3,\; -4,\; -3,\; -1\}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 57: Hoja T8 Ej. 14 (Opp 2.70) ---
+\begin{ejercicio}[Examen]{Hoja T8, Ej.~14 (Oppenheim, 2.70)}
+\label{ej:tema08-57}
+Definimos las funciones singulares discretas mediante $u_{-1}(n)=u(n)$, $u_0(n)=\delta^{(0)}(n)=\delta(n)$, $\delta^{(1)}(n)=\delta(n)-\delta(n-1)$, y las convoluciones $k$-ésimas ($k\ge 1$) $\delta^{(k)}(n)=\delta^{(1)}\conv\cdots\conv\delta^{(1)}(n)$ y $u_{-k}(n)=u_{-1}\conv\cdots\conv u_{-1}(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule $\sum_{m=-\infty}^{\infty} x(m)\,\delta^{(1)}(m)$.
+  \item Demuestre que $x(n)\delta^{(1)}(n) = x(0)\delta^{(1)}(n)-[x(1)-x(0)]\delta(n-1) = x(1)\delta^{(1)}(n)-[x(1)-x(0)]\delta(n)$.
+  \item Calcule explícitamente $\delta^{(2)}(n)$ y $\delta^{(3)}(n)$.
+  \item Calcule explícitamente $u_{-2}(n)$ y $u_{-3}(n)$.
+  \item Demuestre por inducción que para todo $k\ge 1$,
+  \[
+    \delta^{(k)}(n) = \frac{(-1)^n k!}{n!(k-n)!}\bigl[u(n)-u(n-k-1)\bigr] = (-1)^n\binom{k}{n}\bigl[u(n)-u(n-k-1)\bigr].
+  \]
+  \item Demuestre por inducción que para todo $k\ge 1$,
+  \[
+    u_{-k}(n) = \frac{(n+k-1)!}{n!(k-1)!}\,u(n) = \binom{n+k-1}{k-1}u(n).
+  \]
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\sum_{m=-\infty}^{\infty} x(m)[\delta(m)-\delta(m-1)] = \boxed{x(0)-x(1)}$.
+  \item Expandiendo $x(n)\delta^{(1)}(n)=x(0)\delta(n)-x(1)\delta(n-1)$:
+  \begin{align*}
+    x(0)\delta^{(1)}(n)-[x(1)-x(0)]\delta(n-1) &= x(0)[\delta(n)-\delta(n-1)] - x(1)\delta(n-1) + x(0)\delta(n-1) \\
+    &= x(0)\delta(n)-x(1)\delta(n-1), \\
+    x(1)\delta^{(1)}(n)-[x(1)-x(0)]\delta(n) &= x(1)[\delta(n)-\delta(n-1)] - x(1)\delta(n) + x(0)\delta(n) \\
+    &= x(0)\delta(n)-x(1)\delta(n-1).
+  \end{align*}
+  \item $\delta^{(2)}(n)=\delta^{(1)}(n)-\delta^{(1)}(n-1)=\boxed{\delta(n)-2\delta(n-1)+\delta(n-2)}$;
+  $\delta^{(3)}(n)=\delta^{(2)}(n)-\delta^{(2)}(n-1)=\boxed{\delta(n)-3\delta(n-1)+3\delta(n-2)-\delta(n-3)}$.
+  \item $u_{-2}(n)=u(n)\conv u(n)=\sum_{m=0}^{n} 1 = \boxed{(n+1)u(n)}$;
+  $u_{-3}(n)=u_{-2}(n)\conv u(n)=\sum_{m=0}^{n}(m+1) = \boxed{\frac{(n+2)(n+1)}{2}\,u(n)}$.
+  \item \emph{Inducción para $\delta^{(k)}(n)$:} para $k=1$, $(-1)^n\binom{1}{n}$ vale $1$ en $n=0$ y $-1$ en $n=1$, coincidiendo con $\delta^{(1)}(n)$. Supuesta válida para $k$, tenemos $\delta^{(k+1)}(n)=\delta^{(k)}(n)-\delta^{(k)}(n-1)$, cuyo soporte es $[0,k+1]$:
+  \begin{itemize}
+    \item En $n=0$: $\delta^{(k+1)}(0)=1=(-1)^0\binom{k+1}{0}$.
+    \item En $n=k+1$: $\delta^{(k+1)}(k+1)=-\delta^{(k)}(k)=(-1)^{k+1}=(-1)^{k+1}\binom{k+1}{k+1}$.
+    \item Para $1\le n\le k$: usando la identidad de Pascal $\binom{k}{n}+\binom{k}{n-1}=\binom{k+1}{n}$:
+    \begin{align*}
+      \delta^{(k+1)}(n) &= (-1)^n\binom{k}{n} - (-1)^{n-1}\binom{k}{n-1} \\
+                        &= (-1)^n\left[\binom{k}{n}+\binom{k}{n-1}\right]
+                         = (-1)^n\binom{k+1}{n}.
+    \end{align*}
+  \end{itemize}
+  \item \emph{Inducción para $u_{-k}(n)$:} para $k=1$, $\binom{n}{0}u(n)=u(n)=u_{-1}(n)$. Supuesta válida para $k$, observamos que $u_{-(k+1)}(n)=u_{-k}(n)\conv u(n)=\sum_{m=0}^{n}u_{-k}(m)$ (por lo que $u_{-(k+1)}(n)-u_{-(k+1)}(n-1)=u_{-k}(n)$ y $u_{-(k+1)}(n)=0$ para $n<0$). Usando la identidad del palo de hockey $\sum_{m=0}^{n}\binom{m+k-1}{k-1}=\binom{n+k}{k}$ (demostrable de inmediato por telescópica con $\binom{m+k}{k}-\binom{m+k-1}{k}=\binom{m+k-1}{k-1}$):
+  \[
+    u_{-(k+1)}(n) = \left[\sum_{m=0}^{n}\binom{m+k-1}{k-1}\right]u(n) = \binom{n+k}{k}u(n) = \frac{(n+k)!}{n!\,k!}\,u(n).
+  \]
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque V (Parte A): Ecuaciones en diferencias, recursión, reposo inicial,
+%                     homogénea + particular y respuestas al impulso (18 ejs.)
+% =====================================================================
+\subsection*{Bloque V: Ecuaciones en diferencias, reposo inicial, diagramas de bloques y discretización}
+
+% --- Ej. 58: Hoja T8 Ej. 4 (Opp 2.18) ---
+\begin{ejercicio}[Básico]{Hoja T8, Ej.~4 (Oppenheim, 2.18)}
+\label{ej:tema08-58}
+Un SLI causal discreto satisface $y(n)=\frac{1}{4}y(n-1)+x(n)$. Determine $y(n)$ cuando $x(n)=\delta(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+Por causalidad y reposo inicial, $y(n)=0$ para $n<1$. Aplicando la recursión desde $n=1$:
+\[
+  y(1) = \frac{1}{4}\cdot 0 + 1 = 1, \quad
+  y(2) = \frac{1}{4}(1) + 0 = \frac{1}{4}, \quad
+  y(3) = \left(\frac{1}{4}\right)^2, \quad \dots
+\]
+Por inducción resulta $\boxed{y(n) = \left(\frac{1}{4}\right)^{n-1}u(n-1)}$ (que es precisamente $h(n-1)$, al ser $h(n)=(1/4)^n u(n)$).
+\end{solucion}
+
+% --- Ej. 59: Hoja T8 Ej. 8 (Opp 2.30) ---
+\begin{ejercicio}[Básico]{Hoja T8, Ej.~8 (Oppenheim, 2.30)}
+\label{ej:tema08-59}
+Determine por recursión directa la respuesta al impulso $h(n)$ del sistema descrito por $y(n)+2y(n-1)=x(n)$ bajo la condición de reposo inicial.
+\end{ejercicio}
+\begin{solucion}
+Para $x(n)=\delta(n)$, el reposo inicial impone $h(n)=0$ para todo $n<0$. Despejando $h(n)=-2h(n-1)+\delta(n)$:
+\[
+  h(0) = 1, \quad h(1) = -2, \quad h(2) = 4 = (-2)^2, \quad h(3) = -8 = (-2)^3, \dots
+\]
+Por inducción se obtiene $\boxed{h(n) = (-2)^n u(n)}$ (causal e inestable BIBO).
+\end{solucion}
+
+% --- Ej. 60: Oppenheim 2.31 ---
+\begin{ejercicio}[Medio]{Oppenheim, 2.31}
+\label{ej:tema08-60}
+Considere el SLI inicialmente en reposo descrito por $y(n)+2y(n-1)=x(n)+2x(n-2)$. Calcule recursivamente la salida $y(n)$ para la entrada de soporte $-2\le n\le 3$:
+\[
+  x(n) = \{1,\; 2,\; \underset{\uparrow}{3},\; 2,\; 2,\; 1\}.
+\]
+\end{ejercicio}
+\begin{solucion}
+Como $x(n)=0$ para $n<-2$, el reposo inicial garantiza $y(n)=0$ para todo $n<-2$. Evaluamos $y(n)=-2y(n-1)+x(n)+2x(n-2)$ sucesivamente:
+\begin{align*}
+  y(-2) &= 0 + 1 + 0 = 1, & y(-1) &= -2(1) + 2 + 0 = 0, \\
+  y(0)  &= -2(0) + 3 + 2(1) = 5, & y(1)  &= -2(5) + 2 + 2(2) = -4, \\
+  y(2)  &= -2(-4) + 2 + 2(3) = 16, & y(3)  &= -2(16) + 1 + 2(2) = -27, \\
+  y(4)  &= -2(-27) + 0 + 2(2) = 58, & y(5)  &= -2(58) + 0 + 2(1) = -114.
+\end{align*}
+Para todo $n\ge 6$, tanto $x(n)$ como $x(n-2)$ se anulan y la recursión se reduce a $y(n)=-2y(n-1)$, luego
+\[
+  \boxed{y(n) = (-114)(-2)^{n-5} = 57(-2)^{n-4} \quad (n\ge 5),}
+\]
+con valores iniciales $y(-2..5)=\{1,\,0,\,\underset{\uparrow}{5},\,-4,\,16,\,-27,\,58,\,-114\}$ y $y(n)=0$ para $n\le -3$.
+\end{solucion}
+
+% --- Ej. 61: Soliman 6.17 ---
+\begin{ejercicio}[Medio]{Soliman, 6.17}
+\label{ej:tema08-61}
+Calcule iterativamente los primeros seis valores ($n=0,1,\dots,5$) de las siguientes ecuaciones en diferencias para $n\ge 0$:
+\begin{enumerate}[label=(\roman*)]
+  \item $y(n)+y(n-1)+\frac{1}{4}y(n-2)=u(n)$, $\;y(-1)=0,\;y(-2)=1$;
+  \item $y(n)+\frac{3}{4}y(n-1)+\frac{1}{8}y(n-2)=\bigl(\frac{1}{3}\bigr)^n u(n)$, $\;y(-1)=1,\;y(-2)=0$;
+  \item $y(n)+\frac{3}{4}y(n-1)+\frac{1}{8}y(n-2)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $\;y(-1)=y(-2)=0$;
+  \item $y(n+1)+\frac{1}{2}y(n-1)=x(n)-\frac{1}{2}x(n-1)$ con $x(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $y(0)=1$ \textit{(asumiendo $y(-1)=0$ por omisión en el enunciado)};
+  \item $y(n)=x(n)+\frac{1}{3}x(n-1)+2x(n-2)$ con $x(n)=u(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\roman*)]
+  \item $y(n)=-y(n-1)-\frac{1}{4}y(n-2)+1$:
+  $y(0)=\frac{3}{4}$, $y(1)=\frac{1}{4}$, $y(2)=\frac{9}{16}$, $y(3)=\frac{3}{8}$, $y(4)=\frac{31}{64}$, $y(5)=\frac{27}{64}$.
+  \item $y(n)=-\frac{3}{4}y(n-1)-\frac{1}{8}y(n-2)+\bigl(\frac{1}{3}\bigr)^n$:
+  $y(0)=\frac{1}{4}$, $y(1)=\frac{1}{48}$, $y(2)=\frac{37}{576}$, $y(3)=-\frac{95}{6912}$, $y(4)=\frac{1207}{82944}$, $y(5)=-\frac{5099}{995328}$ \textit{(corrige el error de arranque $y(0)=1{,}75$ del manual)}.
+  \item $y(n)=-\frac{3}{4}y(n-1)-\frac{1}{8}y(n-2)+\bigl(\frac{1}{2}\bigr)^n$:
+  $y(0)=1$, $y(1)=-\frac{1}{4}$, $y(2)=\frac{5}{16}$, $y(3)=-\frac{5}{64}$, $y(4)=\frac{21}{256}$, $y(5)=-\frac{21}{1024}$ \textit{(corrige $y(2)=0{,}1875$ del manual)}.
+  \item Despejando $y(n+1)=-\frac{1}{2}y(n-1)+x(n)-\frac{1}{2}x(n-1)$ (con $y(0)=1,\, y(-1)=0$ y $x(n)-\frac{1}{2}x(n-1)=\delta(n)$):
+  $y(1)=1$, $y(2)=-\frac{1}{2}$, $y(3)=-\frac{1}{2}$, $y(4)=\frac{1}{4}$, $y(5)=\frac{1}{4}$.
+  \item Sistema FIR: $y(0)=1$, $y(1)=1+\frac{1}{3}=\frac{4}{3}$, y $\boxed{y(n)=1+\frac{1}{3}+2=\frac{10}{3}}$ para todo $n\ge 2$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 62: Hoja T8 Ej. 10 (Opp 2.36) ---
+\begin{ejercicio}[Examen]{Hoja T8, Ej.~10 (Oppenheim, 2.36)}
+\label{ej:tema08-62}
+Considere el sistema descrito por $y(n)=\frac{1}{2}y(n-1)+x(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que bajo la \textbf{condición de reposo inicial} ($x(n)=0\ \forall n<n_0 \implies y(n)=0\ \forall n<n_0$), el sistema es lineal.
+  \item Suponga ahora que en lugar de reposo inicial se impone siempre la condición fija $y(0)=0$. Usando $x_1(n)=0$ y $x_2(n)=u(n+1)$, demuestre que el sistema deja de ser causal.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sean $x_1(n)$ y $x_2(n)$ dos entradas que se anulan para $n<n_1$ y $n<n_2$, con salidas respectivas $y_1(n)$ e $y_2(n)$, y sea $x_3(n)=a\,x_1(n)+b\,x_2(n)$ ($a,b\in\C$). Sea $n_0=\min(n_1,n_2)$.
+  \begin{itemize}
+    \item La combinación $y_c(n)=a\,y_1(n)+b\,y_2(n)$ satisface la ecuación en diferencias por linealidad algebraica:
+    $y_c(n)-\frac{1}{2}y_c(n-1) = a[y_1(n)-\frac{1}{2}y_1(n-1)] + b[y_2(n)-\frac{1}{2}y_2(n-1)] = a\,x_1(n)+b\,x_2(n)=x_3(n)$.
+    \item Además, para todo $n<n_0$ se tiene $y_1(n)=y_2(n)=0\implies y_c(n)=0$, de modo que $y_c(n)$ satisface la condición de reposo inicial.
+  \end{itemize}
+  Como la recursión hacia adelante desde $n=n_0$ determina una \emph{única} solución, la salida real ante $x_3(n)$ es necesariamente $y_3(n)=y_c(n)=a\,y_1(n)+b\,y_2(n)$, probando la linealidad.
+
+  \item Con la condición fija $y(0)=0$, despejamos hacia atrás: $y(n-1)=2[y(n)-x(n)]$.
+  \begin{itemize}
+    \item Para $x_1(n)\equiv 0$: $y_1(0)=0\implies y_1(n)=0$ para todo $n\in\Z$.
+    \item Para $x_2(n)=u(n+1)$: nótese que $x_1(n)=x_2(n)=0$ para todo $n\le -2$. Sin embargo, evaluando en $n=0$ y $n=-1$:
+    \begin{align*}
+      y_2(-1) &= 2[y_2(0)-x_2(0)] = 2(0-1) = -2, \\
+      y_2(-2) &= 2[y_2(-1)-x_2(-1)] = 2(-2-1) = -6 \neq 0 = y_1(-2).
+    \end{align*}
+  \end{itemize}
+  Dos entradas idénticas para todo $n\le -2$ producen salidas distintas en $n=-2$ ($y_2(-2)=-6\neq y_1(-2)=0$); por tanto, el sistema \textbf{no es causal}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 63: Hsu 2.43 ---
+\begin{ejercicio}[Básico]{Hsu, 2.43}
+\label{ej:tema08-63}
+Resuelva $y(n)-a\,y(n-1)=K\delta(n)$ ($a\neq 0$) con condición auxiliar $y(-1)=\alpha$.
+\end{ejercicio}
+\begin{solucion}
+Para $n\ge 0$: $y(0)=a\alpha+K$, $y(1)=a^2\alpha+Ka$, y por inducción $y(n)=a^{n+1}\alpha+Ka^n$.
+Para $n<0$ ($\delta(n)=0$): iterando hacia atrás $y(n-1)=a^{-1}y(n)$ desde $y(-1)=\alpha$ resulta $y(-2)=a^{-1}\alpha$, $y(-3)=a^{-2}\alpha$, es decir $y(n)=a^{n+1}\alpha$. Unificando ambas ramas:
+\[
+  \boxed{y(n) = \alpha\,a^{n+1} + K\,a^n u(n), \qquad \forall n\in\Z.}
+\]
+\end{solucion}
+
+% --- Ej. 64: Hsu 2.44 ---
+\begin{ejercicio}[Básico]{Hsu, 2.44}
+\label{ej:tema08-64}
+Para el sistema $y(n)-a\,y(n-1)=x(n)$ bajo reposo inicial ($y(-1)=0$): (a) halle $h(n)$; (b) halle la respuesta al escalón $s(n)$; (c) verifique $h(n)=s(n)-s(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Haciendo $K=1$ y $\alpha=0$ en el Ejercicio~\ref{ej:tema08-63}: $\boxed{h(n)=a^n u(n)}$.
+  \item Con $x(n)=u(n)$: $s(n)=h(n)\conv u(n)=\sum_{k=0}^{n} a^k u(n) = \boxed{\dfrac{1-a^{n+1}}{1-a}\,u(n)}$ ($a\neq 1$; si $a=1$, $s(n)=(n+1)u(n)$).
+  \item Para $n=0$, $s(0)-s(-1)=1=h(0)$; para $n\ge 1$, $\frac{1-a^{n+1}}{1-a}-\frac{1-a^n}{1-a}=\frac{a^n(1-a)}{1-a}=a^n=h(n)$; para $n<0$, $0-0=0$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 65: Hsu 2.42 ---
+\begin{ejercicio}[Medio]{Hsu, 2.42}
+\label{ej:tema08-65}
+Resuelva $y(n)-a\,y(n-1)=K b^n u(n)$ ($a\neq 0$) con condición auxiliar $y(-1)=y_{-1}$, contemplando tanto $b\neq a$ como el caso resonante $b=a$.
+\end{ejercicio}
+\begin{solucion}
+Para $n<0$, $x(n)=0$ y la recursión hacia atrás da $y(n)=y_{-1}a^{n+1}$. Para $n\ge 0$, $y(0)=a y_{-1}+K$ y $y_h(n)=C a^n$:
+\begin{itemize}
+  \item \textbf{Caso $b\neq a$:} probamos $y_p(n)=D b^n$. Sustituyendo en $n\ge 1$: $D(1-a/b)b^n=Kb^n\implies D=\frac{Kb}{b-a}$. Imponiendo $y(0)=C+D=ay_{-1}+K$ resulta $C=ay_{-1}-\frac{Ka}{b-a}$, luego para todo $n\in\Z$:
+  \[
+    \boxed{y(n) = y_{-1}a^{n+1} + K\,\frac{b^{n+1}-a^{n+1}}{b-a}\,u(n).}
+  \]
+  \item \textbf{Caso resonante $b=a$:} probamos $y_p(n)=D n a^n$. Sustituyendo: $D[n-(n-1)]a^n=D a^n = K a^n\implies D=K$. Imponiendo $y(0)=C+0=ay_{-1}+K$ queda
+  \[
+    \boxed{y(n) = y_{-1}a^{n+1} + K(n+1)a^n u(n)}
+  \]
+  (que coincide con el límite $b\to a$ de la fórmula anterior).
+\end{itemize}
+\end{solucion}
+
+% --- Ej. 66: Hsu 2.65 ---
+\begin{ejercicio}[Medio]{Hsu, 2.65 (comp.)}
+\label{ej:tema08-66}
+Halle la autofunción y el autovalor correspondiente del SLI causal descrito por $y(n)-a\,y(n-1)=x(n)$.
+\end{ejercicio}
+\begin{solucion}
+Al aplicar la autofunción $x(n)=z^n$ ($z\neq a$), la salida tiene la forma $y(n)=\lambda z^n$. Sustituyendo en la ecuación en diferencias:
+\[
+  \lambda z^n - a\lambda z^{n-1} = z^n
+  \implies \lambda(1 - a z^{-1}) = 1
+  \implies \boxed{\lambda = H(z) = \frac{1}{1-az^{-1}} = \frac{z}{z-a}} \qquad (\abs{z}>\abs{a}).
+\]
+\end{solucion}
+
+% --- Ej. 67: Hoja T8 Ej. 9 (Opp 2.32) ---
+\begin{ejercicio}[Medio]{Hoja T8, Ej.~9 (Oppenheim, 2.32)}
+\label{ej:tema08-67}
+Considere el SLI inicialmente en reposo descrito por $y(n)-\frac{1}{2}y(n-1)=x(n)$ ante $x(n)=\bigl(\frac{1}{3}\bigr)^n u(n)$.
+(a) Verifique que $y_h(n)=A\bigl(\frac{1}{2}\bigr)^n$ resuelve la ecuación homogénea.
+(b) Halle $B$ tal que $y_p(n)=B\bigl(\frac{1}{3}\bigr)^n$ sea solución particular para $n\ge 1$.
+(c) Determine $y(0)$ por reposo inicial y halle $A$ para obtener la solución completa $y(n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $y_h(n)-\frac{1}{2}y_h(n-1) = A\bigl(\frac{1}{2}\bigr)^n - \frac{1}{2}A\bigl(\frac{1}{2}\bigr)^{n-1} = 0$.
+  \item Sustituyendo $y_p(n)=B\bigl(\frac{1}{3}\bigr)^n$ para $n\ge 1$:
+  \[
+    B\left(\frac{1}{3}\right)^n - \frac{1}{2}B\left(\frac{1}{3}\right)^{n-1} = \left(1-\frac{3}{2}\right)B\left(\frac{1}{3}\right)^n = -\frac{1}{2}B\left(\frac{1}{3}\right)^n = \left(\frac{1}{3}\right)^n
+    \implies \boxed{B = -2.}
+  \]
+  \item Por reposo inicial, $y(-1)=0$, de donde $y(0)=\frac{1}{2}y(-1)+x(0)=1$. Imponiendo $y(0)=A+B=A-2=1$ se obtiene $\boxed{A=3}$, resultando
+  \[
+    \boxed{y(n) = \left[3\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n\right]u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 68: Hsu 2.64 ---
+\begin{ejercicio}[Medio]{Hsu, 2.64 (comp.)}
+\label{ej:tema08-68}
+Resuelva $y(n)-\frac{1}{2}y(n-1)=x(n)$ con $y(-1)=0$ para:
+(a) $x(n)=\bigl(\frac{1}{3}\bigr)^n u(n)$;
+(b) $x(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Coincide con el Ejercicio~\ref{ej:tema08-67} (o Ejercicio~\ref{ej:tema08-65} con $a=\frac{1}{2},b=\frac{1}{3},K=1,y_{-1}=0$):
+  \[
+    \boxed{y(n) = \left[3\left(\frac{1}{2}\right)^n - 2\left(\frac{1}{3}\right)^n\right]u(n) = 6\left[\left(\frac{1}{2}\right)^{n+1}-\left(\frac{1}{3}\right)^{n+1}\right]u(n).}
+  \]
+  \item Caso resonante $b=a=\frac{1}{2}$ (Ejercicio~\ref{ej:tema08-65}):
+  \[
+    \boxed{y(n) = (n+1)\left(\frac{1}{2}\right)^n u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 69: Oppenheim 2.63 ---
+\begin{ejercicio}[Medio]{Oppenheim, 2.63}
+\label{ej:tema08-69}
+Una hipoteca de \$100\,000 se amortiza mediante pagos mensuales iguales de $D$ dólares, con interés del $12\text{\,\%}$ anual capitalizado mensualmente ($1\text{\,\%}$ mensual sobre el saldo pendiente). Sea $y(n)$ el saldo tras el $n$-ésimo pago mensual ($y(0)=100\,000$).
+(a) Demuestre que $y(n)-\gamma y(n-1)=-D$ ($n\ge 1$) y halle $\gamma$.
+(b) Resuelva la ecuación en diferencias para $y(n)$ ($n\ge 0$).
+(c) Halle $D$ para amortizar la hipoteca exactamente en $30$ años ($360$ pagos).
+(d) Calcule el desembolso total en los $30$ años.
+(e) Comente el resultado desde el punto de vista financiero.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Cada mes el saldo anterior $y(n-1)$ genera un interés del $\frac{0{,}12}{12}=0{,}01$ y se resta la cuota $D$:
+  \[
+    y(n) = y(n-1) + 0{,}01\,y(n-1) - D = 1{,}01\,y(n-1) - D \implies \boxed{\gamma = 1{,}01.}
+  \]
+  \item Solución particular constante $y_p(n)=Y$: $Y-\gamma Y=-D\implies Y=\frac{D}{\gamma-1}$. Solución homogénea: $y_h(n)=A\gamma^n$. Con $y(0)=A+\frac{D}{\gamma-1}=y_0$ resulta $A=y_0-\frac{D}{\gamma-1}$, luego
+  \[
+    \boxed{y(n) = y_0\gamma^n - D\,\frac{\gamma^n-1}{\gamma-1} \qquad (n\ge 0).}
+  \]
+  \item Imponiendo $y(360)=0$ con $y_0=100\,000$ y $\gamma=1{,}01$:
+  \[
+    D = y_0\,\frac{(\gamma-1)\gamma^{360}}{\gamma^{360}-1}
+      = 100\,000\,\frac{0{,}01\cdot (1{,}01)^{360}}{(1{,}01)^{360}-1}
+      \approx \boxed{\$1028{,}61.}
+  \]
+  \item Pago total: $360\,D \approx \boxed{\$370\,300{,}54}$ (más de $3{,}7$ veces el capital prestado; $\$270\,300{,}54$ corresponden a intereses).
+  \item A plazos largos con interés compuesto, los intereses acumulados superan ampliamente el principal original, haciendo altamente rentable la concesión de préstamos a largo plazo.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 70: Hoja T8 Ej. 5 (Opp 2.19) ---
+\begin{ejercicio}[Medio]{Hoja T8, Ej.~5 (Oppenheim, 2.19)}
+\label{ej:tema08-70}
+Dos SLI causales $S_1$ y $S_2$ se conectan en cascada ($x\to S_1\xrightarrow{w} S_2\to y$):
+\[
+  S_1:\ w(n) = \frac{1}{2}w(n-1)+x(n), \qquad S_2:\ y(n)=\alpha y(n-1)+\beta w(n),
+\]
+y la cascada completa obedece $y(n)=-\frac{1}{8}y(n-2)+\frac{3}{4}y(n-1)+x(n)$.
+(a) Determine $\alpha$ y $\beta$.
+(b) Halle la respuesta al impulso $h(n)$ de la cascada.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Despejando $\beta w(n)=y(n)-\alpha y(n-1)$ y sustituyéndolo en $\beta w(n)-\frac{1}{2}\beta w(n-1)=\beta x(n)$:
+  \begin{align*}
+    \bigl[y(n)-\alpha y(n-1)\bigr] - \frac{1}{2}\bigl[y(n-1)-\alpha y(n-2)\bigr] &= \beta x(n) \\
+    \implies y(n) &= \left(\alpha+\frac{1}{2}\right)y(n-1) - \frac{\alpha}{2}y(n-2) + \beta x(n).
+  \end{align*}
+  Comparando coeficientes con $y(n)=\frac{3}{4}y(n-1)-\frac{1}{8}y(n-2)+x(n)$ resulta $\boxed{\alpha=\frac{1}{4},\; \beta=1}$.
+  \item Las respuestas individuales son $h_1(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$ y $h_2(n)=\bigl(\frac{1}{4}\bigr)^n u(n)$. Convolucionando (Ejercicio~\ref{ej:tema08-28}(a)):
+  \[
+    h(n) = h_1(n)\conv h_2(n) = \frac{(1/2)^{n+1}-(1/4)^{n+1}}{1/2-1/4}\,u(n) = \boxed{\left[2\left(\frac{1}{2}\right)^n - \left(\frac{1}{4}\right)^n\right]u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 71: Oppenheim 2.54 ---
+\begin{ejercicio}[Examen]{Oppenheim, 2.54}
+\label{ej:tema08-71}
+Considere la ecuación en diferencias homogénea $\sum_{k=0}^{N} a_k y(n-k)=0$ y su polinomio característico $p(z)=\sum_{k=0}^{N} a_k z^{N-k} = a_0\prod_{i=1}^{q}(z-z_i)^{\sigma_i}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que si $p(z_0)=0$ ($z_0\neq 0$), entonces $y(n)=Az_0^n$ es solución.
+  \item Demuestre que si $y(n)=nz^{n-1}$, entonces $\sum_{k=0}^{N} a_k y(n-k)=p'(z)z^{n-N}+(n-N)p(z)z^{n-N-1}$, y deduzca que si $\sigma_i=2$ tanto $Az_i^n$ como $Bnz_i^{n-1}$ son soluciones (y más generalmente $\binom{n}{r}z_i^{n-r}$ para $r=0,\dots,\sigma_i-1$).
+  \item Resuelva las cuatro ecuaciones homogéneas siguientes:
+  \begin{enumerate}[label=(\roman*)]
+    \item $y(n)+\frac{3}{4}y(n-1)+\frac{1}{8}y(n-2)=0$, $\;y(0)=1,\;y(-1)=-6$;
+    \item $y(n)-2y(n-1)+y(n-2)=0$, $\;y(0)=1,\;y(1)=0$;
+    \item $y(n)-2y(n-1)+y(n-2)=0$, $\;y(0)=1,\;y(10)=21$;
+    \item $y(n)-\frac{\sqrt{2}}{2}y(n-1)+\frac{1}{4}y(n-2)=0$, $\;y(0)=0,\;y(-1)=1$.
+  \end{enumerate}
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sustituyendo $y(n)=Az_0^n$: $\sum_{k=0}^{N} a_k Az_0^{n-k} = A z_0^{n-N}\sum_{k=0}^{N} a_k z_0^{N-k} = A z_0^{n-N}p(z_0)=0$.
+  \item Derivando la identidad $\sum_{k=0}^{N} a_k z^{n-k} = p(z)z^{n-N}$ respecto a $z$:
+  \[
+    \sum_{k=0}^{N} a_k (n-k)z^{n-k-1} = p'(z)z^{n-N} + (n-N)p(z)z^{n-N-1}.
+  \]
+  Si $z_i$ es raíz de multiplicidad $\sigma_i=2$, entonces $p(z_i)=p'(z_i)=0$, luego el miembro derecho se anula y $y(n)=n z_i^{n-1}$ es solución. Derivando $r$ veces ($0\le r\le \sigma_i-1$) y dividiendo por $r!$, la regla de Leibniz expresa el miembro derecho en función de $p(z_i),\dots,p^{(r)}(z_i)$, todas nulas, luego $\binom{n}{r}z_i^{n-r}$ es solución.
+  \item
+  \begin{enumerate}[label=(\roman*)]
+    \item $r^2+\frac{3}{4}r+\frac{1}{8}=(r+\frac{1}{2})(r+\frac{1}{4})=0 \implies y(n)=A\bigl(-\frac{1}{2}\bigr)^n+B\bigl(-\frac{1}{4}\bigr)^n$. De $A+B=1$ y $-2A-4B=-6$ resulta $A=-1,\, B=2$: $\boxed{y(n)=-\bigl(-\tfrac{1}{2}\bigr)^n+2\bigl(-\tfrac{1}{4}\bigr)^n}$.
+    \item $(r-1)^2=0\implies y(n)=A+Bn$. Con $y(0)=1\implies A=1$ y $y(1)=0\implies B=-1$: $\boxed{y(n)=1-n}$.
+    \item $y(n)=A+Bn$ con $y(0)=1\implies A=1$ y $y(10)=1+10B=21\implies B=2$: $\boxed{y(n)=1+2n}$.
+    \item $r^2-\frac{\sqrt{2}}{2}r+\frac{1}{4}=0\implies r=\frac{\sqrt{2}\pm j\sqrt{2}}{4}=\frac{1}{2}e^{\pm j\pi/4}$, luego $y(n)=\bigl(\frac{1}{2}\bigr)^n\bigl[A\cos(\frac{\pi}{4}n)+B\sin(\frac{\pi}{4}n)\bigr]$. Como $y(0)=0\implies A=0$, y $y(-1)=2B\sin(-\frac{\pi}{4})=-\sqrt{2}B=1\implies B=-\frac{1}{\sqrt{2}}$:
+    \[
+      \boxed{y(n) = -\frac{1}{\sqrt{2}}\left(\frac{1}{2}\right)^n\sin\!\left(\frac{\pi}{4}n\right).}
+    \]
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 72: Soliman 6.18 ---
+\begin{ejercicio}[Medio]{Soliman, 6.18}
+\label{ej:tema08-72}
+Halle las raíces características y las soluciones homogéneas ($x(n)=0$ para $n\ge 0$) de las cinco ecuaciones en diferencias siguientes:
+\begin{enumerate}[label=(\roman*)]
+  \item $y(n)-y(n-1)+\frac{1}{2}y(n-2)=x(n)$, $\;y(-1)=0,\;y(-2)=1$;
+  \item $y(n)-\frac{1}{6}y(n-1)-\frac{1}{6}y(n-2)=x(n)+\frac{1}{2}x(n-1)$, $\;y(-1)=1,\;y(-2)=0$;
+  \item $y(n)-y(n-1)+\frac{1}{4}y(n-2)=x(n)$, $\;y(-1)=1,\;y(-2)=1$;
+  \item $y(n)-\frac{3}{2}y(n-1)+\frac{1}{2}y(n-2)=x(n)$, $\;y(-1)=2,\;y(-2)=0$;
+  \item $y(n)-\frac{1}{4}y(n-1)-\frac{1}{8}y(n-2)=x(n)$, $\;y(-1)=1,\;y(-2)=-1$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\textit{(Nota: el manual de soluciones de Soliman contiene errores aritméticos en los cinco apartados; todas las expresiones siguientes están verificadas exactamente por recursión con SymPy.)}
+\begin{enumerate}[label=(\roman*)]
+  \item $r^2-r+\frac{1}{2}=0\implies r=\frac{1\pm j}{2}=\frac{1}{\sqrt{2}}e^{\pm j\pi/4}$. Con $y_h(0)=-\frac{1}{2},\, y_h(1)=-\frac{1}{2}$:
+  \[
+    \boxed{y_h(n) = -\left(\frac{1}{\sqrt{2}}\right)^{n+1}\cos\!\left(\frac{\pi}{4}(n-1)\right)u(n).}
+  \]
+  \item $r^2-\frac{1}{6}r-\frac{1}{6}=(r+\frac{1}{3})(r-\frac{1}{2})=0\implies r=-\frac{1}{3},\,\frac{1}{2}$. Con $y_h(0)=\frac{1}{6},\, y_h(1)=\frac{7}{36}$:
+  \[
+    \boxed{y_h(n) = \left[-\frac{2}{15}\left(-\frac{1}{3}\right)^n + \frac{3}{10}\left(\frac{1}{2}\right)^n\right]u(n).}
+  \]
+  \item $r^2-r+\frac{1}{4}=(r-\frac{1}{2})^2=0\implies r=\frac{1}{2}$ (doble). Con $y_h(0)=\frac{3}{4},\, y_h(1)=\frac{1}{2}$:
+  \[
+    \boxed{y_h(n) = \left(\frac{3}{4}+\frac{1}{4}n\right)\left(\frac{1}{2}\right)^n u(n).}
+  \]
+  \item $r^2-\frac{3}{2}r+\frac{1}{2}=(r-1)(r-\frac{1}{2})=0\implies r=1,\,\frac{1}{2}$. Con $y_h(0)=3,\, y_h(1)=\frac{7}{2}$:
+  \[
+    \boxed{y_h(n) = \left[4-\left(\frac{1}{2}\right)^n\right]u(n).}
+  \]
+  \item $r^2-\frac{1}{4}r-\frac{1}{8}=(r+\frac{1}{4})(r-\frac{1}{2})=0\implies r=-\frac{1}{4},\,\frac{1}{2}$. Con $y_h(0)=\frac{1}{8},\, y_h(1)=\frac{5}{32}$:
+  \[
+    \boxed{y_h(n) = \left[-\frac{1}{8}\left(-\frac{1}{4}\right)^n + \frac{1}{4}\left(\frac{1}{2}\right)^n\right]u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 73: Soliman 6.19 ---
+\begin{ejercicio}[Examen]{Soliman, 6.19}
+\label{ej:tema08-73}
+Calcule la solución total ($n\ge 0$) de las cinco ecuaciones en diferencias siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $y(n)+\frac{1}{6}y(n-1)-\frac{1}{6}y(n-2)=x(n)+\frac{1}{2}x(n-1)$, $\;y(-1)=1,\,y(-2)=0$, $\;x(n)=2\cos\bigl(\frac{3\pi n}{4}\bigr)$;
+  \item $y(n)+\frac{1}{2}y(n-1)=\bigl(-\frac{1}{2}\bigr)^n u(n)$, $\;y(-1)=0$;
+  \item $y(n)+\frac{1}{2}y(n-1)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $\;y(-1)=1$;
+  \item $y(n)+\frac{8}{15}y(n-1)+\frac{1}{15}y(n-2)=\bigl(\frac{1}{3}\bigr)^n$, $\;y(-1)=y(-2)=1$;
+  \item $y(n+2)-\frac{1}{12}y(n+1)-\frac{1}{12}y(n)=x(n)+\frac{1}{4}x(n+1)$, $\;y(0)=y(1)=0$, $\;x(n)=\bigl(\frac{1}{4}\bigr)^n$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Raíces de $r^2+\frac{1}{6}r-\frac{1}{6}=(r-\frac{1}{3})(r+\frac{1}{2})=0$: $r_1=\frac{1}{3},\, r_2=-\frac{1}{2}$. Para la solución particular sinusoidal observamos la cancelación $\frac{1+\frac{1}{2}z^{-1}}{(1-\frac{1}{3}z^{-1})(1+\frac{1}{2}z^{-1})}=\frac{1}{1-\frac{1}{3}z^{-1}}$; evaluando $H(e^{j3\pi/4})=\frac{1}{1-\frac{1}{3}e^{-j3\pi/4}}$ resulta
+  \[
+    y_p(n) = \frac{81-12\sqrt{2}}{41}\cos\!\left(\frac{3\pi n}{4}\right) + \frac{15\sqrt{2}-9}{41}\sin\!\left(\frac{3\pi n}{4}\right).
+  \]
+  Ajustando $y(0)=\frac{11}{6}-\frac{\sqrt{2}}{2}$ e $y(1)=\frac{13}{36}-\frac{11\sqrt{2}}{12}$ sobre $y(n)=A\bigl(\frac{1}{3}\bigr)^n+B\bigl(-\frac{1}{2}\bigr)^n+y_p(n)$ se obtienen $A=\frac{97+57\sqrt{2}}{615}$ y $B=-\frac{3(1+\sqrt{2})}{10}$:
+  \begin{align*}
+    y(n) &= \frac{97+57\sqrt{2}}{615}\left(\frac{1}{3}\right)^n - \frac{3(1+\sqrt{2})}{10}\left(-\frac{1}{2}\right)^n \\
+         &\quad + \frac{81-12\sqrt{2}}{41}\cos\!\left(\frac{3\pi n}{4}\right) + \frac{15\sqrt{2}-9}{41}\sin\!\left(\frac{3\pi n}{4}\right).
+  \end{align*}
+  \item Caso resonante ($r=-\frac{1}{2}$ coincide con la entrada): $\boxed{y(n) = (n+1)\bigl(-\tfrac{1}{2}\bigr)^n u(n)}$.
+  \item $y_h(n)=A\bigl(-\frac{1}{2}\bigr)^n$, $y_p(n)=C\bigl(\frac{1}{2}\bigr)^n$ con $C(1+1)=1\implies C=\frac{1}{2}$. De $y(0)=-\frac{1}{2}(1)+1=\frac{1}{2}=A+\frac{1}{2}\implies A=0$: $\boxed{y(n) = \bigl(\tfrac{1}{2}\bigr)^{n+1}u(n)}$.
+  \item Raíces de $r^2+\frac{8}{15}r+\frac{1}{15}=(r+\frac{1}{5})(r+\frac{1}{3})=0$: $r=-\frac{1}{5},\,-\frac{1}{3}$. Particular $y_p(n)=K\bigl(\frac{1}{3}\bigr)^n$: $K\bigl(1+\frac{8}{5}+\frac{3}{5}\bigr)=1\implies K=\frac{5}{16}$. Con $y(0)=\frac{2}{5}$ e $y(1)=\frac{23}{450}$ se despejan $A=-\frac{13}{80}$ y $B=\frac{1}{4}$:
+  \[
+    \boxed{y(n) = -\frac{13}{80}\left(-\frac{1}{5}\right)^n + \frac{1}{4}\left(-\frac{1}{3}\right)^n + \frac{5}{16}\left(\frac{1}{3}\right)^n \qquad (n\ge 0).}
+  \]
+  \item Raíces de $r^2-\frac{1}{12}r-\frac{1}{12}=(r-\frac{1}{3})(r+\frac{1}{4})=0$: $r=\frac{1}{3},\,-\frac{1}{4}$. Para $y_p(n)=K\bigl(\frac{1}{4}\bigr)^n$: $K\bigl(\frac{1}{16}-\frac{1}{48}-\frac{1}{12}\bigr)=1+\frac{1}{16}\implies -\frac{1}{24}K=\frac{17}{16}\implies K=-\frac{51}{2}$. Imponiendo $y(0)=0$ e $y(1)=0$: $A+B=\frac{51}{2}$, $\frac{A}{3}-\frac{B}{4}=\frac{51}{8}\implies A=\frac{153}{7},\, B=\frac{51}{14}$ \textit{(corrige el manual de Soliman)}:
+  \[
+    \boxed{y(n) = \frac{153}{7}\left(\frac{1}{3}\right)^n + \frac{51}{14}\left(-\frac{1}{4}\right)^n - \frac{51}{2}\left(\frac{1}{4}\right)^n \qquad (n\ge 0).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 74: Oppenheim 2.55 ---
+\begin{ejercicio}[Examen]{Oppenheim, 2.55}
+\label{ej:tema08-74}
+Obtención de la respuesta al impulso $h(n)$ de un SLI causal resolviendo la ecuación homogénea con condiciones iniciales apropiadas:
+\begin{enumerate}[label=(\alph*)]
+  \item En $y(n)-\frac{1}{2}y(n-1)=x(n)$ con reposo inicial, determine $h(0)$, la ecuación homogénea para $n\ge 1$ y la fórmula cerrada de $h(n)$.
+  \item Permutando la cascada de dos SLI, deduzca $h(n)$ para $y(n)-\frac{1}{2}y(n-1)=x(n)+2x(n-1)$.
+  \item Compruebe sustituyendo directamente en la ecuación de (a) que $y(n)=\sum_{m=-\infty}^{\infty} h(n-m)x(m)$ la satisface.
+  \item Generalice a $\sum_{k=0}^{N} a_k y(n-k)=x(n)$ ($a_0\neq 0$) y luego a $\sum_{k=0}^{N} a_k y(n-k)=\sum_{k=0}^{M} b_k x(n-k)$.
+  \item Explique el método alternativo hallando $h(0),\dots,h(M)$ por recursión e indicando para qué valores de $n$ rige la ecuación homogénea \textit{(corrigiendo la errata $n\ge M\to n>M$ de Oppenheim)}.
+  \item Halle $h(n)$ para los cuatro sistemas causales:
+  (i) $y(n)-y(n-2)=x(n)$;
+  (ii) $y(n)-y(n-2)=x(n)+2x(n-1)$;
+  (iii) $y(n)-y(n-2)=2x(n)-3x(n-4)$;
+  (iv) $y(n)-\frac{\sqrt{3}}{2}y(n-1)+\frac{1}{4}y(n-2)=x(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $h(-1)=0$ y $x(n)=\delta(n)$: $h(0)=1$, y para $n\ge 1$ rige $h(n)-\frac{1}{2}h(n-1)=0$, luego $\boxed{h(n)=\bigl(\tfrac{1}{2}\bigr)^n u(n)}$.
+  \item Permutando la cascada, $y(n)=w(n)+2w(n-1)$ donde $w$ es la salida de (a), luego
+  \[
+    \boxed{h(n) = h_a(n)+2h_a(n-1) = \left(\frac{1}{2}\right)^n u(n) + 2\left(\frac{1}{2}\right)^{n-1}u(n-1) = \delta(n) + 5\left(\frac{1}{2}\right)^n u(n-1).}
+  \]
+  \item Sustituyendo $y(n)=\sum_{m=-\infty}^{\infty} h(n-m)x(m)$:
+  \[
+    y(n)-\frac{1}{2}y(n-1) = \sum_{m=-\infty}^{\infty}\left[h(n-m)-\frac{1}{2}h(n-1-m)\right]x(m)
+                           = \sum_{m=-\infty}^{\infty}\delta(n-m)x(m) = x(n).
+  \]
+  \item Para $\sum_{k=0}^{N} a_k h_0(n-k)=\delta(n)$ con $h_0(-1)=\dots=h_0(-N)=0$, se obtiene $h_0(0)=\frac{1}{a_0}$, y para $n\ge 1$ rige la homogénea $\sum_{k=0}^{N} a_k h_0(n-k)=0$ con las $N$ condiciones $h_0(-(N-1))=\dots=h_0(-1)=0,\, h_0(0)=\frac{1}{a_0}$. Para el sistema completo con segundo miembro $\sum_{k=0}^{M} b_k x(n-k)$, por superposición e invarianza resulta $\boxed{h(n)=\sum_{k=0}^{M} b_k h_0(n-k)}$.
+  \item Al ser $\delta(n-k)=0$ para todo $n>M$ ($k\le M$), la ecuación homogénea $\sum_{k=0}^{N} a_k h(n-k)=0$ rige estrictamente para $\boxed{n>M}$ (es decir, $n\ge M+1$; en $n=M$ aún aparece $b_M\delta(0)$), tomando como $N$ condiciones auxiliares $h(M),h(M-1),\dots,h(M-N+1)$ obtenidos por recursión.
+  \item
+  \begin{enumerate}[label=(\roman*)]
+    \item $r^2-1=0\implies r=\pm 1$; $h_0(0)=1,\, h_0(1)=0\implies \boxed{h_0(n)=\frac{1+(-1)^n}{2}\,u(n)}$.
+    \item $h(n)=h_0(n)+2h_0(n-1)=\boxed{\frac{3-(-1)^n}{2}\,u(n)}$ (alterna $1,2,1,2,\dots$ para $n\ge 0$).
+    \item $h(n)=2h_0(n)-3h_0(n-4)=\boxed{\bigl[1+(-1)^n\bigr]u(n)-\frac{3}{2}\bigl[1+(-1)^n\bigr]u(n-4)}$ (vale $2,0,2,0$ en $n=0..3$ y $-1,0,-1,0,\dots$ para $n\ge 4$).
+    \item $r^2-\frac{\sqrt{3}}{2}r+\frac{1}{4}=0\implies r=\frac{1}{2}e^{\pm j\pi/6}$. Con $h(0)=1,\, h(1)=\frac{\sqrt{3}}{2}$:
+    $h(n)=\bigl(\frac{1}{2}\bigr)^n\bigl[\cos(\frac{\pi}{6}n)+\sqrt{3}\sin(\frac{\pi}{6}n)\bigr]u(n) = \boxed{2\left(\frac{1}{2}\right)^n\sin\!\left(\frac{\pi(n+1)}{6}\right)u(n).}$
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 75: Hsu 2.45 ---
+\begin{ejercicio}[Medio]{Hsu, 2.45}
+\label{ej:tema08-75}
+Halle la respuesta al impulso $h(n)$ de los tres SLI causales siguientes y clasifíquelos como FIR o IIR:
+(a) $y(n)=x(n)-2x(n-2)+x(n-3)$;
+(b) $y(n)+2y(n-1)=x(n)+x(n-1)$;
+(c) $y(n)-\frac{1}{2}y(n-2)=2x(n)-x(n-2)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Directamente no recursivo: $\boxed{h(n)=\delta(n)-2\delta(n-2)+\delta(n-3)}$ $\implies$ \textbf{FIR}.
+  \item $h_0(n)=(-2)^n u(n)$, luego $h(n)=h_0(n)+h_0(n-1)=\delta(n)+\bigl[(-2)^n+(-2)^{n-1}\bigr]u(n-1) = \boxed{\delta(n)+(-1)^n 2^{n-1}u(n-1)}$ $\implies$ \textbf{IIR}.
+  \item Por recursión con reposo inicial: $h(0)=2$, $h(1)=0$, $h(2)=\frac{1}{2}(2)-1=0$, y para $n\ge 3$ resulta $h(n)=0$. Luego $\boxed{h(n)=2\delta(n)}$ $\implies$ \textbf{FIR} (ejemplo clásico de ecuación recursiva cuya respuesta al impulso es finita por cancelación exacta de factores: $(1-\frac{1}{2}D^2)y = 2(1-\frac{1}{2}D^2)x$).
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque V (Parte B): Respuestas al impulso, identificación, diagramas de bloques y discretización (17 ejs.)
+% =====================================================================
+
+% --- Ej. 76: Soliman 6.20 ---
+\begin{ejercicio}[Medio]{Soliman, 6.20}
+\label{ej:tema08-76}
+Calcule la respuesta al impulso $h(n)$ (bajo reposo inicial) de los cinco sistemas causales del Ejercicio~\ref{ej:tema08-72} (Soliman~6.18).
+\end{ejercicio}
+\begin{solucion}
+Partiendo de $h(-1)=h(-2)=0$ y de las raíces halladas en el Ejercicio~\ref{ej:tema08-72}:
+\begin{enumerate}[label=(\roman*)]
+  \item $h(0)=1,\, h(1)=1$, raíces $\frac{1}{\sqrt{2}}e^{\pm j\pi/4}$:
+  $\boxed{h(n) = \sqrt{2}\left(\frac{1}{\sqrt{2}}\right)^n\cos\!\left(\frac{\pi}{4}(n-1)\right)u(n)}$ \textit{(el manual omite el factor decreciente $2^{-n/2}$)}.
+  \item $h(0)=1,\, h(1)=\frac{1}{6}+\frac{1}{2}=\frac{2}{3}$, raíces $-\frac{1}{3},\,\frac{1}{2}$:
+  $\boxed{h(n) = \left[-\frac{1}{5}\left(-\frac{1}{3}\right)^n + \frac{6}{5}\left(\frac{1}{2}\right)^n\right]u(n)}$.
+  \item $h(0)=1,\, h(1)=1$, raíz doble $\frac{1}{2}$:
+  $\boxed{h(n) = (n+1)\left(\frac{1}{2}\right)^n u(n)}$.
+  \item $h(0)=1,\, h(1)=\frac{3}{2}$, raíces $1,\,\frac{1}{2}$:
+  $\boxed{h(n) = \left[2-\left(\frac{1}{2}\right)^n\right]u(n)}$.
+  \item $h(0)=1,\, h(1)=\frac{1}{4}$, raíces $-\frac{1}{4},\,\frac{1}{2}$:
+  $\boxed{h(n) = \left[\frac{1}{3}\left(-\frac{1}{4}\right)^n + \frac{2}{3}\left(\frac{1}{2}\right)^n\right]u(n)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 77: Soliman 6.21 ---
+\begin{ejercicio}[Medio]{Soliman, 6.21}
+\label{ej:tema08-77}
+Calcule la respuesta al impulso $h(n)$ (bajo reposo inicial) de los cinco sistemas causales del Ejercicio~\ref{ej:tema08-73} (Soliman~6.19).
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $h(0)=1,\, h(1)=-\frac{1}{6}+\frac{1}{2}=\frac{1}{3}$; ajustando $A\bigl(\frac{1}{3}\bigr)^n+B\bigl(-\frac{1}{2}\bigr)^n$ resulta $A=1,\,B=0$ (cancelación polo--cero en $-\frac{1}{2}$): $\boxed{h(n)=\bigl(\tfrac{1}{3}\bigr)^n u(n)}$.
+  \item y (c) Ambos corresponden a $y(n)+\frac{1}{2}y(n-1)=x(n)\implies \boxed{h(n)=\bigl(-\tfrac{1}{2}\bigr)^n u(n)}$.
+  \item[(d)] $h(0)=1,\, h(1)=-\frac{8}{15}$, raíces $-\frac{1}{5},\,-\frac{1}{3}$:
+  $\boxed{h(n)=\left[-\frac{3}{2}\left(-\frac{1}{5}\right)^n + \frac{5}{2}\left(-\frac{1}{3}\right)^n\right]u(n)}$ \textit{(corrige el signo de $A$ en el manual)}.
+  \item[(e)] Desplazando la ecuación a forma causal: $y(n)-\frac{1}{12}y(n-1)-\frac{1}{12}y(n-2)=\frac{1}{4}x(n-1)+x(n-2)$. Con reposo inicial, $h(0)=0$, $h(1)=\frac{1}{4}$, $h(2)=\frac{49}{48}$; para $n\ge 1$ (raíces $\frac{1}{3},\,-\frac{1}{4}$):
+  \[
+    \boxed{h(n) = \left[\frac{13}{7}\left(\frac{1}{3}\right)^{n-1} - \frac{45}{28}\left(-\frac{1}{4}\right)^{n-1}\right]u(n-1).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 78: Soliman 6.24 ---
+\begin{ejercicio}[Medio]{Soliman, 6.24}
+\label{ej:tema08-78}
+Para el SLI causal $\sum_{k=0}^{N} a_k y(n-k)=\sum_{k=0}^{M} b_k x(n-k)$, sea $h_0(n)$ la respuesta al impulso de $\sum_{k=0}^{N} a_k y(n-k)=x(n)$, de modo que $h(n)=\sum_{k=0}^{M} b_k h_0(n-k)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Verifique que $h_0(0)=1/a_0$.
+  \item Aplique este método al Ejemplo~6.5.6 de la 2.ª ed.: $y(n)-\frac{5}{4}y(n-1)+\frac{1}{2}y(n-2)-\frac{1}{16}y(n-3)=x(n)+\frac{1}{3}x(n-1)$.
+  \item Halle $h(n)$ mediante este método para los cinco sistemas del Ejercicio~\ref{ej:tema08-61} (Soliman~6.17).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $x(n)=\delta(n)$ y $h_0(-1)=\dots=h_0(-N)=0$, evaluar en $n=0$ da $a_0 h_0(0)=\delta(0)=1\implies \boxed{h_0(0)=\frac{1}{a_0}}$.
+  \item El polinomio característico factoriza como $r^3-\frac{5}{4}r^2+\frac{1}{2}r-\frac{1}{16}=\bigl(r-\frac{1}{4}\bigr)\bigl(r-\frac{1}{2}\bigr)^2=0$. Por recursión, $h_0(0)=1,\, h_0(1)=\frac{5}{4},\, h_0(2)=\frac{17}{16}$. Ajustando $(A+Bn)\bigl(\frac{1}{2}\bigr)^n+C\bigl(\frac{1}{4}\bigr)^n$ resulta $A=0,\, B=2,\, C=1$, es decir $h_0(n)=\bigl[2n\bigl(\frac{1}{2}\bigr)^n+\bigl(\frac{1}{4}\bigr)^n\bigr]u(n)$. Por superposición:
+  \[
+    \boxed{h(n) = h_0(n) + \frac{1}{3}h_0(n-1), \qquad h_0(n)=\left[2n\left(\frac{1}{2}\right)^n+\left(\frac{1}{4}\right)^n\right]u(n).}
+  \]
+  \item Para los cinco sistemas del Ejercicio~\ref{ej:tema08-61}:
+  \begin{enumerate}[label=(\roman*)]
+    \item $r^2+r+\frac{1}{4}=(r+\frac{1}{2})^2=0$, $h(0)=1,\, h(1)=-1\implies \boxed{h(n)=(n+1)\bigl(-\tfrac{1}{2}\bigr)^n u(n)}$.
+    \item y (iii) $r^2+\frac{3}{4}r+\frac{1}{8}=(r+\frac{1}{2})(r+\frac{1}{4})=0$, $h(0)=1,\, h(1)=-\frac{3}{4}\implies \boxed{h(n)=\bigl[2\bigl(-\tfrac{1}{2}\bigr)^n-\bigl(-\tfrac{1}{4}\bigr)^n\bigr]u(n)}$.
+    \item[(iv)] En forma causal $y(n)+\frac{1}{2}y(n-2)=x(n-1)-\frac{1}{2}x(n-2)$: la respuesta base $h_0(n)$ de $y(n)+\frac{1}{2}y(n-2)=x(n)$ vale $h_0(2m)=\bigl(-\frac{1}{2}\bigr)^m$ ($m\ge 0$) y $h_0(2m+1)=0$; luego $\boxed{h(n)=h_0(n-1)-\frac{1}{2}h_0(n-2)}$ (vale $0$ en $n=0$, y $\bigl(-\frac{1}{2}\bigr)^{\lfloor (n-1)/2\rfloor}$ para $n\ge 1$ impar y $\bigl(-\frac{1}{2}\bigr)^{n/2}$ para $n\ge 2$ par).
+    \item[(v)] Directamente FIR: $\boxed{h(n)=\delta(n)+\frac{1}{3}\delta(n-1)+2\delta(n-2)}$.
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 79: Soliman 6.22 ---
+\begin{ejercicio}[Medio]{Soliman, 6.22}
+\label{ej:tema08-79}
+Determine los coeficientes $a,b,c,d$ de la ecuación en diferencias causal $y(n)+a\,y(n-1)+b\,y(n-2)=c\,x(n)+d\,x(n-1)$ cuya respuesta al impulso es $h(n)=\bigl(-\frac{1}{2}\bigr)^n u(n)+\bigl(\frac{1}{2}\bigr)^n u(n)$ \textit{(corrigiendo la errata de imprenta de la edición española que saca el signo menos del paréntesis)}.
+\end{ejercicio}
+\begin{solucion}
+Las raíces características del lado izquierdo son $r_1=-\frac{1}{2}$ y $r_2=\frac{1}{2}$, luego el polinomio característico es $(r+\frac{1}{2})(r-\frac{1}{2})=r^2-\frac{1}{4}=0$, que fija $a=0$ y $b=-\frac{1}{4}$. Evaluando la ecuación con $x(n)=\delta(n)$ y $h(0)=2,\, h(1)=0,\, h(-1)=0$:
+\begin{align*}
+  n=0:&\quad h(0) = c \implies c = 2, \\
+  n=1:&\quad h(1) + 0\cdot h(0) = d \implies d = 0.
+\end{align*}
+Por tanto, $\boxed{a=0,\; b=-\tfrac{1}{4},\; c=2,\; d=0}$, y la ecuación es $\boxed{y(n)-\tfrac{1}{4}y(n-2)=2x(n)}$.
+\end{solucion}
+
+% --- Ej. 80: Soliman 6.23 ---
+\begin{ejercicio}[Básico]{Soliman, 6.23}
+\label{ej:tema08-80}
+Repita el Ejercicio~\ref{ej:tema08-79} para la respuesta al impulso $h(n)=\bigl(-\frac{1}{2}\bigr)^n u(n)-\bigl(-\frac{1}{2}\bigr)^n u(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+Llamando $h_1(n)=\bigl(-\frac{1}{2}\bigr)^n u(n)$ (que satisface $h_1(n)+\frac{1}{2}h_1(n-1)=\delta(n)$), observamos que $h(n)=h_1(n)+\frac{1}{2}h_1(n-1)$, lo cual produce la ecuación de primer orden $\boxed{y(n)+\frac{1}{2}y(n-1)=x(n)+\frac{1}{2}x(n-1)}$ ($a=\frac{1}{2},\,b=0,\,c=1,\,d=\frac{1}{2}$). Sin embargo, simplificando directamente $h(n)=\bigl(-\frac{1}{2}\bigr)^n[u(n)-u(n-1)]=\delta(n)$, el sistema es exactamente la identidad $\boxed{y(n)=x(n)}$ (cancelación polo--cero en $z=-\frac{1}{2}$).
+\end{solucion}
+
+% --- Ej. 81: Hsu 2.39 ---
+\begin{ejercicio}[Básico]{Hsu, 2.39}
+\label{ej:tema08-81}
+Un diagrama de bloques discreto consta de un sumador cuya entrada directa es $x(n)$ y cuya salida es $y(n)$; la salida $y(n)$ atraviesa un retardo unitario $D$ y luego un multiplicador de ganancia $a$ que se realimenta positivamente al sumador. Escriba la ecuación en diferencias del sistema.
+\end{ejercicio}
+\begin{solucion}
+La salida del retardo unitario es $y(n-1)$ y tras el multiplicador entra $a\,y(n-1)$ al sumador junto con $x(n)$, luego
+\[
+  y(n) = x(n) + a\,y(n-1) \quad\Longleftrightarrow\quad \boxed{y(n) - a\,y(n-1) = x(n).}
+\]
+\end{solucion}
+
+% --- Ej. 82: Hsu 2.40 ---
+\begin{ejercicio}[Básico]{Hsu, 2.40}
+\label{ej:tema08-82}
+Un diagrama discreto añade a $x(n)$ dos ramas de realimentación positiva desde la salida $y(n)$: tras un primer retardo unitario $D$ se realimenta $y(n-1)$ con ganancia $a_1$, y tras un segundo retardo $D$ en serie se realimenta $y(n-2)$ con ganancia $a_2$. Escriba la ecuación en diferencias resultante.
+\end{ejercicio}
+\begin{solucion}
+Sumando las tres contribuciones en la cadena de sumadores:
+\[
+  y(n) = x(n) + a_1 y(n-1) + a_2 y(n-2)
+  \quad\Longleftrightarrow\quad
+  \boxed{y(n) - a_1 y(n-1) - a_2 y(n-2) = x(n).}
+\]
+\end{solucion}
+
+% --- Ej. 83: Hsu 2.41 ---
+\begin{ejercicio}[Medio]{Hsu, 2.41}
+\label{ej:tema08-83}
+En un diagrama en Forma Directa II con un único retardo unitario $D$, el nodo intermedio $q(n)$ satisface $q(n)=x(n)+2q(n-1)$ y la salida se obtiene como $y(n)=q(n)+3q(n-1)$. Elimine $q(n)$ para hallar la ecuación en diferencias entre $x(n)$ e $y(n)$.
+\end{ejercicio}
+\begin{solucion}
+Restamos $2y(n-1)$ de $y(n)$ usando $q(n)-2q(n-1)=x(n)$:
+\[
+  y(n) - 2y(n-1) = \bigl[q(n)-2q(n-1)\bigr] + 3\bigl[q(n-1)-2q(n-2)\bigr]
+                 = x(n) + 3x(n-1).
+\]
+Por consiguiente, $\boxed{y(n) - 2y(n-1) = x(n) + 3x(n-1)}$.
+\end{solucion}
+
+% --- Ej. 84: Hsu 2.62 ---
+\begin{ejercicio}[Medio]{Hsu, 2.62 (comp.)}
+\label{ej:tema08-84}
+En un diagrama en Forma Directa II con un retardo unitario $D$, el nodo intermedio obedece $q(n)=x(n)+\frac{1}{2}q(n-1)$ y la salida combina $2q(n)$ con $q(n-1)$: $y(n)=2q(n)+q(n-1)$. Halle la ecuación en diferencias entrada--salida.
+\end{ejercicio}
+\begin{solucion}
+Formando $y(n)-\frac{1}{2}y(n-1)$ y sustituyendo $q(n)-\frac{1}{2}q(n-1)=x(n)$:
+\[
+  y(n) - \frac{1}{2}y(n-1) = 2\left[q(n)-\frac{1}{2}q(n-1)\right] + \left[q(n-1)-\frac{1}{2}q(n-2)\right] = 2x(n) + x(n-1),
+\]
+o equivalentemente $\boxed{2y(n) - y(n-1) = 4x(n) + 2x(n-1)}$.
+\end{solucion}
+
+% --- Ej. 85: Oppenheim 2.38 ---
+\begin{ejercicio}[Básico]{Oppenheim, 2.38}
+\label{ej:tema08-85}
+Construya diagramas de bloques con retardos unitarios $D$ para los dos SLI causales siguientes:
+(a) $y(n)=\frac{1}{3}y(n-1)+\frac{1}{2}x(n)$;
+(b) $y(n)=\frac{1}{3}y(n-1)+x(n-1)$.
+\end{ejercicio}
+\begin{solucion}
+Ambos se realizan con un único retardo unitario $D$: en (a) la entrada $x(n)$ pasa por una ganancia $\frac{1}{2}$ antes del sumador con realimentación $\frac{1}{3}y(n-1)$; en (b), usando la Forma Directa II ($w(n)=\frac{1}{3}w(n-1)+x(n)$ e $y(n)=w(n-1)$), la salida se toma directamente a la salida del retardo unitario:
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=0.7cm, color=tinta,
+  blk/.style={draw=cazul!75, fill=cazul!6, rounded corners=2.5pt, thick, minimum width=0.65cm, minimum height=0.5cm, font=\scriptsize\bfseries, text=cazul!90!black},
+  sum/.style={draw=tinta!70, fill=white, thick, circle, inner sep=1pt, font=\scriptsize}]
+  % (a)
+  \node (xa) {\scriptsize (a) $x(n)$};
+  \node[sum, right=1.0cm of xa] (sa) {$+$};
+  \node[coordinate, right=0.8cm of sa] (na) {};
+  \node[right=0.6cm of na] (ya) {\scriptsize $y(n)$};
+  \node[blk, below=0.65cm of na] (Da) {$D$};
+  \draw[->] (xa) -- node[above, font=\scriptsize] {$\frac{1}{2}$} (sa);
+  \draw[->] (sa) -- (ya);
+  \draw[->] (na) -- (Da);
+  \draw[->] (Da) -| node[pos=0.25, below, font=\scriptsize] {$\frac{1}{3}$} (sa);
+
+  % (b)
+  \node[right=1.6cm of ya] (xb) {\scriptsize (b) $x(n)$};
+  \node[sum, right=0.7cm of xb] (sb) {$+$};
+  \node[blk, right=0.8cm of sb] (Db) {$D$};
+  \node[coordinate, right=0.7cm of Db] (nb) {};
+  \node[right=0.6cm of nb] (yb) {\scriptsize $y(n)$};
+  \draw[->] (xb) -- (sb);
+  \draw[->] (sb) -- node[above, font=\scriptsize] {$w(n)$} (Db);
+  \draw[->] (Db) -- (yb);
+  \draw[->] (nb) -- ++(0,-0.8) -| node[pos=0.25, below, font=\scriptsize] {$\frac{1}{3}$} (sb);
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+% --- Ej. 86: Oppenheim 2.57 ---
+\begin{ejercicio}[Medio]{Oppenheim, 2.57}
+\label{ej:tema08-86}
+Considere el SLI causal $S$: $y(n)=-a\,y(n-1)+b_0 x(n)+b_1 x(n-1)$.
+(a) Verifique que $S$ es la cascada de $S_1: y_1(n)=b_0 x_1(n)+b_1 x_1(n-1)$ y $S_2: y_2(n)=-a y_2(n-1)+x_2(n)$.
+(b)--(e) Describa las realizaciones en Forma Directa I ($S_1\to S_2$ y $S_2\to S_1$, 2 retardos).
+(f) Colapse los dos retardos de $S_2\to S_1$ en un único retardo unitario (Forma Directa II).
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Conectando $x_2(n)=y_1(n)=b_0 x(n)+b_1 x(n-1)$ a $S_2$ resulta $y(n)=-a y(n-1)+b_0 x(n)+b_1 x(n-1)$, idéntico a $S$.
+  \item[(b)--(f)] En la cascada $S_1\to S_2$ (Forma Directa I), $S_1$ retarda $x(n)$ para formar $b_0 x(n)+b_1 x(n-1)$ (1 retardo) y $S_2$ retarda $y(n)$ con realimentación $-a$ (1 retardo). Al permutar el orden a $S_2\to S_1$ (válido por ser ambos SLI), la señal intermedia $w(n)=x(n)-aw(n-1)$ es retardada tanto para realimentar $-a\,w(n-1)$ como para alimentar $b_1 w(n-1)$; fusionando ambos bloques $D$ idénticos en uno solo se obtiene la \textbf{Forma Directa II} (1 único retardo):
+\end{enumerate}
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=0.7cm, color=tinta,
+  blk/.style={draw=cazul!75, fill=cazul!6, rounded corners=2.5pt, thick, minimum width=0.65cm, minimum height=0.5cm, font=\scriptsize\bfseries, text=cazul!90!black},
+  sum/.style={draw=tinta!70, fill=white, thick, circle, inner sep=1pt, font=\scriptsize}]
+  \node (x) {\scriptsize $x(n)$};
+  \node[sum, right=0.7cm of x] (s1) {$+$};
+  \node[coordinate, right=1.0cm of s1] (w0) {};
+  \node[sum, right=1.1cm of w0] (s2) {$+$};
+  \node[right=0.7cm of s2] (y) {\scriptsize $y(n)$};
+  \node[blk, below=0.65cm of w0] (D) {$D$};
+  \node[coordinate, below=0.45cm of D] (w1) {};
+  \draw[->] (x) -- (s1);
+  \draw[->] (s1) -- node[above, font=\scriptsize] {$w(n)$} (w0) -- node[above, font=\scriptsize] {$b_0$} (s2);
+  \draw[->] (s2) -- (y);
+  \draw[->] (w0) -- (D);
+  \draw (D) -- (w1);
+  \draw[->] (w1) -| node[pos=0.25, below, font=\scriptsize] {$-a$} (s1);
+  \draw[->] (w1) -| node[pos=0.25, below, font=\scriptsize] {$b_1$} (s2);
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+% --- Ej. 87: Oppenheim 2.58 ---
+\begin{ejercicio}[Medio]{Oppenheim, 2.58}
+\label{ej:tema08-87}
+Considere el SLI causal $S$: $2y(n)-y(n-1)+y(n-3)=x(n)-5x(n-4)$.
+(a) Verifique que $S$ es la cascada de $S_1: 2y_1(n)=x_1(n)-5x_1(n-4)$ y $S_2: y_2(n)=\frac{1}{2}y_2(n-1)-\frac{1}{2}y_2(n-3)+x_2(n)$.
+(b)--(f) Obtenga la realización en Forma Directa II colapsando la cadena de retardos de $S_2\to S_1$ y comente el número exacto de retardos unitarios necesarios.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con $x_2(n)=y_1(n)=\frac{1}{2}x(n)-\frac{5}{2}x(n-4)$ en $S_2$: $y(n)-\frac{1}{2}y(n-1)+\frac{1}{2}y(n-3)=\frac{1}{2}x(n)-\frac{5}{2}x(n-4)$, que multiplicada por $2$ reproduce exactamente $S$.
+  \item[(b)--(f)] Permutando la cascada a $S_2\to S_1$, la señal intermedia $w(n)$ cumple
+  \[
+    w(n) = x(n) + \frac{1}{2}w(n-1) - \frac{1}{2}w(n-3), \qquad y(n) = \frac{1}{2}w(n) - \frac{5}{2}w(n-4).
+  \]
+  En Forma Directa I ($S_1\to S_2$ o $S_2\to S_1$), implementar $S_1$ requiere $4$ retardos unitarios y $S_2$ requiere $3$ retardos unitarios ($7$ retardos unitarios en total). Al compartir la cadena de retardos de $w(n)$ en \textbf{Forma Directa II}, las derivaciones $w(n-1)$ y $w(n-3)$ se toman de los tres primeros retardos y se añade un cuarto retardo para $w(n-4)$, colapsando de \textbf{$7$ a $\max(3,4)=4$ retardos unitarios}. \textit{(Errata en Oppenheim~2.58f: el libro afirma que «cuatro elementos de retardo colapsan a tres», lo cual es imposible con retardos unitarios pues $w(n-4)$ exige retardo total $4$; solo podrían usarse 3 bloques de retardo múltiple $D_1, D_2, D_1$ que igualmente suman 4 muestras de memoria.)}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 88: Soliman 6.25 ---
+\begin{ejercicio}[Medio]{Soliman, 6.25}
+\label{ej:tema08-88}
+Especifique las dos realizaciones canónicas (Forma Directa II y Forma Transpuesta / Canónica 1, cada una con $2$ retardos unitarios $D$) para los cinco sistemas del Ejercicio~\ref{ej:tema08-61} (Soliman~6.17).
+\end{ejercicio}
+\begin{solucion}
+Para toda ecuación de segundo orden $y(n)+a_1 y(n-1)+a_2 y(n-2) = b_0 x(n)+b_1 x(n-1)+b_2 x(n-2)$, la \textbf{Forma Directa II (Canónica 2)} usa la Figura~\ref{fig:tema08-formas} con realimentaciones $(-a_1,-a_2)$ y ramas directas $(b_0,b_1,b_2)$, mientras la \textbf{Forma Transpuesta (Canónica 1)} invierte el sentido del grafo: $v_2(n)=b_2 x(n)-a_2 y(n)$, $v_1(n)=b_1 x(n)-a_1 y(n)+v_2(n-1)$, $y(n)=b_0 x(n)+v_1(n-1)$. Los coeficientes de los cinco sistemas son:
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Sistema (Sol.~6.17)} & $-a_1$ & $-a_2$ & $b_0$ & $b_1$ & $b_2$ \\
+\midrule
+(i) $y(n)+y(n-1)+\frac{1}{4}y(n-2)=x(n)$ & $-1$ & $-\frac{1}{4}$ & $1$ & $0$ & $0$ \\
+(ii) y (iii) $y(n)+\frac{3}{4}y(n-1)+\frac{1}{8}y(n-2)=x(n)$ & $-\frac{3}{4}$ & $-\frac{1}{8}$ & $1$ & $0$ & $0$ \\
+(iv) $y(n)+\frac{1}{2}y(n-2)=x(n-1)-\frac{1}{2}x(n-2)$ & $0$ & $-\frac{1}{2}$ & $0$ & $1$ & $-\frac{1}{2}$ \\
+(v) $y(n)=x(n)+\frac{1}{3}x(n-1)+2x(n-2)$ (FIR) & $0$ & $0$ & $1$ & $\frac{1}{3}$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textit{(En el manual de Soliman para (iv)(b), el dibujo saca por error $b_1=1$ antes del primer retardo en vez de después.)}
+\end{solucion}
+
+% --- Ej. 89: Soliman 6.27 ---
+\begin{ejercicio}[Básico]{Soliman, 6.27 (diagramas canónicos)}
+\label{ej:tema08-89}
+Especifique las dos realizaciones canónicas con retardos unitarios $D$ (Forma Directa II y Forma Transpuesta) para los cinco sistemas del Ejercicio~\ref{ej:tema08-72} (Soliman~6.18).
+\end{ejercicio}
+\begin{solucion}
+Con la misma estructura canónica de 2 retardos unitarios del Ejercicio~\ref{ej:tema08-88} (Figura~\ref{fig:tema08-formas}), las ganancias $(-a_1,-a_2; b_0,b_1,b_2)$ de cada apartado son:
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Sistema (Sol.~6.18)} & $-a_1$ & $-a_2$ & $b_0$ & $b_1$ & $b_2$ \\
+\midrule
+(i) $y(n)-y(n-1)+\frac{1}{2}y(n-2)=x(n)$ & $+1$ & $-\frac{1}{2}$ & $1$ & $0$ & $0$ \\
+(ii) $y(n)-\frac{1}{6}y(n-1)-\frac{1}{6}y(n-2)=x(n)+\frac{1}{2}x(n-1)$ & $+\frac{1}{6}$ & $+\frac{1}{6}$ & $1$ & $+\frac{1}{2}$ & $0$ \\
+(iii) $y(n)-y(n-1)+\frac{1}{4}y(n-2)=x(n)$ & $+1$ & $-\frac{1}{4}$ & $1$ & $0$ & $0$ \\
+(iv) $y(n)-\frac{3}{2}y(n-1)+\frac{1}{2}y(n-2)=x(n)$ & $+\frac{3}{2}$ & $-\frac{1}{2}$ & $1$ & $0$ & $0$ \\
+(v) $y(n)-\frac{1}{4}y(n-1)-\frac{1}{8}y(n-2)=x(n)$ & $+\frac{1}{4}$ & $+\frac{1}{8}$ & $1$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textit{(Corrige dos erratas gráficas del manual de Soliman: $b_1=+1/2$ en (ii) y $-a_2=-1/2$ en (iv).)}
+\end{solucion}
+
+% --- Ej. 90: Soliman 6.14 ---
+\begin{ejercicio}[Básico]{Soliman, 6.14}
+\label{ej:tema08-90}
+Discretice con paso temporal $T>0$ la ecuación diferencial $2\frac{\dif y(t)}{\dif t}+y(t)=x(t)$ usando:
+(a) diferencias regresivas $\frac{\dif y}{\dif t}\approx\frac{y(nT)-y((n-1)T)}{T}$;
+(b) diferencias progresivas $\frac{\dif y}{\dif t}\approx\frac{y((n+1)T)-y(nT)}{T}$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sustituyendo la diferencia regresiva en $t=nT$:
+  \[
+    2\,\frac{y(nT)-y((n-1)T)}{T} + y(nT) = x(nT)
+    \implies \boxed{\left(1+\frac{2}{T}\right)y(nT) - \frac{2}{T}y((n-1)T) = x(nT).}
+  \]
+  \item Sustituyendo la diferencia progresiva en $t=nT$:
+  \[
+    2\,\frac{y((n+1)T)-y(nT)}{T} + y(nT) = x(nT)
+    \implies \boxed{\frac{2}{T}y((n+1)T) + \left(1-\frac{2}{T}\right)y(nT) = x(nT).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 91: Soliman 6.15 ---
+\begin{ejercicio}[Medio]{Soliman, 6.15}
+\label{ej:tema08-91}
+Considere la aproximación discreta de la integral $y(t)=\int_0^t x(\tau)\dif\tau$ ($y(0)=0$) mediante integrador regresivo $y_B(nT)=y_B((n-1)T)+T x(nT)$ e integrador progresivo $y_F(nT)=y_F((n-1)T)+T x((n-1)T)$, aplicada a la señal continua a trozos $x(t)=1$ para $0\le t\le 1$, $x(t)=2-t$ para $1<t\le 2$, y $0$ fuera.
+Calcule los valores aproximados y el error en $t=1, 2, 3\text{ s}$ para (a) $T=0{,}02\text{ s}$ y (b) $T=0{,}01\text{ s}$, y comente el orden de convergencia.
+\end{ejercicio}
+\begin{solucion}
+La integral exacta vale $y(1)=1$, $y(2)=1{,}5$ y $y(3)=1{,}5$. Sea $M=1/T\in\Z^+$ ($M=50$ para $T=0{,}02$ y $M=100$ para $T=0{,}01$).
+\begin{itemize}
+  \item En $[0,1]$ ($x(t)\equiv 1$): ambas sumas acumulan $M$ rectángulos de área $T\cdot 1$, dando $y_B(1)=y_F(1)=1$ (\textbf{error $=0$}).
+  \item En $[1,2]$ ($x(1+kT)=1-kT$, $k=0,\dots,M$):
+  \begin{align*}
+    y_B(2) &= 1 + T\sum_{k=1}^{M}(1-kT) = 1 + T\left(M - T\frac{M(M+1)}{2}\right) = 1{,}5 - \frac{T}{2}, \\
+    y_F(2) &= 1 + T\sum_{k=0}^{M-1}(1-kT) = 1 + T\left(M - T\frac{M(M-1)}{2}\right) = 1{,}5 + \frac{T}{2}.
+  \end{align*}
+  \item En $[2,3]$ ($x(t)=0$): los valores se mantienen constantes, $y_B(3)=y_B(2)$ e $y_F(3)=y_F(2)$.
+\end{itemize}
+Evaluando para ambos pasos:
+\begin{enumerate}[label=(\alph*)]
+  \item $T=0{,}02\text{ s}$: en $t=1$, error $=0$; en $t=2$ y $t=3$, $\boxed{y_B=1{,}49}$ (error $-0{,}01$) y $\boxed{y_F=1{,}51}$ (error $+0{,}01$).
+  \item $T=0{,}01\text{ s}$: en $t=1$, error $=0$; en $t=2$ y $t=3$, $\boxed{y_B=1{,}495}$ (error $-0{,}005$) y $\boxed{y_F=1{,}505}$ (error $+0{,}005$).
+\end{enumerate}
+Al reducir $T$ a la mitad, el error se reduce exactamente a la mitad: ambos métodos son de primer orden $\mathcal{O}(T)$ y sus errores tienen signos opuestos.
+\end{solucion}
+
+% --- Ej. 92: Soliman 6.16 ---
+\begin{ejercicio}[Básico]{Soliman, 6.16}
+\label{ej:tema08-92}
+Repita el Ejercicio~\ref{ej:tema08-91} empleando la regla del trapecio $y_T(nT)=y_T((n-1)T)+\frac{T}{2}\bigl[x(nT)+x((n-1)T)\bigr]$.
+\end{ejercicio}
+\begin{solucion}
+La regla del trapecio es exactamente la media aritmética del integrador regresivo y del integrador progresivo:
+\[
+  y_T(nT) = \frac{y_B(nT)+y_F(nT)}{2}.
+\]
+Usando los resultados del Ejercicio~\ref{ej:tema08-91}, en $t=1$ resulta $y_T(1)=1$, y en $t=2$ y $t=3$ se cancelan los términos $\mp T/2$:
+\[
+  \boxed{y_T(1)=1,\qquad y_T(2)=y_T(3)=\frac{(1{,}5-T/2)+(1{,}5+T/2)}{2}=1{,}5 \qquad (\text{error }=0)}
+\]
+para cualquier $T$ que divida exactamente a $1$ (en particular $T=0{,}02$ y $T=0{,}01$), pues la regla del trapecio integra exactamente toda función lineal a trozos cuyos vértices coincidan con nodos de la malla.
+\end{solucion}

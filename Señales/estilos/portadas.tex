@@ -1,0 +1,749 @@
+% =====================================================================
+% estilos/portadas.tex — Catálogo de 6 estilos de portada (fondos claros)
+% Compilación (desde la raíz del proyecto):
+%   latexmk -pdf -interaction=nonstopmode -outdir=estilos/build -jobname=portadas estilos/portadas.tex
+%   cp estilos/build/portadas.pdf estilos/portadas.pdf
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[letterspace=120]{microtype}
+\usepackage[a4paper,margin=0pt]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage[italic,defaultmathsizes]{mathastext}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows.blur}
+
+% --- Paleta del libro (preambulo.tex) --------------------------------
+\definecolor{tinta}{RGB}{17,24,39}
+\definecolor{gris}{RGB}{107,114,128}
+\definecolor{fondo}{RGB}{244,245,248}
+\definecolor{crosa}{RGB}{225,29,72}
+\definecolor{cazul}{RGB}{37,99,235}
+\definecolor{cverde}{RGB}{5,150,105}
+\definecolor{cvioleta}{RGB}{99,83,168}
+
+\pagestyle{empty}
+
+% =====================================================================
+% Ilustraciones matemáticas adaptadas a FONDO CLARO
+% =====================================================================
+
+% --- Gráfica Tomo I (fondo claro azulado): Síntesis de Fourier + |a(m)| ---
+\newcommand{\graficaTomoIClaro}{%
+  \begin{scope}[shift={(0, 0.55)}]
+    \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-8.0,0) -- (8.1,0);
+    \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-4.1,-2.9) -- (-4.1,3.2);
+
+    % Onda cuadrada ideal de referencia
+    \draw[tinta!30, dashed, line width=0.9pt]
+      (-7.6,-1.8) -- (-7.6,1.8) -- (-4.1,1.8) -- (-4.1,-1.8) -- (-0.6,-1.8) --
+      (-0.6,1.8) -- (2.9,1.8) -- (2.9,-1.8) -- (6.4,-1.8) -- (6.4,1.8) -- (7.6,1.8);
+
+    % Armónico fundamental (N=1)
+    \draw[cazul!45, line width=1.1pt, smooth, samples=160, domain=-7.6:7.6]
+      plot (\x, { -2.28*sin(deg(pi*(\x+4.1)/3.5)) });
+
+    % Aproximación N=5
+    \draw[cazul, line width=1.45pt, smooth, samples=200, domain=-7.6:7.6]
+      plot (\x, { -2.28*(sin(deg(pi*(\x+4.1)/3.5))
+                 + (1/3)*sin(deg(3*pi*(\x+4.1)/3.5))
+                 + (1/5)*sin(deg(5*pi*(\x+4.1)/3.5))) });
+
+    % Aproximación N=13 (Gibbs)
+    \draw[crosa, line width=1.85pt, smooth, samples=260, domain=-7.6:7.6]
+      plot (\x, { -2.28*(sin(deg(pi*(\x+4.1)/3.5))
+                 + (1/3)*sin(deg(3*pi*(\x+4.1)/3.5))
+                 + (1/5)*sin(deg(5*pi*(\x+4.1)/3.5))
+                 + (1/7)*sin(deg(7*pi*(\x+4.1)/3.5))
+                 + (1/9)*sin(deg(9*pi*(\x+4.1)/3.5))
+                 + (1/11)*sin(deg(11*pi*(\x+4.1)/3.5))
+                 + (1/13)*sin(deg(13*pi*(\x+4.1)/3.5))) });
+  \end{scope}
+
+  % Fórmula superior izquierda
+  \node[anchor=north west, text=tinta!85, font=\small]
+    at (-7.9, 4.25)
+    {$f(x) = \displaystyle\sum_{m=-\infty}^{\infty} a(m)\,e^{jm\xi_0 x}$};
+
+  % Mini espectro |a(m)|
+  \begin{scope}[shift={(4.4,-4.15)}]
+    \draw[tinta!45, line width=0.6pt] (-2.8,0) -- (2.8,0);
+    \foreach \m/\h in {-5/0.22, -3/0.38, -1/1.02, 1/1.02, 3/0.38, 5/0.22} {
+      \draw[cverde, line width=1.4pt] (\m*0.46, 0) -- (\m*0.46, \h);
+      \fill[cverde] (\m*0.46, \h) circle (1.8pt);
+    }
+    \node[anchor=west, text=tinta!70, font=\scriptsize] at (2.85, 0) {$m$};
+    \node[anchor=south east, text=cverde!90!black, font=\scriptsize\bfseries] at (2.7, 0.82) {$|a(m)|$};
+  \end{scope}
+
+  % Leyenda superior derecha
+  \node[anchor=north east, text=tinta!80, font=\scriptsize]
+    at (7.9, 4.25)
+    {\textcolor{cazul}{\rule[0.5ex]{12pt}{1.5pt}}~$S_5(x)$\qquad
+     \textcolor{crosa}{\rule[0.5ex]{12pt}{1.8pt}}~$S_{13}(x)$};
+}
+
+% --- Gráfica Tomo II (fondo claro rosado/rojo): Muestreo + Plano Z ---
+\newcommand{\graficaTomoIIClaro}{%
+  % Mitad izquierda: señal continua + muestreo discreto
+  \begin{scope}[shift={(-3.5, 0)}]
+    \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-4.4,0) -- (4.5,0);
+    \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (0,-3.3) -- (0,3.4);
+
+    \draw[cazul, opacity=0.85, line width=1.45pt, smooth, samples=160, domain=-4.2:4.2]
+      plot (\x, { 2.75 * exp(-0.14*\x*\x) * cos(deg(1.45*\x)) });
+
+    \foreach \n in {-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7} {
+      \pgfmathsetmacro{\xx}{\n*0.56}
+      \pgfmathsetmacro{\yy}{2.75 * exp(-0.14*\xx*\xx) * cos(deg(1.45*\xx))}
+      \draw[crosa, line width=1.5pt] (\xx, 0) -- (\xx, \yy);
+      \fill[crosa] (\xx, \yy) circle (2.2pt);
+    }
+
+    \node[anchor=north west, text=tinta!85, font=\small]
+      at (-4.4, 4.15)
+      {$x(n) = f(n X_s),\quad \xi_s > 2\xi_m$};
+  \end{scope}
+
+  % Separador vertical
+  \draw[tinta!18, dashed, line width=0.6pt] (1.6, -3.8) -- (1.6, 3.8);
+
+  % Mitad derecha: plano complejo Z con ROC anular, polos y ceros
+  \begin{scope}[shift={(4.8, -0.15)}]
+    \fill[cazul, opacity=0.14, even odd rule] (0,0) circle (2.65) (0,0) circle (1.20);
+    \draw[cazul!75, dashed, line width=0.9pt] (0,0) circle (2.65);
+    \draw[cazul!75, dashed, line width=0.9pt] (0,0) circle (1.20);
+
+    \draw[tinta!38, line width=0.7pt, -{Latex[length=2mm]}] (-3.1,0) -- (3.2,0);
+    \draw[tinta!38, line width=0.7pt, -{Latex[length=2mm]}] (0,-3.1) -- (0,3.2);
+
+    \draw[tinta!85, line width=1.35pt] (0,0) circle (1.95);
+    \node[anchor=north east, text=tinta!85, font=\scriptsize\bfseries] at (1.50, 1.48) {$|z|=1$};
+    \node[anchor=center, text=cazul!90!black, font=\scriptsize\bfseries] at (-1.52, 1.72) {ROC};
+
+    % Polos (X en rosa)
+    \foreach \px/\py in {0.85/0.85, 0.85/-0.85, -2.65/0} {
+      \draw[crosa, line width=1.6pt]
+        (\px-0.14,\py-0.14) -- (\px+0.14,\py+0.14)
+        (\px-0.14,\py+0.14) -- (\px+0.14,\py-0.14);
+    }
+
+    % Ceros (O en verde)
+    \foreach \zx/\zy in {0/0, -0.97/1.69, -0.97/-1.69} {
+      \draw[cverde!90!black, fill=white, line width=1.5pt] (\zx,\zy) circle (0.14);
+    }
+
+    \node[anchor=north east, text=tinta!85, font=\small]
+      at (3.15, 4.15)
+      {$X(z) = \displaystyle\sum_{n=-\infty}^{\infty} x(n)\,z^{-n}$};
+  \end{scope}
+}
+
+% --- Bloques de contenido reutilizables ---
+\newcommand{\contenidoTomoI}[1]{%
+  \begin{minipage}[t]{76mm}
+    \textbf{\textcolor{#1}{Formulario y demostraciones}}\\[2pt]
+    {\small\color{gris} Tablas oficiales de VC, VD, Laplace y Z}\\[9pt]
+    \textbf{\textcolor{#1}{Parte I \textperiodcentered{} Introducción y análisis general}}\\[2pt]
+    {\small\color{gris} Temas 1, 2 y 3: señales, espacios y sistemas}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{76mm}
+    \textbf{\textcolor{#1}{Parte II \textperiodcentered{} Variable continua (I)}}\\[2pt]
+    {\small\color{gris} Tema 4. Señales de partida importantes (VC)\\[2pt]
+    Tema 5. Teoría de distribuciones\\[2pt]
+    Tema 6. Señales periódicas: DSF (VC)}
+  \end{minipage}%
+}
+
+\newcommand{\contenidoTomoII}[1]{%
+  \begin{minipage}[t]{76mm}
+    \textbf{\textcolor{#1}{Parte II (cont.) \textperiodcentered{} Transformada de Fourier}}\\[2pt]
+    {\small\color{gris} Tema 7. Señales aperiódicas: TF (VC)}\\[9pt]
+    \textbf{\textcolor{#1}{Parte III \textperiodcentered{} Variable discreta}}\\[2pt]
+    {\small\color{gris} Temas 8, 9 y 10: señales VD, DSF, DTFT, DFT y FFT}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{76mm}
+    \textbf{\textcolor{#1}{Parte IV \textperiodcentered{} Relación VC--VD}}\\[2pt]
+    {\small\color{gris} Tema 11. Muestreo, reconstrucción y conversores}\\[9pt]
+    \textbf{\textcolor{#1}{Anexos y exámenes}}\\[2pt]
+    {\small\color{gris} Anexos A (Laplace), B (Z) y C (Exámenes 2022--2025)}
+  \end{minipage}%
+}
+
+% Etiqueta flotante de identificación de opción (solo para este catálogo)
+\newcommand{\etiquetaOpcion}[1]{%
+  \node[anchor=south, fill=tinta, text=white, rounded corners=2pt,
+        inner xsep=9pt, inner ysep=2.5pt, font=\scriptsize\bfseries]
+    at ([yshift=2.5mm]current page.south)
+    {#1};
+}
+
+% =====================================================================
+% ESTILO 1: Editorial Luminoso (panel de gráfica en azul/rojo pastel)
+% =====================================================================
+\newcommand{\estiloUno}[7]{%
+  % #1 color, #2 TOMO, #3 subtitulo, #4 alcance, #5 grafica, #6 contenido, #7 etiqueta catalogo
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Banda izquierda
+    \fill[#1] (current page.south west) rectangle ([xshift=11mm]current page.north west);
+    \fill[#1!25] ([xshift=11mm]current page.south west) rectangle ([xshift=13mm]current page.north west);
+
+    % Cabecera
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=25mm, yshift=-20mm]current page.north west)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}\quad\textcolor{#1}{\textbullet}\quad\textls{SEÑALES Y SISTEMAS}};
+    \node[anchor=north east, fill=#1, text=white, rounded corners=3pt,
+          inner xsep=11pt, inner ysep=5pt, font=\small\bfseries]
+      at ([xshift=-20mm, yshift=-18.5mm]current page.north east)
+      {\textls{#2}};
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=-29mm]current page.north west) --
+      ([xshift=-20mm, yshift=-29mm]current page.north east);
+
+    % Título
+    \node[anchor=north west, text=tinta, font=\fontsize{40}{44}\selectfont\bfseries]
+      at ([xshift=25mm, yshift=-39mm]current page.north west)
+      {Señales y Sistemas};
+    \fill[#1] ([xshift=25mm, yshift=-58.5mm]current page.north west)
+      rectangle ([xshift=63mm, yshift=-60.2mm]current page.north west);
+    \node[anchor=north west, text=tinta!80, text width=155mm,
+          font=\fontsize{15}{20}\selectfont, align=left]
+      at ([xshift=25mm, yshift=-66mm]current page.north west)
+      {#3};
+    \node[anchor=north west, text=#1, font=\small\bfseries]
+      at ([xshift=25mm, yshift=-87mm]current page.north west)
+      {\textls{#4}};
+
+    % Panel central en color PASTEL claro (azul claro / rojo claro)
+    \coordinate (panelNW) at ([xshift=13mm, yshift=-101mm]current page.north west);
+    \coordinate (panelSE) at ([xshift=0mm,  yshift=-205mm]current page.north east);
+    \fill[#1!7] (panelNW) rectangle (panelSE);
+    \draw[#1!45, line width=1.2pt] (panelNW) -- ([yshift=-101mm]current page.north east);
+    \draw[#1!35, line width=0.8pt] ([xshift=13mm, yshift=-205mm]current page.north west) -- (panelSE);
+
+    \begin{scope}
+      \clip (panelNW) rectangle (panelSE);
+      \foreach \x in {20,30,...,205} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=\x mm, yshift=-101mm]current page.north west) --
+          ([xshift=\x mm, yshift=-205mm]current page.north west);
+      }
+      \foreach \y in {110,120,...,200} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=13mm, yshift=-\y mm]current page.north west) --
+          ([yshift=-\y mm]current page.north east);
+      }
+      \coordinate (panelC) at ($(panelNW)!0.5!(panelSE)$);
+      \begin{scope}[shift={(panelC)}]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % Contenidos
+    \node[anchor=north west, text=gris, font=\scriptsize\bfseries]
+      at ([xshift=25mm, yshift=-214mm]current page.north west)
+      {\textls{CONTENIDO DE ESTE VOLUMEN}};
+    \node[anchor=north west, text=tinta, text width=163mm, align=left]
+      at ([xshift=25mm, yshift=-221mm]current page.north west)
+      {#6};
+
+    % Pie
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=22mm]current page.south west) --
+      ([xshift=-20mm, yshift=22mm]current page.south east);
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=25mm, yshift=13mm]current page.south west)
+      {Libro de apuntes, teoría y ejercicios resueltos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones};
+    \node[anchor=south east, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=-20mm, yshift=13mm]current page.south east)
+      {CC BY-SA 4.0};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+% =====================================================================
+% ESTILO 2: Tarjeta Flotante (degradado pastel + bordes redondeados)
+% =====================================================================
+\newcommand{\estiloDos}[7]{%
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Barra superior fina a sangre completa
+    \fill[#1] (current page.north west) rectangle ([yshift=-5mm]current page.north east);
+
+    % Cabecera
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-18mm]current page.north west)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}};
+    \node[anchor=north east, fill=#1!12, draw=#1!45, line width=0.6pt,
+          text=#1, rounded corners=10pt, inner xsep=12pt, inner ysep=4pt, font=\small\bfseries]
+      at ([xshift=-22mm, yshift=-16.5mm]current page.north east)
+      {\textls{#2}};
+
+    % Título
+    \node[anchor=north west, text=tinta, font=\fontsize{42}{46}\selectfont\bfseries]
+      at ([xshift=22mm, yshift=-34mm]current page.north west)
+      {Señales y Sistemas};
+    \node[anchor=north west, text=tinta!78, text width=164mm,
+          font=\fontsize{14.5}{20}\selectfont, align=left]
+      at ([xshift=22mm, yshift=-56mm]current page.north west)
+      {#3};
+    \node[anchor=north west, text=#1, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-76mm]current page.north west)
+      {\textls{#4}};
+
+    % Tarjeta flotante redondeada con degradado pastel
+    \coordinate (cardNW) at ([xshift=18mm, yshift=-90mm]current page.north west);
+    \coordinate (cardSE) at ([xshift=-18mm, yshift=-198mm]current page.north east);
+    \shade[top color=#1!11, bottom color=#1!3, rounded corners=12pt]
+      (cardNW) rectangle (cardSE);
+    \draw[#1!35, line width=0.9pt, rounded corners=12pt]
+      (cardNW) rectangle (cardSE);
+
+    \begin{scope}
+      \clip[rounded corners=12pt] (cardNW) rectangle (cardSE);
+      \foreach \x in {25,35,...,185} {
+        \draw[#1!15, line width=0.35pt]
+          ([xshift=\x mm, yshift=-90mm]current page.north west) --
+          ([xshift=\x mm, yshift=-198mm]current page.north west);
+      }
+      \foreach \y in {100,110,...,190} {
+        \draw[#1!15, line width=0.35pt]
+          ([xshift=18mm, yshift=-\y mm]current page.north west) --
+          ([xshift=-18mm, yshift=-\y mm]current page.north east);
+      }
+      \coordinate (cardC) at ($(cardNW)!0.5!(cardSE)$);
+      \begin{scope}[shift={(cardC)}, scale=0.96]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % Contenidos en tarjeta suave inferior
+    \coordinate (botNW) at ([xshift=18mm, yshift=-208mm]current page.north west);
+    \coordinate (botSE) at ([xshift=-18mm, yshift=-263mm]current page.north east);
+    \fill[fondo!70, rounded corners=8pt] (botNW) rectangle (botSE);
+    \node[anchor=north west, text=gris, font=\scriptsize\bfseries]
+      at ([xshift=25mm, yshift=-214mm]current page.north west)
+      {\textls{CONTENIDO DE ESTE VOLUMEN}};
+    \node[anchor=north west, text=tinta, text width=160mm, align=left]
+      at ([xshift=25mm, yshift=-222mm]current page.north west)
+      {#6};
+
+    % Pie
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=22mm, yshift=14mm]current page.south west)
+      {Apuntes, teoría y ejercicios resueltos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones};
+    \node[anchor=south east, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=-22mm, yshift=14mm]current page.south east)
+      {CC BY-SA 4.0};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+% =====================================================================
+% ESTILO 3: Mitad Superior Pastel (estilo MIT Press / Springer moderno)
+% =====================================================================
+\newcommand{\estiloTres}[7]{%
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Mitad superior en degradado pastel luminoso
+    \shade[top color=#1!16, bottom color=#1!5]
+      (current page.north west) rectangle ([yshift=-112mm]current page.north east);
+    \draw[#1!60, line width=2pt]
+      ([yshift=-112mm]current page.north west) -- ([yshift=-112mm]current page.north east);
+
+    % Número gigante decorativo en marca de agua pastel
+    \node[anchor=north east, text=#1!18, font=\fontsize{125}{120}\selectfont\bfseries]
+      at ([xshift=-14mm, yshift=-14mm]current page.north east)
+      {\ifnum\pdfstrcmp{#2}{TOMO I}=0 I\else II\fi};
+
+    % Cabecera + título sobre zona pastel
+    \node[anchor=north west, text=#1!85!black, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-20mm]current page.north west)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}\quad\textbullet\quad\textls{#2}};
+
+    \node[anchor=north west, text=tinta, font=\fontsize{44}{48}\selectfont\bfseries]
+      at ([xshift=22mm, yshift=-36mm]current page.north west)
+      {Señales y Sistemas};
+
+    \node[anchor=north west, text=tinta!82, text width=148mm,
+          font=\fontsize{15}{21}\selectfont, align=left]
+      at ([xshift=22mm, yshift=-60mm]current page.north west)
+      {#3};
+
+    \node[anchor=north west, fill=white, draw=#1!40, rounded corners=3pt,
+          inner xsep=9pt, inner ysep=4pt, text=#1, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-89mm]current page.north west)
+      {\textls{#4}};
+
+    % Gráfica limpia sobre fondo blanco con cuadrícula muy fina
+    \coordinate (gNW) at ([xshift=14mm, yshift=-120mm]current page.north west);
+    \coordinate (gSE) at ([xshift=-14mm, yshift=-214mm]current page.north east);
+    \begin{scope}
+      \clip (gNW) rectangle (gSE);
+      \foreach \x in {20,30,...,195} {
+        \draw[#1!10, line width=0.35pt]
+          ([xshift=\x mm, yshift=-120mm]current page.north west) --
+          ([xshift=\x mm, yshift=-214mm]current page.north west);
+      }
+      \foreach \y in {125,135,...,210} {
+        \draw[#1!10, line width=0.35pt]
+          ([xshift=14mm, yshift=-\y mm]current page.north west) --
+          ([xshift=-14mm, yshift=-\y mm]current page.north east);
+      }
+      \coordinate (gC) at ($(gNW)!0.5!(gSE)$);
+      \begin{scope}[shift={(gC)}, scale=0.97]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % Separador y contenidos
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=22mm, yshift=-219mm]current page.north west) --
+      ([xshift=-22mm, yshift=-219mm]current page.north east);
+    \node[anchor=north west, text=tinta, text width=164mm, align=left]
+      at ([xshift=22mm, yshift=-226mm]current page.north west)
+      {#6};
+
+    % Pie
+    \fill[#1!8] (current page.south west) rectangle ([yshift=18mm]current page.south east);
+    \node[anchor=west, text=tinta!70, font=\footnotesize]
+      at ([xshift=22mm, yshift=9mm]current page.south west)
+      {Libro de apuntes, teoría y ejercicios resueltos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones};
+    \node[anchor=east, text=#1, font=\footnotesize\bfseries]
+      at ([xshift=-22mm, yshift=9mm]current page.south east)
+      {CC BY-SA 4.0};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+% =====================================================================
+% ESTILO 4: Minimalista Suizo (número 01/02 gigante + franja diagonal)
+% =====================================================================
+\newcommand{\estiloCuatro}[7]{%
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Cuña geométrica pastel en la zona central-superior
+    \fill[#1!8]
+      ([yshift=-88mm]current page.north west) --
+      ([yshift=-76mm]current page.north east) --
+      ([yshift=-198mm]current page.north east) --
+      ([yshift=-210mm]current page.north west) -- cycle;
+
+    % Número 01 / 02 gigante en la esquina superior derecha
+    \node[anchor=north east, text=#1!16, font=\fontsize{88}{82}\selectfont\bfseries]
+      at ([xshift=-14mm, yshift=-10mm]current page.north east)
+      {\ifnum\pdfstrcmp{#2}{TOMO I}=0 01\else 02\fi};
+
+    % Cabecera ultra limpia
+    \fill[#1] ([xshift=22mm, yshift=-20mm]current page.north west)
+      rectangle ([xshift=34mm, yshift=-22mm]current page.north west);
+    \node[anchor=west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=38mm, yshift=-21mm]current page.north west)
+      {\textls{SEÑALES Y SISTEMAS}\quad\textcolor{#1}{/}\quad\textls{#2}};
+
+    % Título
+    \node[anchor=north west, text=tinta, font=\fontsize{36}{40}\selectfont\bfseries]
+      at ([xshift=22mm, yshift=-34mm]current page.north west)
+      {Señales y Sistemas};
+    \node[anchor=north west, text=tinta!75, text width=136mm,
+          font=\fontsize{14}{19}\selectfont, align=left]
+      at ([xshift=22mm, yshift=-52mm]current page.north west)
+      {#3};
+
+    % Gráfica centrada sobre la cuña pastel
+    \coordinate (cC) at ([yshift=-143mm]current page.north);
+    \begin{scope}[shift={(cC)}, scale=1.0]
+      #5
+    \end{scope}
+
+    % Etiqueta de alcance + contenidos
+    \node[anchor=north west, text=#1, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-215mm]current page.north west)
+      {\textls{#4}};
+    \node[anchor=north west, text=tinta, text width=164mm, align=left]
+      at ([xshift=22mm, yshift=-224mm]current page.north west)
+      {#6};
+
+    % Pie minimalista
+    \draw[#1!40, line width=0.8pt]
+      ([xshift=22mm, yshift=20mm]current page.south west) --
+      ([xshift=-22mm, yshift=20mm]current page.south east);
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=22mm, yshift=11mm]current page.south west)
+      {Grado en Ciencia e Ingeniería de Datos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones};
+    \node[anchor=south east, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=-22mm, yshift=11mm]current page.south east)
+      {CC BY-SA 4.0};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+% =====================================================================
+% ESTILO 5: Marco Académico Europeo + Banda Pastel Degradada
+% =====================================================================
+\newcommand{\estiloCinco}[7]{%
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[fondo!35!white] (current page.south west) rectangle (current page.north east);
+
+    % Marco interior limpio
+    \fill[white] ([xshift=11mm, yshift=-11mm]current page.north west)
+      rectangle ([xshift=-11mm, yshift=11mm]current page.south east);
+    \draw[#1!45, line width=1pt]
+      ([xshift=11mm, yshift=-11mm]current page.north west)
+      rectangle ([xshift=-11mm, yshift=11mm]current page.south east);
+    \draw[#1!20, line width=0.4pt]
+      ([xshift=13mm, yshift=-13mm]current page.north west)
+      rectangle ([xshift=-13mm, yshift=13mm]current page.south east);
+
+    % Cabecera centrada
+    \node[anchor=north, text=gris, font=\footnotesize\bfseries]
+      at ([yshift=-22mm]current page.north)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}};
+
+    \node[anchor=north, fill=#1!12, text=#1, rounded corners=3pt,
+          inner xsep=14pt, inner ysep=4pt, font=\small\bfseries]
+      at ([yshift=-31mm]current page.north)
+      {\textls{#2}};
+
+    % Título centrado
+    \node[anchor=north, text=tinta, font=\fontsize{40}{44}\selectfont\bfseries]
+      at ([yshift=-44mm]current page.north)
+      {Señales y Sistemas};
+    \draw[#1, line width=2pt]
+      ([xshift=-22mm, yshift=-64mm]current page.north) --
+      ([xshift=22mm, yshift=-64mm]current page.north);
+    \node[anchor=north, text=tinta!78, text width=155mm,
+          font=\fontsize{14}{19}\selectfont, align=center]
+      at ([yshift=-69mm]current page.north)
+      {#3};
+
+    % Banda central pastel degradada dentro del marco
+    \coordinate (bNW) at ([xshift=13mm, yshift=-92mm]current page.north west);
+    \coordinate (bSE) at ([xshift=-13mm, yshift=-198mm]current page.north east);
+    \shade[left color=#1!11, right color=#1!5] (bNW) rectangle (bSE);
+    \draw[#1!35, line width=0.7pt] (bNW) -- ([xshift=-13mm, yshift=-92mm]current page.north east);
+    \draw[#1!35, line width=0.7pt] ([xshift=13mm, yshift=-198mm]current page.north west) -- (bSE);
+
+    \begin{scope}
+      \clip (bNW) rectangle (bSE);
+      \coordinate (bC) at ($(bNW)!0.5!(bSE)$);
+      \begin{scope}[shift={(bC)}, scale=0.95]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % Contenidos
+    \node[anchor=north, text=#1, font=\footnotesize\bfseries]
+      at ([yshift=-206mm]current page.north)
+      {\textls{#4}};
+    \node[anchor=north, text=tinta, text width=160mm, align=left]
+      at ([yshift=-216mm]current page.north)
+      {#6};
+
+    % Pie centrado
+    \node[anchor=south, text=gris, font=\footnotesize]
+      at ([yshift=19mm]current page.south)
+      {Libro de apuntes, teoría y ejercicios resueltos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones \quad\textcolor{#1}{\textbullet}\quad \textbf{CC BY-SA 4.0}};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+% =====================================================================
+% ESTILO 6: Columna Lateral Pastel + Gráfica Protagonista
+% =====================================================================
+\newcommand{\estiloSeis}[7]{%
+  % #1 color, #2 TOMO, #3 subtitulo, #4 alcance, #5 grafica, #6 lista vertical, #7 etiqueta
+  \clearpage
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Columna izquierda pastel (60mm)
+    \fill[#1!11] (current page.south west) rectangle ([xshift=60mm]current page.north west);
+    \fill[#1] (current page.south west) rectangle ([xshift=5mm]current page.north west);
+    \draw[#1!30, line width=0.8pt]
+      ([xshift=60mm]current page.south west) -- ([xshift=60mm]current page.north west);
+
+    % Insignia grande en columna izquierda
+    \node[anchor=north west, text=#1, font=\fontsize{12}{14}\selectfont\bfseries]
+      at ([xshift=13mm, yshift=-22mm]current page.north west)
+      {\textls{#2}};
+    \node[anchor=north west, text=#1!28, font=\fontsize{72}{72}\selectfont\bfseries]
+      at ([xshift=12mm, yshift=-32mm]current page.north west)
+      {\ifnum\pdfstrcmp{#2}{TOMO I}=0 01\else 02\fi};
+
+    \draw[#1!40, line width=0.8pt]
+      ([xshift=13mm, yshift=-72mm]current page.north west) --
+      ([xshift=52mm, yshift=-72mm]current page.north west);
+
+    % Índice lateral en columna izquierda
+    \node[anchor=north west, text=tinta, text width=41mm, align=left]
+      at ([xshift=13mm, yshift=-80mm]current page.north west)
+      {#6};
+
+    % Pie en columna izquierda
+    \node[anchor=south west, text=gris, font=\scriptsize\bfseries, align=left]
+      at ([xshift=13mm, yshift=16mm]current page.south west)
+      {CC BY-SA 4.0\\{\mdseries Edición con soluciones}};
+
+    % Zona derecha: cabecera y título
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=72mm, yshift=-22mm]current page.north west)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}};
+
+    \node[anchor=north west, text=tinta, font=\fontsize{38}{42}\selectfont\bfseries, align=left]
+      at ([xshift=72mm, yshift=-36mm]current page.north west)
+      {Señales y\\Sistemas};
+
+    \fill[#1] ([xshift=72mm, yshift=-73mm]current page.north west)
+      rectangle ([xshift=105mm, yshift=-74.8mm]current page.north west);
+
+    \node[anchor=north west, text=tinta!80, text width=122mm,
+          font=\fontsize{13.5}{18.5}\selectfont, align=left]
+      at ([xshift=72mm, yshift=-81mm]current page.north west)
+      {#3};
+
+    % Tarjeta de gráfica grande en zona derecha
+    \coordinate (rNW) at ([xshift=70mm, yshift=-116mm]current page.north west);
+    \coordinate (rSE) at ([xshift=-12mm, yshift=-236mm]current page.north east);
+    \fill[#1!6, rounded corners=8pt] (rNW) rectangle (rSE);
+    \draw[#1!35, line width=0.8pt, rounded corners=8pt] (rNW) rectangle (rSE);
+    \begin{scope}
+      \clip[rounded corners=8pt] (rNW) rectangle (rSE);
+      \coordinate (rC) at ($(rNW)!0.5!(rSE)$);
+      \begin{scope}[shift={(rC)}, scale=0.73]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % Nota inferior derecha
+    \node[anchor=north west, text=#1, font=\footnotesize\bfseries, text width=124mm]
+      at ([xshift=72mm, yshift=-246mm]current page.north west)
+      {\textls{#4}};
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=72mm, yshift=16mm]current page.south west)
+      {Libro de apuntes, teoría y ejercicios resueltos};
+
+    \etiquetaOpcion{#7}
+  \end{tikzpicture}
+}
+
+\newcommand{\lateralTomoI}{%
+  {\scriptsize\bfseries\color{gris}\textls{CONTENIDO}}\\[8pt]
+  \textbf{\small\textcolor{cazul}{Formulario}}\\[2pt]
+  {\footnotesize\color{gris} Tablas y demostraciones}\\[10pt]
+  \textbf{\small\textcolor{cazul}{Parte I}}\\[2pt]
+  {\footnotesize\color{gris} Tema 1. Introducción\\
+  Tema 2. Espacios de señales\\
+  Tema 3. Operadores y sistemas}\\[10pt]
+  \textbf{\small\textcolor{cazul}{Parte II (I)}}\\[2pt]
+  {\footnotesize\color{gris} Tema 4. Señales VC\\
+  Tema 5. Distribuciones\\
+  Tema 6. DSF (VC)}%
+}
+
+\newcommand{\lateralTomoII}{%
+  {\scriptsize\bfseries\color{gris}\textls{CONTENIDO}}\\[8pt]
+  \textbf{\small\textcolor{crosa}{Parte II (II)}}\\[2pt]
+  {\footnotesize\color{gris} Tema 7. TF (VC)}\\[10pt]
+  \textbf{\small\textcolor{crosa}{Parte III}}\\[2pt]
+  {\footnotesize\color{gris} Tema 8. Señales VD\\
+  Tema 9. DSF (VD)\\
+  Tema 10. DTFT, DFT y FFT}\\[10pt]
+  \textbf{\small\textcolor{crosa}{Parte IV}}\\[2pt]
+  {\footnotesize\color{gris} Tema 11. Muestreo}\\[10pt]
+  \textbf{\small\textcolor{crosa}{Anexos}}\\[2pt]
+  {\footnotesize\color{gris} A. Laplace · B. Z\\
+  C. Exámenes 2022--2025}%
+}
+
+\begin{document}
+
+% --- ESTILO 1 (págs. 1 y 2) ---
+\estiloUno{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\contenidoTomoI{cazul}}{ESTILO 1 (Tomo I · Azul claro)}
+
+\estiloUno{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\contenidoTomoII{crosa}}{ESTILO 1 (Tomo II · Rojo/rosa claro)}
+
+% --- ESTILO 2 (págs. 3 y 4) ---
+\estiloDos{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\contenidoTomoI{cazul}}{ESTILO 2 (Tomo I · Tarjeta flotante)}
+
+\estiloDos{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\contenidoTomoII{crosa}}{ESTILO 2 (Tomo II · Tarjeta flotante)}
+
+% --- ESTILO 3 (págs. 5 y 6) ---
+\estiloTres{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\contenidoTomoI{cazul}}{ESTILO 3 (Tomo I · Mitad superior pastel)}
+
+\estiloTres{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\contenidoTomoII{crosa}}{ESTILO 3 (Tomo II · Mitad superior pastel)}
+
+% --- ESTILO 4 (págs. 7 y 8) ---
+\estiloCuatro{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\contenidoTomoI{cazul}}{ESTILO 4 (Tomo I · Minimalista suizo)}
+
+\estiloCuatro{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\contenidoTomoII{crosa}}{ESTILO 4 (Tomo II · Minimalista suizo)}
+
+% --- ESTILO 5 (págs. 9 y 10) ---
+\estiloCinco{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\contenidoTomoI{cazul}}{ESTILO 5 (Tomo I · Marco académico)}
+
+\estiloCinco{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\contenidoTomoII{crosa}}{ESTILO 5 (Tomo II · Marco académico)}
+
+% --- ESTILO 6 (págs. 11 y 12) ---
+\estiloSeis{cazul}{TOMO I}%
+  {Fundamentos, espacios de señales y sistemas,\\distribuciones y series de Fourier en variable continua}%
+  {FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--6)}%
+  {\graficaTomoIClaro}{\lateralTomoI}{ESTILO 6 (Tomo I · Columna lateral pastel)}
+
+\estiloSeis{crosa}{TOMO II}%
+  {Transformada de Fourier, variable discreta,\\muestreo, transformadas de Laplace y Z y exámenes}%
+  {PARTE II (TEMA 7) \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C}%
+  {\graficaTomoIIClaro}{\lateralTomoII}{ESTILO 6 (Tomo II · Columna lateral pastel)}
+
+\end{document}

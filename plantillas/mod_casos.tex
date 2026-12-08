@@ -1,0 +1,55 @@
+% =====================================================================
+% plantillas/mod_casos.tex — Módulo de Resolución de Casos Reales
+% Conecta problemas del mundo real con las herramientas teóricas del tema
+% =====================================================================
+
+% Ficha de Herramienta Teórica (Cuándo usarla, entradas, salidas y límites)
+\newtcbtheorem[use counter from=definicion, crefname={herramienta}{herramientas}]{herramienta}{\textls{HERRAMIENTA DE ANÁLISIS}}{base, tarjeta=cazul, colback=cazul!2, colbacktitle=cazul!2}{herr}
+
+% Planteamiento de un Caso Real / Supuesto Práctico
+% Uso:
+%   \begin{casoreal}[Examen]{Sector Energético · Caso inspirado en examen 2024}{Optimización de red...}
+%     Contexto, datos disponibles, restricciones y preguntas a resolver...
+%   \end{casoreal}
+%   \begin{resolucioncaso}
+%     \herramientasaplicadas{Teorema de Nyquist, Ventana de Hamming, DFT}
+%     1. Diagnóstico del problema...
+%     2. Aplicación paso a paso de las herramientas...
+%     \dictamencaso{Recomendación / decisión final justificada...}
+%   \end{resolucioncaso}
+\newcounter{casoreal}[chapter]
+\renewcommand{\thecasoreal}{\thechapter.C\arabic{casoreal}}
+
+\NewDocumentEnvironment{casoreal}{O{Examen} m m}{\refstepcounter{casoreal}%
+  \begin{tcolorbox}[base, tarjeta=cteal, boxrule=0.9pt, colframe=cteal!75,
+    title={\textls{CASO PRÁCTICO}\enspace\thecasoreal\quad\textbf{#3}\quad\dificultad{#1}\hfill\quad\fuente{#2}}]%
+}{%
+  \end{tcolorbox}%
+}
+
+\newcommand{\herramientasaplicadas}[1]{%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=cteal!6, borderline={0.6pt}{0pt}{cteal!45}, arc=3pt,
+    left=8pt, right=8pt, top=4pt, bottom=4pt, before skip=2pt, after skip=8pt]
+    {\footnotesize\bfseries\color{cteal!85!black}\textls{CAJA DE HERRAMIENTAS TEÓRICAS:}}\enspace{\small #1}
+  \end{tcolorbox}%
+}
+
+\newcommand{\dictamencaso}[1]{%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=crosa!5, borderline west={2.5pt}{0pt}{crosa},
+    left=10pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=4pt]
+    {\footnotesize\bfseries\color{crosa}\textls{DICTAMEN / DECISIÓN FINAL}}\par\smallskip
+    #1
+  \end{tcolorbox}%
+}
+
+\NewEnviron{resolucioncaso}{%
+  \ifsoluciones
+    \begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=4pt, bottom=4pt,
+      before skip=4pt, after skip=14pt, coltitle=cteal!85!black, detach title,
+      before upper={\tcbtitle\par\smallskip},
+      title={\textls{ANÁLISIS Y RESOLUCIÓN DEL CASO}},
+      after upper={\par\hfill{\color{cteal!70}\rule{5pt}{5pt}}}]
+      \BODY
+    \end{tcolorbox}%
+  \fi
+}

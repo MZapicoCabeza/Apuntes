@@ -1,0 +1,819 @@
+% =====================================================================
+% conv_2022.tex — Apéndice C: Convocatorias 2022 (Enero y Julio)
+% Desarrollo completo y paso a paso de los exámenes del curso 2021–2022.
+% =====================================================================
+
+% =====================================================================
+\section{Convocatoria Enero 2022}
+\label{sec:ex-ene2022}
+% =====================================================================
+
+Esta convocatoria combina dos pilares fundamentales del curso: el análisis estructural de un sistema discreto (propiedades básicas, núcleo de respuestas al impulso y respuesta al escalón, Tema~3) y el uso de las propiedades de simetría y causalidad en la Transformada de Fourier de variable continua (Tema~7).
+
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Enero 2022, Ej.\ 1 (1,5~p · Tema~3)}
+\label{exap:ene2022-ej1}
+Sea el sistema discreto
+\[
+  y(n)=\sum_{m=1}^{6}(-1)^m\,x(n-m).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item ¿Es lineal? ¿Es invariante?
+  \item Si es posible, calcule su respuesta al impulso o su conjunto de respuestas al impulso y represéntela.
+  \item ¿Es causal? ¿Es estable? ¿Tiene memoria?
+  \item Represente la salida $y(n)$ cuando la entrada es $x(n)=u(n)$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Lo primero que conviene hacer con una suma finita de seis términos es \emph{expandirla} para ver con claridad qué operación física realiza el sistema:
+\[
+  y(n) = -x(n-1) + x(n-2) - x(n-3) + x(n-4) - x(n-5) + x(n-6).
+\]
+A simple vista reconocemos una combinación lineal con coeficientes constantes de seis muestras \emph{pasadas} de la entrada (un filtro FIR, de respuesta impulsional finita). Esta observación inicial nos orienta en todos los apartados:
+\begin{itemize}
+  \item En (a), como no hay potencias, productos entre muestras ni constantes sumadas, el sistema será \emph{lineal}; y como los pesos $(-1)^m$ dependen únicamente del índice de retardo $m$ (y no del instante actual $n$), será \emph{invariante ante desplazamientos}. Bastará aplicar las definiciones formales directamente.
+  \item En (b), al confirmarse que es lineal e invariante (SLI), el conjunto de respuestas al impulso $h(n;n')$ dependerá únicamente de la diferencia $n-n'$, por lo que una sola secuencia $h(n)=h(n;0)$ caracteriza por completo al sistema.
+  \item En (c), al disponer de $h(n)$, podemos responder a causalidad, estabilidad BIBO y memoria usando tanto las condiciones sobre $h(n)$ como las definiciones directas (lo cual sirve de doble comprobación).
+  \item En (d), para $x(n)=u(n)$ es mucho más rápido y menos propenso a errores sustituir directamente en la suma original (o sumar acumuladamente $h(k)$) que pasar al dominio frecuencial.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Comprobar formalmente la linealidad (principio de superposición) y la invarianza (desplazamiento de la entrada frente a desplazamiento de la salida).
+  \item Calcular el conjunto de respuestas al impulso $h(n;n')=F[\delta(n-n')]$, reducirlo a $h(n)=h(n;0)$ y dibujar la secuencia.
+  \item Evaluar causalidad, estabilidad BIBO y memoria a partir de $h(n)$ y confirmarlo desde la ecuación entrada-salida.
+  \item Evaluar $y(n)$ para $x(n)=u(n)$ separando los rangos $n\le 0$, $1\le n\le 6$ y $n\ge 7$, escribir su expresión cerrada y representarla.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Linealidad.} Sean dos entradas arbitrarias $x_1(n), x_2(n)$ cuyas salidas son $y_1(n)=F[x_1(n)]$ e $y_2(n)=F[x_2(n)]$, y sean dos escalares complejos $\alpha, \beta \in \C$. Consideramos la entrada combinada $x(n)=\alpha x_1(n)+\beta x_2(n)$ y aplicamos la definición del sistema:
+  \[
+    \begin{aligned}
+      F\bigl[\alpha x_1(n)+\beta x_2(n)\bigr]
+        &= \sum_{m=1}^{6}(-1)^m\,\bigl[\alpha x_1(n-m)+\beta x_2(n-m)\bigr] \\
+        &= \alpha\sum_{m=1}^{6}(-1)^m\,x_1(n-m) + \beta\sum_{m=1}^{6}(-1)^m\,x_2(n-m) \\
+        &= \alpha\,y_1(n) + \beta\,y_2(n).
+    \end{aligned}
+  \]
+  Al cumplirse el principio de superposición para cualesquiera $x_1,x_2,\alpha,\beta$, concluimos que \textbf{el sistema es lineal}.
+
+  \emph{Invarianza ante desplazamientos.} Fijemos un desplazamiento entero arbitrario $n_0\in\Z$. Debemos comparar dos secuencias distintas:
+  \begin{itemize}
+    \item La \emph{salida ante la entrada desplazada}: definimos $x_1(n)=x(n-n_0)$ y la introducimos en el sistema:
+    \[
+      y_1(n) = F[x_1(n)] = \sum_{m=1}^{6}(-1)^m\,x_1(n-m) = \sum_{m=1}^{6}(-1)^m\,x\bigl((n-m)-n_0\bigr).
+    \]
+    \item La \emph{salida original desplazada}: sustituimos todas las apariciones de $n$ por $n-n_0$ en la expresión de $y(n)$:
+    \[
+      y(n-n_0) = \sum_{m=1}^{6}(-1)^m\,x\bigl((n-n_0)-m\bigr).
+    \]
+  \end{itemize}
+  Como $(n-m)-n_0 = (n-n_0)-m$, ambas expresiones son idénticas para todo $n,n_0\in\Z$: $y_1(n)=y(n-n_0)$. Por tanto, \textbf{el sistema es invariante}.
+
+  \item Como el sistema es lineal, queda completamente determinado por su conjunto de respuestas al impulso $h(n;n')=F[\delta(n-n')]$. Sustituyendo $x(n)=\delta(n-n')$ en la definición:
+  \[
+    h(n;n') = \sum_{m=1}^{6}(-1)^m\,\delta(n-m-n') = \sum_{m=1}^{6}(-1)^m\,\delta\bigl((n-n')-m\bigr).
+  \]
+  Comprobamos explícitamente que $h(n;n')$ depende solo de la diferencia $n-n'$, lo que ratifica la invarianza. En consecuencia, basta dar la respuesta al impulso en el origen, $h(n)=h(n;0)=F[\delta(n)]$:
+  \[
+    \boxed{
+      \begin{aligned}
+        h(n) &= \sum_{m=1}^{6}(-1)^m\,\delta(n-m) \\
+             &= -\delta(n-1)+\delta(n-2)-\delta(n-3)+\delta(n-4)-\delta(n-5)+\delta(n-6).
+      \end{aligned}
+    }
+  \]
+  Es decir, $h(n)=(-1)^n$ para $n\in\{1,2,3,4,5,6\}$ y $h(n)=0$ para el resto de enteros (en particular, $h(0)=0$). Su representación gráfica es:
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=8.2cm, height=3.6cm, xlabel={$n$}, ylabel={$h(n)$},
+    xmin=-2.5, xmax=8.5, ymin=-1.45, ymax=1.45,
+    ytick={-1,1}, xtick={-2,-1,0,1,2,3,4,5,6,7,8}]
+    \addplot coordinates {(-2,0)(-1,0)(0,0)(1,-1)(2,1)(3,-1)(4,1)(5,-1)(6,1)(7,0)(8,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item Analizamos las tres propiedades utilizando tanto el criterio del núcleo $h(n)$ (válido al ser un SLI) como la verificación directa:
+  \begin{itemize}
+    \item \textbf{Causalidad:} \emph{Sí es causal.} Un SLI es causal si y solo si $h(n)=0$ para todo $n<0$. Aquí $h(n)$ solo es no nula en $n\in\{1,2,3,4,5,6\}$, por lo que $h(n)=0$ para todo $n<0$ (de hecho, incluso para $n\le 0$). Directamente, $y(n)$ solo depende de las muestras pasadas $x(n-1),\dots,x(n-6)$, nunca de muestras futuras $x(n+k)$ con $k>0$.
+    \item \textbf{Estabilidad BIBO:} \emph{Sí es estable.} Un SLI es estable BIBO si y solo si su respuesta al impulso es absolutamente sumable:
+    \[
+      \sum_{n=-\infty}^{\infty}\abs{h(n)} = \sum_{m=1}^{6}\abs{(-1)^m} = \sum_{m=1}^{6} 1 = 6 < \infty.
+    \]
+    De forma directa, si la entrada está acotada ($\abs{x(n)}\le A$ para todo $n\in\Z$), entonces
+    \[
+      \abs{y(n)} = \abs{\sum_{m=1}^{6}(-1)^m\,x(n-m)} \le \sum_{m=1}^{6}\abs{x(n-m)} \le 6A < \infty.
+    \]
+    En general, todo sistema FIR (con $h(n)$ de soporte finito) es automáticamente estable BIBO.
+    \item \textbf{Memoria:} \emph{Sí tiene memoria.} Un SLI carece de memoria si y solo si $h(n)=c\,\delta(n)$ para alguna constante $c$. Aquí $h(n)$ toma valores no nulos en $n=1,\dots,6$; de hecho, $y(n)$ ni siquiera usa la muestra actual $x(n)$, sino que necesita recordar los seis valores anteriores de la entrada.
+  \end{itemize}
+
+  \item Introducimos $x(n)=u(n)$ en la expresión del sistema (equivalentemente, calculamos la convolución $y(n)=(h\conv u)(n)=\sum_{k=-\infty}^{n}h(k)$, es decir, la suma acumulada de $h$):
+  \[
+    y(n) = \sum_{m=1}^{6}(-1)^m\,u(n-m).
+  \]
+  Recordemos que $u(n-m)=1$ cuando $n-m\ge 0$ (es decir, $m\le n$) y $u(n-m)=0$ cuando $m>n$. Por consiguiente, solo sobreviven en el sumatorio los índices $m$ que satisfacen simultáneamente $1\le m\le 6$ y $m\le n$:
+  \begin{itemize}
+    \item \emph{Para $n\le 0$:} ningún índice $m\in\{1,\dots,6\}$ cumple $m\le n$, luego $y(n)=0$.
+    \item \emph{Para $1\le n\le 6$:} el sumatorio se trunca en $m=n$, es decir, $y(n)=\sum_{m=1}^{n}(-1)^m$. Evaluamos muestra a muestra:
+    \[
+      \begin{aligned}
+        y(1) &= (-1)^1 = -1, \\
+        y(2) &= -1 + 1 = 0, \\
+        y(3) &= -1 + 1 - 1 = -1, \\
+        y(4) &= -1 + 1 - 1 + 1 = 0, \\
+        y(5) &= -1 + 1 - 1 + 1 - 1 = -1, \\
+        y(6) &= -1 + 1 - 1 + 1 - 1 + 1 = 0.
+      \end{aligned}
+    \]
+    \item \emph{Para $n\ge 7$:} todos los escalones valen $1$ ($u(n-m)=1$ para $m=1,\dots,6$), de modo que
+    \[
+      y(n) = \sum_{m=1}^{6}(-1)^m = -1+1-1+1-1+1 = 0.
+    \]
+  \end{itemize}
+  Reuniendo todos los valores, la salida es una secuencia finita con únicamente tres muestras no nulas:
+  \[
+    \boxed{y(n) = -\delta(n-1) - \delta(n-3) - \delta(n-5).}
+  \]
+  Su representación gráfica es:
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[discreta, width=8.2cm, height=3.4cm, xlabel={$n$}, ylabel={$y(n)$},
+    xmin=-2.5, xmax=9.5, ymin=-1.45, ymax=0.55,
+    ytick={-1}, xtick={-2,-1,0,1,2,3,4,5,6,7,8,9}]
+    \addplot coordinates {(-2,0)(-1,0)(0,0)(1,-1)(2,0)(3,-1)(4,0)(5,-1)(6,0)(7,0)(8,0)(9,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo en 10 segundos:} la respuesta al escalón de cualquier SLI satisface $y(n)-y(n-1)=h(n)$. Comprobamos: $y(1)-y(0)=-1=h(1)$, $y(2)-y(1)=+1=h(2)$, \dots, $y(6)-y(5)=+1=h(6)$, y $y(7)-y(6)=0=h(7)$. Además, para $n\ge 6$, $y(n)$ debe igualar a la ganancia en continua $\sum_{k}h(k)=0$, lo que explica por qué la salida se extingue por completo tras un transitorio de 6 muestras (el filtro bloquea la componente continua).
+  \item \emph{Error típico 1:} confundir el índice de sumación $m$ con $n$ y pensar que $(-1)^m$ rompe la invarianza. Si el enunciado dijera $(-1)^n x(n-m)$, sí sería variante; aquí $(-1)^m$ es una constante asociada al retardo $m$.
+  \item \emph{Error típico 2:} empezar el sumatorio en $m=0$ por inercia y dibujar $h(0)=1$, o creer que $y(n)$ en (d) sigue oscilando indefinidamente para $n\ge 7$ olvidando que el sumatorio termina en $m=6$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Enero 2022, Ej.\ 2 (3,0~p · Tema~7)}
+\label{exap:ene2022-ej2}
+\textbf{Primera parte.} Determine en forma cerrada la señal $f(x)$ sabiendo que: (a)~$f(x)$ es real; (b)~$f(x)=0$ para todo $x<0$ (causal); (c)~$\ITF\{\Re\{F(\xi)\}\} = \abs{x}e^{-\abs{x}}$.
+
+\textbf{Segunda parte.} Sea $f(x)$ real y $f_e(x)$ su parte par.
+\begin{enumerate}[label=(\alph*)]
+  \item ¿Qué relación hay entre los espectros de $f$ y de $f_e$?
+  \item Si $f$ es causal, ¿cuál de estas descripciones de $F(\xi)$ no la especifica completamente: la parte real, la imaginaria, el módulo o la fase? ¿Cómo se corregiría?
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este ejercicio evalúa la comprensión profunda de las \emph{propiedades de simetría} de la Transformada de Fourier para señales reales y cómo se combinan con la \emph{causalidad}.
+\begin{itemize}
+  \item En la primera parte, el enunciado nos regala directamente $\ITF\{\Re\{F(\xi)\}\}=\abs{x}e^{-\abs{x}}$. Un estudiante despistado intentaría calcular la TF de $\abs{x}e^{-\abs{x}}$ para hallar $\Re\{F(\xi)\}$ y después aplicar la transformada de Hilbert (integral de Kramers--Kronig) para obtener $\Im\{F(\xi)\}$. Ese camino es innecesariamente largo y propenso a errores. La vía directa en el dominio real es instantánea: para toda señal real, $\ITF\{\Re\{F(\xi)\}\}$ coincide exactamente con su parte par $f_e(x)$, y si además la señal es causal, $f(x)=2f_e(x)$ para todo $x>0$.
+  \item En la segunda parte se pide justificar formalmente esa propiedad y analizar con rigor el punto sutil de las descripciones parciales del espectro (en especial, el papel de un posible impulso $c\,\delta(x)$ en el origen $x=0$, que distingue a $\Re\{F\}$ de $\Im\{F\}$).
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En la primera parte, identificar $f_e(x)=\ITF\{\Re\{F(\xi)\}\}$, despejar $f(x)$ usando la causalidad ($f(x)=0$ para $x<0$), comprobar si existe singularidad en $x=0$ y verificar el resultado calculando explícitamente $F(\xi)$ y su parte real.
+  \item En la segunda parte (a), demostrar desde la integral de análisis que $f$ real implica simetría hermítica $F(-\xi)=F^*(\xi)$, y deducir que $f_e(x)\leftrightarrow\Re\{F(\xi)\}$ y $f_o(x)\leftrightarrow j\Im\{F(\xi)\}$.
+  \item En la segunda parte (b), examinar una a una las cuatro descripciones ($\Re\{F\}$, $\Im\{F\}$, $\abs{F}$ y $\arg F$), dando contraejemplos explícitos para las que no determinan $f$ e indicando cómo completar la información.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\textbf{Primera parte.}
+Toda señal $f(x)$ admite una descomposición única en suma de su parte par $f_e(x)$ y su parte impar $f_o(x)$:
+\[
+  f(x) = f_e(x) + f_o(x), \qquad
+  f_e(x) = \frac{f(x)+f(-x)}{2}, \qquad
+  f_o(x) = \frac{f(x)-f(-x)}{2}.
+\]
+Como $f(x)$ es \emph{real}, la propiedad de simetría de la Transformada de Fourier (que demostraremos en detalle en la segunda parte) garantiza que:
+\[
+  f_e(x) \longleftrightarrow \Re\{F(\xi)\}, \qquad f_o(x) \longleftrightarrow j\Im\{F(\xi)\}.
+\]
+Por consiguiente, el dato (c) nos proporciona directamente la parte par de $f(x)$:
+\[
+  f_e(x) = \ITF\{\Re\{F(\xi)\}\} = \abs{x}\,e^{-\abs{x}}.
+\]
+Ahora aplicamos la hipótesis (b) de \emph{causalidad}: $f(x)=0$ para todo $x<0$. Evaluamos la relación $f_e(x)=\frac{1}{2}[f(x)+f(-x)]$ en los tres posibles rangos de $x$:
+\begin{itemize}
+  \item \emph{Para $x<0$:} por causalidad, $f(x)=0$.
+  \item \emph{Para $x>0$:} como $-x<0$, la causalidad implica $f(-x)=0$. Por tanto,
+  \[
+    f_e(x) = \frac{f(x) + 0}{2} = \frac{1}{2}f(x)
+    \implies f(x) = 2f_e(x) = 2\,\abs{x}\,e^{-\abs{x}} = 2x\,e^{-x} \quad (x>0).
+  \]
+  \item \emph{En el origen $x=0$:} la función $f_e(x)=\abs{x}e^{-\abs{x}}$ es continua en $x=0$ con $f_e(0)=0$ y no contiene ninguna delta de Dirac $c\,\delta(x)$. Por tanto $f(0)=f_e(0)=0$ (sin términos impulsivos).
+\end{itemize}
+Combinando los tres casos mediante el escalón unitario $u(x)$, obtenemos la señal en forma cerrada:
+\[
+  \boxed{f(x) = 2x\,e^{-x}\,u(x).}
+\]
+La relación geométrica entre $f_e(x)$ y $f(x)$ se aprecia de inmediato en la siguiente gráfica: para $x>0$ la altura se duplica y para $x<0$ la señal se anula.
+\par\medskip
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, series, width=9.5cm, height=4.0cm,
+  xmin=-4.5, xmax=5.2, ymin=-0.1, ymax=0.95,
+  xlabel={$x$}, ylabel={}, xtick={-4,-2,-1,1,2,4}, ytick={0.368,0.736},
+  yticklabels={$e^{-1}$,$2e^{-1}$},
+  legend style={at={(0.98,0.96)}, anchor=north east}]
+  \addplot[domain=-4.5:0, samples=10] {0};
+  \addplot[cplot, solid, thick, domain=0:5.2, samples=120, forget plot] {2*x*exp(-x)};
+  \addplot[domain=-4.5:5.2, samples=160] {abs(x)*exp(-abs(x))};
+  \legend{$f(x)=2xe^{-x}u(x)$, $f_e(x)=\abs{x}e^{-\abs{x}}$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\par\medskip
+Aunque el enunciado solo pide $f(x)$, calculemos también su transformada $F(\xi)$ para dejar completamente verificado el resultado. Partimos del par elemental $e^{-x}u(x)\leftrightarrow \frac{1}{1+j\xi}$ y aplicamos la propiedad de diferenciación en frecuencia, $x\,g(x)\leftrightarrow j\frac{\dif G(\xi)}{\dif\xi}$:
+\[
+  \begin{aligned}
+    F(\xi) &= \TF\bigl\{2x\,e^{-x}u(x)\bigr\}
+            = 2j\,\frac{\dif}{\dif\xi}\left(\frac{1}{1+j\xi}\right) \\
+           &= 2j\,\frac{-j}{(1+j\xi)^2}
+            = \boxed{\frac{2}{(1+j\xi)^2}.}
+  \end{aligned}
+\]
+Separamos sus partes real e imaginaria multiplicando numerador y denominador por $(1-j\xi)^2$:
+\[
+  F(\xi) = \frac{2(1-j\xi)^2}{\bigl[(1+j\xi)(1-j\xi)\bigr]^2}
+         = \frac{2(1-\xi^2 - 2j\xi)}{(1+\xi^2)^2}
+         = \frac{2(1-\xi^2)}{(1+\xi^2)^2} - j\,\frac{4\xi}{(1+\xi^2)^2}.
+\]
+Si calculamos directamente $\TF\{\abs{x}e^{-\abs{x}}\} = \TF\{xe^{-x}u(x)\} + \TF\{(-x)e^{x}u(-x)\}$:
+\[
+  \TF\bigl\{\abs{x}e^{-\abs{x}}\bigr\}
+    = \frac{1}{(1+j\xi)^2} + \frac{1}{(1-j\xi)^2}
+    = \frac{(1-j\xi)^2 + (1+j\xi)^2}{(1+\xi^2)^2}
+    = \frac{2(1-\xi^2)}{(1+\xi^2)^2} = \Re\{F(\xi)\}.
+\]
+La concordancia es exacta.
+
+\textbf{Segunda parte.}
+\begin{enumerate}[label=(\alph*)]
+  \item Partimos de la definición de la Transformada de Fourier de $f(x)$:
+  \[
+    F(\xi) = \int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x.
+  \]
+  Como $f(x)$ es \emph{real} ($f^*(x)=f(x)$), al conjugar ambos miembros obtenemos la propiedad de simetría hermítica:
+  \[
+    F^*(\xi) = \left(\int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x\right)^*
+             = \int_{-\infty}^{\infty} f^*(x)\,e^{+j\xi x}\dif x
+             = \int_{-\infty}^{\infty} f(x)\,e^{-j(-\xi)x}\dif x
+             = F(-\xi).
+  \]
+  Por otro lado, la propiedad de reflexión temporal establece que $\TF\{f(-x)\} = F(-\xi)$ (basta hacer el cambio $y=-x$ en la integral de análisis). Aplicando linealidad a la definición de parte par $f_e(x)=\frac{1}{2}[f(x)+f(-x)]$:
+  \[
+    \begin{aligned}
+      F_e(\xi) = \TF\{f_e(x)\}
+        &= \frac{1}{2}\Bigl(\TF\{f(x)\} + \TF\{f(-x)\}\Bigr) \\
+        &= \frac{1}{2}\bigl[F(\xi) + F(-\xi)\bigr]
+         = \frac{1}{2}\bigl[F(\xi) + F^*(\xi)\bigr] = \Re\{F(\xi)\}.
+    \end{aligned}
+  \]
+  En resumen:
+  \[
+    \boxed{F_e(\xi) = \Re\{F(\xi)\}}
+  \]
+  (y, de manera completamente análoga, $F_o(\xi) = \frac{1}{2}[F(\xi)-F^*(\xi)] = j\Im\{F(\xi)\}$). También se ve directamente descomponiendo $e^{-j\xi x}=\cos(\xi x)-j\sin(\xi x)$ en la integral de análisis: como $\cos(\xi x)$ es par y $\sin(\xi x)$ es impar, al integrar sobre $(-\infty,\infty)$ solo sobrevive $f_e(x)\cos(\xi x)$ en la parte real y $-f_o(x)\sin(\xi x)$ en la parte imaginaria.
+
+  \item Analizamos cada una de las cuatro descripciones de $F(\xi)$ para una señal $f(x)$ real y causal:
+  \begin{itemize}
+    \item \textbf{Parte real $\Re\{F(\xi)\}$:} \emph{Sí especifica $f(x)$ completamente.} A partir de $\Re\{F(\xi)\}$ se obtiene $f_e(x)=\ITF\{\Re\{F(\xi)\}\}$. Por causalidad, $f(x)=0$ para $x<0$ y $f(x)=2f_e(x)$ para $x>0$. Incluso si $f(x)$ contuviera un impulso $c\,\delta(x)$ en el origen, como $\delta(-x)=\delta(x)$ es una distribución par, el impulso aparece con su peso íntegro $c$ dentro de $f_e(x)$ y queda unívocamente determinado.
+
+    \item \textbf{Parte imaginaria $\Im\{F(\xi)\}$:} \emph{No especifica $f(x)$ completamente} (de entre las dos componentes cartesianas, esta es la que falla). Conociendo $\Im\{F(\xi)\}$ hallamos $f_o(x)=\ITF\{j\Im\{F(\xi)\}\}$, y por causalidad recuperamos $f(x)=2f_o(x)$ para todo $x>0$ y $f(x)=0$ para $x<0$. Sin embargo, la parte impar \emph{es ciega a cualquier impulso en el origen}: para cualquier constante real $c\neq 0$, las señales causales $f(x)$ y $\tilde{f}(x)=f(x)+c\,\delta(x)$ tienen exactamente la misma parte imaginaria espectral, porque $\TF\{c\,\delta(x)\}=c\in\R$ solo modifica $\Re\{F(\xi)\}$.
+
+    \emph{Cómo se corregiría:} basta añadir \textbf{un único dato adicional} que fije la constante $c$; por ejemplo: (i)~imponer que $f(x)$ no contiene impulsos en $x=0$ ($c=0$), (ii)~dar explícitamente el peso $c$ del impulso en el origen, o (iii)~proporcionar el valor de $\Re\{F(\xi_0)\}$ en un único punto $\xi_0$ (o en el límite $\lim_{\xi\to\infty}\Re\{F(\xi)\}=c$).
+
+    \item \textbf{Módulo $\abs{F(\xi)}$:} \emph{No especifica $f(x)$ completamente.} Cualquier retardo causal $f(x-x_0)$ con $x_0>0$ sigue siendo real y causal y tiene exactamente el mismo módulo espectral, ya que $\abs{e^{-j\xi x_0}F(\xi)}=\abs{F(\xi)}$. Además, $-f(x)$ también es real, causal y tiene el mismo módulo. \emph{Cómo se corregiría:} habría que imponer restricciones adicionales muy fuertes (como conocer la fase o exigir que $f$ sea de \emph{fase mínima} y fijar el signo/retardo).
+
+    \item \textbf{Fase $\arg F(\xi)$:} \emph{No especifica $f(x)$ completamente.} Para cualquier factor de escala positivo $\alpha>0$, la señal $\alpha f(x)$ es real y causal y posee exactamente la misma fase que $f(x)$ (y en general cualquier convolución con un filtro de fase cero o factor de amplitud real positivo conserva la fase). \emph{Cómo se corregiría:} fijando además el módulo (o la amplitud en un punto si la señal perteneciera a una clase parametrizada).
+  \end{itemize}
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo en 10 segundos:} para la primera parte, verifica que $f_e(x)=\frac{1}{2}[f(x)+f(-x)]$ devuelve $\abs{x}e^{-\abs{x}}$. Para $x>0$, $\frac{1}{2}[2xe^{-x}+0]=xe^{-x}=\abs{x}e^{-\abs{x}}$; para $x<0$, $\frac{1}{2}[0+2(-x)e^{-(-x)}]=(-x)e^{x}=\abs{x}e^{-\abs{x}}$. ¡Exacto!
+  \item \emph{Error típico 1:} olvidar el factor $2$ al recuperar $f(x)=2f_e(x)$ para $x>0$ y escribir $f(x)=xe^{-x}u(x)$ (cuya parte par sería $\frac{1}{2}\abs{x}e^{-\abs{x}}$, la mitad de lo pedido).
+  \item \emph{Error típico 2:} responder en (b) que «la parte imaginaria también determina $f$ completamente» pasando por alto el término $c\,\delta(x)$ en $x=0$, o confundir el enunciado respondiendo solo por $\Im\{F\}$ sin mencionar brevemente que $\abs{F}$ y $\arg F$ tampoco bastan.
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+\section{Convocatoria Julio 2022}
+\label{sec:ex-jul2022}
+% =====================================================================
+
+La convocatoria de Julio 2022 consta de tres problemas muy completos: uno de Transformada Z y sistemas discretos (Anexo~B), otro sobre distorsión cuadrática no lineal y recuperación espectral mediante filtrado paso banda (Tema~7), y un tercero sobre lorentzianas, dualidad con parámetro con signo y filtrado paso bajo ideal en cascada (Tema~7).
+
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2022, Ej.\ 1 (Anexo~B · Transformada Z)}
+\label{exap:jul2022-ej1}
+Un SLI discreto tiene respuesta al impulso
+\[
+  h(n)=\left(\frac{1}{2}\right)^n u(n) + \frac{1}{2}\left(\frac{1}{4}\right)^n u(n).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga $H(z)$ y la ecuación en diferencias que describe al sistema.
+  \item Compruebe si el sistema es estable BIBO de \textbf{dos formas} (en el dominio real y en el plano $z$).
+  \item ¿Pueden obtenerse otras respuestas al impulso a partir de la ecuación en diferencias de (a)? Calcúlelas indicando sus ROC.
+  \item Para la entrada $x(n)=2\delta(n)+\delta(n-1)$, calcule la salida $y(n)$ de \textbf{dos formas} (en el dominio real y mediante Transformada Z) y compruebe que coinciden.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+El enunciado nos da $h(n)$ ya descompuesta en suma de dos exponenciales causales puras de bases $a_1=\frac{1}{2}$ y $a_2=\frac{1}{4}$. Esto nos ahorra tener que descomponer en fracciones simples en (c), porque ya conocemos los residuos de cada polo.
+\begin{itemize}
+  \item En (a), basta transformar término a término usando $a^n u(n)\leftrightarrow\frac{1}{1-az^{-1}}$ ($\abs{z}>\abs{a}$), intersecar las dos ROC y poner denominador común para leer directamente la ecuación en diferencias.
+  \item En (b), la estabilidad BIBO se contrasta por la serie geométrica $\sum\abs{h(n)}<\infty$ y por la inclusión de la circunferencia unidad $\abs{z}=1$ en la ROC.
+  \item En (c), la ecuación en diferencias fija la expresión racional de $H(z)$, pero \emph{no} su ROC. Con dos polos de módulos distintos ($\frac{1}{4}$ y $\frac{1}{2}$), el plano $z$ queda dividido en tres regiones concéntricas, dando lugar a tres respuestas al impulso distintas (la causal original y dos adicionales).
+  \item En (d), la entrada es una combinación de dos deltas ($x(n)=2\delta(n)+\delta(n-1)$), por lo que en el dominio real la convolución se reduce a $y(n)=2h(n)+h(n-1)$, mientras que en el plano $z$ conviene realizar la división polinómica (o separar parte entera y fracciones simples) para que ambas formas coincidan término a término.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Calcular $H(z)$ y su ROC como intersección, reducir a fracción única en $z^{-1}$ y pasar a la ecuación en diferencias.
+  \item Verificar la estabilidad BIBO sumando $\sum\abs{h(n)}$ y comprobando que $\abs{z}=1\subset\operatorname{ROC}_H$.
+  \item Listar las otras dos ROC posibles determinadas por los polos $z=\frac{1}{4}$ y $z=\frac{1}{2}$, antitransformar cada término según quede dentro o fuera de la ROC y representar el plano $z$.
+  \item Calcular $y(n)$ para $x(n)=2\delta(n)+\delta(n-1)$ en el dominio real y en el plano $z$, unificar las expresiones y cotejar las primeras muestras.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\begin{enumerate}[label=(\alph*)]
+  \item Aplicamos el par básico $a^n u(n) \longleftrightarrow \dfrac{1}{1-az^{-1}}$ con ROC $\abs{z}>\abs{a}$ a cada sumando de $h(n)$:
+  \[
+    \left(\frac{1}{2}\right)^n u(n) \longleftrightarrow \frac{1}{1-\frac{1}{2}z^{-1}},\quad \abs{z}>\frac{1}{2},
+    \qquad
+    \frac{1}{2}\left(\frac{1}{4}\right)^n u(n) \longleftrightarrow \frac{1/2}{1-\frac{1}{4}z^{-1}},\quad \abs{z}>\frac{1}{4}.
+  \]
+  La ROC de la suma es la intersección de ambas regiones: $\{\abs{z}>\frac{1}{2}\}\cap\{\abs{z}>\frac{1}{4}\}=\{\abs{z}>\frac{1}{2}\}$. Agrupamos en una sola fracción en potencias de $z^{-1}$:
+  \[
+    \begin{aligned}
+      H(z) &= \frac{1}{1-\frac{1}{2}z^{-1}} + \frac{\frac{1}{2}}{1-\frac{1}{4}z^{-1}}
+            = \frac{\left(1-\frac{1}{4}z^{-1}\right) + \frac{1}{2}\left(1-\frac{1}{2}z^{-1}\right)}{\left(1-\frac{1}{2}z^{-1}\right)\left(1-\frac{1}{4}z^{-1}\right)} \\
+           &= \frac{1-\frac{1}{4}z^{-1}+\frac{1}{2}-\frac{1}{4}z^{-1}}{1-\frac{1}{2}z^{-1}-\frac{1}{4}z^{-1}+\frac{1}{8}z^{-2}}
+            = \boxed{\frac{\frac{3}{2}-\frac{1}{2}z^{-1}}{1-\frac{3}{4}z^{-1}+\frac{1}{8}z^{-2}}, \qquad \abs{z}>\frac{1}{2}.}
+    \end{aligned}
+  \]
+  (En potencias positivas de $z$, multiplicando arriba y abajo por $z^2$, resulta $H(z)=\frac{z(\frac{3}{2}z-\frac{1}{2})}{(z-\frac{1}{2})(z-\frac{1}{4})}$, con polos en $z=\frac{1}{2}$ y $z=\frac{1}{4}$, y ceros en $z=0$ y $z=\frac{1}{3}$.)
+
+  Para obtener la ecuación en diferencias, igualamos $H(z)=\frac{Y(z)}{X(z)}$ y multiplicamos en cruz:
+  \[
+    Y(z)\left(1-\frac{3}{4}z^{-1}+\frac{1}{8}z^{-2}\right) = X(z)\left(\frac{3}{2}-\frac{1}{2}z^{-1}\right).
+  \]
+  Aplicando la propiedad de retardo $z^{-k}X(z)\leftrightarrow x(n-k)$ (y análogamente para $Y(z)$), obtenemos:
+  \[
+    \boxed{y(n) - \frac{3}{4}y(n-1) + \frac{1}{8}y(n-2) = \frac{3}{2}x(n) - \frac{1}{2}x(n-1).}
+  \]
+
+  \item \emph{Forma 1 (en el dominio real):} un SLI es estable BIBO si y solo si $\sum_{n=-\infty}^{\infty}\abs{h(n)}<\infty$. Como todos los términos de $h(n)$ son no negativos y se anulan para $n<0$, aplicamos la suma de la serie geométrica $\sum_{n=0}^{\infty}r^n=\frac{1}{1-r}$ (válida para $\abs{r}<1$):
+  \[
+    \begin{aligned}
+      \sum_{n=-\infty}^{\infty}\abs{h(n)}
+        &= \sum_{n=0}^{\infty}\left[\left(\frac{1}{2}\right)^n + \frac{1}{2}\left(\frac{1}{4}\right)^n\right]
+         = \sum_{n=0}^{\infty}\left(\frac{1}{2}\right)^n + \frac{1}{2}\sum_{n=0}^{\infty}\left(\frac{1}{4}\right)^n \\
+        &= \frac{1}{1-\frac{1}{2}} + \frac{1/2}{1-\frac{1}{4}}
+         = 2 + \frac{1/2}{3/4}
+         = 2 + \frac{2}{3}
+         = \boxed{\frac{8}{3} < \infty.}
+    \end{aligned}
+  \]
+  Al ser finita la suma absoluta, \textbf{el sistema es estable BIBO}.
+
+  \emph{Forma 2 (en el plano $z$):} un SLI con transformada $H(z)$ es estable BIBO si y solo si la circunferencia unidad $\abs{z}=1$ está contenida en la ROC de $H(z)$ (pues entonces existe la TFVD $H(\Omega)=H(e^{j\Omega})$). Aquí la ROC es $\abs{z}>\frac{1}{2}$; como $1>\frac{1}{2}$, la circunferencia unidad $\abs{z}=1$ pertenece a la ROC y \textbf{el sistema es estable BIBO}.
+
+  \item \textbf{Sí}, pueden obtenerse otras \textbf{dos} respuestas al impulso distintas a partir de la misma ecuación en diferencias. La ecuación en diferencias solo determina la función racional
+  \[
+    H(z) = \frac{1}{1-\frac{1}{2}z^{-1}} + \frac{1/2}{1-\frac{1}{4}z^{-1}},
+  \]
+  cuyos polos están en $z_1=\frac{1}{4}$ y $z_2=\frac{1}{2}$. Como la ROC debe ser una región anular centrada en el origen libre de polos, existen exactamente tres elecciones posibles: la región exterior $\abs{z}>\frac{1}{2}$ (que corresponde a la $h(n)$ causal original) y otras dos regiones:
+  \begin{itemize}
+    \item \textbf{ROC anular $\dfrac{1}{4}<\abs{z}<\dfrac{1}{2}$ (sistema bilateral, no causal e inestable):}
+    el polo $z_1=\frac{1}{4}$ queda \emph{dentro} de la ROC ($\abs{z}>\frac{1}{4}\implies$ secuencia a derechas) y el polo $z_2=\frac{1}{2}$ queda \emph{fuera} de la ROC ($\abs{z}<\frac{1}{2}\implies$ secuencia a izquierdas, usando $-a^n u(-n-1)\leftrightarrow\frac{1}{1-az^{-1}}$ para $\abs{z}<\abs{a}$). Por tanto:
+    \[
+      \boxed{h_2(n) = \frac{1}{2}\left(\frac{1}{4}\right)^n u(n) - \left(\frac{1}{2}\right)^n u(-n-1), \qquad \frac{1}{4}<\abs{z}<\frac{1}{2}.}
+    \]
+    \item \textbf{ROC interior $\abs{z}<\dfrac{1}{4}$ (sistema anticausal e inestable):}
+    ambos polos quedan \emph{fuera} de la ROC ($\abs{z}<\frac{1}{4}$ y $\abs{z}<\frac{1}{2}$), luego ambos términos son secuencias a izquierdas:
+    \[
+      \boxed{h_3(n) = -\left[\left(\frac{1}{2}\right)^n + \frac{1}{2}\left(\frac{1}{4}\right)^n\right]u(-n-1), \qquad \abs{z}<\frac{1}{4}.}
+    \]
+  \end{itemize}
+  Ni $h_2(n)$ ni $h_3(n)$ contienen la circunferencia unidad $\abs{z}=1$ en su ROC, por lo que ambas son inestables BIBO. El diagrama de polos, ceros y las tres regiones del plano $z$ se muestra a continuación (en azul sombreado, la ROC original $\abs{z}>\frac{1}{2}$):
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}[scale=2.0]
+    % ROC original |z| > 1/2
+    \fill[cazul!10, even odd rule] (-1.45,-1.35) rectangle (1.45,1.35) (0,0) circle (0.5);
+    % Ejes
+    \draw[-Latex, black!65] (-1.45,0) -- (1.48,0) node[right] {\small $\Re(z)$};
+    \draw[-Latex, black!65] (0,-1.35) -- (0,1.38) node[above] {\small $\Im(z)$};
+    % Circunferencias de polos y unidad
+    \draw[dashed, crosa!75] (0,0) circle (0.25);
+    \draw[dashed, crosa!75] (0,0) circle (0.5);
+    \draw[thick, cverde!85!black] (0,0) circle (1.0);
+    % Etiquetas de radios
+    \node[font=\scriptsize, cverde!80!black, anchor=south west] at (0.72,0.72) {$\abs{z}=1$};
+    \node[font=\scriptsize, cazul!90!black] at (-0.92,0.95) {ROC$_1$: $\abs{z}>\frac{1}{2}$};
+    \node[font=\scriptsize, crosa!85!black] at (0,-0.37) {$\frac{1}{4}$};
+    \node[font=\scriptsize, crosa!85!black] at (0,-0.63) {$\frac{1}{2}$};
+    % Polos (x) y ceros (o)
+    \node[crosa, font=\bfseries] at (0.25,0) {$\times$};
+    \node[crosa, font=\bfseries] at (0.50,0) {$\times$};
+    \draw[cazul, thick, fill=white] (0,0) circle (0.04);
+    \draw[cazul, thick, fill=white] (0.333,0) circle (0.04);
+    % Leyenda de polos/ceros
+    \node[font=\scriptsize, below] at (0.25,-0.04) {$\frac{1}{4}$};
+    \node[font=\scriptsize, above] at (0.333,0.05) {$\frac{1}{3}$};
+    \node[font=\scriptsize, below right] at (0.50,-0.02) {$\frac{1}{2}$};
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \emph{Forma 1 (en el dominio real):} como el sistema es lineal e invariante y la entrada es $x(n)=2\delta(n)+\delta(n-1)$, la salida es simplemente la combinación lineal correspondiente de respuestas al impulso desplazadas:
+  \[
+    \begin{aligned}
+      y(n) &= (x\conv h)(n) = 2h(n) + h(n-1) \\
+           &= 2\left[\left(\frac{1}{2}\right)^n + \frac{1}{2}\left(\frac{1}{4}\right)^n\right]u(n)
+              + \left[\left(\frac{1}{2}\right)^{n-1} + \frac{1}{2}\left(\frac{1}{4}\right)^{n-1}\right]u(n-1).
+    \end{aligned}
+  \]
+  Para simplificarla y poder compararla directamente con la Transformada Z, reescribimos las potencias desplazadas:
+  \[
+    \left(\frac{1}{2}\right)^{n-1} = 2\left(\frac{1}{2}\right)^n,
+    \qquad
+    \frac{1}{2}\left(\frac{1}{4}\right)^{n-1} = \frac{1}{2}\cdot 4\left(\frac{1}{4}\right)^n = 2\left(\frac{1}{4}\right)^n.
+  \]
+  Ahora evaluamos $y(n)$ en los tres rangos de $n$:
+  \begin{itemize}
+    \item \emph{Para $n<0$:} tanto $u(n)$ como $u(n-1)$ son cero, luego $y(n)=0$.
+    \item \emph{Para $n=0$:} $u(0)=1$ y $u(-1)=0$, luego $y(0) = 2\left(1+\frac{1}{2}\right) = 3$.
+    \item \emph{Para $n\ge 1$:} $u(n)=u(n-1)=1$, por lo que sumamos coeficientes de las mismas bases:
+    \[
+      y(n) = \bigl[2+2\bigr]\left(\frac{1}{2}\right)^n + \bigl[1+2\bigr]\left(\frac{1}{4}\right)^n
+           = 4\left(\frac{1}{2}\right)^n + 3\left(\frac{1}{4}\right)^n \qquad (n\ge 1).
+    \]
+  \end{itemize}
+  Observamos que si extendemos la fórmula $4(\frac{1}{2})^n + 3(\frac{1}{4})^n$ hasta $n=0$, daría $4+3=7$, mientras que el valor real es $y(0)=3 = 7-4$. Restando $4\delta(n)$ obtenemos la expresión cerrada unificada para todo $n\in\Z$:
+  \[
+    \boxed{y(n) = -4\delta(n) + \left[4\left(\frac{1}{2}\right)^n + 3\left(\frac{1}{4}\right)^n\right]u(n).}
+  \]
+
+  \emph{Forma 2 (mediante Transformada Z):} la transformada de la entrada es $X(z)=2+z^{-1}$, con ROC $\abs{z}>0$ (todo $\C\setminus\{0\}$). Multiplicamos $Y(z)=X(z)H(z)$ (ROC: $\{\abs{z}>0\}\cap\{\abs{z}>\frac{1}{2}\}=\{\abs{z}>\frac{1}{2}\}$):
+  \[
+    Y(z) = (2+z^{-1})\left[\frac{1}{1-\frac{1}{2}z^{-1}} + \frac{1/2}{1-\frac{1}{4}z^{-1}}\right]
+         = \frac{2+z^{-1}}{1-\frac{1}{2}z^{-1}} + \frac{1+\frac{1}{2}z^{-1}}{1-\frac{1}{4}z^{-1}}.
+  \]
+  ¡Atención! En ambas fracciones el grado del numerador en $z^{-1}$ es igual al grado del denominador ($1=1$), por lo que hay que \emph{efectuar la división polinómica en $z^{-1}$} (sacar la parte constante) antes de antitransformar:
+  \begin{itemize}
+    \item Primera fracción: buscamos $A_1, B_1$ tales que $\dfrac{2+z^{-1}}{1-\frac{1}{2}z^{-1}} = A_1 + \dfrac{B_1}{1-\frac{1}{2}z^{-1}}$. Igualando coeficientes de $z^{-1}$:
+    \[
+      2+z^{-1} = A_1\left(1-\frac{1}{2}z^{-1}\right) + B_1 = (A_1+B_1) - \frac{A_1}{2}z^{-1}
+      \implies -\frac{A_1}{2}=1 \implies A_1=-2,\quad B_1=2-A_1=4.
+    \]
+    \item Segunda fracción: buscamos $A_2, B_2$ tales que $\dfrac{1+\frac{1}{2}z^{-1}}{1-\frac{1}{4}z^{-1}} = A_2 + \dfrac{B_2}{1-\frac{1}{4}z^{-1}}$:
+    \[
+      1+\frac{1}{2}z^{-1} = A_2\left(1-\frac{1}{4}z^{-1}\right) + B_2 = (A_2+B_2) - \frac{A_2}{4}z^{-1}
+      \implies -\frac{A_2}{4}=\frac{1}{2} \implies A_2=-2,\quad B_2=1-A_2=3.
+    \]
+  \end{itemize}
+  Sumando ambos resultados ($A_1+A_2=-4$):
+  \[
+    Y(z) = -4 + \frac{4}{1-\frac{1}{2}z^{-1}} + \frac{3}{1-\frac{1}{4}z^{-1}}, \qquad \abs{z}>\frac{1}{2}.
+  \]
+  Como $\abs{z}>\frac{1}{2}$ es exterior a ambos polos, antitransformamos cada término como secuencia a derechas (y la constante $-4$ como $-4\delta(n)$):
+  \[
+    \boxed{y(n) = -4\delta(n) + 4\left(\frac{1}{2}\right)^n u(n) + 3\left(\frac{1}{4}\right)^n u(n),}
+  \]
+  que coincide exactamente con el resultado obtenido en el dominio real.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo en 10 segundos:} evaluamos $y(0)$, $y(1)$ e $y(2)$ con nuestra fórmula cerrada y con la ecuación en diferencias (partiendo de reposo $y(-1)=y(-2)=0$ y con $x(0)=2$, $x(1)=1$, $x(n)=0$ para $n\ge 2$):
+  \begin{itemize}
+    \item $n=0$: fórmula $-4+4+3=3$; ecuación $\frac{3}{2}(2)=3$. $\checkmark$
+    \item $n=1$: fórmula $4(\frac{1}{2})+3(\frac{1}{4})=\frac{11}{4}$; ecuación $\frac{3}{4}(3)+\frac{3}{2}(1)-\frac{1}{2}(2)=\frac{9}{4}+\frac{1}{2}=\frac{11}{4}$. $\checkmark$
+    \item $n=2$: fórmula $4(\frac{1}{4})+3(\frac{1}{16})=\frac{19}{16}$; ecuación $\frac{3}{4}(\frac{11}{4})-\frac{1}{8}(3)-\frac{1}{2}(1)=\frac{33}{16}-\frac{6}{16}-\frac{8}{16}=\frac{19}{16}$. $\checkmark$
+  \end{itemize}
+  \item \emph{Error típico 1:} olvidar la división polinómica en (d) y descomponer $\frac{2+z^{-1}}{1-\frac{1}{2}z^{-1}}$ como si fuera propia, perdiendo el término $-4\delta(n)$ (o no notar que $2h(n)+h(n-1)$ y la expresión con $u(n)$ difieren precisamente en $n=0$).
+  \item \emph{Error típico 2:} olvidar el signo menos en la antitransformada de secuencias a izquierdas: $\frac{1}{1-az^{-1}}$ con $\abs{z}<\abs{a}$ corresponde a $-a^n u(-n-1)$, no a $+a^n u(-n-1)$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2022, Ej.\ 2 (Tema~7)}
+\label{exap:jul2022-ej2}
+Un sistema no lineal produce $g(x)=f(x)+\dfrac{1}{4\pi}f^2(x)$. La entrada $f(x)$ es real y su espectro vale $F(\xi)=1$ en $\xi_1\le\abs{\xi}\le\xi_2$ y $0$ en el resto ($0<\xi_1<\xi_2$).
+\begin{enumerate}[label=(\alph*)]
+  \item Para $\xi_1=8\pi$ y $\xi_2=12\pi$, calcule la salida $g(x)$ y su espectro $G(\xi)$, y represente $G(\xi)$.
+  \item Proponga un sistema lineal e invariante que recupere $f(x)$ a partir de $g(x)$.
+  \item ¿Qué condiciones deben cumplir $\xi_1$ y $\xi_2$ para poder recuperar la entrada?
+\end{enumerate}
+{\small\color{gris}(El enunciado original tenía algún apartado más que no se ha conservado.)}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Tenemos una señal paso banda $f(x)$ cuyo espectro está formado por dos pulsos rectangulares simétricos en $\pm[\xi_1,\xi_2]$. Al pasar por una no linealidad cuadrática $g(x)=f(x)+\frac{1}{4\pi}f^2(x)$, el término cuadrático $f^2(x)$ produce en frecuencia una \emph{autoconvolución} $\frac{1}{2\pi}(F\conv F)(\xi)$ (sin olvidar el factor $\frac{1}{2\pi}$ de la propiedad de producto).
+\begin{itemize}
+  \item La clave de este problema es que disponemos de \emph{dos rutas independientes y complementarias} para el apartado (a): calcular $f(x)$ por transformada inversa, elevarla al cuadrado usando $\cos^2\alpha=\frac{1}{2}(1+\cos 2\alpha)$ y transformar $g(x)$; o bien convolucionar directamente $F\conv F$ en frecuencia. Hacer ambas nos sirve de verificación cruzada inmediata.
+  \item Para (b) y (c), una vez dibujado $G(\xi)$, el diseño del filtro recuperador y la condición de no solapamiento son puramente geométricos: basta comprobar que las bandas generadas por $F\conv F$ no invaden el soporte $[\xi_1,\xi_2]$ de $F(\xi)$.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Expresar $F(\xi)$ con pulsos $\rect$ centrados en $\pm\xi_c$ de anchura $B=\xi_2-\xi_1$, hallar $f(x)$ por síntesis y sustituir en $g(x)=f(x)+\frac{1}{4\pi}f^2(x)$.
+  \item Calcular el espectro $G(\xi)=F(\xi)+\frac{1}{8\pi^2}(F\conv F)(\xi)$ desarrollando los cuatro cruces de la autoconvolución, comprobar la coherencia con $g(x)$ y dibujar $G(\xi)$.
+  \item Proponer un filtro paso banda SLI $H(\xi)$ que aísle $F(\xi)$ y dar su respuesta al impulso $h(x)$.
+  \item Determinar los soportes de $F\conv F$ en función de $\xi_1$ y $\xi_2$ e imponer que sean disjuntos de $[\xi_1,\xi_2]$.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Cálculo de $f(x)$ y $g(x)$ en el dominio real.}
+  Para $\xi_1=8\pi$ y $\xi_2=12\pi$, cada banda tiene anchura y frecuencia central:
+  \[
+    B = \xi_2 - \xi_1 = 12\pi - 8\pi = 4\pi, \qquad
+    \xi_c = \frac{\xi_1+\xi_2}{2} = \frac{8\pi+12\pi}{2} = 10\pi.
+  \]
+  Podemos escribir $F(\xi)$ como suma de dos pulsos rectangulares de altura $1$ y anchura $B$:
+  \[
+    F(\xi) = \rect\!\left(\frac{\xi-\xi_c}{B}\right) + \rect\!\left(\frac{\xi+\xi_c}{B}\right)
+           = \rect\!\left(\frac{\xi-10\pi}{4\pi}\right) + \rect\!\left(\frac{\xi+10\pi}{4\pi}\right).
+  \]
+  Hallamos $f(x)$ mediante la fórmula de síntesis (también sale directo por modulación de $\rect(\xi/B)$):
+  \[
+    \begin{aligned}
+      f(x) &= \frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)\,e^{j\xi x}\dif\xi
+            = \frac{1}{2\pi}\left(\int_{-12\pi}^{-8\pi} e^{j\xi x}\dif\xi + \int_{8\pi}^{12\pi} e^{j\xi x}\dif\xi\right) \\
+           &= \frac{1}{\pi}\int_{8\pi}^{12\pi} \cos(\xi x)\dif\xi
+            = \frac{1}{\pi}\left[\frac{\sin(\xi x)}{x}\right]_{8\pi}^{12\pi}
+            = \frac{\sin(12\pi x) - \sin(8\pi x)}{\pi x}.
+    \end{aligned}
+  \]
+  Usando la identidad trigonométrica $\sin\alpha - \sin\beta = 2\sin\!\bigl(\frac{\alpha-\beta}{2}\bigr)\cos\!\bigl(\frac{\alpha+\beta}{2}\bigr)$ con $\frac{12\pi-8\pi}{2}=2\pi$ y $\frac{12\pi+8\pi}{2}=10\pi$:
+  \[
+    f(x) = \frac{2\sin(2\pi x)\cos(10\pi x)}{\pi x}
+         = 4\,\frac{\sin(2\pi x)}{2\pi x}\,\cos(10\pi x)
+         = 4\sinc(2\pi x)\cos(10\pi x).
+  \]
+  (Con la fórmula general de un paso banda ideal de anchura $B$ centrado en $\xi_c$: $f(x)=\frac{B}{\pi}\sinc(\frac{B}{2}x)\cos(\xi_c x)$, que con $B=4\pi$, $\xi_c=10\pi$ da exactamente lo mismo.)
+
+  Ahora elevamos $f(x)$ al cuadrado y aplicamos $\cos^2\alpha = \frac{1}{2}(1+\cos 2\alpha)$:
+  \[
+    f^2(x) = 16\sinc^2(2\pi x)\cos^2(10\pi x)
+           = 8\sinc^2(2\pi x)\bigl[1 + \cos(20\pi x)\bigr].
+  \]
+  Sustituyendo en $g(x)=f(x)+\frac{1}{4\pi}f^2(x)$ (donde $\frac{8}{4\pi}=\frac{2}{\pi}$):
+  \[
+    \boxed{g(x) = 4\sinc(2\pi x)\cos(10\pi x) + \frac{2}{\pi}\sinc^2(2\pi x)\bigl[1+\cos(20\pi x)\bigr].}
+  \]
+
+  \textbf{Cálculo del espectro $G(\xi)$.}
+  Por linealidad y la propiedad de producto en el dominio real, $\TF\{f^2(x)\} = \frac{1}{2\pi}(F\conv F)(\xi)$. Así:
+  \[
+    G(\xi) = F(\xi) + \frac{1}{4\pi}\cdot\frac{1}{2\pi}(F\conv F)(\xi) = F(\xi) + \frac{1}{8\pi^2}(F\conv F)(\xi).
+  \]
+  Llamemos $P_+(\xi)=\rect\!\bigl(\frac{\xi-\xi_c}{B}\bigr)$ y $P_-(\xi)=\rect\!\bigl(\frac{\xi+\xi_c}{B}\bigr)$, de modo que $F=P_+ + P_-$. Desarrollamos la autoconvolución aprovechando la bilinealidad y conmutatividad de $\conv$:
+  \[
+    F\conv F = (P_+ + P_-)\conv(P_+ + P_-) = (P_+\conv P_+) + (P_-\conv P_-) + 2(P_+\conv P_-).
+  \]
+  Recordemos el resultado básico de la autoconvolución de un pulso rectangular centrado en el origen de anchura $B$:
+  \[
+    \rect\!\left(\frac{\xi}{B}\right) \conv \rect\!\left(\frac{\xi}{B}\right)
+      = B\,\tri\!\left(\frac{\xi}{2B}\right),
+  \]
+  es decir, un triángulo isósceles de altura $B$ (el área del pulso) y soporte $[-B,B]$ (anchura total $2B$). Como la convolución de dos funciones desplazadas en $a$ y $b$ se desplaza en $a+b$:
+  \begin{itemize}
+    \item $P_+\conv P_+$ está centrado en $\xi_c+\xi_c = 2\xi_c = 20\pi$: vale $B\,\tri\!\bigl(\frac{\xi-20\pi}{2B}\bigr)$, con soporte $[16\pi,24\pi]$.
+    \item $P_-\conv P_-$ está centrado en $-\xi_c-\xi_c = -2\xi_c = -20\pi$: vale $B\,\tri\!\bigl(\frac{\xi+20\pi}{2B}\bigr)$, con soporte $[-24\pi,-16\pi]$.
+    \item $P_+\conv P_-$ está centrado en $\xi_c-\xi_c = 0$: vale $B\,\tri\!\bigl(\frac{\xi}{2B}\bigr)$, con soporte $[-4\pi,4\pi]$.
+  \end{itemize}
+  Multiplicando por el factor global $\frac{1}{8\pi^2}$ y sustituyendo $B=4\pi$ (de modo que $\frac{B}{8\pi^2}=\frac{4\pi}{8\pi^2}=\frac{1}{2\pi}$ y $2B=8\pi$), obtenemos:
+  \[
+    \boxed{
+      G(\xi) = F(\xi) + \frac{1}{2\pi}\left[
+        \tri\!\left(\frac{\xi-20\pi}{8\pi}\right)
+        + \tri\!\left(\frac{\xi+20\pi}{8\pi}\right)
+        + 2\,\tri\!\left(\frac{\xi}{8\pi}\right)
+      \right].
+    }
+  \]
+  \emph{Comprobación cruzada desde $g(x)$:} el par triangular $\frac{W}{\pi}\sinc^2(Wx)\leftrightarrow\tri\!\bigl(\frac{\xi}{4W}\bigr)$ con $W=2\pi$ da $2\sinc^2(2\pi x)\leftrightarrow\tri\!\bigl(\frac{\xi}{8\pi}\bigr)$. Dividiendo por $\pi$, el término $\frac{2}{\pi}\sinc^2(2\pi x)$ produce el triángulo central $\frac{1}{\pi}\tri\!\bigl(\frac{\xi}{8\pi}\bigr)$ (altura $\frac{1}{\pi}$ en $[-4\pi,4\pi]$), y al modularlo por $\cos(20\pi x)$ se desdobla en dos copias de mitad de altura ($\frac{1}{2\pi}$) centradas en $\pm 20\pi$. Ambas vías coinciden exactamente.
+
+  \textbf{Representación gráfica de $G(\xi)$:}
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[senal, series, unbounded coords=jump, width=12.6cm, height=4.4cm,
+      xmin=-27, xmax=27, ymin=-0.1, ymax=1.32,
+      xlabel={$\xi/\pi$}, ylabel={$G(\xi)$},
+      xtick={-24,-20,-16,-12,-8,-4,4,8,12,16,20,24},
+      ytick={0.159,0.318,1}, yticklabels={$\frac{1}{2\pi}$,$\frac{1}{\pi}$,$1$},
+      legend style={at={(1,1)}, anchor=north east}]
+      \addplot coordinates {(-12,0) (-12,1) (-8,1) (-8,0) (0,nan) (8,0) (8,1) (12,1) (12,0)};
+      \addplot coordinates {(-24,0) (-20,0.159) (-16,0) (-10,nan) (-4,0) (0,0.318) (4,0) (10,nan) (16,0) (20,0.159) (24,0)};
+      \legend{$F(\xi)$, $\frac{1}{8\pi^2}(F\conv F)(\xi)$}
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item Observando la gráfica de $G(\xi)$, los soportes de la señal deseada $F(\xi)$, que son $[-12\pi,-8\pi]\cup[8\pi,12\pi]$, están completamente separados de los soportes de la distorsión cuadrática, $[-24\pi,-16\pi]\cup[-4\pi,4\pi]\cup[16\pi,24\pi]$: de hecho existen dos generosas \emph{bandas de guarda} de anchura $4\pi$ en $(4\pi,8\pi)$ y $(12\pi,16\pi)$ (y sus simétricas negativas).
+
+  Por tanto, basta hacer pasar $g(x)$ por un \textbf{filtro paso banda ideal} SLI con ganancia unidad en las bandas de $F(\xi)$ y ganancia nula fuera:
+  \[
+    \boxed{
+      H(\xi) = \rect\!\left(\frac{\xi-10\pi}{4\pi}\right) + \rect\!\left(\frac{\xi+10\pi}{4\pi}\right)
+      \;\longleftrightarrow\;
+      h(x) = 4\sinc(2\pi x)\cos(10\pi x).
+    }
+  \]
+  Así $H(\xi)G(\xi)=F(\xi)$, recuperando exactamente $f(x)=(g\conv h)(x)$. (Más en general, sirve cualquier SLI cuya respuesta en frecuencia satisfaga $H(\xi)=1$ en $\abs{\xi}\in[8\pi,12\pi]$ y $H(\xi)=0$ en $\abs{\xi}\in[0,4\pi]\cup[16\pi,24\pi]$; aprovechar las bandas de guarda permite diseñar filtros con transiciones suaves, realizables en la práctica.)
+
+  \item En el caso general $0<\xi_1<\xi_2$, cada banda de $F(\xi)$ tiene anchura $B=\xi_2-\xi_1$ y centro $\xi_c=\frac{\xi_1+\xi_2}{2}$. Los soportes de los tres triángulos de $F\conv F$ son:
+  \begin{itemize}
+    \item Triángulo central (en torno a $\xi=0$): $[-B,B] = \bigl[-(\xi_2-\xi_1),\,\xi_2-\xi_1\bigr]$.
+    \item Triángulo positivo (en torno a $2\xi_c$): $[2\xi_c-B,\,2\xi_c+B] = [2\xi_1,\,2\xi_2]$.
+    \item Triángulo negativo (en torno a $-2\xi_c$): $[-2\xi_2,\,-2\xi_1]$.
+  \end{itemize}
+  Para poder recuperar $f(x)$ mediante un filtro lineal, el soporte $[\xi_1,\xi_2]$ de $F(\xi)$ no debe solaparse ni con el triángulo central ni con el triángulo de $2\xi_c$ (por simetría par, esto garantiza automáticamente lo mismo en el semieje negativo):
+  \begin{enumerate}
+    \item El borde superior del triángulo central no debe superar $\xi_1$:
+    \[
+      \xi_2 - \xi_1 \le \xi_1 \iff \xi_2 \le 2\xi_1.
+    \]
+    \item El borde inferior del triángulo de $2\xi_c$ no debe invadir $\xi_2$:
+    \[
+      2\xi_1 \ge \xi_2 \iff \xi_2 \le 2\xi_1.
+    \]
+  \end{enumerate}
+  Ambas condiciones resultan ser idénticas. Por consiguiente, la condición necesaria y suficiente (junto con $0<\xi_1<\xi_2$) es:
+  \[
+    \boxed{\xi_2 \le 2\xi_1}
+    \qquad\text{(equivalentemente, } B = \xi_2-\xi_1 \le \xi_1\text{).}
+  \]
+  Es decir, la señal debe tener una anchura de banda de a lo sumo una octava. Con los datos de (a), $\xi_2=12\pi \le 16\pi=2\xi_1$, que se cumple con holgura.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo en 10 segundos:} en $x=0$, $f(0)=\frac{1}{2\pi}\int F(\xi)\dif\xi=\frac{1}{2\pi}(4\pi+4\pi)=4$, lo que coincide con $4\sinc(0)\cos(0)=4$. Entonces $g(0)=4+\frac{16}{4\pi}=4+\frac{4}{\pi}$. Comprobemos el área de $G(\xi)$ dividida por $2\pi$: el área de $F$ es $8\pi$, el área del triángulo central es $\frac{1}{2}\cdot 8\pi\cdot\frac{1}{\pi}=4$, y la de cada triángulo lateral es $\frac{1}{2}\cdot 8\pi\cdot\frac{1}{2\pi}=2$; en total $\frac{1}{2\pi}(8\pi+4+2+2)=4+\frac{4}{\pi}=g(0)$. ¡Perfecto!
+  \item \emph{Error típico 1:} olvidar el factor $\frac{1}{2\pi}$ en la propiedad de producto $\TF\{f^2\}=\frac{1}{2\pi}(F\conv F)$, lo que inflaría la altura de los triángulos en un factor $2\pi$ y rompería la consistencia con $g(x)$.
+  \item \emph{Error típico 2:} olvidar el factor $2$ en el cruce $(P_+\conv P_-)+(P_-\conv P_+)=2(P_+\conv P_-)$, dibujando los tres triángulos con la misma altura cuando el central debe tener el doble de altura que los laterales.
+  \item \emph{Error típico 3:} confundir $\sinc(u)=\frac{\sin u}{u}$ (no normalizada, convención del curso) con $\frac{\sin(\pi u)}{\pi u}$, lo que desajusta el argumento $2\pi x$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2022, Ej.\ 3 (Tema~7)}
+\label{exap:jul2022-ej3}
+Sea $f(x)=\dfrac{a}{a^2+x^2}$ con $a\in\R$, $a\neq 0$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule $F(\xi)$ para $a>0$.
+  \item Calcule $F(\xi)$ para $a<0$.
+  \item Escriba una única expresión válida para todo $a\neq 0$, sin separar casos.
+  \item La señal $f(x)$ atraviesa en cascada un SLI de respuesta al impulso $h(x)=\dfrac{b}{b^2+x^2}$ ($b\neq 0$) y un filtro de función de transferencia $H_2(\xi)=\rect\!\left(\dfrac{\xi}{2B}\right)$ ($B>0$). Halle el espectro $G(\xi)$ de la salida y la salida $g(x)$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+La función lorentziana $\frac{a}{a^2+x^2}$ es un clásico de examen para evaluar el uso de la \emph{propiedad de dualidad} y el cuidado con los signos de los parámetros.
+\begin{itemize}
+  \item Integrar directamente $\int_{-\infty}^{\infty}\frac{a}{a^2+x^2}e^{-j\xi x}\dif x$ requeriría integración compleja por residuos (teorema de Cauchy). En Señales y Sistemas el camino limpio y riguroso es la \textbf{dualidad} a partir de la exponencial bilateral $e^{-a\abs{x}}$, cuya TF se calcula con dos integrales elementales inmediatas.
+  \item La trampa intencionada del enunciado es el caso $a<0$: no se puede sustituir $a<0$ sin más en $\pi e^{-a\abs{\xi}}$, porque $-a>0$ produciría una exponencial creciente no integrable. Basta escribir $a=-\abs{a}$ y aprovechar la linealidad.
+  \item En (d), la cascada de dos SLI se convierte en un producto en frecuencia: el producto de dos exponenciales $e^{-\abs{a}\abs{\xi}}e^{-\abs{b}\abs{\xi}}=e^{-(\abs{a}+\abs{b})\abs{\xi}}$ y la ventana $\rect(\frac{\xi}{2B})$ simplemente truncan la integral de síntesis a $[-B,B]$, que es una integral elemental de exponencial por coseno.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Para $a>0$, calcular $\TF\{e^{-a\abs{x}}\}$ desde la definición y aplicar la propiedad de dualidad para hallar $\TF\{\frac{a}{a^2+x^2}\}$.
+  \item Para $a<0$, sustituir $a=-\abs{a}$ (con $\abs{a}>0$) y aplicar el resultado de (a) por linealidad.
+  \item Unificar (a) y (b) en una fórmula cerrada usando $\sgn(a)$ y $\abs{a}$.
+  \item En (d), multiplicar $G(\xi)=F(\xi)H_1(\xi)H_2(\xi)$ y calcular $g(x)=\ITF\{G(\xi)\}$ integrando sobre $[-B,B]$ mediante la parte real de una exponencial compleja.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Caso $a>0$.} Calculamos primero la Transformada de Fourier de la señal auxiliar $p(x)=e^{-a\abs{x}}$ ($a>0$), separando la integral en $x<0$ y $x>0$:
+  \[
+    \begin{aligned}
+      P(\xi) &= \int_{-\infty}^{\infty} e^{-a\abs{x}}e^{-j\xi x}\dif x
+              = \int_{-\infty}^{0} e^{(a-j\xi)x}\dif x + \int_{0}^{\infty} e^{-(a+j\xi)x}\dif x \\
+             &= \left[\frac{e^{(a-j\xi)x}}{a-j\xi}\right]_{-\infty}^{0} + \left[\frac{e^{-(a+j\xi)x}}{-(a+j\xi)}\right]_{0}^{\infty}.
+    \end{aligned}
+  \]
+  Como $a>0$, en el límite inferior $x\to-\infty$ se tiene $\abs{e^{(a-j\xi)x}}=e^{ax}\to 0$, y en el límite superior $x\to+\infty$ se tiene $\abs{e^{-(a+j\xi)x}}=e^{-ax}\to 0$. Por tanto:
+  \[
+    P(\xi) = \frac{1}{a-j\xi} + \frac{1}{a+j\xi} = \frac{(a+j\xi)+(a-j\xi)}{a^2+\xi^2} = \frac{2a}{a^2+\xi^2}.
+  \]
+  Ahora aplicamos la \textbf{propiedad de dualidad}: si $p(x)\longleftrightarrow P(\xi)$, entonces $P(x)\longleftrightarrow 2\pi\,p(-\xi)$. Sustituyendo $P(x)=\frac{2a}{a^2+x^2}$ y $p(-\xi)=e^{-a\abs{-\xi}}=e^{-a\abs{\xi}}$:
+  \[
+    \frac{2a}{a^2+x^2} \longleftrightarrow 2\pi\,e^{-a\abs{\xi}}.
+  \]
+  Dividiendo ambos miembros entre $2$ por linealidad, obtenemos:
+  \[
+    \boxed{F(\xi) = \pi\,e^{-a\abs{\xi}} \qquad (a>0).}
+  \]
+
+  \item \textbf{Caso $a<0$.} Si $a<0$, no podemos aplicar la fórmula anterior con exponente $-a\abs{\xi}$ porque $-a>0$ divergiría. En su lugar, escribimos $a=-\abs{a}$, donde $\abs{a}>0$:
+  \[
+    f(x) = \frac{a}{a^2+x^2} = \frac{-\abs{a}}{\abs{a}^2+x^2} = -\frac{\abs{a}}{\abs{a}^2+x^2}.
+  \]
+  Ahora el parámetro $\abs{a}$ es estrictamente positivo, así que aplicamos el apartado (a) con $\abs{a}$ en lugar de $a$ y sacamos el signo menos por linealidad:
+  \[
+    \boxed{F(\xi) = -\pi\,e^{-\abs{a}\abs{\xi}} = -\pi\,e^{a\abs{\xi}} \qquad (a<0).}
+  \]
+
+  \item \textbf{Expresión unificada para todo $a\in\R\setminus\{0\}$.}
+  Comparando (a) y (b), vemos que el exponente es siempre $-\abs{a}\abs{\xi}$ (siempre decreciente) y el signo delantero es $+1$ si $a>0$ y $-1$ si $a<0$, es decir, exactamente $\sgn(a)=\frac{a}{\abs{a}}$:
+  \[
+    \boxed{F(\xi) = \pi\,\sgn(a)\,e^{-\abs{a}\abs{\xi}}, \qquad a\in\R\setminus\{0\}.}
+  \]
+
+  \item \textbf{Cascada de dos SLI.}
+  En una conexión en cascada de sistemas lineales e invariantes, las funciones de transferencia se multiplican: $G(\xi)=F(\xi)\,H_1(\xi)\,H_2(\xi)$.
+  Aplicando el resultado de (c) a $h(x)=\frac{b}{b^2+x^2}$ ($b\neq 0$), tenemos $H_1(\xi)=\pi\,\sgn(b)\,e^{-\abs{b}\abs{\xi}}$. Para abreviar la notación definimos dos constantes auxiliares:
+  \[
+    c = \abs{a}+\abs{b} > 0, \qquad \sigma = \sgn(a)\sgn(b) \in \{-1, +1\}.
+  \]
+  Multiplicando los tres factores espectrales:
+  \[
+    \begin{aligned}
+      G(\xi) &= \bigl[\pi\,\sgn(a)\,e^{-\abs{a}\abs{\xi}}\bigr]\cdot\bigl[\pi\,\sgn(b)\,e^{-\abs{b}\abs{\xi}}\bigr]\cdot\rect\!\left(\frac{\xi}{2B}\right) \\
+             &= \boxed{\pi^2\,\sigma\,e^{-c\abs{\xi}}\,\rect\!\left(\frac{\xi}{2B}\right),}
+    \end{aligned}
+  \]
+  donde $c=\abs{a}+\abs{b}$ y $\sigma=\sgn(a)\sgn(b)$.
+
+  Para calcular la salida $g(x)$, aplicamos la integral inversa de Fourier. Como $\rect\!\bigl(\frac{\xi}{2B}\bigr)$ vale $1$ en $[-B,B]$ y $0$ fuera, los límites de integración se reducen a $[-B,B]$:
+  \[
+    g(x) = \frac{1}{2\pi}\int_{-B}^{B} \pi^2\,\sigma\,e^{-c\abs{\xi}}\,e^{j\xi x}\dif\xi
+         = \frac{\pi\sigma}{2}\int_{-B}^{B} e^{-c\abs{\xi}}\bigl[\cos(\xi x) + j\sin(\xi x)\bigr]\dif\xi.
+  \]
+  Observamos la paridad del integrando en el intervalo simétrico $[-B,B]$: $e^{-c\abs{\xi}}\cos(\xi x)$ es \emph{par} y $e^{-c\abs{\xi}}\sin(\xi x)$ es \emph{impar}. Por tanto, la integral del seno se anula y la del coseno vale el doble de la integral sobre $[0,B]$ (donde $\abs{\xi}=\xi$):
+  \[
+    g(x) = \pi\sigma \int_{0}^{B} e^{-c\xi}\cos(\xi x)\dif\xi.
+  \]
+  Para resolver esta integral sin riesgo de errores de signo en integraciones por partes, escribimos $\cos(\xi x)=\Re\{e^{j\xi x}\}$ y sacamos la parte real fuera de la integral:
+  \[
+    \begin{aligned}
+      \int_{0}^{B} e^{-c\xi}\cos(\xi x)\dif\xi
+        &= \Re\left\{\int_{0}^{B} e^{-(c-jx)\xi}\dif\xi\right\}
+         = \Re\left\{\left[\frac{e^{-(c-jx)\xi}}{-(c-jx)}\right]_{0}^{B}\right\} \\
+        &= \Re\left\{\frac{1 - e^{-(c-jx)B}}{c-jx}\right\}.
+    \end{aligned}
+  \]
+  Racionalizamos el denominador multiplicando numerador y denominador por el conjugado $c+jx$ (cuyo producto es $c^2+x^2\in\R$), y expandimos $e^{-(c-jx)B} = e^{-cB}e^{jBx} = e^{-cB}[\cos(Bx)+j\sin(Bx)]$:
+  \[
+    \begin{aligned}
+      \frac{1 - e^{-cB}\bigl[\cos(Bx)+j\sin(Bx)\bigr]}{c-jx}
+        &= \frac{\Bigl(1 - e^{-cB}\cos(Bx) - j\,e^{-cB}\sin(Bx)\Bigr)(c+jx)}{c^2+x^2}.
+    \end{aligned}
+  \]
+  Tomamos únicamente la parte real del numerador (recuerda que $(-j)(+j)=+1$):
+  \[
+    \begin{aligned}
+      \Re\Bigl\{\bigl(1 - e^{-cB}\cos(Bx) - j\,e^{-cB}\sin(Bx)\bigr)(c+jx)\Bigr\}
+        &= c\bigl(1 - e^{-cB}\cos(Bx)\bigr) + x\,e^{-cB}\sin(Bx) \\
+        &= c - e^{-cB}\bigl[c\cos(Bx) - x\sin(Bx)\bigr].
+    \end{aligned}
+  \]
+  Multiplicando por $\pi\sigma$, llegamos a la expresión cerrada final de la salida:
+  \[
+    \boxed{
+      g(x) = \pi\,\sgn(a)\sgn(b)\,\frac{c - e^{-cB}\bigl[c\cos(Bx) - x\sin(Bx)\bigr]}{c^2+x^2},
+      \qquad c = \abs{a}+\abs{b}.
+    }
+  \]
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo 1 (valor en $\xi=0$):} para (c), $F(0)=\int_{-\infty}^{\infty}\frac{a}{a^2+x^2}\dif x = \sgn(a)\bigl[\arctan\!\frac{x}{\abs{a}}\bigr]_{-\infty}^{\infty}=\pi\sgn(a)$, idéntico a $\pi\sgn(a)e^{0}$.
+  \item \emph{Chequeo 2 (límite $B\to\infty$ en (d)):} si abrimos el filtro paso bajo hasta infinito ($H_2\equiv 1$), $e^{-cB}\to 0$ (ya que $c>0$) y $g(x)\to\pi\sigma\frac{c}{c^2+x^2}$, que es exactamente la convolución de dos lorentzianas (sus anchuras $\abs{a}$ y $\abs{b}$ se suman).
+  \item \emph{Chequeo 3 (valor en $x=0$ en (d)):} nuestra fórmula da $g(0)=\pi\sigma\frac{c(1-e^{-cB})}{c^2}=\pi\sigma\frac{1-e^{-cB}}{c}$, que coincide con $\frac{1}{2\pi}\int_{-B}^{B}\pi^2\sigma e^{-c\abs{\xi}}\dif\xi = \pi\sigma\int_0^B e^{-c\xi}\dif\xi = \pi\sigma\frac{1-e^{-cB}}{c}$.
+  \item \emph{Error típico 1:} responder en (b) con $F(\xi)=\pi e^{-a\abs{\xi}}$ sin advertir que $a<0$ hace positivo el exponente, o olvidar el signo menos delante de $\pi$.
+  \item \emph{Error típico 2:} fallar el signo del término $x\sin(Bx)$ al racionalizar $\frac{1-e^{-cB}e^{jBx}}{c-jx}$: el truco más seguro es comprobar el signo de la derivada o verificar que $\bigl(e^{-c\xi}[x\sin(\xi x)-c\cos(\xi x)]/(c^2+x^2)\bigr)' = e^{-c\xi}\cos(\xi x)$.
+\end{itemize}
+\end{solucion}

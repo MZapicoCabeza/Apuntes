@@ -1,0 +1,82 @@
+% =====================================================================
+% ESTILO 3 — ELEGANTE ACADÉMICO
+% Century Schoolbook (TeX Gyre Schola), versalitas, granate + dorado. Margen exterior amplio con las
+% fuentes de los ejercicios al margen. Cajas con filetes horizontales.
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{tgschola}
+\newcommand{\despuesdeams}{\usepackage[italic,defaultmathsizes]{mathastext}}
+\usepackage{microtype}
+\linespread{1.08}
+\usepackage[a4paper,top=2.6cm,bottom=2.8cm,inner=2.4cm,outer=4.6cm,marginparwidth=3.2cm,marginparsep=0.6cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{granate}{RGB}{120,22,40}
+\definecolor{dorado}{RGB}{176,138,62}
+\definecolor{crema}{RGB}{251,248,240}
+\colorlet{cplot}{granate}
+\colorlet{cplotb}{dorado}
+\colorlet{cacento}{granate}
+\input{comun_paquetes}
+\hypersetup{colorlinks, linkcolor=granate, citecolor=granate, urlcolor=granate}
+\usepackage{marginnote}
+\renewcommand*{\marginfont}{\footnotesize\itshape\color{black!65}\raggedright}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\raggedleft}
+  {\color{dorado}\fontsize{70}{70}\selectfont\thechapter}{-6pt}
+  {\color{granate}\Huge\scshape}[{\vspace{2pt}\color{dorado}\titlerule[0.6pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{34pt}
+\titleformat{\section}{\normalfont\Large\scshape\color{granate}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\itshape\color{granate}}{\thesubsection}{1em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhfoffset[OR,EL]{\dimexpr\marginparwidth+\marginparsep\relax}
+\fancyhead[LE]{\small\thepage\qquad\scshape\nouppercase{\leftmark}}
+\fancyhead[RO]{\small\scshape\nouppercase{\rightmark}\qquad\upshape\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}}
+
+% --- Cajas -----------------------------------------------------------
+\tcbset{elegante/.style={enhanced, breakable, frame hidden, sharp corners, colback=#1,
+  borderline north={0.6pt}{0pt}{granate}, borderline south={0.6pt}{0pt}{granate},
+  left=4pt, right=4pt, top=6pt, bottom=6pt, before skip=12pt, after skip=12pt,
+  fonttitle=\scshape, coltitle=granate, detach title, before upper={\tcbtitle.\enspace},
+  separator sign={.}, description font=\itshape, description delimiters={— }{}, terminator sign={}}}
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{Definición}{elegante=white}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{Teorema}{elegante=crema, fontupper=\itshape, borderline north={1.2pt}{0pt}{granate}, borderline south={1.2pt}{0pt}{granate}}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{Propiedad}{elegante=white, fontupper=\itshape}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{Ejemplo}{elegante=white, borderline north={0.4pt}{0pt}{dorado}, borderline south={0.4pt}{0pt}{dorado}, coltitle=dorado!70!black}{ex}
+\newenvironment{demostracion}{\par\smallskip\noindent{\scshape\color{granate}Demostración.}\ }{\hfill{\color{dorado}$\blacklozenge$}\par\medskip}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[enhanced, breakable, blanker, left=12pt, borderline west={2pt}{0pt}{dorado},
+  before upper={{\scshape\color{dorado!70!black}Nota\IfValueT{#1}{ — \itshape #1}.}\enspace}, fontupper=\small]}{\end{tcolorbox}}
+
+\newcommand{\fuente}[1]{\marginnote{#1}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  {\color{dorado}\ifx\tmpA\tmpB$\bullet\circ\circ$\else\ifx\tmpA\tmpM$\bullet\bullet\circ$\else$\bullet\bullet\bullet$\fi\fi}\enspace{\small\itshape #1}}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}\par\bigskip\noindent
+  {\scshape\color{granate}Ejercicio \theejercicio}\fuente{#2}\hfill\dificultad{#1}\par\nopagebreak\smallskip}{\par}
+\NewDocumentEnvironment{solucion}{}{\par\smallskip\begin{tcolorbox}[enhanced, breakable, blanker, left=14pt,
+  borderline west={0.5pt}{4pt}{dorado}, before upper={{\itshape\color{granate}Solución.}\enspace}]}{\end{tcolorbox}}
+
+\usepackage{caption}
+\captionsetup{font={small,it}, labelfont={sc,color=granate}, labelsep=period}
+\setlength{\parskip}{2pt}\setlength{\parindent}{1.2em}
+
+\begin{document}
+\begin{titlepage}\raggedleft
+\vspace*{3cm}{\color{dorado}\rule{\linewidth}{0.6pt}}\par\vspace{1.5cm}
+{\color{granate}\fontsize{38}{44}\selectfont\scshape Señales\\ y Sistemas\par}\vspace{1cm}
+{\Large\itshape Libro de apuntes, teoría y ejercicios resueltos\par}\vspace{1.5cm}
+{\color{dorado}\rule{\linewidth}{0.6pt}}\par\vfill
+{\large\scshape Estilo 3 · Elegante académico\par}
+\end{titlepage}
+\tableofcontents
+\setcounter{chapter}{5}
+\input{contenido}
+\end{document}

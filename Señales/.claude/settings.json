@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/bin/python scripts/*)",
+      "Bash(.venv/bin/python -c *)",
+      "Bash(latexmk *)",
+      "Bash(pdftotext *)",
+      "Bash(pdfinfo *)"
+    ],
+    "deny": [
+      "Edit(libros/**)", "Write(libros/**)",
+      "Edit(profesor/**)", "Write(profesor/**)"
+    ]
+  }
+}

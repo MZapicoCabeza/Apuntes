@@ -1,0 +1,88 @@
+% =====================================================================
+% ESTILO 2 — MODERNO TÉCNICO
+% Palatino para el texto, Helvética (TeX Gyre Heros) para títulos y
+% etiquetas. Paleta petróleo + coral. Cajas planas con barra lateral.
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{mathpazo}
+\usepackage[scale=0.92]{tgheros}
+\renewcommand{\rmdefault}{pplx}
+\usepackage{microtype}
+\linespread{1.06}
+\usepackage[a4paper,top=2.6cm,bottom=2.6cm,inner=2.6cm,outer=2.8cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{petroleo}{RGB}{0,98,115}
+\definecolor{coral}{RGB}{232,93,74}
+\definecolor{tinta}{RGB}{35,42,52}
+\definecolor{verdem}{RGB}{38,140,100}
+\definecolor{ambar}{RGB}{214,150,20}
+\colorlet{cplot}{petroleo}
+\colorlet{cplotb}{coral}
+\colorlet{cacento}{petroleo}
+\input{comun_paquetes}
+\hypersetup{colorlinks, linkcolor=petroleo, citecolor=petroleo, urlcolor=petroleo}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\sffamily\color{tinta}}
+  {\begin{tikzpicture}[baseline=(n.base)]\node[fill=petroleo, text=white, inner sep=8pt, minimum width=1.9cm, minimum height=1.9cm, font=\sffamily\bfseries\fontsize{40}{40}\selectfont](n){\thechapter};\end{tikzpicture}}
+  {14pt}{\Huge\bfseries\raggedright}[\vspace{4pt}{\color{petroleo}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{tinta}}{\textcolor{petroleo}{\thesection}}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{tinta}}{\textcolor{petroleo}{\thesubsection}}{0.8em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[LE]{\sffamily\footnotesize\color{petroleo}\bfseries\thepage\quad\color{black!60}\mdseries\nouppercase{\leftmark}}
+\fancyhead[RO]{\sffamily\footnotesize\color{black!60}\nouppercase{\rightmark}\quad\color{petroleo}\bfseries\thepage}
+\renewcommand{\headrule}{{\color{black!15}\hrule height 0.6pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\color{petroleo}\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Cajas -----------------------------------------------------------
+\tcbset{moderno/.style={enhanced, breakable, frame hidden, sharp corners, colback=#1!6,
+  borderline west={3pt}{0pt}{#1}, left=10pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=12pt, after skip=12pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=#1!80!black, detach title, before upper={\tcbtitle\par\smallskip},
+  separator sign={\enspace·\enspace}, description font=\mdseries, description delimiters={}{}, terminator sign={}}}
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{DEFINICIÓN}{moderno=petroleo}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{TEOREMA}{moderno=coral}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{PROPIEDAD}{moderno=verdem}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{EJEMPLO}{moderno=tinta, colback=white, borderline west={1pt}{0pt}{tinta!50}}{ex}
+\newtcolorbox{demostracion}{enhanced, breakable, blanker, left=10pt, borderline west={0.6pt}{0pt}{coral!60, dashed},
+  before upper={{\sffamily\bfseries\small\color{coral!80!black}Demostración}\par\smallskip}, after upper={\hfill{\color{coral}$\blacksquare$}}}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[enhanced, breakable, frame hidden, colback=ambar!10, arc=3pt,
+  left=10pt, right=10pt,
+  before upper={{\sffamily\bfseries\small\color{ambar!70!black}NOTA\IfValueT{#1}{\enspace·\enspace\mdseries #1}}\par\smallskip}]}{\end{tcolorbox}}
+
+\newcommand{\fuente}[1]{{\sffamily\footnotesize\color{black!55}#1}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\def\dcol{verdem}\else\ifx\tmpA\tmpM\def\dcol{ambar}\else\def\dcol{coral}\fi\fi
+  \tikz[baseline=(b.base)]\node[fill=\dcol, text=white, rounded corners=5pt, inner xsep=6pt, inner ysep=2.5pt, font=\sffamily\bfseries\scriptsize](b){\MakeUppercase{#1}};}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}%
+  \begin{tcolorbox}[enhanced, breakable, colback=white, colframe=black!12, boxrule=0.6pt, arc=3pt,
+    colbacktitle=tinta, coltitle=white, fonttitle=\sffamily\bfseries\small, toptitle=3pt, bottomtitle=3pt,
+    title={Ejercicio \theejercicio\hfill\dificultad{#1}\enspace{\color{white!75}\mdseries\footnotesize #2}}]}{\end{tcolorbox}}
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[enhanced, breakable, frame hidden, colback=petroleo!4, arc=3pt,
+  before skip=-6pt, left=10pt, before upper={{\sffamily\bfseries\small\color{petroleo}Solución \theejercicio}\par\smallskip}]}{\end{tcolorbox}}
+
+\usepackage{caption}
+\captionsetup{font=small, labelfont={sf,bf,color=petroleo}, labelsep=period}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[petroleo] (current page.north west) rectangle ([yshift=-11cm]current page.north east);
+  \fill[coral] ([yshift=-11cm]current page.north west) rectangle ([yshift=-11.4cm]current page.north east);
+  \node[anchor=south west, text=white, font=\sffamily\bfseries\fontsize{40}{44}\selectfont, align=left] at ([xshift=2.5cm,yshift=-9cm]current page.north west) {Señales\\y Sistemas};
+  \node[anchor=north west, font=\sffamily\Large, text=tinta, align=left] at ([xshift=2.5cm,yshift=-12.5cm]current page.north west) {Libro de apuntes, teoría y ejercicios resueltos\\[6pt]\large\color{petroleo}Estilo 2 · Moderno técnico};
+\end{tikzpicture}
+\end{titlepage}
+\tableofcontents
+\setcounter{chapter}{5}
+\input{contenido}
+\end{document}

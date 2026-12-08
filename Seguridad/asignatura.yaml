@@ -1,0 +1,39 @@
+nombre: "Seguridad y Legislación en Gestión de Datos (Parte de Seguridad Informática)"
+siglas: "SLGD"
+titulacion: "Grado en Ciencia e Ingeniería de Datos"
+universidad: "Universidad de Oviedo"
+licencia: "CC BY-SA 4.0"
+idioma: "es"
+
+# Módulos pedagógicos activos:
+# - teorico: desarrollo riguroso de normas ISO 27000/ENS, criptografía, protocolos y preguntas de desarrollo
+# - test: bancos intensivos de opción múltiple con alertas de trampas y refutación de distractores
+# - casos: supuestos reales (análisis de riesgos MAGERIT, diseño criptográfico/PKI, despliegue TLS/Wi-Fi/OAuth, SIEM/auditoría)
+# - stem: verificación exacta en Python de matrices de Impacto/Riesgo (RF/RI), operaciones AES (GF(2^8)) y cálculos modulares RSA/DSA
+modulos:
+  - teorico
+  - test
+  - casos
+  - stem
+
+evaluacion:
+  examenes_reales: false
+  directorio_examenes: "examenes"
+  guia_examenes: "INDISPENSABLES_EXAMEN.md"
+  modo_dual_soluciones: true    # Compila Libro completo con soluciones y Cuaderno de autoevaluación/simulacro
+
+fuentes:
+  apuntes_profesor: "apuntes"
+  bibliografia: "bibliografia"
+  mapa_paginas: "scripts/mapa_fuentes.yaml"
+
+compilacion:
+  principal:
+    archivo: "main.tex"
+    jobname_con_soluciones: "Seguridad_con_soluciones"
+    jobname_sin_soluciones: "Seguridad_autoevaluacion"
+    outdir: "build"
+
+verificacion:
+  tipo: "mixta_sympy_documental"
+  directorio_tests: "scripts/verificacion"

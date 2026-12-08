@@ -1,0 +1,1713 @@
+% =====================================================================
+% conv_2024b.tex — Apéndice C: Exámenes resueltos paso a paso
+% Convocatorias: Mayo 2024 (Datos), Junio 2024 y Junio 2024 (Datos)
+% =====================================================================
+
+% =====================================================================
+\section{Convocatoria Mayo 2024 (Datos)}\label{sec:ex-may2024d}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Mayo 2024 (Datos) — Ejercicio 1
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024 (Datos), Ej.\ 1 (Teoría, 2,0 p · Tema 5)}
+\label{exap:m24d-1}
+En el contexto de la teoría de distribuciones:
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre la propiedad de la derivada generalizada (o derivada distribucional).
+  \item Usando esa propiedad, obtenga la derivada generalizada de las señales $s_1(x)=\delta(x)$, $s_2(x)=\rect\!\left(\frac{x-1}{2}\right)$ y $s_3(x)=\tri\!\left(\frac{x-1}{2}\right)$.
+  \item Escriba las expresiones de análisis y síntesis de la transformada de Fourier generalizada, explique su significado e indique sobre qué tipo de distribuciones pueden aplicarse.
+  \item A partir de las expresiones del apartado anterior, obtenga la transformada de Fourier generalizada de $\delta'(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este es un problema puramente teórico-operativo del Tema~\ref{cap:tema05} que evalúa si dominas el \emph{mecanismo dual} de la teoría de distribuciones: toda operación sobre una distribución $D$ se define trasladando la operación (con el signo adecuado) a una función de prueba suave $f$. Observa dos exigencias clave del enunciado:
+\begin{itemize}
+  \item En (b) pide explícitamente «usando esa propiedad», lo que significa que \textbf{no basta} con aplicar la regla rápida de saltos ni con dar el resultado de memoria; hay que plantear $\prodesc{f}{s_i'}_s=-\prodesc{f'}{s_i}_s$ e integrar explícitamente.
+  \item En (c) y (d) se exige distinguir con precisión entre el espacio de funciones de prueba de soporte compacto $C_c^\infty$ y el espacio de Schwartz $\Sesp$ (funciones rápidamente decrecientes), así como demostrar $\TF[\delta'(x)]=j\xi$ desde la definición dual de análisis, \emph{no} invocando la propiedad de derivación de la TF.
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), partir de una distribución regular $D$ generada por una función derivable $d(x)$, aplicar integración por partes contra $f\in C_c^\infty$ para anular el término de frontera, y elevar la identidad resultante a definición para distribuciones arbitrarias.
+  \item En (b), evaluar $-\prodesc{f'}{s_i}_s$ para cada una de las tres señales: directo en $\delta(x)$, por teorema fundamental del cálculo en $\rect$, y por integración por partes tramo a tramo en $\tri$.
+  \item En (c), escribir las definiciones duales de análisis y síntesis generalizadas, explicar su coherencia con la TF ordinaria vía teorema de Fubini y justificar por qué el dominio obligatorio es el espacio de distribuciones atemperadas $\Sesp'$.
+  \item En (d), encadenar la definición de análisis de (c) con la definición de $\delta'$ de (a), derivar bajo el signo integral y comprobar el resultado con la síntesis.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Demostración de la derivada generalizada.}
+  Sea $D$ una distribución regular generada por una función ordinaria $d(x)$ derivable con derivada continua $d'(x)$, y sea $f\in C_c^\infty(\R)$ una función de prueba arbitraria. Por definición de soporte compacto, existe un intervalo acotado $[a,b]$ tal que $f(x)=0$ para todo $x\notin(a,b)$; en particular, por continuidad, $f(a)=f(b)=0$.
+
+  Queremos que la derivada distribucional $D'$ coincida con la distribución regular generada por la derivada ordinaria $d'$. Escribimos su acción sobre $f$ e integramos por partes tomando $U=f(x)$ ($\dif U=f'(x)\dif x$) y $\dif V=d'(x)\dif x$ ($V=d(x)$):
+  \[
+    \begin{aligned}
+      \prodesc{f}{D'}_s
+      &= \int_{-\infty}^{\infty} f(x)\,d'(x)\dif x
+       = \int_{a}^{b} f(x)\,d'(x)\dif x \\
+      &= \underbrace{\Bigl[f(x)\,d(x)\Bigr]_{a}^{b}}_{=\,f(b)d(b)-f(a)d(a)\,=\,0}
+         -\int_{a}^{b} f'(x)\,d(x)\dif x \\
+      &= -\int_{-\infty}^{\infty} f'(x)\,d(x)\dif x
+       = -\prodesc{f'}{D}_s.
+    \end{aligned}
+  \]
+  (Si trabajamos en el espacio de Schwartz $f\in\Sesp$ con una distribución atemperada $D\in\Sesp'$, el término de frontera $\lim_{x\to\pm\infty}f(x)d(x)=0$ también se anula porque $f$ decrece más rápido que cualquier potencia inversa de $\abs{x}$, mientras que $d$ crece a lo sumo polinómicamente.)
+
+  Ahora observamos el punto crucial: como $f\in C_c^\infty$, su derivada $f'$ pertenece también a $C_c^\infty$, de modo que el miembro derecho $-\prodesc{f'}{D}_s$ está perfectamente definido para \emph{cualquier} distribución $D$ (sea regular no derivable o singular). Por tanto, se adopta como \textbf{definición} de la derivada generalizada $D'$:
+  \[
+    \boxed{\prodesc{f(x)}{D'(x)}_s = -\prodesc{f'(x)}{D(x)}_s \qquad \forall f\in C_c^\infty.}
+  \]
+  Además, $D'$ es efectivamente una distribución: es lineal (porque $f\mapsto f'$ y $D$ son lineales) y continua (si $f_k\to 0$ en $C_c^\infty$ con todas sus derivadas, entonces $f_k'\to 0$ también, luego $-\prodesc{f_k'}{D}_s\to 0$). Aplicando la fórmula de forma recursiva $k$ veces, toda distribución es infinitamente derivable en sentido generalizado y cumple
+  \[
+    \prodesc{f(x)}{D^{(k)}(x)}_s = (-1)^k \prodesc{f^{(k)}(x)}{D(x)}_s.
+  \]
+
+  \item \textbf{Derivadas generalizadas de $s_1$, $s_2$ y $s_3$.}
+  Tomamos una función de prueba arbitraria $f\in C_c^\infty$ y aplicamos en los tres casos $\prodesc{f}{s_i'}_s = -\prodesc{f'}{s_i}_s$.
+
+  \emph{Caso 1: $s_1(x)=\delta(x)$.}
+  Usando la propiedad de selección de la delta de Dirac, $\prodesc{\varphi}{\delta}_s = \varphi(0)$, aplicada a $\varphi=f'$:
+  \[
+    \prodesc{f}{s_1'}_s = -\prodesc{f'}{\delta}_s = -f'(0).
+  \]
+  Este funcional asigna a cada función de prueba el opuesto de su derivada en el origen. No puede representarse mediante ninguna función ordinaria integrable, sino que define la distribución singular \emph{doblete} (impar, de soporte $\{0\}$):
+  \[
+    \boxed{s_1'(x) = \delta'(x), \qquad \text{definida por } \prodesc{f}{\delta'}_s = -f'(0).}
+  \]
+
+  \emph{Caso 2: $s_2(x)=\rect\!\left(\frac{x-1}{2}\right)$.}
+  Identificamos primero el soporte de $s_2$: la condición $\abs{\frac{x-1}{2}}<\frac12$ equivale a $\abs{x-1}<1$, es decir, $0<x<2$. Así, $s_2(x)$ vale $1$ en $(0,2)$ (anchura $2$, centro $1$) y $0$ fuera. Al ser una distribución regular:
+  \[
+    \begin{aligned}
+      \prodesc{f}{s_2'}_s
+      &= -\prodesc{f'}{s_2}_s
+       = -\int_{-\infty}^{\infty} f'(x)\,\rect\!\left(\frac{x-1}{2}\right)\dif x
+       = -\int_{0}^{2} f'(x)\dif x \\
+      &= -\Bigl[f(2)-f(0)\Bigr]
+       = f(0)-f(2)
+       = \prodesc{f(x)}{\delta(x)}_s - \prodesc{f(x)}{\delta(x-2)}_s \\
+      &= \prodesc{f(x)}{\delta(x)-\delta(x-2)}_s.
+    \end{aligned}
+  \]
+  Como la igualdad se cumple para toda $f\in C_c^\infty$, concluimos:
+  \[
+    \boxed{s_2'(x) = \delta(x)-\delta(x-2).}
+  \]
+  Geométricamente, $s_2$ es constante en cada tramo y presenta dos discontinuidades de salto: un salto $+1$ en $x=0$ y un salto $-1$ en $x=2$; su derivada generalizada es puramente singular y concentra exactamente esos saltos en sendas deltas.
+
+  \emph{Caso 3: $s_3(x)=\tri\!\left(\frac{x-1}{2}\right)$.}
+  Con la convención del curso $\tri(u)=(1-2\abs{u})\,\rect(u)$ (base total $1$, soporte $[-\frac12,\frac12]$ y altura $1$), el pulso escalado y desplazado $\tri\!\left(\frac{x-1}{2}\right)$ tiene base total $2$, centro en $x=1$, soporte $[0,2]$ y vértice de altura $1$:
+  \[
+    s_3(x) = \tri\!\left(\frac{x-1}{2}\right) = \begin{cases}
+      x,   & 0\le x\le 1, \\
+      2-x, & 1\le x\le 2, \\
+      0,   & \text{en el resto.}
+    \end{cases}
+  \]
+  Aplicamos la definición de derivada generalizada partiendo la integral en los dos tramos donde $s_3\neq 0$:
+  \[
+    \prodesc{f}{s_3'}_s
+    = -\int_{0}^{1} x\,f'(x)\dif x - \int_{1}^{2} (2-x)\,f'(x)\dif x.
+  \]
+  Integramos por partes cada integral (derivando el polinomio e integrando $f'$):
+  \begin{itemize}
+    \item En $[0,1]$: $U=x$ ($\dif U=\dif x$), $\dif V=f'(x)\dif x$ ($V=f(x)$):
+    \[
+      \int_{0}^{1} x\,f'(x)\dif x
+      = \Bigl[x\,f(x)\Bigr]_{0}^{1} - \int_{0}^{1} f(x)\dif x
+      = f(1) - \int_{0}^{1} f(x)\dif x.
+    \]
+    \item En $[1,2]$: $U=2-x$ ($\dif U=-\dif x$), $\dif V=f'(x)\dif x$ ($V=f(x)$):
+    \[
+      \int_{1}^{2} (2-x)\,f'(x)\dif x
+      = \Bigl[(2-x)\,f(x)\Bigr]_{1}^{2} + \int_{1}^{2} f(x)\dif x
+      = -f(1) + \int_{1}^{2} f(x)\dif x.
+    \]
+  \end{itemize}
+  Sustituyendo ambos resultados con su signo menos delante:
+  \[
+    \begin{aligned}
+      \prodesc{f}{s_3'}_s
+      &= -\left(f(1) - \int_{0}^{1} f(x)\dif x\right)
+         -\left(-f(1) + \int_{1}^{2} f(x)\dif x\right) \\
+      &= \cancel{-f(1)} + \int_{0}^{1} f(x)\dif x + \cancel{f(1)} - \int_{1}^{2} f(x)\dif x \\
+      &= \int_{0}^{1} 1\cdot f(x)\dif x + \int_{1}^{2} (-1)\cdot f(x)\dif x.
+    \end{aligned}
+  \]
+  Los términos de frontera $\mp f(1)$ se cancelan exactamente porque $s_3$ es \emph{continua} en $x=1$ (y también en $x=0$ y $x=2$, donde vale $0$): por eso \textbf{no aparece ninguna delta}. El funcional resultante es la distribución regular dada por la función escalonada que vale $+1$ en $(0,1)$ (centro $\frac12$, anchura $1$) y $-1$ en $(1,2)$ (centro $\frac32$, anchura $1$):
+  \[
+    \boxed{s_3'(x) = \rect\!\left(x-\tfrac12\right) - \rect\!\left(x-\tfrac32\right).}
+  \]
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=6.0cm, height=3.5cm, xmin=-0.7, xmax=2.8, ymin=-1.5, ymax=1.5,
+    xlabel={$x$}, title={\small $s_2'(x)=\delta(x)-\delta(x-2)$}, xtick={1,2}, ytick={-1,1}]
+    \draw[-Latex, cdef, very thick] (axis cs:0,0) -- (axis cs:0,1) node[right, font=\scriptsize] {$+1$};
+    \draw[-Latex, cdef, very thick] (axis cs:2,0) -- (axis cs:2,-1) node[left, font=\scriptsize] {$-1$};
+  \end{axis}
+  \end{tikzpicture}\hspace{0.7cm}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=6.0cm, height=3.5cm, xmin=-0.7, xmax=2.8, ymin=-1.5, ymax=1.5,
+    xlabel={$x$}, title={\small $s_3'(x)$ (continua) y $s_3(x)$ (trazos)}, xtick={1,2}, ytick={-1,1}]
+    \addplot coordinates {(-0.6,0)(0,0)(0,1)(1,1)(1,-1)(2,-1)(2,0)(2.7,0)};
+    \addplot coordinates {(-0.6,0)(0,0)(1,1)(2,0)(2.7,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Transformada de Fourier generalizada: análisis, síntesis, significado y dominio.}
+  Para toda distribución atemperada $T(x)\in\Sesp'$ y toda distribución atemperada espectral $S(\xi)\in\Sesp'$, las ecuaciones de \textbf{análisis} ($\TF[T]$) y \textbf{síntesis} ($\ITF[S]$) se definen mediante su acción sobre funciones de prueba $\varphi(\xi),f(x)\in\Sesp$:
+  \[
+    \boxed{
+      \prodesc{\varphi(\xi)}{\TF[T](\xi)}_s = \prodesc{\TF[\varphi](x)}{T(x)}_s, \qquad
+      \prodesc{f(x)}{\ITF[S](x)}_s = \prodesc{\ITF[f](\xi)}{S(\xi)}_s, \qquad
+      \forall\,\varphi,f\in\Sesp,
+    }
+  \]
+  donde las transformadas ordinarias sobre las funciones de prueba son
+  \[
+    \TF[\varphi](x) = \int_{-\infty}^{\infty} \varphi(\xi)\,e^{-jx\xi}\dif\xi, \qquad
+    \ITF[f](\xi) = \frac{1}{2\pi}\int_{-\infty}^{\infty} f(x)\,e^{j\xi x}\dif x.
+  \]
+  \begin{itemize}
+    \item \emph{Significado:} al igual que con la derivada, no se intenta evaluar una integral clásica (que divergiría para $\delta$, $1$, $u(x)$, $\cos(\xi_0 x)$, etc.), sino que se define $\TF[T]$ trasladando el operador $\TF$ a la función de prueba $\varphi$. Cuando $T$ es una función ordinaria absolutamente integrable ($T\in L^1$), el teorema de Fubini permite intercambiar las integrales:
+    \[
+      \begin{aligned}
+        \prodesc{\varphi}{\TF[T]}_s
+        &= \int_{-\infty}^{\infty}\varphi(\xi)\left(\int_{-\infty}^{\infty} T(x)\,e^{-j\xi x}\dif x\right)\dif\xi \\
+        &= \int_{-\infty}^{\infty} T(x)\left(\int_{-\infty}^{\infty}\varphi(\xi)\,e^{-jx\xi}\dif\xi\right)\dif x
+         = \prodesc{\TF[\varphi]}{T}_s,
+      \end{aligned}
+    \]
+    lo que demuestra que la TF generalizada extiende de forma exacta a la TF clásica y preserva el teorema de inversión $\ITF[\TF[T]]=T$.
+    \item \emph{Sobre qué tipo de distribuciones se aplica:} únicamente sobre las \textbf{distribuciones atemperadas} (o de crecimiento lento), pertenecientes al espacio dual $\Sesp'$ de funcionales lineales y continuos sobre el espacio de Schwartz $\Sesp$. La razón matemática es decisiva: si $\varphi\in C_c^\infty$ (soporte compacto), su transformada $\TF[\varphi]$ es analítica y nunca tiene soporte compacto (salvo $\varphi\equiv 0$), por lo que $\TF[\varphi]\notin C_c^\infty$ y la expresión $\prodesc{\TF[\varphi]}{T}_s$ carecería de sentido para una distribución general $T\in (C_c^\infty)'$. En cambio, $\TF$ es un isomorfismo de $\Sesp$ en $\Sesp$: si $\varphi\in\Sesp$, entonces $\TF[\varphi]\in\Sesp$, y la definición dual funciona siempre. Son atemperadas $\delta^{(k)}$, $1$, $u(x)$, $\sgn(x)$, polinomios, exponenciales complejas $e^{j\xi_0 x}$ y toda distribución de soporte compacto (como $s_2$ y $s_3$); no son atemperadas funciones de crecimiento superpolinómico como $e^{x^2}$ o $e^x$.
+  \end{itemize}
+
+  \item \textbf{Cálculo de $\TF[\delta'(x)]$ a partir de las definiciones anteriores.}
+  Sea $\varphi\in\Sesp$ arbitraria y denotemos $\Phi(x) = \TF[\varphi](x) = \int_{-\infty}^{\infty}\varphi(\xi)\,e^{-jx\xi}\dif\xi \in \Sesp$.
+  Aplicamos primero la fórmula de análisis de (c) y después la definición de derivada generalizada de (a):
+  \[
+    \prodesc{\varphi(\xi)}{\TF[\delta'](\xi)}_s
+    = \prodesc{\Phi(x)}{\delta'(x)}_s
+    = -\prodesc{\Phi'(x)}{\delta(x)}_s
+    = -\Phi'(0).
+  \]
+  Ahora calculamos $\Phi'(x)$ derivando bajo el signo integral respecto de $x$ (lícito porque $\varphi\in\Sesp$ implica que $\xi\,\varphi(\xi)$ es absolutamente integrable):
+  \[
+    \Phi'(x) = \frac{\dif}{\dif x}\int_{-\infty}^{\infty}\varphi(\xi)\,e^{-jx\xi}\dif\xi
+             = \int_{-\infty}^{\infty}\varphi(\xi)\,(-j\xi)\,e^{-jx\xi}\dif\xi.
+  \]
+  Evaluando en $x=0$ ($e^0=1$):
+  \[
+    \Phi'(0) = -\int_{-\infty}^{\infty} j\xi\,\varphi(\xi)\dif\xi.
+  \]
+  Sustituyendo en $-\Phi'(0)$, los dos signos menos se cancelan:
+  \[
+    \prodesc{\varphi(\xi)}{\TF[\delta'](\xi)}_s
+    = -\left(-\int_{-\infty}^{\infty} j\xi\,\varphi(\xi)\dif\xi\right)
+    = \int_{-\infty}^{\infty} \varphi(\xi)\,(j\xi)\dif\xi
+    = \prodesc{\varphi(\xi)}{j\xi}_s
+    \qquad \forall\,\varphi\in\Sesp.
+  \]
+  Puesto que ambas distribuciones actúan idénticamente sobre toda función de prueba $\varphi\in\Sesp$, queda demostrado que
+  \[
+    \boxed{\TF[\delta'(x)] = j\xi.}
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación por síntesis en (d):} para $f\in\Sesp$,
+  \[
+    \prodesc{f}{\ITF[j\xi]}_s
+    = \int_{-\infty}^{\infty} j\xi\,\frac{1}{2\pi}\int_{-\infty}^{\infty} f(x)\,e^{j\xi x}\dif x\dif\xi.
+  \]
+  Con el cambio $\xi=-\eta$ ($\dif\xi=-\dif\eta$, manteniendo los límites de $-\infty$ a $+\infty$ tras invertirlos) y recordando $F(\eta)=\int f(x)e^{-j\eta x}\dif x$, se obtiene $-\frac{1}{2\pi}\int j\eta\,F(\eta)\dif\eta = -f'(0) = \prodesc{f}{\delta'}_s$, pues $f'(x)=\frac{1}{2\pi}\int j\eta F(\eta)e^{j\eta x}\dif\eta$. Coincide exactamente con $\ITF[j\xi]=\delta'$.
+  \item \emph{Comprobación rápida de (b):} si vuelves a derivar $s_3'(x)=\rect(x-\frac12)-\rect(x-\frac32)$ usando la regla de saltos, obtienes $s_3''(x)=\delta(x)-2\delta(x-1)+\delta(x-2)$, cuyas áreas suman $1-2+1=0$ (coherente con una señal de soporte compacto).
+  \item \emph{Errores típicos:} (1) poner deltas en $s_3'(x)$ confundiendo un vértice (cambio de pendiente) con una discontinuidad de salto; (2) olvidar el signo menos en el flanco de bajada de $s_3'$ o en $\prodesc{f}{\delta'}_s=-f'(0)$; (3) decir en (c) que la TF generalizada vale para «todas las distribuciones» en vez de especificar \textbf{distribuciones atemperadas} ($\Sesp'$); (4) en (d), equivocar el signo de la exponencial en $\TF[\varphi](x)$ (lleva $e^{-jx\xi}$, \emph{no} $e^{+jx\xi}$).
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Mayo 2024 (Datos) — Ejercicio 2
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024 (Datos), Ej.\ 2 (Teoría, 2,0 p · Tema 6)}
+\label{exap:m24d-2}
+Para una señal periódica $f_0(x)$ de periodo $X_0$ cuyo DSF tiene coeficientes $a(m)$, $m\in\Z$, se cumple la relación de Parseval
+\[
+  \int_{\per{X_0}}\abs{f_0(x)}^2\dif x = X_0\sum_{m=-\infty}^{\infty}\abs{a(m)}^2.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Demuéstrela partiendo \emph{únicamente} de las ecuaciones de análisis y síntesis del DSF. Cualquier otro resultado o propiedad que utilice, incluidos los del formulario, debe demostrarlo.
+  \item Utilizando la relación anterior, calcule la suma $\displaystyle\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Hay dos frases que mandan en este ejercicio:
+\begin{itemize}
+  \item En (a), «partiendo \emph{únicamente} de las ecuaciones de análisis y síntesis del DSF. Cualquier otro resultado o propiedad que utilice, incluidos los del formulario, debe demostrarlo». Esto prohíbe usar sin demostrar ni la ortogonalidad de las exponenciales complejas $\int_{\per{X_0}}e^{jk\xi_0 x}\dif x = X_0\delta(k)$ ni el producto de convolución. Por suerte, demostrar la ortogonalidad ocupa tres líneas, y aún más limpio es sustituir la síntesis solo en $f_0^*(x)$ para que aparezca directamente la ecuación de análisis (aunque conviene mostrar ambos pasos con rigor).
+  \item En (b), la forma $\frac{\sin^2(m\pi/4)}{m^2}$ es la firma inconfundible del módulo al cuadrado $\abs{a(m)}^2$ de un \textbf{tren de pulsos rectangulares} $f_0(x)=\rect_{0,\Delta}(x)$, cuyos coeficientes son $a(m)=\frac{\sin(m\pi\Delta/X_0)}{m\pi}$. Basta elegir la relación de ciclo $\frac{\Delta}{X_0}=\frac14$.
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), escribir explícitamente las ecuaciones de análisis y síntesis del DSF con $\xi_0=\frac{2\pi}{X_0}$; demostrar el lema de ortogonalidad $\int_{\per{X_0}} e^{jk\xi_0 x}\dif x = X_0\delta(k)$; sustituir $\abs{f_0(x)}^2=f_0(x)f_0^*(x)$ y llegar a la identidad de Parseval.
+  \item En (b), construir el tren de pulsos rectangulares con $\frac{\Delta}{X_0}=\frac14$, calcular $a(0)$ y $a(m)$ ($m\neq 0$) desde la ecuación de análisis, evaluar la integral en el dominio real $\int_{\per{X_0}}\abs{f_0(x)}^2\dif x$, separar $m=0$ en el lado espectral, usar la simetría $\abs{a(-m)}=\abs{a(m)}$ y despejar la serie pedida.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Demostración autocontenida de la relación de Parseval.}
+  Recordamos las dos únicas ecuaciones de partida (con $\xi_0=\frac{2\pi}{X_0}$):
+  \[
+    \text{Síntesis: } f_0(x)=\sum_{m=-\infty}^{\infty} a(m)\,e^{jm\xi_0 x}, \qquad
+    \text{Análisis: } a(m)=\frac{1}{X_0}\int_{\per{X_0}} f_0(x)\,e^{-jm\xi_0 x}\dif x.
+  \]
+  \emph{Paso 1 (Lema auxiliar: ortogonalidad de las exponenciales armónicas).}
+  Demostramos que para todo $k\in\Z$,
+  \[
+    I_k = \int_{\per{X_0}} e^{jk\xi_0 x}\dif x = X_0\,\delta(k) = \begin{cases} X_0, & k=0, \\ 0, & k\neq 0. \end{cases}
+  \]
+  Como el integrando es periódico de periodo $X_0$, la integral sobre cualquier intervalo de longitud $X_0$ coincide con la integral sobre $[0,X_0]$:
+  \begin{itemize}
+    \item Si $k=0$: $e^{j0}=1$, luego $I_0 = \int_0^{X_0} 1\dif x = X_0$.
+    \item Si $k\neq 0$: integramos directamente la exponencial compleja y usamos $\xi_0 X_0 = 2\pi$:
+    \[
+      I_k = \int_{0}^{X_0} e^{jk\xi_0 x}\dif x
+          = \left[\frac{e^{jk\xi_0 x}}{jk\xi_0}\right]_{0}^{X_0}
+          = \frac{e^{jk\xi_0 X_0}-1}{jk\xi_0}
+          = \frac{e^{j2\pi k}-1}{jk\xi_0}
+          = \frac{\cos(2\pi k)+j\sin(2\pi k)-1}{jk\xi_0}
+          = \frac{1+0-1}{jk\xi_0} = 0.
+    \]
+  \end{itemize}
+
+  \emph{Paso 2 (Deducción de Parseval).}
+  Usamos la identidad elemental de números complejos $\abs{z}^2 = z\,z^*$. Sustituimos la ecuación de síntesis en ambos factores, teniendo en cuenta que al conjugar $f_0(x)$ el exponente cambia de signo ($f_0^*(x)=\sum_{n=-\infty}^{\infty} a^*(n)\,e^{-jn\xi_0 x}$):
+  \[
+    \begin{aligned}
+      \int_{\per{X_0}} \abs{f_0(x)}^2\dif x
+      &= \int_{\per{X_0}} f_0(x)\,f_0^*(x)\dif x \\
+      &= \int_{\per{X_0}} \left(\sum_{m=-\infty}^{\infty} a(m)\,e^{jm\xi_0 x}\right)
+         \left(\sum_{n=-\infty}^{\infty} a^*(n)\,e^{-jn\xi_0 x}\right)\dif x \\
+      &= \sum_{m=-\infty}^{\infty}\sum_{n=-\infty}^{\infty} a(m)\,a^*(n)
+         \underbrace{\int_{\per{X_0}} e^{j(m-n)\xi_0 x}\dif x}_{=\,X_0\,\delta(m-n)\text{ (por el lema)}} \\
+      &= X_0 \sum_{m=-\infty}^{\infty} a(m)\,a^*(m)
+       = X_0 \sum_{m=-\infty}^{\infty} \abs{a(m)}^2.
+    \end{aligned}
+  \]
+  (Rigurosamente, el intercambio de sumas e integral es inmediato para las sumas parciales finitas $\abs{m},\abs{n}\le N$, y el paso al límite $N\to\infty$ queda justificado por la convergencia en norma $L^2(X_0)$ del DSF para señales de energía finita por periodo.)
+
+  \emph{Vía equivalente aún más corta usando directamente el análisis:} sustituyendo la síntesis solo en $f_0^*(x)$,
+  \[
+    \begin{aligned}
+      \int_{\per{X_0}} \abs{f_0(x)}^2\dif x
+      &= \int_{\per{X_0}} f_0(x)\left(\sum_{m=-\infty}^{\infty} a^*(m)\,e^{-jm\xi_0 x}\right)\dif x \\
+      &= \sum_{m=-\infty}^{\infty} a^*(m)\underbrace{\int_{\per{X_0}} f_0(x)\,e^{-jm\xi_0 x}\dif x}_{=\,X_0\,a(m)\text{ (ec. de análisis)}}
+       = X_0 \sum_{m=-\infty}^{\infty} \abs{a(m)}^2.
+    \end{aligned}
+  \]
+  Queda demostrada la relación de Parseval:
+  \[
+    \boxed{\int_{\per{X_0}} \abs{f_0(x)}^2\dif x = X_0\sum_{m=-\infty}^{\infty} \abs{a(m)}^2.}
+  \]
+
+  \item \textbf{Cálculo de la serie $\displaystyle\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2}$.}
+  \emph{Paso 1 (Elección de la señal periódica).}
+  Consideramos el tren periódico de pulsos rectangulares $f_0(x)$ de periodo $X_0$ y anchura de pulso $\Delta$ centrado en el origen, es decir, en el periodo $\bigl[-\frac{X_0}{2},\frac{X_0}{2}\bigr)$ vale
+  \[
+    f_0(x) = \begin{cases}
+      1, & \abs{x}<\dfrac{\Delta}{2}, \\[4pt]
+      0, & \dfrac{\Delta}{2}<\abs{x}<\dfrac{X_0}{2},
+    \end{cases}
+  \]
+  con relación de ciclo $\dfrac{\Delta}{X_0}=\dfrac{1}{4}$ (por ejemplo, $X_0=4$ y $\Delta=1$, aunque el resultado es independiente de $X_0$).
+
+  \emph{Paso 2 (Cálculo de los coeficientes $a(m)$ desde la ecuación de análisis).}
+  Para $m=0$ (valor medio):
+  \[
+    a(0) = \frac{1}{X_0}\int_{-X_0/2}^{X_0/2} f_0(x)\dif x
+         = \frac{1}{X_0}\int_{-\Delta/2}^{\Delta/2} 1\dif x
+         = \frac{\Delta}{X_0} = \frac{1}{4}.
+  \]
+  Para $m\neq 0$, integrando sobre el soporte $(-\Delta/2,\Delta/2)$:
+  \[
+    \begin{aligned}
+      a(m)
+      &= \frac{1}{X_0}\int_{-\Delta/2}^{\Delta/2} e^{-jm\xi_0 x}\dif x
+       = \frac{1}{X_0}\left[\frac{e^{-jm\xi_0 x}}{-jm\xi_0}\right]_{-\Delta/2}^{\Delta/2} \\
+      &= \frac{e^{jm\xi_0\Delta/2}-e^{-jm\xi_0\Delta/2}}{2j\cdot \frac12 m\xi_0 X_0}
+       = \frac{\sin(m\xi_0\Delta/2)}{m\pi},
+    \end{aligned}
+  \]
+  donde hemos sustituido $\xi_0 X_0 = 2\pi$ y la identidad de Euler $\frac{e^{j\theta}-e^{-j\theta}}{2j}=\sin\theta$. Como $\frac{\Delta}{X_0}=\frac14$, el argumento del seno es
+  \[
+    m\xi_0\frac{\Delta}{2} = m\,\frac{2\pi}{X_0}\cdot\frac{\Delta}{2} = m\pi\frac{\Delta}{X_0} = \frac{m\pi}{4},
+  \]
+  de modo que
+  \[
+    a(m) = \frac{\sin(m\pi/4)}{m\pi} \qquad (m\neq 0).
+  \]
+
+  \emph{Paso 3 (Evaluación del lado real de Parseval).}
+  Como $\abs{f_0(x)}^2 = f_0(x)$ (vale $1^2=1$ en $(-\Delta/2,\Delta/2)$ y $0^2=0$ en el resto):
+  \[
+    \frac{1}{X_0}\int_{-X_0/2}^{X_0/2} \abs{f_0(x)}^2\dif x
+    = \frac{1}{X_0}\int_{-\Delta/2}^{\Delta/2} 1\dif x
+    = \frac{\Delta}{X_0} = \frac{1}{4}.
+  \]
+
+  \emph{Paso 4 (Evaluación del lado espectral y despeje).}
+  Dividiendo Parseval por $X_0$ tenemos $\frac{1}{X_0}\int_{\per{X_0}}\abs{f_0(x)}^2\dif x = \sum_{m=-\infty}^{\infty}\abs{a(m)}^2$. Separamos el término $m=0$ y usamos que $\abs{a(-m)}^2 = \abs{a(m)}^2$ (porque $\frac{\sin(-m\pi/4)}{-m\pi}=\frac{\sin(m\pi/4)}{m\pi}$ es par en $m$):
+  \[
+    \begin{aligned}
+      \sum_{m=-\infty}^{\infty}\abs{a(m)}^2
+      &= \abs{a(0)}^2 + \sum_{m=-\infty}^{-1}\abs{a(m)}^2 + \sum_{m=1}^{\infty}\abs{a(m)}^2 \\
+      &= \abs{a(0)}^2 + 2\sum_{m=1}^{\infty}\abs{a(m)}^2 \\
+      &= \left(\frac{1}{4}\right)^2 + 2\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2\pi^2}
+       = \frac{1}{16} + \frac{2}{\pi^2}\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2}.
+    \end{aligned}
+  \]
+  Igualando ambos lados de Parseval:
+  \[
+    \frac{1}{4} = \frac{1}{16} + \frac{2}{\pi^2}\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2}
+    \;\Longrightarrow\;
+    \frac{2}{\pi^2}\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2} = \frac{1}{4}-\frac{1}{16} = \frac{3}{16}.
+  \]
+  Despejando finalmente la suma:
+  \[
+    \boxed{\sum_{m=1}^{\infty}\frac{\sin^2(m\pi/4)}{m^2} = \frac{\pi^2}{2}\cdot\frac{3}{16} = \frac{3\pi^2}{32} \approx 0{,}9253.}
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación numérica en 10 segundos:} suma los 4 primeros términos a mano:
+  \begin{itemize}
+    \item $m=1$: $\frac{\sin^2(\pi/4)}{1} = \frac{1/2}{1} = 0{,}500$;
+    \item $m=2$: $\frac{\sin^2(\pi/2)}{4} = \frac{1}{4} = 0{,}250$;
+    \item $m=3$: $\frac{\sin^2(3\pi/4)}{9} = \frac{1/2}{9} \approx 0{,}056$;
+    \item $m=4$: $\frac{\sin^2(\pi)}{16} = 0$;
+    \item $m=5$: $\frac{1/2}{25} = 0{,}020$.
+  \end{itemize}
+  La suma parcial hasta $m=5$ ya da $0{,}826$, muy cerca y estrictamente por debajo de $\frac{3\pi^2}{32}\approx 0{,}9253$ (pues todos los términos son no negativos). Si te hubiera salido la mitad ($0{,}462$) o el doble ($1{,}85$), este chequeo detecta al instante un fallo de factor $2$.
+  \item \emph{Errores típicos:} (1) olvidar separar el término $m=0$ ($\frac{1}{16}$) en la suma bilateral; (2) olvidar el factor $2$ al pasar de $\sum_{m\neq 0}$ a $\sum_{m=1}^{\infty}$; (3) elegir $\frac{\Delta}{X_0}=\frac12$ en lugar de $\frac14$ (recuerda que el argumento del seno es $m\pi\frac{\Delta}{X_0}$, \emph{no} $m\frac{2\pi\Delta}{X_0}$).
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Mayo 2024 (Datos) — Ejercicio 3
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024 (Datos), Ej.\ 3 (Práctica, 1,5 p · Tema 10)}
+\label{exap:m24d-3}
+Considere un SLI discreto $L$ cuya respuesta al impulso $h(n)$ y señal de entrada $x(n)$ son
+\[
+  h(n) = 3^{2-n}\,u(n), \qquad x(n) = 2^{-n}\,u(n+2).
+\]
+Se pide:
+\begin{enumerate}[label=(\alph*)]
+  \item Obtener, operando \emph{exclusivamente en el dominio real}, la señal de salida $y(n)=L[x(n)]$.
+  \item Determinar, operando \emph{únicamente en el dominio espectral} (TF en VD), la señal de salida $y(n)=L[x(n)]$, y comprobar que coincide con (a).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este es el formato clásico de \textbf{doble vía} en variable discreta (Tema~\ref{cap:tema10}): el enunciado obliga a calcular la misma salida $y(n)=(h\conv x)(n)$ primero en el dominio real (convolución discreta) y después en el dominio espectral (TF en VD + fracciones simples). La gran ventaja de estos ejercicios es que tienes \emph{verificación incorporada}: si ambos resultados coinciden término a término, sabes con certeza que el ejercicio vale los 1,5 puntos completos.
+
+Antes de lanzarse a operar, reescribe ambas secuencias en forma canónica $C\,a^{n-n_0}u(n-n_0)$:
+\[
+  h(n) = 3^{2-n}u(n) = 9\left(\frac{1}{3}\right)^n u(n), \qquad
+  x(n) = 2^{-n}u(n+2) = 2^2\cdot 2^{-(n+2)}u(n+2) = 4\left(\frac{1}{2}\right)^{n+2}u(n+2).
+\]
+Ambas bases cumplen $\abs{a}<1$ ($\frac13<1$ y $\frac12<1$), luego ambas secuencias son absolutamente sumables ($\ell^1$) y sus transformadas de Fourier en VD existen sin problemas.
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), plantear la suma de convolución $y(n)=\sum_k h(k)x(n-k)$, hallar con cuidado los límites del índice $k$ impuestos por los dos escalones, sacar los factores independientes de $k$ y sumar la progresión geométrica finita.
+  \item En (b), calcular $H(\Omega)$ y $X(\Omega)$ usando el par $a^n u(n)\leftrightarrow\frac{1}{1-ae^{-j\Omega}}$ y el desplazamiento temporal $e^{j2\Omega}$; multiplicar $Y(\Omega)=H(\Omega)X(\Omega)$; descomponer en fracciones simples en $w=e^{-j\Omega}$ conservando $e^{j2\Omega}$ fuera; y antitransformar para verificar la coincidencia con (a).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Dominio real (suma de convolución).}
+  Por ser $L$ un SLI discreto, $y(n)=(h\conv x)(n)=\sum_{k=-\infty}^{\infty} h(k)\,x(n-k)$. Sustituimos $h(k)=3^{2-k}u(k)$ y $x(n-k)=2^{-(n-k)}u(n-k+2)$:
+  \[
+    y(n) = \sum_{k=-\infty}^{\infty} 3^{2-k}\,u(k)\cdot 2^{-(n-k)}\,u(n-k+2).
+  \]
+  Analizamos los dos escalones unitarios para determinar para qué valores de $k$ el término general es no nulo:
+  \[
+    u(k)=1 \iff k\ge 0, \qquad
+    u(n-k+2)=1 \iff n-k+2\ge 0 \iff k\le n+2.
+  \]
+  Para que exista algún entero $k$ que cumpla simultáneamente $0\le k\le n+2$, es imprescindible que el límite superior sea mayor o igual que el inferior:
+  \[
+    n+2 \ge 0 \iff n \ge -2.
+  \]
+  \begin{itemize}
+    \item Si $n<-2$, el rango de sumación es vacío y por tanto $y(n)=0$.
+    \item Si $n\ge -2$, sumamos desde $k=0$ hasta $k=n+2$. Sacamos fuera de la suma todo lo que no depende de $k$ ($3^2=9$ y $2^{-n}$) y agrupamos las potencias de $k$:
+    \[
+      \begin{aligned}
+        y(n)
+        &= \sum_{k=0}^{n+2} 3^2\cdot 3^{-k}\cdot 2^{-n}\cdot 2^{k}
+         = 9\cdot 2^{-n}\sum_{k=0}^{n+2} \left(\frac{2}{3}\right)^k.
+      \end{aligned}
+    \]
+    Aplicamos la fórmula de la suma geométrica finita $\sum_{k=0}^{M} r^k = \frac{1-r^{M+1}}{1-r}$ con $r=\frac{2}{3}$ y $M=n+2$ (así que $M+1=n+3$):
+    \[
+      \begin{aligned}
+        y(n)
+        &= 9\cdot 2^{-n}\,\frac{1-\left(\frac{2}{3}\right)^{n+3}}{1-\frac{2}{3}}
+         = 9\cdot 2^{-n}\,\frac{1-\left(\frac{2}{3}\right)^{n+3}}{\frac{1}{3}}
+         = 27\cdot 2^{-n}\left[1 - \frac{2^3}{3^3}\left(\frac{2}{3}\right)^n\right] \\
+        &= 27\cdot 2^{-n} - \cancel{27}\cdot 2^{-n}\cdot \frac{8}{\cancel{27}}\cdot 2^{n}\cdot 3^{-n}
+         = 27\cdot 2^{-n} - 8\cdot 3^{-n}.
+      \end{aligned}
+    \]
+  \end{itemize}
+  Combinando ambos casos con el escalón $u(n+2)$ (que vale $1$ exactamente para $n\ge -2$):
+  \[
+    \boxed{y(n) = \bigl(27\cdot 2^{-n} - 8\cdot 3^{-n}\bigr)\,u(n+2).}
+  \]
+
+  \item \textbf{Dominio espectral (TF en variable discreta).}
+  Recordamos el par fundamental $\alpha^n u(n) \longleftrightarrow \frac{1}{1-\alpha e^{-j\Omega}}$ para $\abs{\alpha}<1$ y la propiedad de desplazamiento $z(n-n_0) \longleftrightarrow e^{-j\Omega n_0}Z(\Omega)$:
+  \begin{itemize}
+    \item Para $h(n)=9\left(\frac{1}{3}\right)^n u(n)$ ($\alpha=\frac13<1$):
+    \[
+      H(\Omega) = \frac{9}{1-\frac{1}{3}e^{-j\Omega}}.
+    \]
+    \item Para $x(n)=2^{-n}u(n+2) = 4\left(\frac{1}{2}\right)^{n+2}u(n+2)$: es $4$ veces la secuencia $\left(\frac{1}{2}\right)^n u(n)$ adelantada $2$ muestras ($n_0=-2$), luego lleva un factor $e^{-j\Omega(-2)}=e^{j2\Omega}$:
+    \[
+      X(\Omega) = \frac{4\,e^{j2\Omega}}{1-\frac{1}{2}e^{-j\Omega}}.
+    \]
+  \end{itemize}
+  Por la propiedad de convolución de la TF en VD, $Y(\Omega)=H(\Omega)X(\Omega)$:
+  \[
+    Y(\Omega) = \frac{36\,e^{j2\Omega}}{\left(1-\frac{1}{2}e^{-j\Omega}\right)\left(1-\frac{1}{3}e^{-j\Omega}\right)}.
+  \]
+  Dejamos el factor de desplazamiento $e^{j2\Omega}$ aparte y descomponemos la fracción racional en $w=e^{-j\Omega}$ en fracciones simples:
+  \[
+    \frac{36}{\left(1-\frac{1}{2}w\right)\left(1-\frac{1}{3}w\right)}
+    = \frac{A}{1-\frac{1}{2}w} + \frac{B}{1-\frac{1}{3}w}.
+  \]
+  Calculamos los residuos $A$ y $B$ por el método de cobertura (evaluando en las raíces de cada denominador):
+  \begin{itemize}
+    \item Raíz de $1-\frac{1}{2}w=0 \implies w=2$:
+    \[
+      A = \left.\frac{36}{1-\frac{1}{3}w}\right|_{w=2}
+        = \frac{36}{1-\frac{2}{3}} = \frac{36}{1/3} = 108.
+    \]
+    \item Raíz de $1-\frac{1}{3}w=0 \implies w=3$:
+    \[
+      B = \left.\frac{36}{1-\frac{1}{2}w}\right|_{w=3}
+        = \frac{36}{1-\frac{3}{2}} = \frac{36}{-1/2} = -72.
+    \]
+  \end{itemize}
+  (Comprobación rápida de fracciones simples: $A+B = 108-72 = 36$, que coincide con el numerador para $w=0$, y $-\frac{1}{3}A-\frac{1}{2}B = -36+36 = 0$, que coincide con el coeficiente de $w$.)
+
+  Por tanto,
+  \[
+    Y(\Omega) = e^{j2\Omega}\left[\frac{108}{1-\frac{1}{2}e^{-j\Omega}} - \frac{72}{1-\frac{1}{3}e^{-j\Omega}}\right].
+  \]
+  Antitransformamos cada fracción con el par básico y aplicamos el desplazamiento $e^{j2\Omega}\leftrightarrow n\mapsto n+2$:
+  \[
+    \begin{aligned}
+      y(n)
+      &= \left[108\left(\frac{1}{2}\right)^{n+2} - 72\left(\frac{1}{3}\right)^{n+2}\right]u(n+2) \\
+      &= \left[\frac{108}{4}\,2^{-n} - \frac{72}{9}\,3^{-n}\right]u(n+2)
+       = \boxed{\bigl(27\cdot 2^{-n} - 8\cdot 3^{-n}\bigr)\,u(n+2),}
+    \end{aligned}
+  \]
+  que coincide \emph{exactamente} con el resultado obtenido en el apartado (a).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación por muestras sueltas:} evalúa la convolución a mano en las tres primeras muestras no nulas ($n=-2,-1,0$) usando $h=\{9,3,1,\dots\}$ ($n\ge 0$) y $x=\{4,2,1,\dots\}$ ($n\ge -2$):
+  \begin{itemize}
+    \item $y(-2) = h(0)x(-2) = 9\cdot 4 = 36$. Fórmula: $27\cdot 2^2 - 8\cdot 3^2 = 108-72 = 36\;\checkmark$.
+    \item $y(-1) = h(0)x(-1)+h(1)x(-2) = 9\cdot 2 + 3\cdot 4 = 30$. Fórmula: $27\cdot 2 - 8\cdot 3 = 54-24 = 30\;\checkmark$.
+    \item $y(0) = h(0)x(0)+h(1)x(-1)+h(2)x(-2) = 9\cdot 1 + 3\cdot 2 + 1\cdot 4 = 19$. Fórmula: $27-8 = 19\;\checkmark$.
+  \end{itemize}
+  \item \emph{Errores típicos:} (1) en (b), transformar $2^{-n}u(n+2)$ como $\frac{e^{j2\Omega}}{1-\frac12 e^{-j\Omega}}$ olvidando el factor $4$ (al escribir $n=(n+2)-2$, sale $2^{-n}=2^2\cdot 2^{-(n+2)}=4(\frac12)^{n+2}$); (2) en (a), equivocar el exponente superior de la suma geométrica ($\sum_{k=0}^{n+2} r^k$ tiene $n+3$ términos, \emph{no} $n+2$); (3) incluir $e^{j2\Omega}$ dentro de la descomposición en fracciones simples en lugar de dejarlo factorizado fuera.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Mayo 2024 (Datos) — Ejercicio 4 (unificado Tema 3 + Tema 7)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Mayo 2024 (Datos), Ej.\ 4 (Práctica, 3,0 p · Temas 3, 6 y 7)}
+\label{exap:m24d-4}
+Un sistema $\mathcal{F}$ relaciona los espectros de su entrada $f(x)$ y su salida $g(x)$, $F(\xi)=\TF[f(x)]$ y $G(\xi)=\TF[g(x)]$, mediante
+\[
+  G(\xi) = F(2\xi)\,\rect\!\left(\frac{\xi}{4}\right).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Caracterice el sistema $\mathcal{F}$ en el dominio real, interpretando la relación espectral e indicando su respuesta al impulso o su conjunto de respuestas al impulso $h(x;x_0)$, si es posible.
+  \item Estudie todas sus propiedades (linealidad, invarianza, memoria, causalidad, estabilidad BIBO e invertibilidad).
+  \item Determine la salida $g_0(x)=\mathcal{F}[f_0(x)]$ para la señal periódica $f_0(x)$ de periodo $X_0=10$ que en el periodo $[-4,6)$ viene dada por la poligonal de la figura:
+  \[
+    f_0(x) = \begin{cases}
+      x+4,              & -4\le x<-2, \\
+      1-\frac{x}{2},    & -2\le x<0, \\
+      3+\frac{x}{2},    & 0\le x<2, \\
+      6-x,              & 2\le x<4, \\
+      0,                & 4\le x<6.
+    \end{cases}
+  \]
+\end{enumerate}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=10.5cm, height=3.4cm, xlabel={$x$}, ylabel={$f_0(x)$},
+  xmin=-14.5, xmax=16.5, ymin=-0.3, ymax=4.7, ytick={1,2,3,4}, xtick={-14,-4,-2,2,4,6,16}]
+  \addplot coordinates {(-14.5,0)(-14,0)(-12,2)(-10,1)};
+  \addplot coordinates {(-10,3)(-8,4)(-6,2)(-6,0)(-4,0)(-2,2)(0,1)};
+  \addplot coordinates {(0,3)(2,4)(4,2)(4,0)(6,0)(8,2)(10,1)};
+  \addplot coordinates {(10,3)(12,4)(14,2)(14,0)(16,0)(16.5,0.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este problema integrador (el de mayor peso del examen, 3,0 puntos) conecta tres bloques del curso: sistemas lineales variantes (Tema~\ref{cap:tema03}), DSF por derivación generalizada (Temas~\ref{cap:tema05} y~\ref{cap:tema06}) y Transformada de Fourier (Tema~\ref{cap:tema07}).
+La pista crítica está en el argumento $2\xi$ dentro de $F(2\xi)$: \textbf{un escalado en frecuencia equivale a un escalado en el dominio real}, y el escalado del eje independiente \emph{rompe la invarianza}. Por eso el enunciado dice con cautela «su respuesta al impulso o su conjunto de respuestas al impulso $h(x;x_0)$»: el sistema es lineal, pero \textbf{variante}, así que no existe una única $h(x)$ sino una familia $h(x;x_0)$.
+
+Para (c), intentar integrar $f_0(x)e^{-jm\xi_0 x}$ tramo a tramo en cuatro intervalos con integración por partes sería lentísimo y propenso a errores de signo. La estrategia ganadora es la \textbf{segunda derivada generalizada} $f_0''(x)$: al ser $f_0$ lineal a tramos con dos saltos, $f_0''$ se reduce a una suma de deltas $\delta$ y dobletes $\delta'$, cuyos coeficientes de Fourier salen en una sola línea.
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), justificar la linealidad, interpretar $F(2\xi)$ (escalado) y $\rect(\xi/4)$ (filtro paso bajo ideal), obtener $h(x;x_0)$ excitando con $\delta(x-x_0)$ y escribir la integral de entrada-salida en el dominio real.
+  \item En (b), analizar ordenadamente las seis propiedades (linealidad, invarianza, memoria, causalidad, estabilidad BIBO e invertibilidad), dando demostración o contraejemplo explícito para cada una.
+  \item En (c), hallar primero cómo actúa $\mathcal{F}$ sobre una exponencial compleja $e^{j\xi_1 x}$; calcular $a(0)$ por área y $a(m)$ ($m\neq 0$) mediante $f_0''(x)$; filtrar los armónicos que pasan por $\rect(\xi/4)$ y escribir $g_0(x)$ de forma cerrada y numérica.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Caracterización en el dominio real y conjunto de respuestas al impulso $h(x;x_0)$.}
+  \emph{Linealidad.} El sistema es la composición de tres operadores lineales: la TF ($f\mapsto F$), la operación espectral $F(\xi)\mapsto F(2\xi)\rect(\xi/4)$ (evaluación en $2\xi$ seguida de multiplicación por una función fija) y la TF inversa ($G\mapsto g$). La composición de operadores lineales es lineal, luego $\mathcal{F}$ queda completamente caracterizado por su conjunto de respuestas al impulso $h(x;x_0)=\mathcal{F}[\delta(x-x_0)]$.
+
+  \emph{Cálculo de $h(x;x_0)$.} Introducimos el impulso desplazado $f(x)=\delta(x-x_0)$. Su espectro es
+  \[
+    F(\xi) = \int_{-\infty}^{\infty} \delta(x-x_0)\,e^{-j\xi x}\dif x = e^{-j\xi x_0}.
+  \]
+  Sustituimos $\xi$ por $2\xi$ y multiplicamos por $\rect(\xi/4)$ (que vale $1$ para $\abs{\xi/4}<\frac12 \iff \abs{\xi}<2$ y $0$ fuera):
+  \[
+    G(\xi) = F(2\xi)\,\rect\!\left(\frac{\xi}{4}\right) = e^{-j2\xi x_0}\,\rect\!\left(\frac{\xi}{4}\right).
+  \]
+  Aplicamos la ecuación de síntesis de la TF:
+  \[
+    \begin{aligned}
+      h(x;x_0)
+      &= \frac{1}{2\pi}\int_{-\infty}^{\infty} e^{-j2\xi x_0}\,\rect\!\left(\frac{\xi}{4}\right)e^{j\xi x}\dif\xi
+       = \frac{1}{2\pi}\int_{-2}^{2} e^{j\xi(x-2x_0)}\dif\xi \\
+      &= \frac{1}{2\pi}\left[\frac{e^{j\xi(x-2x_0)}}{j(x-2x_0)}\right]_{-2}^{2}
+       = \frac{1}{2\pi}\cdot\frac{2\sin\bigl(2(x-2x_0)\bigr)}{x-2x_0}
+       = \frac{2}{\pi}\cdot\frac{\sin\bigl(2(x-2x_0)\bigr)}{2(x-2x_0)}.
+    \end{aligned}
+  \]
+  Con nuestra convención $\sinc(u)=\frac{\sin u}{u}$:
+  \[
+    \boxed{h(x;x_0) = \frac{2}{\pi}\sinc\bigl(2(x-2x_0)\bigr).}
+  \]
+  Por superposición lineal, la relación entrada-salida en el dominio real es la integral:
+  \[
+    \boxed{g(x) = \int_{-\infty}^{\infty} f(x_0)\,h(x;x_0)\dif x_0 = \int_{-\infty}^{\infty} f(x_0)\,\frac{2}{\pi}\sinc\bigl(2(x-2x_0)\bigr)\dif x_0.}
+  \]
+
+  \emph{Interpretación física en cascada.} Por la propiedad de escalado de la TF, $\TF\bigl[\frac12 f(\frac{x}{2})\bigr] = \frac12\cdot 2\,F(2\xi) = F(2\xi)$; y por el par $\sinc\leftrightarrow\rect$, $\frac{2}{\pi}\sinc(2x)\leftrightarrow\rect(\frac{\xi}{4})$. Haciendo el cambio de variable $x'=2x_0$ ($\dif x_0=\frac12\dif x'$) en la integral anterior:
+  \[
+    g(x) = \int_{-\infty}^{\infty} \frac{1}{2}f\!\left(\frac{x'}{2}\right)\frac{2}{\pi}\sinc\bigl(2(x-x')\bigr)\dif x'
+         = \left[\frac{1}{2}f\!\left(\frac{x}{2}\right)\right] \conv \left[\frac{2}{\pi}\sinc(2x)\right].
+  \]
+  Es decir, $\mathcal{F}$ consiste en dos etapas en serie: primero \emph{expande} la entrada al doble de duración escalándola en amplitud por $\frac12$, $f(x)\mapsto \frac12 f(\frac{x}{2})$ (lo que comprime su espectro a la mitad, $F(2\xi)$), y a continuación la filtra con un \emph{paso bajo ideal} de frecuencia de corte $\xi_c=2$.
+
+  \item \textbf{Estudio de propiedades del sistema $\mathcal{F}$.}
+  \begin{itemize}
+    \item \textbf{Lineal (SÍ):} demostrado en (a) por ser composición de tres operadores lineales.
+    \item \textbf{Invariante (NO):} el núcleo $h(x;x_0)=\frac{2}{\pi}\sinc\bigl(2(x-2x_0)\bigr)$ depende de $x-2x_0$ y no de $x-x_0$. Contraejemplo concreto: para $f_1(x)=\delta(x)$ sale $g_1(x)=\frac{2}{\pi}\sinc(2x)$; si desplazamos la entrada en $1$, $f_2(x)=\delta(x-1)$, la salida es $g_2(x)=\frac{2}{\pi}\sinc\bigl(2(x-2)\bigr)=g_1(x-2)\neq g_1(x-1)$ (se desplaza el doble).
+    \item \textbf{Memoria (CON MEMORIA):} $h(x;x_0)$ no es de la forma $c(x)\delta(x-x_0)$. Para calcular $g(x)$ en un instante $x$ se integra $f(x_0)$ sobre toda la recta real.
+    \item \textbf{Causalidad (NO CAUSAL):} un sistema lineal es causal si y solo si $h(x;x_0)=0$ para $x<x_0$. Aquí, para $x_0=0$, $h(x;0)=\frac{2}{\pi}\sinc(2x)$ no se anula para $x<0$; por ejemplo, en $x=-1<0$, $h(-1;0)=\frac{\sin(-2)}{-\pi}=\frac{\sin 2}{\pi}\approx 0{,}289\neq 0$.
+    \item \textbf{Estabilidad BIBO (NO ESTABLE):} un sistema lineal es estable BIBO si y solo si $\sup_{x}\int_{-\infty}^{\infty}\abs{h(x;x_0)}\dif x_0 < \infty$. Haciendo el cambio $u=2(x-2x_0)$ ($\dif x_0=-\frac14\dif u$):
+    \[
+      \int_{-\infty}^{\infty}\abs{h(x;x_0)}\dif x_0
+      = \frac{2}{\pi}\int_{-\infty}^{\infty}\abs{\sinc\bigl(2(x-2x_0)\bigr)}\dif x_0
+      = \frac{1}{2\pi}\int_{-\infty}^{\infty}\abs{\sinc(u)}\dif u = \infty.
+    \]
+    En efecto, en cada semilóbulo $[k\pi,(k+1)\pi]$ ($k\ge 1$), $\int_{k\pi}^{(k+1)\pi}\frac{\abs{\sin u}}{u}\dif u \ge \frac{1}{(k+1)\pi}\int_{k\pi}^{(k+1)\pi}\abs{\sin u}\dif u = \frac{2}{(k+1)\pi}$, y la serie armónica $\sum_{k=1}^{\infty}\frac{2}{(k+1)\pi}$ diverge.
+    Contraejemplo acotado: $f(x_0)=\sgn\bigl(\sinc(4x_0)\bigr)$ cumple $\abs{f(x_0)}\le 1$ en todo $\R$, pero produce $g(0)=\frac{2}{\pi}\int_{-\infty}^{\infty}\abs{\sinc(4x_0)}\dif x_0 = \infty$.
+    \item \textbf{Invertibilidad (NO INVERTIBLE):} la multiplicación por $\rect(\xi/4)$ anula todas las frecuencias con $\abs{\xi}>2$ en $F(2\xi)$, es decir, toda componente de la entrada con $\abs{\xi}>4$. Contraejemplo: $f(x)=\cos(5x)\neq 0$ tiene espectro $F(\xi)=\pi[\delta(\xi-5)+\delta(\xi+5)]$, luego $F(2\xi)=\frac{\pi}{2}[\delta(\xi-\frac52)+\delta(\xi+\frac52)]$, cuyas deltas caen fuera de $(-2,2)$ y dan $G(\xi)=0\implies g(x)=0$. Como una entrada no nula produce salida nula en un sistema lineal, el núcleo no es trivial y $\mathcal{F}$ no es invertible.
+  \end{itemize}
+
+  \item \textbf{Salida $g_0(x)=\mathcal{F}[f_0(x)]$ para la entrada periódica $f_0(x)$.}
+  \emph{Paso 1 (Acción de $\mathcal{F}$ sobre una exponencial compleja $e^{j\xi_1 x}$).}
+  Para $f(x)=e^{j\xi_1 x}$ tenemos $F(\xi)=2\pi\delta(\xi-\xi_1)$. Sustituyendo $\xi\to 2\xi$ y aplicando la propiedad de escalado de la delta $\delta(2u)=\frac12\delta(u)$:
+  \[
+    F(2\xi) = 2\pi\delta(2\xi-\xi_1) = 2\pi\delta\!\left(2\Bigl(\xi-\frac{\xi_1}{2}\Bigr)\right) = \pi\delta\!\left(\xi-\frac{\xi_1}{2}\right).
+  \]
+  Al multiplicar por $\rect(\xi/4)$, la delta situada en $\xi=\frac{\xi_1}{2}$ sobrevive si y solo si $\abs{\frac{\xi_1}{2}}<2 \iff \abs{\xi_1}<4$:
+  \[
+    G(\xi) = \pi\,\rect\!\left(\frac{\xi_1}{8}\right)\delta\!\left(\xi-\frac{\xi_1}{2}\right).
+  \]
+  Antitransformando (usando $\delta(\xi-\omega_0)\leftrightarrow\frac{1}{2\pi}e^{j\omega_0 x}$):
+  \[
+    \mathcal{F}\bigl[e^{j\xi_1 x}\bigr]
+    = \frac{1}{2}\,\rect\!\left(\frac{\xi_1}{8}\right) e^{j\frac{\xi_1}{2}x}
+    = \begin{cases}
+      \dfrac{1}{2}\,e^{j\frac{\xi_1}{2}x}, & \abs{\xi_1}<4, \\[6pt]
+      0, & \abs{\xi_1}>4.
+    \end{cases}
+  \]
+  (Nota: nótese que $e^{j\xi_1 x}$ \emph{no} es autofunción del sistema porque sale con la mitad de frecuencia, consecuencia directa de que $\mathcal{F}$ es variante.)
+
+  \emph{Paso 2 (DSF de la entrada $f_0(x)$).}
+  El periodo es $X_0=10$, luego la pulsación fundamental es $\xi_0=\frac{2\pi}{10}=\frac{\pi}{5}$ y $f_0(x)=\sum_{m=-\infty}^{\infty} a(m)\,e^{jm\frac{\pi}{5}x}$.
+
+  \emph{Coeficiente $a(0)$ (valor medio por áreas):} calculamos el área bajo $f_0(x)$ en el periodo $[-4,6)$ sumando los cuatro trapecios/triángulos de anchura $2$:
+  \begin{itemize}
+    \item En $[-4,-2)$: triángulo de base $2$ y altura $2 \implies A_1 = \frac{2\cdot 2}{2}=2$.
+    \item En $[-2,0)$: trapecio de alturas $2$ y $1$, base $2 \implies A_2 = \frac{2+1}{2}\cdot 2 = 3$.
+    \item En $[0,2)$: trapecio de alturas $3$ y $4$, base $2 \implies A_3 = \frac{3+4}{2}\cdot 2 = 7$.
+    \item En $[2,4)$: trapecio de alturas $4$ y $2$, base $2 \implies A_4 = \frac{4+2}{2}\cdot 2 = 6$.
+    \item En $[4,6)$: $A_5 = 0$.
+  \end{itemize}
+  Por tanto,
+  \[
+    a(0) = \frac{2+3+7+6}{10} = \frac{18}{10} = \frac{9}{5}.
+  \]
+
+  \emph{Coeficientes $a(m)$ para $m\neq 0$ mediante la segunda derivada generalizada:}
+  Leemos primero los valores de pendiente de $f_0(x)$ en cada subintervalo y los saltos de discontinuidad:
+  \begin{itemize}
+    \item Pendientes: $+1$ en $(-4,-2)$; $-\frac12$ en $(-2,0)$; $+\frac12$ en $(0,2)$; $-1$ en $(2,4)$; $0$ en $(4,6)$.
+    \item Saltos de $f_0(x)$: en $x=0$ salta de $1$ a $3$ (salto $+2$); en $x=4$ salta de $2$ a $0$ (salto $-2$). En $x=-4,-2,2$ la señal es continua.
+  \end{itemize}
+  Derivando una vez (pendientes $+$ deltas de los saltos):
+  \[
+    f_0'(x)\Big|_{\per{10}} = f_{0,\text{reg}}'(x) + 2\delta(x) - 2\delta(x-4),
+  \]
+  donde $f_{0,\text{reg}}'$ es la función escalonada con los valores de pendiente listados arriba. Derivando una segunda vez, cada cambio de pendiente $m^+-m^-$ genera una delta y las deltas de $f_0'$ se convierten en dobletes $\delta'$:
+  \begin{itemize}
+    \item En $x=-4$: cambio $1-0 = +1$.
+    \item En $x=-2$: cambio $-\frac12 - 1 = -\frac32$.
+    \item En $x=0$: cambio $+\frac12 - (-\frac12) = +1$, más $+2\delta'(x)$.
+    \item En $x=2$: cambio $-1 - \frac12 = -\frac32$.
+    \item En $x=4$: cambio $0 - (-1) = +1$, más $-2\delta'(x-4)$.
+  \end{itemize}
+  (Comprobación inmediata: la suma de los pesos de las deltas es $1-\frac32+1-\frac32+1=0$ y la de los dobletes es $2-2=0$, como exige toda señal periódica.) Así, en el periodo $[-4,6)$:
+  \[
+    f_0''(x) = \delta(x+4) - \frac{3}{2}\delta(x+2) + \delta(x) - \frac{3}{2}\delta(x-2) + \delta(x-4) + 2\delta'(x) - 2\delta'(x-4).
+  \]
+  Calculamos los coeficientes $c(m)$ del DSF de $f_0''(x)$ usando $\frac{1}{X_0}\int_{\per{X_0}}\delta(x-x_k)e^{-jm\xi_0 x}\dif x = \frac{1}{10}e^{-jm\xi_0 x_k}$ y $\frac{1}{X_0}\int_{\per{X_0}}\delta'(x-x_k)e^{-jm\xi_0 x}\dif x = \frac{jm\xi_0}{10}e^{-jm\xi_0 x_k}$. Llamando $\theta = m\xi_0 = \frac{m\pi}{5}$:
+  \[
+    \begin{aligned}
+      c(m)
+      &= \frac{1}{10}\Bigl[e^{j4\theta} - \frac{3}{2}e^{j2\theta} + 1 - \frac{3}{2}e^{-j2\theta} + e^{-j4\theta}
+         + 2j\theta - 2j\theta\,e^{-j4\theta}\Bigr] \\
+      &= \frac{1}{10}\Bigl[1 + 2\cos(4\theta) - 3\cos(2\theta) + 2j\theta\bigl(1-e^{-j4\theta}\bigr)\Bigr].
+    \end{aligned}
+  \]
+  Por la propiedad de derivación del DSF, $c(m) = (jm\xi_0)^2 a(m) = -\theta^2 a(m)$. Despejando $a(m)$ para $m\neq 0$:
+  \[
+    \boxed{a(m) = -\frac{1 + 2\cos(4\theta) - 3\cos(2\theta) + 2j\theta\bigl(1-e^{-j4\theta}\bigr)}{10\,\theta^2},
+    \qquad \theta=\frac{m\pi}{5},\quad m\neq 0.}
+  \]
+  Separando parte real e imaginaria con $1-e^{-j4\theta}=(1-\cos 4\theta)+j\sin 4\theta = 2\sin^2(2\theta)+j\sin 4\theta$:
+  \[
+    \Re\{a(m)\} = \frac{\sin(4\theta)}{5\theta} - \frac{1+2\cos(4\theta)-3\cos(2\theta)}{10\theta^2}, \qquad
+    \Im\{a(m)\} = -\frac{2\sin^2(2\theta)}{5\theta}.
+  \]
+
+  \emph{Paso 3 (Cálculo de la salida $g_0(x)$).}
+  Por linealidad de $\mathcal{F}$ y el Paso 1, cada armónico $a(m)e^{jm\frac{\pi}{5}x}$ pasa como $\frac12 a(m)e^{jm\frac{\pi}{10}x}$ si y solo si su pulsación cumple
+  \[
+    \abs{m\xi_0} = \frac{\abs{m}\pi}{5} < 4 \iff \abs{m} < \frac{20}{\pi} \approx 6{,}366 \iff \abs{m}\le 6.
+  \]
+  (En efecto, para $m=6$, $\frac{6\pi}{5}\approx 3{,}77<4$ pasa; para $m=7$, $\frac{7\pi}{5}\approx 4{,}40>4$ queda eliminado.) Por tanto,
+  \[
+    \boxed{g_0(x) = \frac{1}{2}\sum_{m=-6}^{6} a(m)\,e^{jm\frac{\pi}{10}x}
+           = \frac{9}{10} + \sum_{m=1}^{6}\Bigl[\Re\{a(m)\}\cos\!\left(\frac{m\pi x}{10}\right) - \Im\{a(m)\}\sin\!\left(\frac{m\pi x}{10}\right)\Bigr],}
+  \]
+  donde hemos usado $a(-m)=a^*(m)$ por ser $f_0$ real y $\frac12[a(m)e^{j\phi}+a^*(m)e^{-j\phi}]=\Re\{a(m)e^{j\phi}\}$.
+  Los seis coeficientes activos son (nótese que para $m=5$, $\theta=\pi$, $1+2\cos 4\pi - 3\cos 2\pi = 0$ y $\sin 2\pi=0$, luego $a(5)=0$):
+  \begin{center}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}c|cccccc@{}}
+    \toprule
+    $m$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ \\
+    \midrule
+    $\Re\{a(m)\}$ & $0{,}5785$ & $-0{,}4075$ & $-0{,}0129$ & $-0{,}0223$ & $0$ & $0{,}0420$ \\
+    $\Im\{a(m)\}$ & $-0{,}5758$ & $-0{,}1100$ & $-0{,}0733$ & $-0{,}1440$ & $0$ & $-0{,}0960$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  La salida $g_0(x)$ es periódica de periodo $20$ (el doble que $f_0$): equivale a la señal expandida $\frac12 f_0(\frac{x}{2})$ tras eliminar los armónicos $\abs{m}\ge 7$, suavizando sus saltos y vértices:
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=10.5cm, height=3.8cm, xlabel={$x$}, xmin=-9, xmax=13, ymin=-0.3, ymax=2.4,
+    ytick={0.5,1,1.5,2}, xtick={-8,-4,4,8,12}, legend pos=outer north east]
+    \addplot+[domain=-9:13, samples=300] {0.9+0.5785*cos(deg(1*pi*x/10))+0.5758*sin(deg(1*pi*x/10))-0.4075*cos(deg(2*pi*x/10))+0.1100*sin(deg(2*pi*x/10))-0.0129*cos(deg(3*pi*x/10))+0.0733*sin(deg(3*pi*x/10))-0.0223*cos(deg(4*pi*x/10))+0.1440*sin(deg(4*pi*x/10))+0.0420*cos(deg(6*pi*x/10))+0.0960*sin(deg(6*pi*x/10))};
+    \addplot+ coordinates {(-9,0)(-8,0)(-4,1)(0,0.5)(0,1.5)(4,2)(8,1)(8,0)(12,0)(13,0.25)};
+    \legend{$g_0(x)$, $\frac12 f_0(\frac{x}{2})$}
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de la componente continua:} para una entrada constante $f(x)=1$, $F(\xi)=2\pi\delta(\xi)\implies F(2\xi)=\pi\delta(\xi)\implies G(\xi)=\pi\delta(\xi)\implies g(x)=\frac12$. En $g_0(x)$, la media debe ser exactamente $\frac12 a(0)=\frac12\cdot\frac95=\frac9{10}=0{,}9$, como aparece en la fórmula y en la gráfica.
+  \item \emph{Comprobación del periodo de salida:} si $f_0$ tiene periodo $10$, $\frac12 f_0(\frac{x}{2})$ tiene periodo $20$, cuya fundamental es $\frac{2\pi}{20}=\frac{\pi}{10}$, exactamente la frecuencia de $e^{jm\frac{\pi}{10}x}$.
+  \item \emph{Errores típicos:} (1) olvidar el factor $\frac12$ que nace de $\delta(2\xi-\xi_1)=\frac12\delta(\xi-\frac{\xi_1}{2})$ (entonces la salida saldría con el doble de amplitud); (2) afirmar que el sistema es invariante porque su relación se escribe en el dominio de Fourier (solo $G(\xi)=H(\xi)F(\xi)$ corresponde a un SLI; en cuanto hay $F(2\xi)$ el sistema es variante); (3) olvidar los dobletes $2\delta'(x)-2\delta'(x-4)$ en $f_0''(x)$ debidos a los saltos de $f_0$; (4) cortar la suma en $\abs{m}\le 3$ confundiendo $\abs{\xi_1}<4$ con $\abs{\xi_1}<2$.
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+\section{Convocatoria Junio 2024}\label{sec:ex-jun2024}
+% =====================================================================
+
+\begin{nota}[Ejercicios 1 y 2 — Enunciados no conservados]
+En la copia original conservada de la Convocatoria de Junio 2024, los Ejercicios~1 y~2 (correspondientes al Tema~\ref{cap:tema11}: muestreo y reconstrucción) figuran anotados únicamente bajo el rótulo genérico «Conversores», sin que se conserven sus enunciados literales ni las gráficas asociadas. Para practicar el formato exacto de preguntas sobre conversores C/D y D/C de esta misma campaña de exámenes, véase el Ejercicio~\ref{exap:j24d-1} de la Convocatoria de Junio 2024 (Datos) más abajo.
+\end{nota}
+
+% ---------------------------------------------------------------------
+% Junio 2024 — Ejercicio 3
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024, Ej.\ 3 (Tema 6)}
+\label{exap:j24-3}
+Un SLIT tiene respuesta en frecuencia real y parabólica,
+\[
+  H(\xi) = \begin{cases}
+    1-\dfrac{\xi^2}{100}, & \abs{\xi}<100, \\[6pt]
+    0, & \abs{\xi}\ge 100.
+  \end{cases}
+\]
+Al introducir una señal periódica $f_0(x)$ se obtiene una salida $g_0(x)$ cuya transformada de Fourier es el espectro de líneas
+\[
+  G(\xi) = 2\,\delta(\xi+3) + 3\,\delta(\xi) + 2\,\delta(\xi-3).
+\]
+Se sabe además que el espectro de $f_0(x)$ está contenido en la banda $\abs{\xi}<5$. Calcule $g_0(x)$, $f_0(x)$ y la potencia media de $g_0(x)$.
+
+\textit{(Nota sobre el original manuscrito: el peso de la línea en $\xi=3$ aparece retocado; se toma igual al de $\xi=-3$, que es lo que corresponde a una salida real.)}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este ejercicio combina dos ideas fundamentales del bloque de Fourier en variable continua (Temas~\ref{cap:tema06} y~\ref{cap:tema07}):
+\begin{itemize}
+  \item \textbf{Relación entre espectro de líneas y coeficientes del DSF:} el dato que nos dan es $G(\xi)=\TF[g_0(x)]$ (con deltas), \emph{no} directamente los coeficientes $b(m)$ del DSF. La clave está en recordar el factor $2\pi$: como $\TF[e^{jm\xi_0 x}]=2\pi\delta(\xi-m\xi_0)$, cada delta de peso $A_m$ en $G(\xi)$ corresponde a un coeficiente $b(m)=\frac{A_m}{2\pi}$.
+  \item \textbf{Problema inverso (deconvolución espectral) y papel de la banda limitada:} se nos da la salida $G(\xi)$ y se pide la entrada $f_0(x)$. En general, despejar $F(\xi)=G(\xi)/H(\xi)$ solo es lícito donde $H(\xi)\neq 0$. Aquí $H(\xi)=0$ para $\abs{\xi}\ge 100$ (y además $H(\pm 10)=0$ dentro del tramo parabólico!). El dato «el espectro de $f_0(x)$ está contenido en $\abs{\xi}<5$» garantiza que $H(\xi)>0$ en toda la banda posible de $f_0$ (de hecho $H(\xi)\ge 1-\frac{25}{100}=0{,}75>0$ en $\abs{\xi}<5$), haciendo la inversión \emph{única} y completamente determinada.
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Extraer de $G(\xi)$ la pulsación fundamental $\xi_0$ y los coeficientes $b(m)$ dividiendo cada peso por $2\pi$; sintetizar $g_0(x)$ y escribirla en forma real (coseno).
+  \item Evaluar $H(\xi)$ en las frecuencias de las líneas ($0$ y $\pm 3$), comprobar que $H(\xi)\neq 0$ en toda la banda $\abs{\xi}<5$, dividir $a(m)=b(m)/H(m\xi_0)$ y sintetizar $f_0(x)$.
+  \item Calcular la potencia media $P[g_0]$ mediante el teorema de Parseval ($\sum_m\abs{b(m)}^2$) y comprobarla en el dominio real.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=\textbf{Paso \arabic*.}, wide=0pt, leftmargin=*, itemsep=6pt]
+  \item \textbf{Cálculo de $g_0(x)$ a partir de $G(\xi)$.}
+  Para toda señal periódica $g_0(x)=\sum_{m=-\infty}^{\infty} b(m)\,e^{jm\xi_0 x}$, su transformada de Fourier generalizada es el tren de deltas
+  \[
+    G(\xi) = 2\pi\sum_{m=-\infty}^{\infty} b(m)\,\delta(\xi-m\xi_0).
+  \]
+  Comparando con el dato $G(\xi)=2\,\delta(\xi+3)+3\,\delta(\xi)+2\,\delta(\xi-3)$, las líneas están situadas en $\xi\in\{-3,0,+3\}$, por lo que la pulsación fundamental es $\xi_0=3$ (periodo fundamental $X_0=\frac{2\pi}{3}$), los únicos armónicos no nulos son $m\in\{-1,0,+1\}$ y sus coeficientes son:
+  \[
+    2\pi\,b(0) = 3 \implies b(0)=\frac{3}{2\pi}, \qquad
+    2\pi\,b(\pm 1) = 2 \implies b(\pm 1)=\frac{2}{2\pi}=\frac{1}{\pi}.
+  \]
+  Sustituimos en la ecuación de síntesis del DSF (o antitransformamos directamente usando $\ITF[\delta(\xi-\omega_0)]=\frac{1}{2\pi}e^{j\omega_0 x}$) y agrupamos $m=\pm 1$ mediante la fórmula de Euler $e^{j3x}+e^{-j3x}=2\cos(3x)$:
+  \[
+    g_0(x) = \frac{3}{2\pi} + \frac{1}{\pi}e^{j3x} + \frac{1}{\pi}e^{-j3x}
+           = \boxed{\frac{3}{2\pi} + \frac{2}{\pi}\cos(3x).}
+  \]
+
+  \item \textbf{Cálculo de $f_0(x)$ invirtiendo la respuesta del SLIT.}
+  Por la relación entrada-salida en frecuencia de un SLIT, $G(\xi)=H(\xi)\,F(\xi)$, y para señales periódicas, $b(m)=H(m\xi_0)\,a(m)$.
+
+  Comprobamos primero que $H(\xi)$ no se anula en la banda $\abs{\xi}<5$ donde vive $F(\xi)$: en ese intervalo, $\xi^2<25$, luego
+  \[
+    H(\xi) = 1-\frac{\xi^2}{100} > 1-\frac{25}{100} = \frac{3}{4} > 0 \qquad \forall\,\abs{\xi}<5.
+  \]
+  Como $H(\xi)\neq 0$ en todo el soporte posible de $F(\xi)$, ninguna componente frecuencial de $f_0$ ha podido ser aniquilada por el filtro; en consecuencia, $F(\xi)=G(\xi)/H(\xi)$ para $\abs{\xi}<5$ y $F(\xi)=0$ para $\abs{\xi}\ge 5$, lo que obliga a que $f_0$ tenga únicamente líneas en $\xi=0$ y $\xi=\pm 3$.
+
+  Evaluamos $H(\xi)$ en esas frecuencias:
+  \[
+    H(0) = 1-\frac{0^2}{100} = 1, \qquad
+    H(\pm 3) = 1-\frac{(\pm 3)^2}{100} = 1-\frac{9}{100} = \frac{91}{100} = 0{,}91.
+  \]
+  Despejamos los coeficientes $a(m)=\frac{b(m)}{H(m\xi_0)}$:
+  \[
+    a(0) = \frac{b(0)}{H(0)} = \frac{3/(2\pi)}{1} = \frac{3}{2\pi}, \qquad
+    a(\pm 1) = \frac{b(\pm 1)}{H(\pm 3)} = \frac{1/\pi}{91/100} = \frac{100}{91\pi}.
+  \]
+  (En términos de espectros de líneas, $F(\xi)=3\,\delta(\xi)+\frac{200}{91}\bigl[\delta(\xi-3)+\delta(\xi+3)\bigr]$.)
+  Sintetizando $f_0(x)=\sum_m a(m)e^{jm3x}$:
+  \[
+    f_0(x) = \frac{3}{2\pi} + \frac{100}{91\pi}\bigl(e^{j3x}+e^{-j3x}\bigr)
+           = \boxed{\frac{3}{2\pi} + \frac{200}{91\pi}\cos(3x) \approx 0{,}4775 + 0{,}6996\cos(3x).}
+  \]
+  \emph{Observación crítica sobre el dato $\abs{\xi}<5$:} sin esa hipótesis de banda limitada, $f_0(x)$ no sería única, ya que podríamos añadirle cualquier combinación de armónicos en $\xi=\pm 10$ (donde $1-\frac{10^2}{100}=0$) o en $\abs{\xi}\ge 100$ (donde $H(\xi)=0$), y todos ellos quedarían anulados a la salida sin alterar $G(\xi)$.
+
+  \item \textbf{Potencia media de $g_0(x)$.}
+  Aplicando la relación de Parseval para el DSF (potencia media $=$ suma de los módulos al cuadrado de los coeficientes):
+  \[
+    \begin{aligned}
+      P[g_0]
+      &= \sum_{m=-\infty}^{\infty} \abs{b(m)}^2
+       = \abs{b(0)}^2 + \abs{b(1)}^2 + \abs{b(-1)}^2 \\
+      &= \left(\frac{3}{2\pi}\right)^2 + 2\left(\frac{1}{\pi}\right)^2
+       = \frac{9}{4\pi^2} + \frac{2}{\pi^2}
+       = \frac{9+8}{4\pi^2}
+       = \boxed{\frac{17}{4\pi^2} \approx 0{,}4306.}
+    \end{aligned}
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de $P[g_0]$ en el dominio real:} para una suma de una constante $C$ y un coseno $A\cos(3x)$, la potencia media es $C^2 + \frac{A^2}{2}$ (porque el término cruzado tiene media nula y $\cos^2$ tiene valor medio $\frac12$):
+  \[
+    P[g_0] = \left(\frac{3}{2\pi}\right)^2 + \frac{1}{2}\left(\frac{2}{\pi}\right)^2 = \frac{9}{4\pi^2} + \frac{2}{\pi^2} = \frac{17}{4\pi^2}\;\checkmark.
+  \]
+  \item \emph{Comprobación física de amplitudes:} como $H(\pm 3)=0{,}91<1$, el filtro atenúa ligeramente el armónico $\xi=\pm 3$, luego en la entrada $f_0$ la amplitud del coseno ($\frac{200}{91\pi}\approx 0{,}700$) debe ser ligeramente \emph{mayor} que en la salida ($\frac{2}{\pi}\approx 0{,}637$). Correcto.
+  \item \emph{Errores típicos:} (1) olvidar dividir por $2\pi$ al pasar de $G(\xi)$ (espectro de TF) a los coeficientes $b(m)$ del DSF (lo que multiplicaría $g_0$ y $f_0$ por $2\pi$ y la potencia por $4\pi^2$); (2) al escribir $g_0(x)$ en forma trigonométrica, olvidar que $b(1)e^{j3x}+b(-1)e^{-j3x} = 2b(1)\cos(3x)$ (factor $2$); (3) olvidarse de justificar por qué es necesario el dato $\abs{\xi}<5$ (mencionar los ceros de $H$ en $\pm 10$ y $\abs{\xi}\ge 100$ asegura la máxima puntuación).
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Junio 2024 — Ejercicio 4
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024, Ej.\ 4 (Tema 10)}
+\label{exap:j24-4}
+Considere el SLI discreto formado por la interconexión de los cuatro subsistemas $H_1(\Omega)$, $H_2(\Omega)$, $H_3(\Omega)$ y $H_4(\Omega)$ del diagrama siguiente:
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=1.1cm, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.4cm, minimum height=0.7cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (x) {$x(n)$};
+  \coordinate[right=0.6cm of x] (split);
+  \node[blk, above right=0.55cm and 0.9cm of split] (h1) {$H_1(\Omega)$};
+  \node[blk, below right=0.55cm and 0.9cm of split] (h2) {$H_2(\Omega)$};
+  \coordinate[right=1.0cm of h1] (tap1);
+  \node[sum, right=1.0cm of h2] (s1) {$+$};
+  \node[blk, right=1.1cm of tap1] (h3) {$H_3(\Omega)$};
+  \node[blk, right=1.1cm of s1] (h4) {$H_4(\Omega)$};
+  \node[sum, right=1.2cm of $(h3)!0.5!(h4)$] (s2) {$+$};
+  \node[right=0.8cm of s2] (y) {$y(n)$};
+  \draw (x) -- (split);
+  \draw[->] (split) |- (h1);
+  \draw[->] (split) |- (h2);
+  \draw[->] (h1) -- (h3);
+  \draw[->] (tap1) -- (s1);
+  \draw[->] (h2) -- (s1);
+  \draw[->] (s1) -- (h4);
+  \draw[->] (h3) -| (s2);
+  \draw[->] (h4) -| (s2);
+  \draw[->] (s2) -- (y);
+\end{tikzpicture}
+\end{center}
+Las respuestas en frecuencia $H_1(\Omega), H_2(\Omega), H_3(\Omega)$ en el periodo $[-\pi,\pi]$ vienen dadas por las gráficas siguientes (todas de altura máxima $1$, y $H_3(\Omega)=-1$ en $\frac{\pi}{2}<\abs{\Omega}\le\pi$), mientras que el cuarto subsistema tiene respuesta al impulso $h_4(n)=\delta(n)-\frac12\sinc\!\left(\frac{\pi}{2}n\right)$:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.25, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_1(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={1}]
+  \addplot coordinates {(-3.142,1) (-1.571,1) (0,0) (1.571,1) (3.142,1)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-0.25, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_2(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={1}]
+  \addplot coordinates {(-3.142,0) (-1.571,1) (1.571,1) (3.142,0)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=4.6cm, height=3.1cm, xmin=-3.4, xmax=3.4, ymin=-1.3, ymax=1.3,
+  xlabel={$\Omega$}, ylabel={$H_3(\Omega)$},
+  xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={-1,1}]
+  \addplot coordinates {(-3.142,-1) (-1.571,-1) (-1.571,1) (1.571,1) (1.571,-1) (3.142,-1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+Se pide:
+\begin{enumerate}[label=(\alph*)]
+  \item Calcular y representar $H_4(\Omega)$ en $[-\pi,\pi]$.
+  \item Calcular y representar la respuesta en frecuencia equivalente $H_{\text{eq}}(\Omega)$ en $[-\pi,\pi]$.
+  \item Determinar la respuesta al impulso equivalente $h_{\text{eq}}(n)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Aquí se combinan tres herramientas del Tema~\ref{cap:tema10}: pares de TF en VD, álgebra de diagramas de bloques en frecuencia y antitransformación de formas triangulares. La estrategia óptima tiene una regla de oro: \textbf{nunca intentes calcular la convolución de los bloques en el dominio $n$}. Todo se reduce en el dominio $\Omega$:
+\begin{itemize}
+  \item En (a), reconocemos al instante que $\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)$ es la respuesta al impulso del filtro paso bajo ideal de corte $\Omega_c=\frac{\pi}{2}$, luego restárselo a $\delta(n)$ produce el \emph{paso alto ideal} complementario $1-\rect(\Omega/\pi)$.
+  \item En (b), primero escribimos la fórmula simbólica de $H_{\text{eq}}(\Omega)$ leyendo el diagrama de bloques de izquierda a derecha, y después evaluamos tramo a tramo en las dos regiones naturales $[0,\frac{\pi}{2})$ y $(\frac{\pi}{2},\pi]$ (y por paridad en $[-\pi,0]$). Verás cómo $H_1$ se cancela mágicamente en altas frecuencias dejando dos triángulos limpios.
+  \item En (c), en lugar de hacer una integral por partes pesada con $\int_{-\pi}^{\pi}H_{\text{eq}}(\Omega)e^{j\Omega n}\dif\Omega$, usamos la \textbf{propiedad del producto en $n$ $\leftrightarrow$ convolución circular en $\Omega$} (dos pulsos rectangulares convolucionados dan un triángulo) más el desplazamiento en frecuencia a $\pm\frac{\pi}{2}$ (modulación por $2\cos(\frac{\pi}{2}n)$).
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), aplicar el par $\frac{\Omega_c}{\pi}\sinc(\Omega_c n)\leftrightarrow\rect\bigl(\frac{\Omega}{2\Omega_c}\bigr)$ con $\Omega_c=\frac{\pi}{2}$ y linealidad para obtener y dibujar $H_4(\Omega)$.
+  \item En (b), etiquetar las señales intermedias del diagrama para deducir $H_{\text{eq}}(\Omega)=H_1H_3+(H_1+H_2)H_4$, sustituir las expresiones analíticas de $H_1,H_2,H_3,H_4$ en $\abs{\Omega}<\frac{\pi}{2}$ y en $\frac{\pi}{2}<\abs{\Omega}\le\pi$, y dibujar el resultado.
+  \item En (c), expresar $H_{\text{eq}}(\Omega)$ como suma de dos triángulos desplazados a $\pm\frac{\pi}{2}$, hallar la TF inversa del triángulo centrado en el origen mediante convolución de rectángulos (o integral directa) y modular por $2\cos(\frac{\pi}{2}n)$.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Cálculo y representación de $H_4(\Omega)$.}
+  Recordamos el par fundamental de la TF en variable discreta para el filtro paso bajo ideal de frecuencia de corte $\Omega_c\in(0,\pi)$ en $[-\pi,\pi]$:
+  \[
+    h_{\text{LP}}(n) = \frac{1}{2\pi}\int_{-\Omega_c}^{\Omega_c} e^{j\Omega n}\dif\Omega
+                     = \frac{\sin(\Omega_c n)}{\pi n}
+                     = \frac{\Omega_c}{\pi}\sinc(\Omega_c n)
+    \;\longleftrightarrow\;
+    H_{\text{LP}}(\Omega) = \rect\!\left(\frac{\Omega}{2\Omega_c}\right) \quad \text{en }[-\pi,\pi].
+  \]
+  Para $\Omega_c = \frac{\pi}{2}$, el coeficiente es $\frac{\Omega_c}{\pi}=\frac12$ y el ancho del rectángulo es $2\Omega_c=\pi$, por lo que
+  \[
+    \frac{1}{2}\sinc\!\left(\frac{\pi}{2}n\right) \;\longleftrightarrow\; \rect\!\left(\frac{\Omega}{\pi}\right)
+    = \begin{cases} 1, & \abs{\Omega}<\frac{\pi}{2}, \\ 0, & \frac{\pi}{2}<\abs{\Omega}\le\pi. \end{cases}
+  \]
+  Como además $\delta(n)\longleftrightarrow 1$, por linealidad de la TF en VD resulta:
+  \[
+    \boxed{
+      H_4(\Omega) = 1 - \rect\!\left(\frac{\Omega}{\pi}\right)
+                  = \begin{cases}
+                      0, & \abs{\Omega}<\dfrac{\pi}{2}, \\[6pt]
+                      1, & \dfrac{\pi}{2}<\abs{\Omega}\le\pi
+                    \end{cases}
+      \qquad\text{(en $[-\pi,\pi]$, periódica de periodo $2\pi$).}
+    }
+  \]
+  Es un \textbf{filtro paso alto ideal} con frecuencia de corte $\frac{\pi}{2}$ (representado junto a $H_{\text{eq}}(\Omega)$ en la figura del apartado siguiente).
+
+  \item \textbf{Cálculo y representación de $H_{\text{eq}}(\Omega)$.}
+  Seguimos las señales en el dominio de la frecuencia desde la entrada $X(\Omega)$:
+  \begin{itemize}
+    \item Salida del bloque $H_1$: $W_1(\Omega) = H_1(\Omega)X(\Omega)$.
+    \item Salida del bloque $H_2$: $W_2(\Omega) = H_2(\Omega)X(\Omega)$.
+    \item Salida del bloque $H_3$ (rama superior): $Y_{\text{sup}}(\Omega) = H_3(\Omega)W_1(\Omega) = H_1(\Omega)H_3(\Omega)X(\Omega)$.
+    \item Entrada al bloque $H_4$ (salida del primer sumador, que recibe la derivación de $W_1$ y $W_2$): $W_1(\Omega)+W_2(\Omega) = \bigl[H_1(\Omega)+H_2(\Omega)\bigr]X(\Omega)$.
+    \item Salida del bloque $H_4$ (rama inferior): $Y_{\text{inf}}(\Omega) = \bigl[H_1(\Omega)+H_2(\Omega)\bigr]H_4(\Omega)X(\Omega)$.
+  \end{itemize}
+  El sumador de salida suma ambas ramas, $Y(\Omega)=Y_{\text{sup}}(\Omega)+Y_{\text{inf}}(\Omega)$, de donde la respuesta en frecuencia equivalente es
+  \[
+    H_{\text{eq}}(\Omega) = H_1(\Omega)H_3(\Omega) + \bigl[H_1(\Omega)+H_2(\Omega)\bigr]H_4(\Omega).
+  \]
+  Escribimos las expresiones analíticas exactas de $H_1,H_2,H_3,H_4$ en $[-\pi,\pi]$ leyendo sus gráficas (todas son funciones pares):
+  \[
+    H_1(\Omega)=\begin{cases}\dfrac{2}{\pi}\abs{\Omega}, & \abs{\Omega}\le\frac{\pi}{2},\\ 1, & \frac{\pi}{2}<\abs{\Omega}\le\pi,\end{cases}\qquad
+    H_2(\Omega)=\begin{cases}1, & \abs{\Omega}\le\frac{\pi}{2},\\ 2-\dfrac{2}{\pi}\abs{\Omega}, & \frac{\pi}{2}<\abs{\Omega}\le\pi,\end{cases}
+  \]
+  \[
+    H_3(\Omega)=\begin{cases}+1, & \abs{\Omega}<\frac{\pi}{2},\\ -1, & \frac{\pi}{2}<\abs{\Omega}\le\pi,\end{cases}\qquad
+    H_4(\Omega)=\begin{cases}0, & \abs{\Omega}<\frac{\pi}{2},\\ 1, & \frac{\pi}{2}<\abs{\Omega}\le\pi.\end{cases}
+  \]
+  Evaluamos $H_{\text{eq}}(\Omega)$ en cada una de las dos bandas:
+  \begin{itemize}
+    \item \emph{Banda baja $\abs{\Omega}<\frac{\pi}{2}$:} aquí $H_3(\Omega)=1$ y $H_4(\Omega)=0$, de modo que la rama inferior se anula por completo:
+    \[
+      H_{\text{eq}}(\Omega) = H_1(\Omega)\cdot 1 + \bigl[H_1(\Omega)+H_2(\Omega)\bigr]\cdot 0 = H_1(\Omega) = \frac{2}{\pi}\abs{\Omega}.
+    \]
+    \item \emph{Banda alta $\frac{\pi}{2}<\abs{\Omega}\le\pi$:} aquí $H_1(\Omega)=1$, $H_3(\Omega)=-1$ y $H_4(\Omega)=1$, luego los términos con $H_1$ se cancelan exactamente:
+    \[
+      H_{\text{eq}}(\Omega) = 1\cdot(-1) + \bigl[1 + H_2(\Omega)\bigr]\cdot 1 = -1 + 1 + H_2(\Omega) = H_2(\Omega) = 2 - \frac{2}{\pi}\abs{\Omega}.
+    \]
+  \end{itemize}
+  (En los puntos $\Omega=\pm\frac{\pi}{2}$, ambos límites laterales coinciden en $1$, de modo que $H_{\text{eq}}(\Omega)$ es continua en todo $\R$.)
+  Geométricamente, en $[0,\pi]$ sube linealmente de $(0,0)$ a $(\frac{\pi}{2},1)$ y baja linealmente hasta $(\pi,0)$: un triángulo unitario centrado en $\frac{\pi}{2}$ de base $\pi$, junto con su simétrico centrado en $-\frac{\pi}{2}$:
+  \[
+    \boxed{
+      H_{\text{eq}}(\Omega) = \tri\!\left(\frac{\Omega-\pi/2}{\pi}\right) + \tri\!\left(\frac{\Omega+\pi/2}{\pi}\right)
+      \qquad\text{en }[-\pi,\pi].
+    }
+  \]
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=10.8cm, height=3.5cm, xmin=-3.4, xmax=3.4, ymin=-0.15, ymax=1.25,
+    xlabel={$\Omega$}, ylabel={},
+    xtick={-3.142,-1.571,1.571,3.142}, xticklabels={$-\pi$,$-\frac\pi2$,$\frac\pi2$,$\pi$}, ytick={0.5,1},
+    legend style={at={(0.5,0.98)}, anchor=north}]
+    \addplot coordinates {(-3.142,0) (-1.571,1) (0,0) (1.571,1) (3.142,0)};
+    \addlegendentry{$H_{\text{eq}}(\Omega)$}
+    \addplot coordinates {(-3.142,1) (-1.571,1) (-1.571,0) (1.571,0) (1.571,1) (3.142,1)};
+    \addlegendentry{$H_4(\Omega)$}
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Cálculo de la respuesta al impulso equivalente $h_{\text{eq}}(n)$.}
+  Sea $T(\Omega)=\tri\bigl(\frac{\Omega}{\pi}\bigr)$ el triángulo unitario centrado en el origen, de soporte $[-\frac{\pi}{2},\frac{\pi}{2}]$ (altura $1$, base $\pi$). Entonces
+  \[
+    H_{\text{eq}}(\Omega) = T\!\left(\Omega-\frac{\pi}{2}\right) + T\!\left(\Omega+\frac{\pi}{2}\right).
+  \]
+  \emph{Paso 1 (Antitransformada $t(n)$ del triángulo centrado $T(\Omega)$).}
+  Recordamos que la convolución de un pulso rectangular $P(\Omega)=\rect\bigl(\frac{\Omega}{\pi/2}\bigr)$ (altura $1$, anchura $\frac{\pi}{2}$, soporte $[-\frac{\pi}{4},\frac{\pi}{4}]$) consigo mismo es un triángulo de base $\frac{\pi}{2}+\frac{\pi}{2}=\pi$ y altura igual al área del rectángulo, $\frac{\pi}{2}$:
+  \[
+    (P\conv P)(\Omega) = \frac{\pi}{2}\,\tri\!\left(\frac{\Omega}{\pi}\right)
+    \;\Longrightarrow\;
+    T(\Omega) = \frac{2}{\pi}\,(P\conv P)(\Omega) = 4\cdot\frac{1}{2\pi}\,(P\convc P)(\Omega),
+  \]
+  donde la convolución lineal coincide con la circular en $[-\pi,\pi]$ porque el soporte del resultado $[-\frac{\pi}{2},\frac{\pi}{2}]$ cabe holgadamente dentro de $[-\pi,\pi]$ sin solaparse con las réplicas de periodo $2\pi$.
+
+  Por la propiedad de multiplicación en $n$ $\leftrightarrow$ $\frac{1}{2\pi}$ por convolución circular en $\Omega$, si $p(n)\leftrightarrow P(\Omega)$, entonces $4\,p^2(n)\leftrightarrow T(\Omega)$. Como $P(\Omega)=\rect\bigl(\frac{\Omega}{2\cdot(\pi/4)}\bigr)$ es un paso bajo ideal de corte $\Omega_c=\frac{\pi}{4}$, tenemos
+  \[
+    p(n) = \frac{\pi/4}{\pi}\sinc\!\left(\frac{\pi}{4}n\right) = \frac{1}{4}\sinc\!\left(\frac{\pi}{4}n\right),
+  \]
+  y por tanto
+  \[
+    t(n) = 4\,p^2(n) = 4\cdot\frac{1}{16}\sinc^2\!\left(\frac{\pi}{4}n\right) = \frac{1}{4}\sinc^2\!\left(\frac{\pi}{4}n\right).
+  \]
+
+  \emph{Paso 2 (Modulación a $\pm\frac{\pi}{2}$).}
+  Por la propiedad de desplazamiento en frecuencia $e^{j\Omega_0 n}t(n)\leftrightarrow T(\Omega-\Omega_0)$ aplicada a $\Omega_0=\pm\frac{\pi}{2}$:
+  \[
+    h_{\text{eq}}(n)
+    = \bigl(e^{j\frac{\pi}{2}n} + e^{-j\frac{\pi}{2}n}\bigr)\,t(n)
+    = 2\cos\!\left(\frac{\pi}{2}n\right)\cdot\frac{1}{4}\sinc^2\!\left(\frac{\pi}{4}n\right)
+    = \boxed{\frac{1}{2}\sinc^2\!\left(\frac{\pi}{4}n\right)\cos\!\left(\frac{\pi}{2}n\right).}
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación del valor en $n=0$:} por la integral de síntesis, $h_{\text{eq}}(0)=\frac{1}{2\pi}\int_{-\pi}^{\pi}H_{\text{eq}}(\Omega)\dif\Omega$. El área de los dos triángulos de base $\pi$ y altura $1$ es $2\cdot\frac{\pi\cdot 1}{2}=\pi$, luego $h_{\text{eq}}(0)=\frac{\pi}{2\pi}=\frac12$. Nuestra fórmula da $\frac12\cdot 1^2\cdot\cos(0)=\frac12\;\checkmark$.
+  \item \emph{Comprobación de paridad y muestras nulas:} como $H_{\text{eq}}(\Omega)$ es real, par y cumple $H_{\text{eq}}(\pi-\Omega)=H_{\text{eq}}(\Omega)$ en $[0,\pi]$, la integral $\int_{-\pi}^{\pi}H_{\text{eq}}(\Omega)\cos(\Omega n)\dif\Omega$ se anula para todo $n$ impar (porque $\cos((\pi-\Omega)n)=-\cos(\Omega n)$). En nuestra fórmula, $\cos(\frac{\pi}{2}n)=0$ para todo $n$ impar $\checkmark$. Para $n=\pm 2$: $h_{\text{eq}}(\pm 2)=\frac12\sinc^2(\frac{\pi}{2})\cos(\pi)=-\frac12\bigl(\frac{2}{\pi}\bigr)^2=-\frac{2}{\pi^2}$; para $n=\pm 4$: $\sinc(\pi)=0\implies h_{\text{eq}}(\pm 4)=0$.
+  \item \emph{Errores típicos:} (1) olvidar el factor $\frac{1}{2\pi}$ en la propiedad de convolución circular $x(n)y(n)\leftrightarrow\frac{1}{2\pi}(X\convc Y)(\Omega)$ (lo que hace fallar $h_{\text{eq}}(0)$ por un factor $2\pi$); (2) confundir la anchura del rectángulo base $P(\Omega)$ (para obtener un triángulo de base $\pi$, cada rectángulo debe tener anchura $\frac{\pi}{2}$, \emph{no} $\pi$); (3) equivocar el signo en la derivación del sumador inferior del diagrama (entra $+H_1$ y $+H_2$, no se restan).
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+\section{Convocatoria Junio 2024 (Datos)}\label{sec:ex-jun2024d}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Junio 2024 (Datos) — Ejercicio 1
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024 (Datos), Ej.\ 1 (4,0 p · Tema 11)}
+\label{exap:j24d-1}
+Considere la cadena completa de procesado discreto de señales continuas $\text{C/D}\to H_d(\Omega)\to\text{D/C}$ (con periodo de muestreo $X_s$ y pulsación de muestreo $\xi_s=\frac{2\pi}{X_s}$), donde el filtro discreto es el paso bajo ideal de frecuencia de corte $\frac{\pi}{2}$:
+\[
+  H_d(\Omega) = \rect\!\left(\frac{\Omega}{\pi}\right)
+              = \begin{cases}
+                  1, & \abs{\Omega}<\dfrac{\pi}{2}, \\[4pt]
+                  0, & \dfrac{\pi}{2}<\abs{\Omega}\le\pi
+                \end{cases}
+  \qquad\text{(periódica de periodo $2\pi$)}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Escriba las fórmulas de las seis señales intermedias (en los dominios real y espectral) y esboce sus gráficas espectrales para una señal de entrada arbitraria limitada en banda.
+  \item ¿Qué condición debe satisfacer $f(x)$ para que la salida coincida exactamente con la entrada, $g(x)=f(x)$?
+  \item Para $f(x)=\sin(\xi_0 x)$, determine la salida $g(x)$ en función de $\xi_0\in\bigl[0,\,\frac{2\pi}{X_s}\bigr]$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Con 4,0 puntos (el 40\,\% del examen completo), este ejercicio evalúa el corazón del Tema~\ref{cap:tema11}: la cadena $\text{C/D}\to H_d(\Omega)\to\text{D/C}$. La trampa clásica en estos problemas es olvidar que la cadena introduce \textbf{dos límites frecuenciales distintos}:
+\begin{itemize}
+  \item El límite de Nyquist del conversor C/D y del filtro reconstructor D/C: $\abs{\xi}<\frac{\xi_s}{2}=\frac{\pi}{X_s}$.
+  \item El límite del filtro discreto $H_d(\Omega)$, cuya frecuencia de corte digital $\Omega_c=\frac{\pi}{2}$ se traduce en frecuencia continua mediante $\Omega=\xi X_s$ a $\abs{\xi}<\frac{\pi}{2X_s}=\frac{\xi_s}{4}$ (la \emph{mitad} de Nyquist).
+\end{itemize}
+Además, en el apartado (c) el parámetro $\xi_0$ recorre todo el intervalo $[0,\xi_s]=[0,\frac{2\pi}{X_s}]$, llegando \emph{por encima} de Nyquist: habrá que analizar el aliasing de la sinusoide (y el cambio de signo por imparidad del seno cuando la réplica entra en frecuencias negativas!).
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), listar ordenadamente las seis señales de la cadena ($f, f_s, x, y, g_s, g$) tanto en el dominio real como en el espectral, hallar el filtro continuo equivalente $H_c(\xi)=H_d(\xi X_s)\rect(\xi/\xi_s)$ y esbozar los espectros superpuestos.
+  \item En (b), imponer conjuntamente ausencia de aliasing y paso íntegro por $H_c(\xi)$, comprobando cuál de las dos condiciones es más restrictiva.
+  \item En (c), pasar a frecuencia digital $\Omega_0=\xi_0 X_s\in[0,2\pi]$, ver en qué banda de $H_d(\Omega)$ (periódica de periodo $2\pi$) cae $\Omega_0$ y reconstruir la frecuencia continua aparente en $\bigl(-\frac{\pi}{X_s},\frac{\pi}{X_s}\bigr)$ cuidando el signo del seno.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Las seis señales intermedias en los dominios real y espectral.}
+  Denotamos $X_s>0$ el periodo de muestreo y $\xi_s=\frac{2\pi}{X_s}$ la pulsación de muestreo. La cadena completa es:
+  \[
+    f(x) \;\xrightarrow{\;\times\sum\delta(x-nX_s)\;}\; f_s(x)
+         \;\xrightarrow{\;\text{C/D}\;}\; x(n)
+         \;\xrightarrow{\;H_d(\Omega)\;}\; y(n)
+         \;\xrightarrow{\;\text{D/C}\;}\; g_s(x)
+         \;\xrightarrow{\;H_{\text{rec}}(\xi)\;}\; g(x),
+  \]
+  donde el filtro reconstructor ideal del conversor D/C tiene respuesta en frecuencia $H_{\text{rec}}(\xi)=X_s\,\rect\bigl(\frac{\xi}{\xi_s}\bigr)$ (ganancia $X_s$ en $\abs{\xi}<\frac{\pi}{X_s}$) y respuesta al impulso $h_{\text{rec}}(x)=\sinc\bigl(\frac{\pi x}{X_s}\bigr)$.
+
+  Las seis señales son:
+  \begin{enumerate}[label=\arabic*.]
+    \item \emph{Entrada continua:} $f(x)$ en el dominio real y $F(\xi)=\TF[f(x)]$ en el dominio espectral.
+    \item \emph{Tren de impulsos muestreado:}
+    \[
+      f_s(x) = f(x)\sum_{n=-\infty}^{\infty}\delta(x-nX_s) = \sum_{n=-\infty}^{\infty} f(nX_s)\,\delta(x-nX_s),
+    \]
+    \[
+      F_s(\xi) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F(\xi - k\xi_s).
+    \]
+    \item \emph{Secuencia discreta de entrada} (extracción de muestras y normalización frecuencial $\Omega=\xi X_s$):
+    \[
+      x(n) = f(nX_s), \qquad
+      X(\Omega) = F_s\!\left(\frac{\Omega}{X_s}\right) = \frac{1}{X_s}\sum_{k=-\infty}^{\infty} F\!\left(\frac{\Omega - 2\pi k}{X_s}\right).
+    \]
+    \item \emph{Secuencia discreta de salida:} como $H_d(\Omega)=\rect(\Omega/\pi)$ tiene respuesta al impulso $h_d(n)=\frac12\sinc\bigl(\frac{\pi}{2}n\bigr)$,
+    \[
+      y(n) = (x\conv h_d)(n) = \sum_{k=-\infty}^{\infty} x(k)\,\frac{1}{2}\sinc\!\left(\frac{\pi}{2}(n-k)\right), \qquad
+      Y(\Omega) = H_d(\Omega)\,X(\Omega) = \rect\!\left(\frac{\Omega}{\pi}\right)X(\Omega) \quad (\text{en }[-\pi,\pi]).
+    \]
+    \item \emph{Tren de impulsos de salida:}
+    \[
+      g_s(x) = \sum_{n=-\infty}^{\infty} y(n)\,\delta(x-nX_s), \qquad
+      G_s(\xi) = Y(\xi X_s) = H_d(\xi X_s)\,F_s(\xi).
+    \]
+    \item \emph{Salida continua reconstruida} (filtrado de $g_s$ con $H_{\text{rec}}(\xi)=X_s\rect(\xi/\xi_s)$):
+    \[
+      g(x) = (g_s\conv h_{\text{rec}})(x) = \sum_{n=-\infty}^{\infty} y(n)\,\sinc\!\left(\pi\frac{x-nX_s}{X_s}\right),
+    \]
+    \[
+      G(\xi) = H_{\text{rec}}(\xi)\,G_s(\xi) = X_s\,\rect\!\left(\frac{\xi}{\xi_s}\right)H_d(\xi X_s)\,F_s(\xi).
+    \]
+  \end{enumerate}
+
+  Cuando $f(x)$ cumple Nyquist ($F(\xi)=0$ para $\abs{\xi}\ge\frac{\pi}{X_s}$), dentro de $\abs{\xi}<\frac{\pi}{X_s}$ solo sobrevive la réplica $k=0$ de $F_s(\xi)$ ($X_s F_s(\xi)=F(\xi)$), por lo que la cadena completa equivale a un SLI continuo con respuesta en frecuencia efectiva
+  \[
+    \boxed{H_c(\xi) = H_d(\xi X_s)\,\rect\!\left(\frac{\xi}{\xi_s}\right)
+                    = \rect\!\left(\frac{\xi X_s}{\pi}\right)\rect\!\left(\frac{\xi}{2\pi/X_s}\right)
+                    = \rect\!\left(\frac{\xi}{\pi/X_s}\right),}
+  \]
+  es decir, un filtro paso bajo ideal continuo de ganancia $1$ y corte $\abs{\xi}<\frac{\pi}{2X_s}=\frac{\xi_s}{4}$. La figura muestra los espectros para una entrada triangular de ancho $\frac{3\pi}{4X_s}$ (sin aliasing, pero recortada por $H_c$):
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=11.2cm, height=3.4cm, xmin=-2.3, xmax=2.3, ymin=-0.1, ymax=1.35,
+    xlabel={$\xi / (\pi/X_s)$}, ylabel={},
+    xtick={-2,-1,-0.5,0,0.5,1,2}, xticklabels={$-2$,$-1$,$-\frac12$,$0$,$\frac12$,$1$,$2$},
+    ytick={1}, legend style={at={(0.99,0.98)}, anchor=north east}]
+    \addplot coordinates {(-2.3,0.6) (-2,1) (-1.25,0) (-0.75,0) (0,1) (0.75,0) (1.25,0) (2,1) (2.3,0.6)};
+    \addlegendentry{$X_s F_s(\xi)$}
+    \addplot coordinates {(-2.3,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (2.3,0)};
+    \addlegendentry{$H_c(\xi)=H_d(\xi X_s)\rect(\xi/\xi_s)$}
+    \addplot coordinates {(-2.3,0) (-0.5,0) (-0.5,0.333) (0,1) (0.5,0.333) (0.5,0) (2.3,0)};
+    \addlegendentry{$G(\xi)$}
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Condición sobre $f(x)$ para obtener $g(x)=f(x)$.}
+  Para que la salida coincida exactamente con la entrada ($G(\xi)=F(\xi)$ para todo $\xi$) deben cumplirse dos condiciones simultáneas:
+  \begin{enumerate}[label=\arabic*.]
+    \item \emph{Ausencia de aliasing en el muestreo:} $F(\xi)=0$ para $\abs{\xi}\ge\frac{\pi}{X_s}=\frac{\xi_s}{2}$ (criterio de Nyquist).
+    \item \emph{No atenuación por el filtro discreto:} todo el espectro $F(\xi)$ debe caer dentro de la banda de paso de $H_c(\xi)$, es decir, $F(\xi)=0$ para $\abs{\xi}\ge\frac{\pi}{2X_s}=\frac{\xi_s}{4}$.
+  \end{enumerate}
+  La segunda condición implica automáticamente la primera (es estrictamente más restrictiva). Por tanto, $g(x)=f(x)$ si y solo si
+  \[
+    \boxed{F(\xi) = 0 \qquad \text{para } \abs{\xi}\ge\frac{\pi}{2X_s} = \frac{\xi_s}{4}}
+  \]
+  (equivalentemente, $f(x)$ debe ser de banda limitada con pulsación máxima $\xi_m < \frac{\pi}{2X_s}$, es decir, muestreada al menos al \emph{cuádruple} de su frecuencia máxima: $\xi_s > 4\xi_m$).
+
+  \item \textbf{Salida $g(x)$ para $f(x)=\sin(\xi_0 x)$ con $\xi_0\in\bigl[0,\,\frac{2\pi}{X_s}\bigr]$.}
+  Al muestrear $f(x)=\sin(\xi_0 x)$ obtenemos la secuencia discreta
+  \[
+    x(n) = \sin(\xi_0 X_s\,n) = \sin(\Omega_0 n), \qquad \text{donde } \Omega_0 = \xi_0 X_s \in [0, 2\pi].
+  \]
+  Expresamos el seno mediante exponenciales complejas: $x(n)=\frac{1}{2j}\bigl(e^{j\Omega_0 n}-e^{-j\Omega_0 n}\bigr)$. Como $H_d(\Omega)$ es real, par y $2\pi$-periódica, la salida discreta es simplemente $y(n)=H_d(\Omega_0)\sin(\Omega_0 n)$.
+
+  En el intervalo $\Omega_0\in[0,2\pi]$, la función $2\pi$-periódica $H_d(\Omega)$ vale $1$ en $[0,\frac{\pi}{2})\cup(\frac{3\pi}{2},2\pi]$ y $0$ en $(\frac{\pi}{2},\frac{3\pi}{2})$. Analizamos los tres tramos resultantes:
+  \begin{itemize}
+    \item \textbf{Tramo 1: $0\le\xi_0<\frac{\pi}{2X_s}$ ($\Omega_0\in\bigl[0,\frac{\pi}{2}\bigr)$).}
+    Aquí $H_d(\Omega_0)=1$, luego $y(n)=\sin(\Omega_0 n)$. Además $\Omega_0<\frac{\pi}{2}<\pi$, de modo que no hay aliasing (la frecuencia $\xi_0$ está dentro de la banda $(-\frac{\pi}{X_s},\frac{\pi}{X_s})$ del reconstructor D/C). Por tanto:
+    \[
+      g(x) = \sin(\xi_0 x).
+    \]
+
+    \item \textbf{Tramo 2: $\frac{\pi}{2X_s}<\xi_0<\frac{3\pi}{2X_s}$ ($\Omega_0\in\bigl(\frac{\pi}{2},\frac{3\pi}{2}\bigr)$).}
+    En todo este intervalo el filtro discreto vale $H_d(\Omega_0)=0$ (tanto si $\Omega_0\in(\frac{\pi}{2},\pi]$ como si su réplica $\Omega_0-2\pi\in(-\pi,-\frac{\pi}{2})$). Por tanto $y(n)=0$ para todo $n\in\Z$, luego $g_s(x)=0$ y:
+    \[
+      g(x) = 0.
+    \]
+
+    \item \textbf{Tramo 3: $\frac{3\pi}{2X_s}<\xi_0\le\frac{2\pi}{X_s}$ ($\Omega_0\in\bigl(\frac{3\pi}{2},2\pi\bigr]$).}
+    Por $2\pi$-periodicidad de la secuencia discreta, $\sin(\Omega_0 n) = \sin\bigl((\Omega_0-2\pi)n\bigr)$, donde ahora la frecuencia equivalente $\Omega_{\text{ap}} = \Omega_0 - 2\pi$ pertenece a $\bigl(-\frac{\pi}{2},0\bigr]$. Al caer dentro de $\bigl(-\frac{\pi}{2},\frac{\pi}{2}\bigr)$, el filtro discreto la deja pasar intacta ($H_d(\Omega_{\text{ap}})=1$):
+    \[
+      y(n) = \sin\bigl((\Omega_0-2\pi)n\bigr).
+    \]
+    El conversor D/C reconstruye siempre la única sinusoide de banda $\abs{\xi}<\frac{\pi}{X_s}$ cuyas muestras coinciden con $y(n)$, que tiene pulsación continua $\xi_{\text{ap}}=\frac{\Omega_{\text{ap}}}{X_s}=\xi_0-\frac{2\pi}{X_s} = -\bigl(\frac{2\pi}{X_s}-\xi_0\bigr)\in\bigl(-\frac{\pi}{2X_s},0\bigr]$. Usando la imparidad del seno ($\sin(-\theta)=-\sin\theta$):
+    \[
+      g(x) = \sin\!\left(\Bigl(\xi_0-\frac{2\pi}{X_s}\Bigr)x\right)
+           = -\sin\!\left(\Bigl(\frac{2\pi}{X_s}-\xi_0\Bigr)x\right).
+    \]
+    \emph{Verificación espectral del signo menos:} $F(\xi)=\frac{\pi}{j}[\delta(\xi-\xi_0)-\delta(\xi+\xi_0)]$. En $F_s(\xi)$, las réplicas que caen en $\bigl(-\frac{\pi}{2X_s},\frac{\pi}{2X_s}\bigr)$ son $\frac{\pi}{j X_s}\delta(\xi-(\xi_0-\xi_s))$ (con $k=-1$ en la primera delta) y $-\frac{\pi}{j X_s}\delta(\xi+(\xi_0-\xi_s))$ (con $k=+1$ en la segunda delta). Al quedar invertidas las posiciones positiva y negativa respecto de $\xi_{\text{pos}}=\xi_s-\xi_0>0$, el espectro reconstruido es $G(\xi)=-\frac{\pi}{j}[\delta(\xi-\xi_{\text{pos}})-\delta(\xi+\xi_{\text{pos}})]$, cuya antitransformada es exactamente $-\sin(\xi_{\text{pos}}x)$.
+  \end{itemize}
+  Resumiendo los tres regímenes en una única expresión:
+  \[
+    \boxed{
+      g(x) = \begin{cases}
+        \sin(\xi_0 x), & 0\le\xi_0<\dfrac{\pi}{2X_s}, \\[8pt]
+        0, & \dfrac{\pi}{2X_s}<\xi_0<\dfrac{3\pi}{2X_s}, \\[8pt]
+        -\sin\!\left(\Bigl(\dfrac{2\pi}{X_s}-\xi_0\Bigr)x\right), & \dfrac{3\pi}{2X_s}<\xi_0\le\dfrac{2\pi}{X_s}.
+      \end{cases}
+    }
+  \]
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación puntual en $\xi_0=\frac{2\pi}{X_s}$ (borde superior):} $f(x)=\sin(\frac{2\pi}{X_s}x)\implies x(n)=\sin(2\pi n)=0$ para todo $n\implies g(x)=0$. Nuestra fórmula da $-\sin(0\cdot x)=0\;\checkmark$.
+  \item \emph{Comprobación puntual en $\xi_0=\frac{7\pi}{4X_s}$ ($\Omega_0=\frac{7\pi}{4}$):} $x(n)=\sin(\frac{7\pi}{4}n)=\sin(-\frac{\pi}{4}n)=-\sin(\frac{\pi}{4}n)$, que pasa por $H_d$ y se reconstruye como $-\sin(\frac{\pi}{4X_s}x)$. La fórmula da $-\sin\bigl((\frac{2\pi}{X_s}-\frac{7\pi}{4X_s})x\bigr)=-\sin(\frac{\pi}{4X_s}x)\;\checkmark$.
+  \item \emph{Errores típicos:} (1) en (b), responder $\abs{\xi}<\frac{\pi}{X_s}$ (solo Nyquist) olvidando el recorte adicional de $H_d(\Omega)$; (2) en (c), olvidar el \textbf{signo menos} en el tercer tramo (a diferencia del coseno, que es par y no cambia de signo al sufrir aliasing, el seno es impar y sí invierte su fase); (3) omitir el factor $X_s$ en $H_{\text{rec}}(\xi)=X_s\rect(\xi/\xi_s)$ o el factor $\frac{1}{X_s}$ en $F_s(\xi)$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Junio 2024 (Datos) — Ejercicio 2
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024 (Datos), Ej.\ 2 (1,0 p · Tema 9)}
+\label{exap:j24d-2}
+Explique cuándo se utiliza el desarrollo en serie de Fourier en variable discreta y cuáles son sus criterios de convergencia. Justifique la respuesta a partir de las ecuaciones de análisis y síntesis.
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Esta es una pregunta teórica corta (1,0 punto) con una \textbf{trampa conceptual clásica} diseñada para detectar a quien memoriza sin comprender la diferencia entre variable continua y variable discreta: al oír «criterios de convergencia de la serie de Fourier», el alumno desprevenido recita las condiciones de Dirichlet y el fenómeno de Gibbs. En variable discreta eso es \textbf{radicalmente falso}: la síntesis del DSF-VD es una \emph{suma finita} de $N_0$ términos, luego \textbf{no hay ningún problema de convergencia} y el desarrollo es exacto para \emph{toda} secuencia periódica sin excepción.
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Indicar sobre qué conjunto de señales se utiliza el DSF-VD ($\Desp(N_0)$, sin hipótesis adicionales) y enumerar sus tres usos principales en el curso.
+  \item Escribir las ecuaciones de análisis y síntesis del DSF-VD, sustituir una en la otra y demostrar en dos líneas, usando la ortogonalidad de las exponenciales discretas, que la reconstrucción es exacta en cada $n\in\Z$.
+  \item Concluir explícitamente la ausencia de criterios de convergencia, de condiciones de Dirichlet y de fenómeno de Gibbs, contrastándolo brevemente con el DSF en variable continua.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=\textbf{Parte \arabic*.}, wide=0pt, leftmargin=*, itemsep=6pt]
+  \item \textbf{Cuándo se utiliza el DSF en variable discreta.}
+  El desarrollo en serie de Fourier en variable discreta (DSF-VD) se aplica a \textbf{toda secuencia periódica} $x_0(n)\in\Desp(N_0)$ de periodo $N_0\in\N$ (y pulsación fundamental $\Omega_0=\frac{2\pi}{N_0}$), \textbf{sin ninguna hipótesis adicional} (ni sumabilidad, ni acotación —toda secuencia periódica está automáticamente acotada por $\max_{0\le n<N_0}\abs{x_0(n)}$—, ni continuidad, concepto que carece de sentido en variable discreta).
+
+  Sus usos fundamentales en Señales y Sistemas son:
+  \begin{itemize}
+    \item \emph{Representación espectral:} descomponer $x_0(n)$ como combinación lineal de las $N_0$ exponenciales complejas armónicamente relacionadas $e^{jm\Omega_0 n}$ ($m\in\per{N_0}$), obteniendo el espectro discreto y $N_0$-periódico $a(m)$.
+    \item \emph{Respuesta de SLI discretos a entradas periódicas:} dado un SLI estable con respuesta en frecuencia $H(\Omega)$, los coeficientes de la salida periódica $y_0(n)$ se obtienen por simple multiplicación algebraica, $b(m)=a(m)\,H(m\Omega_0)$.
+    \item \emph{Análisis de secuencias de duración finita:} extendiendo periódicamente una secuencia de $N$ muestras, el DSF-VD constituye el fundamento teórico de la Transformada Discreta de Fourier (DFT) y de los algoritmos rápidos FFT.
+  \end{itemize}
+
+  \item \textbf{Justificación de la convergencia exacta a partir de análisis y síntesis.}
+  Las ecuaciones de síntesis y análisis del DSF-VD son:
+  \[
+    \text{Síntesis: } x_0(n) = \sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}, \qquad
+    \text{Análisis: } a(m) = \frac{1}{N_0}\sum_{k=\per{N_0}} x_0(k)\,e^{-jm\Omega_0 k},
+  \]
+  donde $\Omega_0=\frac{2\pi}{N_0}$ y la suma recorre cualquier conjunto de $N_0$ enteros consecutivos (por ejemplo, $0,1,\dots,N_0-1$).
+
+  Sustituimos la expresión de $a(m)$ en el miembro derecho de la síntesis. Como \textbf{ambas sumas son finitas} ($N_0$ sumandos cada una), el intercambio del orden de sumación es siempre lícito sin requerir ninguna hipótesis de convergencia:
+  \[
+    \begin{aligned}
+      \sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}
+      &= \sum_{m=\per{N_0}} \left(\frac{1}{N_0}\sum_{k=\per{N_0}} x_0(k)\,e^{-jm\Omega_0 k}\right) e^{jm\Omega_0 n} \\
+      &= \sum_{k=\per{N_0}} x_0(k)\,\underbrace{\frac{1}{N_0}\sum_{m=\per{N_0}} e^{jm\Omega_0(n-k)}}_{S(n-k)}.
+    \end{aligned}
+  \]
+  Evaluamos la suma geométrica finita $S(r)=\frac{1}{N_0}\sum_{m=0}^{N_0-1} \bigl(e^{j\Omega_0 r}\bigr)^m$:
+  \begin{itemize}
+    \item Si $r=n-k$ es múltiplo de $N_0$ ($r=qN_0$, $q\in\Z$), entonces $e^{j\Omega_0 r}=e^{j2\pi q}=1$, luego $S(r)=\frac{1}{N_0}\sum_{m=0}^{N_0-1} 1 = 1$.
+    \item Si $r=n-k$ no es múltiplo de $N_0$, entonces $e^{j\Omega_0 r}\neq 1$ y la suma geométrica da
+    \[
+      S(r) = \frac{1}{N_0}\,\frac{1-e^{j\Omega_0 r N_0}}{1-e^{j\Omega_0 r}}
+           = \frac{1}{N_0}\,\frac{1-e^{j2\pi r}}{1-e^{j\Omega_0 r}} = 0.
+    \]
+  \end{itemize}
+  En el intervalo de un periodo $k\in\per{N_0}$ existe un único entero $k$ congruente con $n$ módulo $N_0$, para el cual $x_0(k)=x_0(n)$ por periodicidad. Por tanto,
+  \[
+    \boxed{\sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n} = x_0(n) \qquad \forall\,n\in\Z,\quad \forall\,x_0\in\Desp(N_0).}
+  \]
+
+  \item \textbf{Conclusión sobre convergencia y contraste con variable continua.}
+  \begin{itemize}
+    \item \textbf{No existen criterios restrictivos de convergencia:} la representación es una identidad algebraica exacta punto a punto para \emph{toda} secuencia de $\Desp(N_0)$, porque la síntesis es una \textbf{suma finita} de $N_0$ términos (un cambio de base en el espacio vectorial de dimensión finita $\C^{N_0}$), no una serie infinita.
+    \item \textbf{No hay condiciones de Dirichlet ni fenómeno de Gibbs:} al no haber truncamiento de una serie infinita ni discontinuidades en un dominio continuo, no aparece sobreoscilación alguna (al incluir los $N_0$ armónicos el error es exactamente cero; si se trunca a menos de $N_0$ términos se obtiene la mejor aproximación cuadrática).
+    \item \textbf{Contraste con el DSF en variable continua (Tema~\ref{cap:tema06}):} en VC la síntesis $\sum_{m=-\infty}^{\infty} a(m)e^{jm\xi_0 x}$ es una serie \emph{infinita} que exige hipótesis: convergencia en norma $L^2(X_0)$ para $f_0\in L^2(X_0)$, convergencia puntual bajo condiciones de Dirichlet (al valor medio $\frac12[f_0(x^+)+f_0(x^-)]$ en los saltos) y presencia del fenómeno de Gibbs ($\approx 9\text{\,\%}$ del salto) cerca de las discontinuidades.
+  \end{itemize}
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Checklist de los tres puntos obligatorios:} (1) «se aplica a toda $x_0\in\Desp(N_0)$ sin hipótesis extra», (2) «la síntesis es una suma finita de $N_0$ términos $\implies$ convergencia exacta para todo $n$», (3) «sin Dirichlet ni fenómeno de Gibbs (a diferencia de VC)». Si tu respuesta contiene estos tres puntos y la demostración de ortogonalidad, tiene el 1,0 completo.
+  \item \emph{Errores típicos:} hablar de condiciones de Dirichlet, de energía finita o de fenómeno de Gibbs en el DSF-VD; o escribir los límites de la síntesis de $-\infty$ a $+\infty$ en lugar de $m\in\per{N_0}$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Junio 2024 (Datos) — Ejercicio 3
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024 (Datos), Ej.\ 3 (2,5 p · Anexo A: Laplace)}
+\label{exap:j24d-3}
+Un SLI continuo y \textbf{causal} verifica la ecuación diferencial ordinaria
+\[
+  g'(x) + 3\,g(x) = f'(x) + 2\,f(x).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Halle la respuesta al impulso $h(x)$.
+  \item Estudie la estabilidad BIBO y la invertibilidad del sistema (indicando si existe un sistema inverso causal y estable).
+  \item Calcule la salida $g(x)$ cuando la entrada es $f(x)=\rect\!\left(\frac{x-1}{2}\right)+\rect(x+2)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este problema clásico de Transformada de Laplace (Anexo~\ref{cap:anexo01}) tiene dos detalles sutiles que separan una resolución limpia de una chapuza:
+\begin{itemize}
+  \item En (a), la función de transferencia $H(s)=\frac{s+2}{s+3}$ es \textbf{impropia} ($\deg\text{num}=\deg\text{den}=1$). Antes de antitransformar hay que hacer la división polinómica para separar la constante $1$ (que produce un impulso $\delta(x)$ en $h(x)$) de la fracción propia $-\frac{1}{s+3}$.
+  \item En (c), la entrada es la suma de dos pulsos rectangulares desplazados. En lugar de intentar convolucionar por intervalos complicados o expandir cuatro fracciones en Laplace desde cero, aprovechamos que $h(x)=\delta(x)-e^{-3x}u(x)$ y que cada pulso rectangular es una \textbf{diferencia de dos escalones}: $\rect\bigl(\frac{x-c}{\Delta}\bigr)=u(x-a)-u(x-b)$. Calculando una sola vez la respuesta al escalón $s_{\text{esc}}(x)=(u\conv h)(x)$, la salida completa sale por simple linealidad e invarianza!
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), aplicar la transformada de Laplace bilateral a la EDO para obtener $H(s)=\frac{s+2}{s+3}$, fijar la ROC $\Re\{s\}>-3$ por causalidad, dividir polinómicamente $H(s)=1-\frac{1}{s+3}$ y antitransformar.
+  \item En (b), comprobar estabilidad BIBO verificando que el eje imaginario $\Re\{s\}=0$ está dentro de la ROC (y confirmar que $\int\abs{h}<\infty$); para la invertibilidad, calcular $H^{-1}(s)=1/H(s)=\frac{s+3}{s+2}$, estudiar su polo y ver si admite una ROC derecha que contenga el eje imaginario.
+  \item En (c), hallar la respuesta al escalón $s_{\text{esc}}(x)=(u\conv h)(x)$, escribir los dos pulsos rectangulares como diferencias de escalones con sus extremos exactos y combinar por linealidad e invarianza (verificando la expresión equivalente en Laplace).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Respuesta al impulso $h(x)$.}
+  Aplicamos la Transformada de Laplace bilateral a ambos miembros de la EDO usando la propiedad de derivación $\mathcal{L}[g'(x)]=s\,G(s)$ y $\mathcal{L}[f'(x)]=s\,F(s)$:
+  \[
+    s\,G(s) + 3\,G(s) = s\,F(s) + 2\,F(s)
+    \;\Longrightarrow\;
+    (s+3)\,G(s) = (s+2)\,F(s).
+  \]
+  Por tanto, la función de transferencia es
+  \[
+    H(s) = \frac{G(s)}{F(s)} = \frac{s+2}{s+3}.
+  \]
+  El único polo está situado en $s=-3$. Como el enunciado indica que el sistema es \textbf{causal}, la región de convergencia (ROC) debe ser el semiplano a la derecha del polo más a la derecha:
+  \[
+    \text{ROC de } H(s): \quad \Re\{s\} > -3.
+  \]
+  Como el grado del numerador coincide con el del denominador ($\deg P=\deg Q=1$), la fracción es impropia; efectuamos la división polinómica escribiendo $s+2=(s+3)-1$:
+  \[
+    H(s) = \frac{(s+3)-1}{s+3} = 1 - \frac{1}{s+3}, \qquad \Re\{s\}>-3.
+  \]
+  Antitransformando cada término con los pares $1\leftrightarrow\delta(x)$ y $\frac{1}{s+3}$ (con $\Re\{s\}>-3$)$\leftrightarrow e^{-3x}u(x)$:
+  \[
+    \boxed{h(x) = \delta(x) - e^{-3x}u(x).}
+  \]
+
+  \item \textbf{Estabilidad BIBO e invertibilidad.}
+  \begin{itemize}
+    \item \textbf{Estabilidad BIBO (SÍ):} un SLI continuo es estable BIBO si y solo si la ROC de $H(s)$ contiene al eje imaginario $\Re\{s\}=0$. Como la ROC es $\Re\{s\}>-3$ y $0>-3$, el eje imaginario está contenido en la ROC, luego el sistema es \textbf{estable BIBO}.
+    Confirmación directa en el dominio real:
+    \[
+      \int_{-\infty}^{\infty} \abs{h(x)}\dif x
+      = \int_{-\infty}^{\infty} \abs{\delta(x)}\dif x + \int_{0}^{\infty} e^{-3x}\dif x
+      = 1 + \left[-\frac{e^{-3x}}{3}\right]_{0}^{\infty}
+      = 1 + \frac{1}{3} = \frac{4}{3} < \infty.
+    \]
+
+    \item \textbf{Invertibilidad (SÍ, con inverso causal y estable):} el sistema inverso tiene función de transferencia recíproca
+    \[
+      H^{-1}(s) = \frac{1}{H(s)} = \frac{s+3}{s+2} = \frac{(s+2)+1}{s+2} = 1 + \frac{1}{s+2}.
+    \]
+    El único polo de $H^{-1}(s)$ está en $s=-2$, en el semiplano izquierdo ($\Re\{s\}<0$). Por tanto, eligiendo la ROC derecha $\Re\{s\}>-2$ (que garantiza causalidad \emph{y} contiene al eje imaginario $\Re\{s\}=0$, garantizando estabilidad BIBO), existe un \textbf{sistema inverso causal y estable} cuya respuesta al impulso es:
+    \[
+      \boxed{h^{-1}(x) = \delta(x) + e^{-2x}u(x).}
+    \]
+    (Nota: los sistemas cuyo directo e inverso son ambos causales y estables —todos sus polos y ceros en $\Re\{s\}<0$— se denominan sistemas de \emph{fase mínima}.)
+  \end{itemize}
+
+  \item \textbf{Salida $g(x)$ para $f(x)=\rect\!\left(\frac{x-1}{2}\right)+\rect(x+2)$.}
+  \emph{Paso 1 (Respuesta al escalón unitario $u(x)$).}
+  Calculamos primero $s_{\text{esc}}(x)=(u\conv h)(x)$:
+  \[
+    s_{\text{esc}}(x) = (u\conv \delta)(x) - \bigl(u\conv e^{-3x}u\bigr)(x) = u(x) - \int_{-\infty}^{\infty} u(x-\tau)\,e^{-3\tau}u(\tau)\dif\tau.
+  \]
+  Los escalones imponen $\tau\ge 0$ y $\tau\le x$, luego la integral es nula para $x<0$ y para $x\ge 0$ vale:
+  \[
+    \int_{0}^{x} e^{-3\tau}\dif\tau = \left[-\frac{e^{-3\tau}}{3}\right]_{0}^{x} = \frac{1-e^{-3x}}{3}.
+  \]
+  Sustituyendo:
+  \[
+    s_{\text{esc}}(x) = \left[1 - \frac{1-e^{-3x}}{3}\right]u(x) = \left[\frac{2}{3} + \frac{1}{3}e^{-3x}\right]u(x).
+  \]
+  (Comprobación en Laplace: $S_{\text{esc}}(s)=\frac{H(s)}{s}=\frac{s+2}{s(s+3)}=\frac{2/3}{s}+\frac{1/3}{s+3}\leftrightarrow\bigl(\frac23+\frac13 e^{-3x}\bigr)u(x)\;\checkmark$.)
+
+  \emph{Paso 2 (Descomposición de $f(x)$ en escalones).}
+  Determinamos los extremos exactos de cada pulso rectangular:
+  \begin{itemize}
+    \item $\rect(x+2)$ tiene centro $c_1=-2$ y anchura $\Delta_1=1$, luego su soporte es $\bigl[-2-\frac12,\,-2+\frac12\bigr]=\bigl[-\frac52,\,-\frac32\bigr]$:
+    \[
+      \rect(x+2) = u\!\left(x+\frac{5}{2}\right) - u\!\left(x+\frac{3}{2}\right).
+    \]
+    \item $\rect\!\left(\frac{x-1}{2}\right)$ tiene centro $c_2=1$ y anchura $\Delta_2=2$, luego su soporte es $[1-1,\,1+1]=[0,2]$:
+    \[
+      \rect\!\left(\frac{x-1}{2}\right) = u(x) - u(x-2).
+    \]
+  \end{itemize}
+  Así, $f(x) = u\bigl(x+\frac52\bigr) - u\bigl(x+\frac32\bigr) + u(x) - u(x-2)$.
+
+  \emph{Paso 3 (Superposición por linealidad e invarianza).}
+  Como el sistema es lineal e invariante, cada término $u(x-a)$ produce $s_{\text{esc}}(x-a)$:
+  \[
+    g(x) = s_{\text{esc}}\!\left(x+\frac{5}{2}\right) - s_{\text{esc}}\!\left(x+\frac{3}{2}\right) + s_{\text{esc}}(x) - s_{\text{esc}}(x-2).
+  \]
+  Escribiéndolo explícitamente:
+  \[
+    \boxed{
+      \begin{aligned}
+        g(x) &= \left(\frac{2}{3}+\frac{1}{3}e^{-3(x+5/2)}\right)u\!\left(x+\frac{5}{2}\right)
+              - \left(\frac{2}{3}+\frac{1}{3}e^{-3(x+3/2)}\right)u\!\left(x+\frac{3}{2}\right) \\
+             &\quad + \left(\frac{2}{3}+\frac{1}{3}e^{-3x}\right)u(x)
+              - \left(\frac{2}{3}+\frac{1}{3}e^{-3(x-2)}\right)u(x-2).
+      \end{aligned}
+    }
+  \]
+  Si se prefiere escrita a trozos en los cinco intervalos determinados por $-\frac52,-\frac32,0,2$:
+  \[
+    g(x) = \begin{cases}
+      0, & x<-\dfrac{5}{2}, \\[6pt]
+      \dfrac{2}{3}+\dfrac{1}{3}e^{-3(x+5/2)}, & -\dfrac{5}{2}\le x<-\dfrac{3}{2}, \\[6pt]
+      \dfrac{1}{3}\bigl(e^{-15/2}-e^{-9/2}\bigr)e^{-3x}, & -\dfrac{3}{2}\le x<0, \\[6pt]
+      \dfrac{2}{3}+\dfrac{1}{3}\bigl(e^{-15/2}-e^{-9/2}+1\bigr)e^{-3x}, & 0\le x<2, \\[6pt]
+      \dfrac{1}{3}\bigl(e^{-15/2}-e^{-9/2}+1-e^{6}\bigr)e^{-3x}, & x\ge 2.
+    \end{cases}
+  \]
+  (En el dominio de Laplace, esta expresión corresponde directamente a $G(s)=\bigl(\frac{2/3}{s}+\frac{1/3}{s+3}\bigr)\bigl(e^{5s/2}-e^{3s/2}+1-e^{-2s}\bigr)$.)
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de saltos de $g(x)$:} como $h(x)=\delta(x)-e^{-3x}u(x)$ contiene exactamente una delta $\delta(x)$ y una parte continua, $g(x)$ debe heredar exactamente los mismos saltos que $f(x)$ ($+1$ en $x=-\frac52$ y $0$; $-1$ en $x=-\frac32$ y $2$). Verifiquemos en $x=-\frac52$: $g(-\frac52^-)=0$ y $g(-\frac52^+)=\frac23+\frac13 e^0=1$ (salto $+1\;\checkmark$). En $x=-\frac32$: el término $-\bigl(\frac23+\frac13 e^0\bigr)=-1$ introduce un salto exacto de $-1\;\checkmark$.
+  \item \emph{Comprobación de la identidad $h\conv h^{-1}=\delta$:}
+  \[
+    (\delta-e^{-3x}u)\conv(\delta+e^{-2x}u) = \delta + (e^{-2x}-e^{-3x})u - \bigl(e^{-3x}u\conv e^{-2x}u\bigr) = \delta + (e^{-2x}-e^{-3x})u - (e^{-2x}-e^{-3x})u = \delta\;\checkmark.
+  \]
+  \item \emph{Errores típicos:} (1) olvidar dividir polinómicamente $H(s)=\frac{s+2}{s+3}$ y perder el término $\delta(x)$ en $h(x)$ (y en $h^{-1}(x)$); (2) confundir el soporte de $\rect(x+2)$ con $[-2,-1]$ o $[-3,-1]$ en lugar de $[-\frac52,-\frac32]$ (recuerda: centro $-2$, anchura $1$, media anchura $\frac12$); (3) decir que el inverso no es estable confundiendo el polo $s=-2$ con un polo inestable.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% Junio 2024 (Datos) — Ejercicio 4
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2024 (Datos), Ej.\ 4 (2,5 p · Temas 9 y 10)}
+\label{exap:j24d-4}
+Un SLI discreto tiene respuesta al impulso $h(n)=\left(\frac{1}{3}\right)^{\abs{n+2}}$. La entrada viene dada por la gráfica siguiente: $x(0)=5$, $x(\pm 1)=-\frac{3}{2}$ y $x(n)=0$ en $2\le\abs{n}\le 4$.
+\textit{(En el original manuscrito la gráfica solo muestra $-4\le n\le 4$ y no indica periodicidad; tomamos $x(n)=0$ para $\abs{n}\ge 2$ en los apartados (a)--(c), y en el apartado (d) estudiamos también la lectura alternativa como un periodo de una señal periódica.)}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.6cm, height=3.4cm,
+  xmin=-4.6, xmax=4.6, ymin=-2.2, ymax=5.8,
+  xlabel={$n$}, ylabel={$x(n)$},
+  xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={-1.5,0,5}, yticklabels={$-\frac32$,$0$,$5$}]
+  \addplot[ycomb, mark=*, mark size=1.5pt, thick, cplot]
+    coordinates {(-4,0) (-3,0) (-2,0) (-1,-1.5) (0,5) (1,-1.5) (2,0) (3,0) (4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la salida $y(n)$ operando exclusivamente en el dominio real.
+  \item Calcule la salida operando exclusivamente en el dominio espectral.
+  \item Estudie la causalidad y la estabilidad del sistema.
+  \item Si la gráfica se interpreta como un periodo ($N_0=9$, $n=-4,\dots,4$) de la señal periódica $x_0(n)=\sum_{r\in\Z}x(n-9r)$, calcule los coeficientes $a(m)$ y $b(m)$ de entrada y salida y la salida $y_0(n)$, por las dos vías.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\noindent\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este ejercicio es una joya pedagógica del profesor: la entrada $x(n)$ tiene únicamente \textbf{tres muestras no nulas} ($n=-1,0,1$), con pesos $-\frac32, 5, -\frac32$, que están elegidos a propósito para ser el \textbf{inverso exacto} del denominador de la respuesta en frecuencia de la exponencial bilateral $\bigl(\frac13\bigr)^{\abs{n}}$! Por eso la salida colapsará a una única delta desplazada $4\delta(n+2)$.
+
+La estrategia en cada apartado es inmediata:
+\begin{itemize}
+  \item En (a), escribe $x(n)$ como combinación lineal de tres deltas y aplica linealidad e invarianza: $y(n)=5h(n)-\frac32 h(n-1)-\frac32 h(n+1)$. Usa el cambio de índice $q=n+2$ para quitar el desplazamiento de $\abs{n+2}$ y separar los casos $q=0$, $q\ge 1$ y $q\le -1$.
+  \item En (b), calcula primero la TF de la secuencia centrada $g(n)=\bigl(\frac13\bigr)^{\abs{n}}$ sumando dos series geométricas (causal y anticausal), desplaza por $e^{j2\Omega}$ para obtener $H(\Omega)$, calcula $X(\Omega)=5-3\cos\Omega$ y observa la cancelación exacta del denominador.
+  \item En (c), aplica directamente las definiciones de causalidad ($h(n)=0$ para $n<0$) y estabilidad BIBO ($\sum_{n\in\Z}\abs{h(n)}<\infty$).
+  \item En (d), usa el DSF-VD con $N_0=9$ ($\Omega_0=\frac{2\pi}{9}$) en frecuencia y la linealidad sobre la extensión periódica $x_0(n)=\sum_r x(n-9r)$ en el dominio real.
+\end{itemize}
+
+\medskip
+\noindent\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item En (a), expresar $x(n)=5\delta(n)-\frac32\delta(n-1)-\frac32\delta(n+1)$, escribir $y(n)$ en términos de $q=n+2$ y evaluar $q=0$, $q\ge 1$ y $q\le -1$.
+  \item En (b), calcular $G(\Omega)=\TF_{\text{VD}}\bigl[(\frac13)^{\abs{n}}\bigr]$, obtener $H(\Omega)=e^{j2\Omega}G(\Omega)$ y $X(\Omega)$, multiplicar $Y(\Omega)=H(\Omega)X(\Omega)$ y antitransformar.
+  \item En (c), evaluar $h(-2)$ para descartar causalidad y sumar la serie geométrica bilateral $\sum_{n\in\Z}\abs{h(n)}$ para probar estabilidad BIBO.
+  \item En (d), calcular $a(m)$, $b(m)=a(m)H(m\Omega_0)$ y sintetizar $y_0(n)$, verificando con la vía real.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Salida $y(n)$ en el dominio real.}
+  Expresamos la entrada como suma de tres impulsos:
+  \[
+    x(n) = 5\,\delta(n) - \frac{3}{2}\,\delta(n-1) - \frac{3}{2}\,\delta(n+1).
+  \]
+  Como el sistema es lineal e invariante, $(\delta(\cdot-k)\conv h)(n)=h(n-k)$, por lo que
+  \[
+    y(n) = (x\conv h)(n) = 5\,h(n) - \frac{3}{2}\,h(n-1) - \frac{3}{2}\,h(n+1).
+  \]
+  Para simplificar la notación, definimos el entero desplazado $q = n+2$. Entonces:
+  \[
+    h(n) = \left(\frac{1}{3}\right)^{\abs{q}}, \qquad
+    h(n-1) = \left(\frac{1}{3}\right)^{\abs{(n-1)+2}} = \left(\frac{1}{3}\right)^{\abs{q-1}}, \qquad
+    h(n+1) = \left(\frac{1}{3}\right)^{\abs{(n+1)+2}} = \left(\frac{1}{3}\right)^{\abs{q+1}}.
+  \]
+  Sustituyendo en $y(n)$:
+  \[
+    y(n) = 5\left(\frac{1}{3}\right)^{\abs{q}} - \frac{3}{2}\left[\left(\frac{1}{3}\right)^{\abs{q-1}} + \left(\frac{1}{3}\right)^{\abs{q+1}}\right].
+  \]
+  Evaluamos los tres casos posibles para $q\in\Z$:
+  \begin{itemize}
+    \item \emph{Caso $q=0$ (es decir, $n=-2$):} $\abs{q}=0$ y $\abs{q\mp 1}=1$:
+    \[
+      y(-2) = 5\left(\frac{1}{3}\right)^0 - \frac{3}{2}\left[\frac{1}{3}+\frac{1}{3}\right] = 5 - \frac{3}{2}\cdot\frac{2}{3} = 5 - 1 = 4.
+    \]
+    \item \emph{Caso $q\ge 1$ (es decir, $n\ge -1$):} tanto $q-1\ge 0$ como $q+1>0$, luego podemos quitar los valores absolutos y sacar factor común $\left(\frac{1}{3}\right)^q$:
+    \[
+      \begin{aligned}
+        y(n)
+        &= 5\left(\frac{1}{3}\right)^q - \frac{3}{2}\left[\left(\frac{1}{3}\right)^{q-1} + \left(\frac{1}{3}\right)^{q+1}\right] \\
+        &= \left(\frac{1}{3}\right)^q \left[5 - \frac{3}{2}\left(3 + \frac{1}{3}\right)\right]
+         = \left(\frac{1}{3}\right)^q \left[5 - \frac{3}{2}\cdot\frac{10}{3}\right]
+         = \left(\frac{1}{3}\right)^q (5 - 5) = 0.
+      \end{aligned}
+    \]
+    \item \emph{Caso $q\le -1$ (es decir, $n\le -3$):} observamos que la expresión de $y$ en función de $q$ es \emph{par} (al cambiar $q\to -q$, $\abs{-q}=\abs{q}$ y se intercambian $\abs{-q-1}=\abs{q+1}$ con $\abs{-q+1}=\abs{q-1}$), luego también se anula idénticamente: $y(n)=0$.
+  \end{itemize}
+  En consecuencia, la única muestra no nula de la salida está en $n=-2$ con valor $4$:
+  \[
+    \boxed{y(n) = 4\,\delta(n+2).}
+  \]
+
+  \item \textbf{Salida $y(n)$ en el dominio espectral (TF en VD).}
+  \emph{Cálculo de $H(\Omega)$:} sea $g(n)=\left(\frac{1}{3}\right)^{\abs{n}}$, de modo que $h(n)=g(n+2)$. Separamos la suma de análisis de $G(\Omega)$ en $n\ge 0$ y $n\le -1$ (haciendo $m=-n\ge 1$ en la segunda):
+  \[
+    \begin{aligned}
+      G(\Omega)
+      &= \sum_{n=-\infty}^{\infty} \left(\frac{1}{3}\right)^{\abs{n}} e^{-j\Omega n}
+       = \sum_{n=0}^{\infty} \left(\frac{1}{3}e^{-j\Omega}\right)^n
+         + \sum_{m=1}^{\infty} \left(\frac{1}{3}e^{j\Omega}\right)^m \\
+      &= \frac{1}{1-\frac{1}{3}e^{-j\Omega}} + \frac{\frac{1}{3}e^{j\Omega}}{1-\frac{1}{3}e^{j\Omega}}.
+    \end{aligned}
+  \]
+  Ambas series geométricas convergen porque $\abs{\frac{1}{3}e^{\mp j\Omega}}=\frac{1}{3}<1$. Ponemos denominador común y usamos $e^{j\Omega}+e^{-j\Omega}=2\cos\Omega$:
+  \[
+    \begin{aligned}
+      G(\Omega)
+      &= \frac{\left(1-\frac{1}{3}e^{j\Omega}\right) + \frac{1}{3}e^{j\Omega}\left(1-\frac{1}{3}e^{-j\Omega}\right)}
+              {\left(1-\frac{1}{3}e^{-j\Omega}\right)\left(1-\frac{1}{3}e^{j\Omega}\right)} \\
+      &= \frac{1 - \cancel{\frac{1}{3}e^{j\Omega}} + \cancel{\frac{1}{3}e^{j\Omega}} - \frac{1}{9}}
+              {1 - \frac{1}{3}(e^{j\Omega}+e^{-j\Omega}) + \frac{1}{9}}
+       = \frac{8/9}{\frac{10}{9} - \frac{2}{3}\cos\Omega}
+       = \frac{8}{10 - 6\cos\Omega}
+       = \frac{4}{5 - 3\cos\Omega}.
+    \end{aligned}
+  \]
+  Como $h(n)=g(n+2)$ (adelanto de $2$ muestras, $n_0=-2$), la propiedad de desplazamiento temporal multiplica por $e^{j2\Omega}$:
+  \[
+    \boxed{H(\Omega) = e^{j2\Omega}\,G(\Omega) = \frac{4\,e^{j2\Omega}}{5 - 3\cos\Omega}.}
+  \]
+
+  \emph{Cálculo de $X(\Omega)$:} sumando directamente los tres términos no nulos de $x(n)$:
+  \[
+    X(\Omega) = \sum_{n=-1}^{1} x(n)\,e^{-j\Omega n}
+              = -\frac{3}{2}e^{j\Omega} + 5 - \frac{3}{2}e^{-j\Omega}
+              = 5 - \frac{3}{2}\bigl(e^{j\Omega}+e^{-j\Omega}\bigr)
+              = 5 - 3\cos\Omega.
+  \]
+
+  \emph{Producto y antitransformación:}
+  \[
+    Y(\Omega) = H(\Omega)\,X(\Omega)
+              = \frac{4\,e^{j2\Omega}}{\cancel{5 - 3\cos\Omega}}\cdot\cancel{(5 - 3\cos\Omega)}
+              = 4\,e^{j2\Omega}.
+  \]
+  Por la integral de síntesis de la TF en VD (o por el par $\delta(n+2)\leftrightarrow e^{j2\Omega}$):
+  \[
+    y(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} 4\,e^{j2\Omega}\,e^{j\Omega n}\dif\Omega
+         = \frac{4}{2\pi}\int_{-\pi}^{\pi} e^{j\Omega(n+2)}\dif\Omega
+         = \boxed{4\,\delta(n+2),}
+  \]
+  en total acuerdo con el apartado (a).
+
+  \item \textbf{Causalidad y estabilidad BIBO.}
+  \begin{itemize}
+    \item \textbf{Causalidad (NO CAUSAL):} un SLI discreto es causal si y solo si $h(n)=0$ para todo $n<0$. Aquí $h(n)=\left(\frac{1}{3}\right)^{\abs{n+2}}>0$ para todo $n\in\Z$; en particular, $h(-2)=1\neq 0$ (y $h(-1)=\frac13\neq 0$). Por tanto, el sistema \textbf{no es causal}.
+    \item \textbf{Estabilidad BIBO (SÍ, ESTABLE):} un SLI discreto es estable BIBO si y solo si su respuesta al impulso es absolutamente sumable ($\sum_{n\in\Z}\abs{h(n)}<\infty$). Con el cambio $q=n+2$:
+    \[
+      \sum_{n=-\infty}^{\infty} \abs{h(n)}
+      = \sum_{q=-\infty}^{\infty} \left(\frac{1}{3}\right)^{\abs{q}}
+      = 1 + 2\sum_{q=1}^{\infty}\left(\frac{1}{3}\right)^q
+      = 1 + 2\cdot\frac{1/3}{1-1/3}
+      = 1 + 2\cdot\frac{1}{2}
+      = \boxed{2 < \infty.}
+    \]
+    Por tanto, el sistema es \textbf{estable BIBO}.
+  \end{itemize}
+
+  \item \textbf{Interpretación periódica ($N_0=9$, $\Omega_0=\frac{2\pi}{9}$).}
+  \emph{Vía espectral (DSF-VD):} calculamos los coeficientes $a(m)$ de $x_0(n)$ sumando sobre el periodo $n=-4,\dots,4$ (donde solo sobreviven $n=-1,0,1$):
+  \[
+    a(m) = \frac{1}{9}\sum_{n=-4}^{4} x_0(n)\,e^{-jm\Omega_0 n}
+         = \frac{1}{9}\left[5 - \frac{3}{2}\bigl(e^{-jm\Omega_0}+e^{jm\Omega_0}\bigr)\right]
+         = \boxed{\frac{5 - 3\cos(m\Omega_0)}{9}.}
+  \]
+  Como el SLI es estable, los coeficientes de la salida periódica $y_0(n)$ son $b(m)=a(m)\,H(m\Omega_0)$:
+  \[
+    b(m) = \frac{\cancel{5 - 3\cos(m\Omega_0)}}{9}\cdot\frac{4\,e^{j2m\Omega_0}}{\cancel{5 - 3\cos(m\Omega_0)}}
+         = \boxed{\frac{4}{9}\,e^{j2m\Omega_0}.}
+  \]
+  Sintetizando $y_0(n)$ y aplicando la ortogonalidad $\frac{1}{9}\sum_{m=0}^{8} e^{jm\Omega_0(n+2)} = \sum_{r\in\Z}\delta(n+2-9r)$:
+  \[
+    y_0(n) = \sum_{m=0}^{8} \frac{4}{9}\,e^{j2m\Omega_0}\,e^{jm\Omega_0 n}
+           = 4\cdot\frac{1}{9}\sum_{m=0}^{8} e^{jm\Omega_0(n+2)}
+           = \boxed{4\sum_{r\in\Z}\delta(n+2-9r),}
+  \]
+  un tren periódico de impulsos de amplitud $4$ en $n\equiv -2\pmod 9$ (es decir, en $\dots,-11,-2,7,16,\dots$).
+
+  \emph{Vía real:} como $x_0(n)=\sum_{r\in\Z} x(n-9r)$, por linealidad e invarianza del SLI y el resultado del apartado (a) ($x(n)\mapsto y(n)=4\delta(n+2)$):
+  \[
+    y_0(n) = \sum_{r\in\Z} y(n-9r) = 4\sum_{r\in\Z} \delta(n+2-9r),
+  \]
+  que coincide exactamente con la vía espectral (y de hecho se cumple para cualquier periodo $N_0\ge 3$).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de $H(0)$:} como $h(n)\ge 0$ para todo $n$, necesariamente $H(0)=\sum_{n\in\Z}h(n)=\sum_{n\in\Z}\abs{h(n)}$. Nuestra fórmula da $H(0)=\frac{4\,e^0}{5-3\cos 0}=\frac{4}{2}=2$, idéntico a la suma obtenida en (c) $\checkmark$.
+  \item \emph{Comprobación de $H(\pi)$:} en $\Omega=\pi$, $H(\pi)=\frac{4\,e^{j2\pi}}{5-3(-1)}=\frac{4}{8}=\frac12$. En el dominio real, $\sum_q (-1)^q(\frac13)^{\abs{q}}=1+2\sum_{q=1}^\infty(-\frac13)^q=1+2\frac{-1/3}{4/3}=1-\frac12=\frac12\;\checkmark$.
+  \item \emph{Errores típicos:} (1) en (b), incluir el término $n=0$ dos veces al separar la suma bilateral $\sum_{n\in\Z}(\frac13)^{\abs{n}}e^{-j\Omega n}$ en $n\ge 0$ y $n\le 0$ (el segundo sumatorio debe empezar en $m=1$, \emph{no} en $m=0$); (2) equivocar el signo del exponente del desplazamiento $h(n)=g(n+2)\leftrightarrow e^{+j2\Omega}G(\Omega)$ (un adelanto lleva $+j2\Omega$, lo que coloca la delta final en $n=-2$); (3) en (d), olvidar el factor $\frac{1}{N_0}=\frac19$ en $a(m)$.
+\end{itemize}
+\end{solucion}

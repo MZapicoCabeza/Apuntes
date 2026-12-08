@@ -1,0 +1,671 @@
+% =====================================================================
+% anexo01_laplace.tex — Anexo 1: Transformada de Laplace bilateral
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Transformada de Laplace bilateral}
+\label{cap:anexo01}
+
+\begin{quote}\itshape
+\textbf{Objetivos del anexo.} Al terminar este anexo el estudiante será capaz de:
+(i) calcular la Transformada de Laplace bilateral $F(s)$ y su \emph{Región de Convergencia} (ROC), relacionándola con la Transformada de Fourier sobre el eje imaginario $\Re\{s\}=0$;
+(ii) construir e interpretar diagramas de polos y ceros (incluyendo cancelaciones y ceros en el infinito) y enumerar todas las señales compatibles con una $F(s)$ racional;
+(iii) invertir cualquier función racional (propia o impropia, con polos reales, múltiples o complejos conjugados) mediante división polinómica, fracciones simples y la regla de signos de la ROC;
+y (iv) caracterizar SLI continuos descritos por EDOs o diagramas de bloques con integradores $1/s$: determinar $H(s)$, causalidad, estabilidad BIBO, sistemas inversos y realizaciones en forma directa.
+\end{quote}
+
+% =====================================================================
+\section{Definición bilateral y relación con la Transformada de Fourier}
+\label{sec:anexo01-def}
+
+La Transformada de Fourier en variable continua (Tema~\ref{cap:tema07}) descompone una señal en exponenciales imaginarias puras $e^{j\xi x}$, pero no converge para señales con crecimiento exponencial (como $e^{2x}u(x)$) ni para sistemas inestables. La \textbf{Transformada de Laplace bilateral} generaliza la TF sustituyendo $j\xi$ por una variable compleja $s=\sigma+j\xi\in\C$ ($\sigma=\Re\{s\}$, $\xi=\Im\{s\}$), introduciendo el factor de amortiguamiento real $e^{-\sigma x}$.
+
+\begin{definicion}{Transformada de Laplace bilateral}{laplace-bilateral}
+Dada una señal continua $f(x)$, su \textbf{Transformada de Laplace bilateral} se define mediante la integral
+\begin{equation}
+  \destacar{
+    F(s) = \mathcal{L}\{f(x)\} = \int_{-\infty}^{\infty} f(x)\,e^{-sx}\dif x, \qquad s = \sigma + j\xi \in \operatorname{ROC}(F),
+  }
+  \label{eq:a1-def}
+\end{equation}
+donde la \textbf{Región de Convergencia} ($\operatorname{ROC}$) es el conjunto de valores $s\in\C$ para los que la integral converge absolutamente: $\int_{-\infty}^{\infty}\abs{f(x)}e^{-\sigma x}\dif x<\infty$.
+\end{definicion}
+
+Escribiendo $s=\sigma+j\xi$, la definición~\eqref{eq:a1-def} se reescribe como:
+\[
+  F(\sigma+j\xi) = \int_{-\infty}^{\infty} \bigl[f(x)\,e^{-\sigma x}\bigr]\,e^{-j\xi x}\dif x
+  = \TF\bigl\{f(x)\,e^{-\sigma x}\bigr\}(\xi).
+\]
+En consecuencia:
+\begin{itemize}
+  \item La convergencia absoluta depende \textbf{únicamente de $\sigma=\Re\{s\}$}, nunca de $\xi=\Im\{s\}$.
+  \item La Transformada de Fourier $F(\xi)=\TF\{f(x)\}$ existe (en el sentido ordinario $L^1$) si y solo si el eje imaginario $\Re\{s\}=0$ está contenido en la ROC, en cuyo caso $F(\xi)=\left.F(s)\right|_{s=j\xi}$.
+\end{itemize}
+
+\begin{nota}[Alcance: exclusivamente bilateral]
+En esta asignatura (y en el 100\,\% de los exámenes y hojas) se utiliza exclusivamente la \textbf{Transformada de Laplace bilateral} (con condiciones iniciales nulas en las EDOs). Por ello, una expresión algebraica $F(s)$ \textbf{nunca especifica por sí sola la señal $f(x)$}: es imprescindible indicar siempre su ROC.
+\end{nota}
+
+% =====================================================================
+\section{Región de Convergencia (ROC) y diagrama de polos y ceros}
+\label{sec:anexo01-roc}
+
+Cuando $F(s)=\frac{P(s)}{Q(s)}$ es una función racional (tras cancelar factores comunes), las raíces del numerador $P(s)=0$ se denominan \textbf{ceros finitos} ($\circ$) y las del denominador $Q(s)=0$, \textbf{polos finitos} ($\times$). Si $\deg P < \deg Q$, existen además $\deg Q - \deg P$ ceros en $s=\infty$ (y si $\deg P > \deg Q$, polos en $\infty$). Las propiedades estructurales de la ROC son:
+
+\begin{propiedad}{Propiedades de la Región de Convergencia en el plano $s$}{roc-laplace}
+\begin{enumerate}
+  \item La ROC consiste en \textbf{franjas verticales} paralelas al eje imaginario $\Re\{s\}=0$ y \textbf{no contiene ningún polo} de $F(s)$.
+  \item Si $f(x)$ es de \textbf{duración finita} y absolutamente integrable, su ROC es todo el plano complejo $\C$.
+  \item Si $f(x)$ es \textbf{a derechas} ($f(x)=0$ para $x<x_0$), su ROC es el semiplano derecho $\Re\{s\}>\sigma_{\max}$ situado a la derecha del polo más a la derecha.
+  \item Si $f(x)$ es \textbf{a izquierdas} ($f(x)=0$ para $x>x_0$), su ROC es el semiplano izquierdo $\Re\{s\}<\sigma_{\min}$ situado a la izquierda del polo más a la izquierda.
+  \item Si $f(x)$ es \textbf{bilateral}, su ROC es una franja abierta $\sigma_1<\Re\{s\}<\sigma_2$ delimitada por polos (o vacía si no existe solape).
+  \item Si $F(s)$ racional tiene $r$ valores distintos de parte real de sus polos, existen exactamente \textbf{$r+1$ ROC posibles} (y por tanto $r+1$ señales distintas con la misma expresión algebraica $F(s)$).
+\end{enumerate}
+\end{propiedad}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.82, >=Latex, font=\footnotesize]
+  % Panel 1: derecha
+  \begin{scope}
+    \fill[cdef!14] (0.9,-1.6) rectangle (2.2,1.6);
+    \draw[dashed, cdef] (0.9,-1.6) -- (0.9,1.6);
+    \draw[->, black!70] (-1.8,0) -- (2.3,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (-1.0,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (0.9,0) {$\times$};
+    \node[below] at (-1.0,-0.15) {$p_1$};
+    \node[below right] at (0.9,-0.15) {$p_2$};
+    \node[above] at (0.2,1.85) {\textbf{Derecha ($\Re s>p_2$)}};
+  \end{scope}
+  % Panel 2: bilateral
+  \begin{scope}[xshift=5.6cm]
+    \fill[cprop!14] (-1.0,-1.6) rectangle (0.9,1.6);
+    \draw[dashed, cprop] (-1.0,-1.6) -- (-1.0,1.6);
+    \draw[dashed, cprop] (0.9,-1.6) -- (0.9,1.6);
+    \draw[->, black!70] (-1.8,0) -- (2.3,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (-1.0,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (0.9,0) {$\times$};
+    \node[below left] at (-1.0,-0.15) {$p_1$};
+    \node[below right] at (0.9,-0.15) {$p_2$};
+    \node[above] at (0.2,1.85) {\textbf{Bilateral ($p_1<\Re s<p_2$, estable)}};
+  \end{scope}
+  % Panel 3: izquierda
+  \begin{scope}[xshift=11.2cm]
+    \fill[cnota!14] (-1.8,-1.6) rectangle (-1.0,1.6);
+    \draw[dashed, cnota] (-1.0,-1.6) -- (-1.0,1.6);
+    \draw[->, black!70] (-1.8,0) -- (2.3,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (-1.0,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (0.9,0) {$\times$};
+    \node[below left] at (-1.0,-0.15) {$p_1$};
+    \node[below] at (0.9,-0.15) {$p_2$};
+    \node[above] at (0.2,1.85) {\textbf{Izquierda ($\Re s<p_1$)}};
+  \end{scope}
+\end{tikzpicture}
+\captionof{figure}{Las $r+1=3$ regiones de convergencia posibles para dos polos reales $p_1<0<p_2$. Solo la franja bilateral contiene el eje $\Re\{s\}=0$ (estabilidad BIBO).}
+\label{fig:a1-rocs}
+\end{center}
+
+% =====================================================================
+\section{Inversión por fracciones simples, pares y propiedades}
+\label{sec:anexo01-inversa}
+
+Para invertir una función racional $F(s)=\frac{P(s)}{Q(s)}$ con una ROC especificada se sigue siempre el mismo algoritmo:
+\begin{enumerate}
+  \item \textbf{Control de grado:} si $\deg P \ge \deg Q$ (fracción impropia), se efectúa primero la \textbf{división polinómica} $F(s)=C_0+C_1 s+\dots+\frac{R(s)}{Q(s)}$ ($\deg R<\deg Q$). La parte polinómica aporta términos impulsivos $C_0\delta(x)+C_1\delta'(x)+\dots$.
+  \item \textbf{Fracciones simples:} se descompone la parte propia $\frac{R(s)}{Q(s)}$ en términos elementales $\frac{A}{(s-p)^k}$ (y cuadráticos irreducibles para polos complejos conjugados).
+  \item \textbf{Regla de signos según la ROC:} para cada polo $p$ de la descomposición, se comprueba si la ROC está \textbf{a la derecha} o \textbf{a la izquierda} de $\Re\{p\}$:
+  \begin{equation}
+    \destacar{
+      \frac{A}{s-p} \;\longleftrightarrow\;
+      \begin{cases}
+        +A\,e^{px}\,u(x), & \text{si la ROC está a la \textbf{derecha} de }p\ (\Re\{s\}>\Re\{p\}),\\[4pt]
+        -A\,e^{px}\,u(-x), & \text{si la ROC está a la \textbf{izquierda} de }p\ (\Re\{s\}<\Re\{p\}).
+      \end{cases}
+    }
+    \label{eq:a1-regla-signos}
+  \end{equation}
+  Para polos múltiples de orden $k\ge 1$:
+  \[
+    \frac{1}{(s-p)^k} \;\longleftrightarrow\;
+    \begin{cases}
+      +\dfrac{x^{k-1}}{(k-1)!}\,e^{px}\,u(x), & \Re\{s\}>\Re\{p\},\\[6pt]
+      -\dfrac{x^{k-1}}{(k-1)!}\,e^{px}\,u(-x), & \Re\{s\}<\Re\{p\}.
+    \end{cases}
+  \]
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.26}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Señal / Propiedad} & \textbf{Transformada de Laplace $F(s)$} & \textbf{ROC} \\
+\midrule
+$\delta(x-x_0)$ & $e^{-s x_0}$ & Todo $\C$ \\
+$\delta^{(k)}(x)$ & $s^k$ & Todo $\C$ \\
+$u(x)$ \ /\ $-u(-x)$ & $\dfrac{1}{s}$ & $\Re\{s\}>0$ \ /\ $\Re\{s\}<0$ \\
+$e^{-ax}u(x)$ \ /\ $-e^{-ax}u(-x)$ & $\dfrac{1}{s+a}$ & $\Re\{s\}>-\Re\{a\}$ \ /\ $\Re\{s\}<-\Re\{a\}$ \\
+$\dfrac{x^{k-1}}{(k-1)!}e^{-ax}u(x)$ & $\dfrac{1}{(s+a)^k}$ & $\Re\{s\}>-\Re\{a\}$ \\
+$e^{-ax}\cos(\xi_0 x)u(x)$ & $\dfrac{s+a}{(s+a)^2+\xi_0^2}$ & $\Re\{s\}>-\Re\{a\}$ \\
+$e^{-ax}\sin(\xi_0 x)u(x)$ & $\dfrac{\xi_0}{(s+a)^2+\xi_0^2}$ & $\Re\{s\}>-\Re\{a\}$ \\
+\midrule
+Linealidad: $\alpha f_1+\beta f_2$ & $\alpha F_1(s)+\beta F_2(s)$ & Contiene $R_1\cap R_2$ \\
+Desplazamiento: $f(x-x_0)$ & $e^{-sx_0}F(s)$ & $R$ \\
+Desplazamiento en $s$: $e^{s_0 x}f(x)$ & $F(s-s_0)$ & $R+\Re\{s_0\}$ \\
+Escalado: $f(ax)$ ($a\neq 0$) & $\dfrac{1}{\abs{a}}F\!\left(\dfrac{s}{a}\right)$ & $aR$ (si $a<0$, se invierte) \\
+Inversión temporal: $f(-x)$ & $F(-s)$ & $-R$ \\
+Derivación en $x$: $f'(x)$ & $s\,F(s)$ & Contiene $R$ \\
+Derivación en $s$: $-x\,f(x)$ & $\dfrac{\dif F(s)}{\dif s}$ & $R$ \\
+Integración: $\int_{-\infty}^{x} f(\tau)\dif\tau$ & $\dfrac{1}{s}F(s)$ & Contiene $R\cap\{\Re\{s\}>0\}$ \\
+Convolución: $(f\conv h)(x)$ & $F(s)\,H(s)$ & Contiene $R_f\cap R_h$ \\
+\bottomrule
+\end{tabular}
+\caption{Pares elementales y propiedades de la Transformada de Laplace bilateral.}
+\label{tab:a1-pares-prop}
+\end{table}
+
+% =====================================================================
+\section{SLI continuos, causalidad, estabilidad, inverso y diagramas de bloques}
+\label{sec:anexo01-sli}
+
+Para un SLI continuo de respuesta al impulso $h(x)$ con función del sistema $H(s)=\mathcal{L}\{h(x)\}$, la relación de entrada--salida $g(x)=(f\conv h)(x)$ se convierte en $G(s)=H(s)F(s)$ en $\operatorname{ROC}_H\cap\operatorname{ROC}_F$ (siempre que la intersección sea no vacía). Para una EDO lineal de coeficientes constantes $\sum_{k=0}^{N} a_k g^{(k)}(x)=\sum_{m=0}^{M} b_m f^{(m)}(x)$:
+\[
+  H(s) = \frac{\sum_{m=0}^{M} b_m s^m}{\sum_{k=0}^{N} a_k s^k}.
+\]
+
+\begin{teorema}{Criterios de causalidad y estabilidad BIBO en el plano $s$}{a1-caus-est}
+Sea $H(s)$ la función del sistema de un SLI continuo racional:
+\begin{enumerate}
+  \item \textbf{Causalidad:} el sistema es causal si y solo si su ROC es el semiplano derecho $\Re\{s\}>\sigma_{\max}$ (a la derecha del polo más a la derecha) y $\deg P\le\deg Q$ (si $\deg P>\deg Q$ aparecen derivadas de la delta $\delta',\delta''$, que siguen siendo causales como distribuciones soportadas en $x=0$).
+  \item \textbf{Estabilidad BIBO:} el sistema es estable BIBO si y solo si el \textbf{eje imaginario} pertenece a la ROC:
+  \begin{equation}
+    \destacar{\text{Estable BIBO} \;\Longleftrightarrow\; \Re\{s\} = 0 \subset \operatorname{ROC}(H).}
+    \label{eq:a1-estable}
+  \end{equation}
+  \item \textbf{Causal y estable simultáneamente:} un SLI racional es causal \emph{y} estable BIBO si y solo si todos sus polos tienen parte real estrictamente negativa ($\Re\{p_i\}<0\ \forall i$) y la ROC es $\Re\{s\}>\max_i\Re\{p_i\}$.
+\end{enumerate}
+\end{teorema}
+
+\begin{nota}[Clave de examen: las cuatro trampas de Laplace]
+\begin{enumerate}
+  \item \textbf{Polos a ambos lados del eje imaginario:} si $H(s)$ tiene al menos un polo con $\Re\{p_1\}<0$ y otro con $\Re\{p_2\}>0$, el sistema \textbf{no puede ser causal y estable a la vez} (la ROC causal $\Re s>p_2$ excluye el eje imaginario, y la ROC estable $p_1<\Re s<p_2$ es bilateral, no causal).
+  \item \textbf{Fracción impropia ($\deg P\ge\deg Q$):} divida siempre antes de descomponer en fracciones simples; el cociente da términos $\delta(x), \delta'(x),\dots$.
+  \item \textbf{Sistema inverso:} $H^{-1}(s)=\frac{1}{H(s)}$ intercambia \textbf{polos por ceros}; la ROC del inverso se elige entre las franjas que delimitan los \emph{ceros} de $H(s)$ según se pida causalidad o estabilidad.
+  \item \textbf{Lazos de realimentación:} para ganancia directa $A(s)$ y rama de realimentación $B(s)$ que entra al sumador con signo $\pm$, la función global es $H_{\text{lazo}}(s)=\dfrac{A(s)}{1\mp A(s)B(s)}$ (signo $-$ en el denominador si la realimentación es positiva, $+$ si es negativa).
+\end{enumerate}
+\end{nota}
+
+\subsection{Realización con integradores $1/s$ (formas directas I y II)}
+
+Toda función de transferencia racional propia $H(s)=\frac{b_0+b_1 s^{-1}+\dots+b_N s^{-N}}{1+a_1 s^{-1}+\dots+a_N s^{-N}}$ (obtenida dividiendo numerador y denominador por $s^N$) puede implementarse únicamente con \textbf{integradores} ($\frac{1}{s}$), sumadores y multiplicadores constantes. En la \textbf{forma directa II (canónica)} se coloca primero la parte recursiva (polos, con señal intermedia $W(s)=\frac{F(s)}{1+a_1 s^{-1}+\dots+a_N s^{-N}}$) y a continuación la parte no recursiva (ceros, $G(s)=(b_0+b_1 s^{-1}+\dots+b_N s^{-N})W(s)$), utilizando el número mínimo de $N$ integradores.
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:anexo01-ejercicios}
+
+% =====================================================================
+% Bloque I: Definición, ROC y diagramas de polos y ceros
+% =====================================================================
+\subsection*{Bloque I: Definición bilateral, ROC y diagramas de polos y ceros}
+
+% --- Ej. A.1: Hoja Laplace, Opp 9.1, 9.2, 9.3, 9.4 ---
+\begin{ejercicio}[Básico]{Hoja Laplace (Oppenheim, 9.1, 9.2, 9.3 y 9.4); Hsu, 3.1 y 3.6}
+\label{ej:a1-01}
+\begin{enumerate}[label=(\alph*)]
+  \item Indique los valores de $\sigma=\Re\{s\}$ para los que converge cada integral:
+  (i) $\int_0^\infty e^{-5x}e^{-sx}\dif x$;
+  (ii) $\int_{-\infty}^0 e^{-5x}e^{-sx}\dif x$;
+  (iii) $\int_{-5}^5 e^{-5x}e^{-sx}\dif x$;
+  (iv) $\int_{-\infty}^\infty e^{-5x}e^{-sx}\dif x$;
+  (v) $\int_{-\infty}^\infty e^{-5\abs{x}}e^{-sx}\dif x$;
+  (vi) $\int_{-\infty}^0 e^{-5\abs{x}}e^{-sx}\dif x$.
+  \item Calcule $F(s)$ y la ROC de $f(x)=e^{-5x}u(x-1)$. Halle $A$ y $x_0$ para que $g(x)=Ae^{-5x}u(-x-x_0)$ tenga la misma expresión algebraica $G(s)=F(s)$ con distinta ROC.
+  \item Si $f(x)=e^{-5x}u(x)+e^{-\beta x}u(x)$ tiene ROC $\Re\{s\}>-3$, ¿qué restricciones satisfacen $\Re\{\beta\}$ e $\Im\{\beta\}$?
+  \item Halle los polos y la ROC de $f(x)=e^{x}\sin(2x)u(-x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Analizando la convergencia exponencial en $+\infty$ y/o $-\infty$:
+  (i) $\boxed{\sigma>-5}$;
+  (ii) $\boxed{\sigma<-5}$;
+  (iii) señal de duración finita $\implies\boxed{\text{todo }\sigma\in\R}$ (todo $\C$);
+  (iv) exige $\sigma>-5$ y $\sigma<-5\implies\boxed{\emptyset}$ (no converge nunca);
+  (v) $\boxed{-5<\sigma<5}$;
+  (vi) para $x\le 0$ es $e^{5x}\implies\boxed{\sigma<5}$.
+  \item $F(s)=\int_1^\infty e^{-(s+5)x}\dif x = \boxed{\dfrac{e^{-(s+5)}}{s+5}}$, ROC $\boxed{\Re\{s\}>-5}$. Para $g(x)=Ae^{-5x}u(-x-x_0)$ (soportada en $x\le -x_0$):
+  \[
+    G(s) = A\int_{-\infty}^{-x_0} e^{-(s+5)x}\dif x = \frac{-A\,e^{(s+5)x_0}}{s+5}, \qquad \Re\{s\}<-5.
+  \]
+  Igualando con $F(s)$: $\boxed{A=-1,\ x_0=-1}$, con ROC $\boxed{\Re\{s\}<-5}$.
+  \item La ROC de la suma es $\Re\{s\}>\max(-5,-\Re\{\beta\})$. Para que coincida con $\Re\{s\}>-3$ se exige $-\Re\{\beta\}=-3\implies\boxed{\Re\{\beta\}=3}$, mientras que $\boxed{\Im\{\beta\}\in\R}$ es arbitrario.
+  \item $f(x)=\frac{1}{2j}\bigl[e^{(1+2j)x}-e^{(1-2j)x}\bigr]u(-x)$ es una señal a izquierdas con polos en $\boxed{s=1\pm 2j}$ y ROC $\boxed{\Re\{s\}<1}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.2: Hoja Laplace, Opp 9.5, 9.6, 9.7, 9.8 ---
+\begin{ejercicio}[Básico]{Hoja Laplace (Oppenheim, 9.5, 9.6, 9.7 y 9.8); Hsu, 3.2 y 3.4--3.5}
+\label{ej:a1-02}
+\begin{enumerate}[label=(\alph*)]
+  \item Determine el número de ceros finitos y de ceros en $\infty$ de:
+  (i) $\frac{1}{s+1}+\frac{1}{s+3}$; (ii) $\frac{s+1}{s^2-1}$; (iii) $\frac{s^3-1}{s^2+s+1}$.
+  \item Una señal absolutamente integrable $f(x)\in L^1(\R)$ tiene un polo en $s=2$. ¿Puede ser: (i) de duración finita; (ii) a izquierdas; (iii) a derechas; (iv) bilateral?
+  \item ¿Cuántas señales distintas tienen la transformada $F(s)=\dfrac{s-1}{(s+2)(s+3)(s^2+s+1)}$?
+  \item Una señal $f(x)$ tiene $F(s)$ racional con exactamente dos polos en $s=-1$ y $s=-3$. Sabiendo que la TF de $g(x)=e^{2x}f(x)$ converge, determine si $f(x)$ es a derechas, a izquierdas o bilateral.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item (i) $\frac{2s+4}{(s+1)(s+3)}$: $1$ cero finito ($s=-2$) y $1$ cero en $\infty$.
+  (ii) Cancelando $(s+1)$ queda $\frac{1}{s-1}$: $0$ ceros finitos y $1$ cero en $\infty$.
+  (iii) $\deg P=3>\deg Q=2$: $3$ ceros finitos (las raíces cúbicas de $1$) y $0$ ceros en $\infty$ (tiene un polo en $\infty$).
+  \item Como $f\in L^1(\R)$, su ROC contiene el eje $\Re\{s\}=0$, y además no contiene el polo $s=2$ (que está a la derecha del eje): (i) \textbf{No} (las de duración finita no tienen polos finitos); (ii) \textbf{Sí} (ROC $\Re\{s\}<2$ incluye el eje); (iii) \textbf{No} (una ROC derecha con polo en $2$ sería $\Re\{s\}>2$, que excluye el eje); (iv) \textbf{Sí} (si existe algún otro polo en $\Re\{s\}<0$, la franja incluye el eje).
+  \item Los polos están en $s=-2$, $s=-3$ y $s=-\frac12\pm j\frac{\sqrt{3}}{2}$, es decir, $r=3$ partes reales distintas ($-3,-2,-\frac12$). Hay exactamente $\boxed{r+1=4}$ ROC posibles (y $4$ señales distintas): $\Re s<-3$, $-3<\Re s<-2$, $-2<\Re s<-\frac12$ y $\Re s>-\frac12$.
+  \item Que $\TF\{e^{2x}f(x)\}$ converja equivale a que la recta $\Re\{s\}=-2$ pertenezca a la ROC de $F(s)$. Como $-2$ queda estrictamente entre los polos $-3$ y $-1$, la ROC es la franja $-3<\Re\{s\}<-1$, luego $f(x)$ es \textbf{bilateral}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.3: Hoja Laplace, Opp 9.23 ---
+\begin{ejercicio}[Medio]{Hoja Laplace (Oppenheim, 9.23)}
+\label{ej:a1-03}
+Considere cuatro diagramas de polos y ceros con singularidades únicamente en $\pm 2\pm 2j$:
+(I) polos en $-2\pm 2j$ y $+2\pm 2j$;
+(II) polos en $-2\pm 2j$ y ceros en $+2\pm 2j$;
+(III) ceros en $-2\pm 2j$ y polos en $+2\pm 2j$;
+(IV) solo ceros en $\pm 2\pm 2j$ (sin polos finitos).
+Para cada diagrama, indique la ROC compatible con cada afirmación:
+(1) $f(x)e^{-3x}\in L^1(\R)$;
+(2) $f(x)\conv (e^{-x}u(x))\in L^1(\R)$;
+(3) $f(x)=0$ para $x>1$ (izquierda);
+(4) $f(x)=0$ para $x<-1$ (derecha).
+\end{ejercicio}
+\begin{solucion}
+(1) exige $\Re\{s\}=3\subset\text{ROC}$; (2) exige $\Re\{s\}=0\subset\text{ROC}\cap\{\Re s>-1\}$, luego $\Re\{s\}=0\subset\text{ROC}$; (3) exige ROC izquierda; (4) exige ROC derecha:
+\begin{center}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Diagrama} & \textbf{(1) $\Re s=3\subset\text{ROC}$} & \textbf{(2) $\Re s=0\subset\text{ROC}$} & \textbf{(3) Izquierda} & \textbf{(4) Derecha} \\
+\midrule
+(I) Polos $\pm 2\pm 2j$ & $\Re s>2$ & $-2<\Re s<2$ & $\Re s<-2$ & $\Re s>2$ \\
+(II) Polos $-2\pm 2j$ & $\Re s>-2$ & $\Re s>-2$ & $\Re s<-2$ & $\Re s>-2$ \\
+(III) Polos $+2\pm 2j$ & $\Re s>2$ & $\Re s<2$ & $\Re s<2$ & $\Re s>2$ \\
+(IV) Sin polos finitos & Todo $\C$ & Todo $\C$ & Todo $\C$ & Todo $\C$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Transformada inversa por fracciones simples y propiedades
+% =====================================================================
+\subsection*{Bloque II: Transformada inversa por fracciones simples y propiedades}
+
+% --- Ej. A.4: Hoja Laplace, Opp 9.9 y 9.13 ---
+\begin{ejercicio}[Básico]{Hoja Laplace (Oppenheim, 9.9 y 9.13); Hsu, 3.16--3.17}
+\label{ej:a1-04}
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la transformada inversa de $F(s)=\dfrac{2(s+2)}{s^2+7s+12}$ para sus tres ROC posibles: (i) $\Re\{s\}>-3$; (ii) $-4<\Re\{s\}<-3$; (iii) $\Re\{s\}<-4$.
+  \item Sea $g(x)=f(x)+\alpha f(-x)$ con $f(x)=\beta e^{-x}u(x)$. Sabiendo que $G(s)=\dfrac{s}{s^2-1}$ con ROC $-1<\Re\{s\}<1$, determine $\alpha$ y $\beta$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Factorizando $s^2+7s+12=(s+3)(s+4)$ y descomponiendo en fracciones simples:
+  \[
+    F(s) = \frac{2(s+2)}{(s+3)(s+4)} = \frac{-2}{s+3} + \frac{4}{s+4}.
+  \]
+  Aplicando la regla de signos~\eqref{eq:a1-regla-signos} según cada ROC:
+  \begin{enumerate}[label=(\roman*)]
+    \item $\Re\{s\}>-3$ (derecha de ambos polos): $\boxed{f(x)=(-2e^{-3x}+4e^{-4x})u(x)}$.
+    \item $-4<\Re\{s\}<-3$ (derecha de $-4$, izquierda de $-3$): $\boxed{f(x)=4e^{-4x}u(x)+2e^{-3x}u(-x)}$.
+    \item $\Re\{s\}<-4$ (izquierda de ambos polos): $\boxed{f(x)=(2e^{-3x}-4e^{-4x})u(-x)}$.
+  \end{enumerate}
+  \item $F(s)=\frac{\beta}{s+1}$ ($\Re s>-1$) y $F(-s)=\frac{\beta}{-s+1}=\frac{-\beta}{s-1}$ ($\Re s<1$). Sumando en $-1<\Re s<1$:
+  \[
+    G(s) = \frac{\beta}{s+1} - \frac{\alpha\beta}{s-1} = \frac{\beta(1-\alpha)s - \beta(1+\alpha)}{s^2-1}.
+  \]
+  Igualando a $\frac{s}{s^2-1}$: $\beta(1+\alpha)=0$ y $\beta(1-\alpha)=1\implies \boxed{\alpha=-1,\ \beta=\frac12}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.5: Hoja Laplace, Opp 9.22; Hsu 3.18-3.20; Soliman 5.11 ---
+\begin{ejercicio}[Medio]{Hoja Laplace (Oppenheim, 9.22); Hsu, 3.18--3.20; Soliman, 5.11}
+\label{ej:a1-05}
+Calcule la señal $f(x)$ para cada una de las siete transformadas de Laplace siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $\dfrac{1}{s^2+9}$, \ $\Re\{s\}>0$; \qquad
+  (b) $\dfrac{s}{s^2+9}$, \ $\Re\{s\}<0$; \qquad
+  (c) $\dfrac{s+1}{(s+1)^2+9}$, \ $\Re\{s\}<-1$;
+  \item $\dfrac{s+2}{s^2+7s+12}$, \ $-4<\Re\{s\}<-3$; \qquad
+  (e) $\dfrac{s+1}{s^2+5s+6}$, \ $-3<\Re\{s\}<-2$;
+  \item $\dfrac{(s+1)^2}{s^2-s+1}$, \ $\Re\{s\}>\frac12$; \qquad
+  (g) $\dfrac{s^2-s+1}{(s+1)^2}$, \ $\Re\{s\}>-1$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{f(x)=\frac13\sin(3x)\,u(x)}$.
+  \item ROC a la izquierda de los polos $\pm 3j$: $\boxed{f(x)=-\cos(3x)\,u(-x)}$.
+  \item Desplazamiento en $s$ ($s\mapsto s+1$) con ROC izquierda: $\boxed{f(x)=-e^{-x}\cos(3x)\,u(-x)}$.
+  \item $\frac{s+2}{(s+3)(s+4)}=\frac{-1}{s+3}+\frac{2}{s+4}$ en $-4<\Re s<-3$: $\boxed{f(x)=2e^{-4x}u(x)+e^{-3x}u(-x)}$.
+  \item $\frac{s+1}{(s+2)(s+3)}=\frac{-1}{s+2}+\frac{2}{s+3}$ en $-3<\Re s<-2$: $\boxed{f(x)=2e^{-3x}u(x)+e^{-2x}u(-x)}$.
+  \item Fracción impropia: dividimos primero y completamos cuadrados en $s^2-s+1=(s-\frac12)^2+\frac34$:
+  \[
+    \frac{s^2+2s+1}{s^2-s+1} = 1 + \frac{3s}{(s-\frac12)^2+\frac34}
+    = 1 + 3\frac{s-\frac12}{(s-\frac12)^2+\frac34} + \sqrt{3}\,\frac{\frac{\sqrt{3}}{2}}{(s-\frac12)^2+\frac34}.
+  \]
+  Como $\Re\{s\}>\frac12$: $\boxed{f(x)=\delta(x)+e^{x/2}\bigl[3\cos(\tfrac{\sqrt{3}}{2}x)+\sqrt{3}\sin(\tfrac{\sqrt{3}}{2}x)\bigr]u(x)}$.
+  \item Fracción impropia con polo doble en $s=-1$:
+  \[
+    \frac{s^2-s+1}{(s+1)^2} = 1 + \frac{-3s}{(s+1)^2} = 1 - \frac{3}{s+1} + \frac{3}{(s+1)^2}
+    \implies \boxed{f(x)=\delta(x) + 3(x-1)e^{-x}u(x).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque III: EDOs, estabilidad y diagramas de bloques con integradores
+% =====================================================================
+\subsection*{Bloque III: EDOs acopladas, estabilidad y diagramas de bloques ($1/s$)}
+
+% --- Ej. A.6: Hoja Laplace, Opp 9.15 y 9.16 ---
+\begin{ejercicio}[Medio]{Hoja Laplace (Oppenheim, 9.15 y 9.16)}
+\label{ej:a1-06}
+\begin{enumerate}[label=(\alph*)]
+  \item Dos señales a derechas $f(x)$ y $g(x)$ satisfacen el sistema acoplado $f'(x)=-2g(x)+\delta(x)$ y $g'(x)=2f(x)$. Determine $F(s)$, $G(s)$ y sus ROC.
+  \item Un SLI causal cumple $g'''+(1+\alpha)g''+\alpha(\alpha+1)g'+\alpha^2 g = f$.
+  (i) Si $w(x)=h'(x)+h(x)$, ¿cuántos polos tiene $W(s)$?
+  (ii) ¿Para qué valores reales de $\alpha$ es estable BIBO el sistema?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando: $sF=-2G+1$ y $sG=2F\implies G=\frac{2}{s}F$. Sustituyendo: $(s+\frac{4}{s})F=1\implies$
+  \[
+    \boxed{F(s)=\frac{s}{s^2+4}, \qquad G(s)=\frac{2}{s^2+4}, \qquad \text{ambas con ROC }\Re\{s\}>0}
+  \]
+  (puesto que son señales a derechas con polos en $\pm 2j$).
+  \item Factorizando el polinomio característico:
+  \[
+    s^3 + (1+\alpha)s^2 + \alpha(\alpha+1)s + \alpha^2 = (s+1)(s^2+\alpha s+\alpha^2).
+  \]
+  (i) $W(s)=(s+1)H(s)=\frac{1}{s^2+\alpha s+\alpha^2}$: el factor $(s+1)$ se cancela y $W(s)$ tiene exactamente $\boxed{2\text{ polos}}$ (en $s=\frac{-\alpha\pm j\sqrt{3}\alpha}{2}$).
+  (ii) Para causalidad y estabilidad todos los polos deben tener $\Re\{p\}<0$: el polo $s=-1$ ya la cumple, y los otros dos tienen $\Re\{p\}=-\frac{\alpha}{2}<0\iff \boxed{\alpha>0}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.7: Hoja Laplace, Opp 9.17 y 9.35; Soliman 5.16-5.17 ---
+\begin{ejercicio}[Medio]{Hoja Laplace (Oppenheim, 9.17 y 9.35); Soliman, 5.16 y 5.17}
+\label{ej:a1-07}
+\begin{enumerate}[label=(\alph*)]
+  \item Un SLI causal se forma como paralelo de dos lazos realimentados: la rama superior tiene ganancia directa $\frac{2}{s}$ con realimentación $-4$, y la inferior tiene $\frac{1}{s}$ con realimentación $-2$ (ambos sumadores con signo $+$). Halle $H(s)$ y la EDO que relaciona $f(x)$ y $g(x)$.
+  \item Un SLI causal está implementado en \textbf{forma directa II} con dos integradores $\frac{1}{s}$: desde la salida del 1.er integrador vuelve $-2$ al sumador de entrada y va $-1$ al sumador de salida; desde el 2.º integrador vuelve $-1$ al sumador de entrada y va $-6$ al sumador de salida (además de la rama directa de ganancia $1$). Halle $H(s)$, la EDO y determine si el sistema es estable.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Cada lazo da $H_1(s)=\frac{2/s}{1+8/s}=\frac{2}{s+8}$ y $H_2(s)=\frac{1/s}{1+2/s}=\frac{1}{s+2}$. Sumando en paralelo:
+  \[
+    H(s) = \frac{2}{s+8} + \frac{1}{s+2} = \frac{3s+12}{s^2+10s+16}
+    \;\Longleftrightarrow\;
+    \boxed{g''(x)+10g'(x)+16g(x) = 3f'(x)+12f(x).}
+  \]
+  \item Llamando $W(s)$ a la señal a la salida del sumador izquierdo: $W=F-\frac{2}{s}W-\frac{1}{s^2}W\implies W=\frac{F}{1+2s^{-1}+s^{-2}}$, y la salida es $G=(1-s^{-1}-6s^{-2})W$:
+  \[
+    H(s) = \frac{s^2-s-6}{s^2+2s+1} = \frac{(s-3)(s+2)}{(s+1)^2}
+    \;\Longleftrightarrow\;
+    \boxed{g''(x)+2g'(x)+g(x) = f''(x)-f'(x)-6f(x).}
+  \]
+  Tiene un polo doble en $s=-1$ ($\Re\{s\}<0$). Al ser causal (ROC $\Re\{s\}>-1$), incluye el eje imaginario: \textbf{sí es estable BIBO}.
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: Ejercicios de Examen (2023--2025)
+% =====================================================================
+\subsection*{Bloque IV: Ejercicios de examen (convocatorias 2023--2025)}
+
+% --- Ej. A.8: EXAMEN ENERO 2023, EJ. 2 ---
+\begin{ejercicio}[Examen]{Examen Enero 2023, Ej.\ 2}
+\label{ej:a1-ex-e23-2}
+Sea el SLI continuo de respuesta al impulso $h(x)=\delta(x)+\frac{7}{2}\delta'(x)+\frac{3}{2}\delta''(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga la función de transferencia $H(s)$ (con su ROC) y represente su diagrama de polos y ceros.
+  \item Halle un sistema inverso $h^{-1}(x)$ cuya respuesta al impulso no sea ni a derechas ni a izquierdas (bilateral). ¿Es estable?
+  \item Para $h(x)$, calcule la respuesta al escalón unitario $u(x)$ de dos formas: (i) en el dominio real; (ii) mediante la Transformada de Laplace.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Usando $\mathcal{L}\{\delta^{(k)}(x)\}=s^k$ (ROC todo $\C$):
+  \[
+    \boxed{H(s) = 1 + \frac{7}{2}s + \frac{3}{2}s^2 = \frac{3s^2+7s+2}{2} = \frac{(3s+1)(s+2)}{2}, \qquad \operatorname{ROC}=\C.}
+  \]
+  No tiene polos finitos (dos polos en $\infty$) y posee \textbf{dos ceros finitos} en $s=-2$ y $s=-\frac13$.
+  \item El sistema inverso tiene función de transferencia
+  \[
+    H^{-1}(s) = \frac{1}{H(s)} = \frac{2}{(3s+1)(s+2)} = \frac{2/3}{\bigl(s+\frac13\bigr)(s+2)}
+    = \frac{2/5}{s+\frac13} - \frac{2/5}{s+2}.
+  \]
+  Sus polos están en $s=-2$ y $s=-\frac13$. La única ROC que produce una respuesta bilateral (ni a derechas ni a izquierdas) es la franja $\boxed{-2<\Re\{s\}<-\frac13}$ (derecha de $-2$, izquierda de $-\frac13$):
+  \[
+    \boxed{h^{-1}(x) = -\frac{2}{5}e^{-2x}u(x) - \frac{2}{5}e^{-x/3}u(-x).}
+  \]
+  Como el eje imaginario $\Re\{s\}=0$ \textbf{no} pertenece a $(-2,-\frac13)$ (el término $-e^{-x/3}u(-x)$ diverge cuando $x\to -\infty$), el sistema inverso bilateral \textbf{no es estable BIBO}.
+  \item \emph{(i) Dominio real:} por convolución con derivadas de la delta ($u\conv\delta^{(k)}=u^{(k)}$):
+  \[
+    s(x) = u(x)\conv\left[\delta(x)+\frac72\delta'(x)+\frac32\delta''(x)\right]
+    = \boxed{u(x) + \frac{7}{2}\delta(x) + \frac{3}{2}\delta'(x).}
+  \]
+  \emph{(ii) Dominio de Laplace:} con $U(s)=\frac{1}{s}$ ($\Re\{s\}>0$) y $\operatorname{ROC}_H=\C$:
+  \[
+    S(s) = H(s)U(s) = \frac{1+\frac72 s+\frac32 s^2}{s} = \frac{1}{s} + \frac{7}{2} + \frac{3}{2}s, \qquad \Re\{s\}>0.
+  \]
+  Antitransformando término a término se obtiene de nuevo $s(x)=u(x)+\frac72\delta(x)+\frac32\delta'(x)$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.9: EXAMEN JUNIO 2023, EJ. 2 ---
+\begin{ejercicio}[Examen]{Examen Junio 2023, Ej.\ 2}
+\label{ej:a1-ex-j23-2}
+Considere el sistema SLI realimentado de la figura (sumador con realimentación positiva $r(x)=f(x)+w(x)$), donde los subsistemas causales $h_1$ y $h_2$ vienen dados por las EDOs $g(x)=2r(x)-\frac12 g'(x)$ y $w(x)=2g(x)-\frac15 w'(x)$:
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.4cm, minimum height=0.65cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[sum, right=0.8cm of f] (s) {$+$};
+  \node[blk, right=1.1cm of s] (h1) {$h_1(x)$};
+  \coordinate[right=1.0cm of h1] (tap);
+  \node[right=0.9cm of tap] (g) {$g(x)$};
+  \node[blk, below=0.8cm of h1] (h2) {$h_2(x)$};
+  \draw[->] (f) -- (s);
+  \draw[->] (s) -- node[above]{$r(x)$} (h1);
+  \draw[->] (h1) -- (g);
+  \draw[->] (tap) |- (h2);
+  \draw[->] (h2) -| node[pos=0.25, above]{$w(x)$} (s);
+\end{tikzpicture}
+\end{center}
+Halle: (a) la función de transferencia total $H(s)$; (b) la EDO que modela el sistema; (c) la respuesta al impulso $h(x)$ (asumiendo sistema causal; indique también el caso estable).
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando ambas EDOs:
+  \[
+    H_1(s) = \frac{G(s)}{R(s)} = \frac{2}{1+\frac12 s} = \frac{4}{s+2}, \qquad
+    H_2(s) = \frac{W(s)}{G(s)} = \frac{2}{1+\frac15 s} = \frac{10}{s+5}.
+  \]
+  De $R=F+W=F+H_2 G$ y $G=H_1 R$ resulta $G(1-H_1 H_2)=H_1 F$:
+  \[
+    H(s) = \frac{H_1(s)}{1 - H_1(s)H_2(s)}
+    = \frac{\frac{4}{s+2}}{1 - \frac{40}{(s+2)(s+5)}}
+    = \frac{4(s+5)}{(s+2)(s+5)-40}
+    = \boxed{\frac{4(s+5)}{s^2+7s-30} = \frac{4(s+5)}{(s+10)(s-3)}.}
+  \]
+  \item Multiplicando por el denominador: $(s^2+7s-30)G(s)=4(s+5)F(s)$, luego la EDO es
+  \[
+    \boxed{g''(x) + 7g'(x) - 30g(x) = 4f'(x) + 20f(x).}
+  \]
+  \item Descomponiendo en fracciones simples:
+  \[
+    H(s) = \frac{4(s+5)}{(s+10)(s-3)} = \frac{20/13}{s+10} + \frac{32/13}{s-3}.
+  \]
+  \begin{itemize}
+    \item \emph{Sistema causal} ($\Re\{s\}>3$, inestable): $\boxed{h(x) = \left[\frac{20}{13}e^{-10x} + \frac{32}{13}e^{3x}\right]u(x)}$.
+    \item \emph{Sistema estable BIBO} ($-10<\Re\{s\}<3$, no causal): $h_{\text{est}}(x) = \frac{20}{13}e^{-10x}u(x) - \frac{32}{13}e^{3x}u(-x)$.
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.10: EXAMEN ENERO 2024, CUESTIÓN 2 ---
+\begin{ejercicio}[Examen]{Examen Enero 2024, Cuestión 2}
+\label{ej:a1-ex-e24-2}
+Un SLI continuo viene descrito por la EDO $g''(x)+3g'(x)-4g(x)=f'(x)-\frac12 f(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga $H(s)$ y represente su diagrama de polos y ceros.
+  \item Calcule $h(x)$ para las tres posibles ROC: (i) sistema estable; (ii) sistema causal; (iii) ni estable ni causal.
+  \item Justifique por qué el sistema no puede ser causal y estable a la vez.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando la EDO y factorizando $s^2+3s-4=(s+4)(s-1)$:
+  \[
+    \boxed{H(s) = \frac{s-\frac12}{(s+4)(s-1)} = \frac{9/10}{s+4} + \frac{1/10}{s-1}.}
+  \]
+  Un cero en $s=\frac12$ y dos polos reales en $s=-4$ y $s=1$ (a ambos lados del eje imaginario).
+  \item Aplicando la regla de signos~\eqref{eq:a1-regla-signos} a las $3$ franjas:
+  \begin{enumerate}[label=(\roman*)]
+    \item \textbf{Estable} ($-4<\Re\{s\}<1$, contiene $\Re s=0$): $\boxed{h(x)=\frac{9}{10}e^{-4x}u(x)-\frac{1}{10}e^{x}u(-x)}$.
+    \item \textbf{Causal} ($\Re\{s\}>1$): $\boxed{h(x)=\bigl(\frac{9}{10}e^{-4x}+\frac{1}{10}e^{x}\bigr)u(x)}$.
+    \item \textbf{Ni estable ni causal} ($\Re\{s\}<-4$): $\boxed{h(x)=-\bigl(\frac{9}{10}e^{-4x}+\frac{1}{10}e^{x}\bigr)u(-x)}$.
+  \end{enumerate}
+  \item Porque posee polos a ambos lados del eje imaginario ($p_1=-4<0$ y $p_2=1>0$): la ROC causal ($\Re\{s\}>1$) no puede contener el eje $\Re\{s\}=0$, y la ROC estable ($-4<\Re\{s\}<1$) es bilateral y por tanto no causal.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.11: EXAMEN MAYO 2024, EJ. 2 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2024, Ej.\ 2}
+\label{ej:a1-ex-m24-2}
+Considere el SLI \textbf{causal} representado por el diagrama de bloques siguiente (ambos sumadores con signo $+$):
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.35cm, minimum height=0.6cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[sum, right=0.65cm of f] (s1) {$+$};
+  \node[blk, right=0.75cm of s1] (b1) {$\frac{1}{s+1}$};
+  \node[sum, right=0.75cm of b1] (s2) {$+$};
+  \node[blk, right=0.75cm of s2] (b2) {$\frac{1}{s+2}$};
+  \coordinate[right=0.8cm of b2] (tap);
+  \node[right=0.75cm of tap] (g) {$g(x)$};
+  \node[blk, below=0.75cm of b2] (fb1) {$-\frac{1}{s}$};
+  \node[blk, below=1.65cm of $(b1)!0.5!(s2)$] (fb2) {$\frac{1}{s}$};
+  \draw[->] (f) -- (s1);
+  \draw[->] (s1) -- (b1);
+  \draw[->] (b1) -- (s2);
+  \draw[->] (s2) -- (b2);
+  \draw[->] (b2) -- (g);
+  \draw[->] (tap) |- (fb1);
+  \draw[->] (fb1) -| (s2);
+  \draw[->] (tap) |- (fb2);
+  \draw[->] (fb2) -| (s1);
+\end{tikzpicture}
+\end{center}
+Determine: (a) $H(s)$ y su ROC; (b) si el sistema es estable BIBO en el dominio $s$; (c) $h(x)$; (d) compruebe la estabilidad en el dominio real.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Reducimos primero el lazo interior ($\frac{1}{s+2}$ con realimentación $-\frac{1}{s}$):
+  \[
+    H_{\text{int}}(s) = \frac{\frac{1}{s+2}}{1 - \frac{1}{s+2}\bigl(-\frac{1}{s}\bigr)}
+    = \frac{s}{s(s+2)+1} = \frac{s}{(s+1)^2}.
+  \]
+  En cascada con $\frac{1}{s+1}$ resulta $A(s)=\frac{s}{(s+1)^3}$. Cerrando el lazo exterior (realimentación $+\frac{1}{s}$):
+  \[
+    H(s) = \frac{\frac{s}{(s+1)^3}}{1 - \frac{s}{(s+1)^3}\cdot\frac{1}{s}}
+    = \frac{s}{(s+1)^3 - 1} = \frac{s}{s^3+3s^2+3s}
+    = \boxed{\frac{1}{s^2+3s+3} = \frac{1}{\bigl(s+\frac32\bigr)^2+\frac34}.}
+  \]
+  Sus polos son complejos conjugados en $s=-\frac32\pm j\frac{\sqrt{3}}{2}$. Al ser el sistema \textbf{causal}, su ROC es $\boxed{\Re\{s\}>-\frac32}$.
+  \item Como el eje imaginario $\Re\{s\}=0$ está contenido en $\Re\{s\}>-\frac32$, el sistema \textbf{sí es estable BIBO}.
+  \item Ajustando el numerador a $\frac{\sqrt{3}}{2}$:
+  \[
+    H(s) = \frac{2}{\sqrt{3}}\,\frac{\frac{\sqrt{3}}{2}}{\bigl(s+\frac32\bigr)^2+\bigl(\frac{\sqrt{3}}{2}\bigr)^2}
+    \;\Longrightarrow\;
+    \boxed{h(x) = \frac{2}{\sqrt{3}}\,e^{-\frac32 x}\sin\!\left(\frac{\sqrt{3}}{2}x\right)u(x).}
+  \]
+  \item En el dominio real, acotando $\abs{\sin(\frac{\sqrt{3}}{2}x)}\le 1$:
+  \[
+    \int_{-\infty}^{\infty}\abs{h(x)}\dif x \le \frac{2}{\sqrt{3}}\int_0^\infty e^{-\frac32 x}\dif x
+    = \frac{4}{3\sqrt{3}} < \infty,
+  \]
+  confirmando que el sistema es \textbf{estable BIBO}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.12: EXAMEN JUNIO 2024 (DATOS), EJ. 3 ---
+\begin{ejercicio}[Examen]{Examen Junio 2024 (Datos), Ej.\ 3}
+\label{ej:a1-ex-j24d-3}
+Un SLI continuo y \textbf{causal} verifica la EDO $g'(x)+3g(x)=f'(x)+2f(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Halle la respuesta al impulso $h(x)$.
+  \item Estudie la estabilidad BIBO y la invertibilidad (indicando si existe un inverso causal y estable).
+  \item Calcule la salida $g(x)$ cuando la entrada es $f(x)=\rect\bigl(\frac{x-1}{2}\bigr)+\rect(x+2)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(s)=\frac{s+2}{s+3}$ ($\Re\{s\}>-3$ por causalidad). Como es impropia ($\deg P=\deg Q=1$), dividimos primero:
+  \[
+    H(s) = 1 - \frac{1}{s+3} \;\Longrightarrow\; \boxed{h(x) = \delta(x) - e^{-3x}u(x).}
+  \]
+  \item \textbf{Estable BIBO:} $\Re\{s\}=0\subset\{\Re s>-3\}$ (y $\int\abs{h}=1+\frac13=\frac43<\infty$). \textbf{Invertible:} $H^{-1}(s)=\frac{s+3}{s+2}=1+\frac{1}{s+2}$ tiene un único polo en $s=-2<0$, luego eligiendo ROC $\Re\{s\}>-2$ existe un \textbf{inverso causal y estable} dado por $\boxed{h^{-1}(x)=\delta(x)+e^{-2x}u(x)}$.
+  \item Como $h(x)=\delta(x)-e^{-3x}u(x)$, tenemos $g(x)=f(x)-\bigl(f\conv e^{-3x}u\bigr)(x)$. Para un pulso $\rect(\frac{x-c}{\Delta})=u(x-a)-u(x-b)$ ($a=c-\frac{\Delta}{2}$, $b=c+\frac{\Delta}{2}$), como $(u\conv e^{-3x}u)(x)=\frac13(1-e^{-3x})u(x)$, resulta
+  \[
+    \bigl[\bigl(u(\cdot-a)-u(\cdot-b)\bigr)\conv h\bigr](x)
+    = \left[\frac23 + \frac13 e^{-3(x-a)}\right]u(x-a) - \left[\frac23 + \frac13 e^{-3(x-b)}\right]u(x-b).
+  \]
+  Aplicándolo a los dos pulsos $[a_1,b_1]=[-\frac52,-\frac32]$ (de $\rect(x+2)$) y $[a_2,b_2]=[0,2]$ (de $\rect(\frac{x-1}{2})$) y sumando por linealidad:
+  \[
+    \boxed{g(x) = \sum_{k=1}^{2}\left[\left(\frac23+\frac13 e^{-3(x-a_k)}\right)u(x-a_k) - \left(\frac23+\frac13 e^{-3(x-b_k)}\right)u(x-b_k)\right],}
+  \]
+  con $(a_1,b_1)=(-\frac52,-\frac32)$ y $(a_2,b_2)=(0,2)$ (lo que en Laplace equivale directamente a $G(s)=\bigl(1-\frac{1}{s+3}\bigr)\frac{e^{5s/2}-e^{3s/2}+1-e^{-2s}}{s}$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. A.13: EXAMEN MAYO 2025, EJ. 2 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2025, Ej.\ 2}
+\label{ej:a1-ex-m25-2}
+Considere el SLI continuo descrito por la EDO $g''(x)-g'(x)-4g(x)=f'(x)-f(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule $H(s)$ y dibuje el diagrama de polos y ceros.
+  \item ¿Puede el sistema ser estable BIBO? ¿Es estable su sistema inverso?
+  \item Analice sus propiedades (linealidad, invarianza, causalidad, memoria, estabilidad) según la ROC elegida.
+  \item Proponga una realización en forma directa II usando integradores $\frac{1}{s}$, sumadores y multiplicadores.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando la EDO:
+  \[
+    \boxed{H(s) = \frac{s-1}{s^2-s-4} = \frac{s-1}{(s-p_1)(s-p_2)}, \qquad p_{1,2} = \frac{1\mp\sqrt{17}}{2} \approx -1{,}562,\ +2{,}562.}
+  \]
+  Tiene un cero en $s=1$ y dos polos reales $p_1=\frac{1-\sqrt{17}}{2}<0$ y $p_2=\frac{1+\sqrt{17}}{2}>0$ a ambos lados del eje imaginario.
+  \item \textbf{Sistema directo:} sí existe una única elección estable BIBO, la ROC bilateral $\boxed{p_1<\Re\{s\}<p_2}$ (que contiene $\Re s=0$, a costa de no ser causal).
+  \textbf{Sistema inverso:}
+  \[
+    H^{-1}(s) = \frac{s^2-s-4}{s-1} = \boxed{s - \frac{4}{s-1}} \qquad (\text{polo único en }s=1).
+  \]
+  Su versión causal ($\Re s>1$) es inestable; su versión \textbf{estable BIBO} sí existe tomando la ROC izquierda $\boxed{\Re\{s\}<1}$ (contiene el eje imaginario): $\boxed{h^{-1}(x)=\delta'(x)+4e^{x}u(-x)}$ (anticausal).
+  \item Es \textbf{lineal}, \textbf{invariante} y \textbf{con memoria} (EDO de orden $2$). Causalidad y estabilidad son mutuamente excluyentes: ROC $\Re s>p_2\implies$ causal e inestable; ROC $p_1<\Re s<p_2\implies$ estable y no causal; ROC $\Re s<p_1\implies$ anticausal e inestable.
+  \item Dividiendo numerador y denominador de $H(s)$ por $s^2$: $H(s)=\dfrac{s^{-1}-s^{-2}}{1-s^{-1}-4s^{-2}}$, que se implementa en forma directa II con dos integradores $\frac{1}{s}$ en cascada: las realimentaciones al sumador de entrada son $+1$ (desde la salida del 1.er integrador) y $+4$ (desde el 2.º), y las ramas hacia el sumador de salida son $+1$ (desde el 1.er integrador) y $-1$ (desde el 2.º).
+\end{enumerate}
+\end{solucion}

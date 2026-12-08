@@ -1,0 +1,2258 @@
+% =====================================================================
+% Tema 2: Espacios de señales
+% Fuentes: profesor/Tema2.pdf, profesor/Tema 2- Hoja de ejercicios.pdf,
+%          guias_temas/tema02.md, recortes de Gago-Ribas (cap. 2), Oppenheim (1.1-1.2),
+%          Hsu (cap. 1), Soliman (cap. 1).
+% Verificación: scripts/verificacion/tema02.py
+% Licencia: CC BY-SA 4.0
+% =====================================================================
+\chapter{Espacios de señales}
+\label{cap:tema02}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Clasificar una señal según su variable, sus valores, su dimensión, su soporte y su periodicidad.
+  \item Manejar las estructuras de producto escalar, norma y métrica, y demostrar que cada una induce la siguiente.
+  \item Enunciar y demostrar el teorema de la mejor aproximación, en dimensión finita y en dimensión infinita numerable,
+        y distinguir entre base de Hamel y base de Hilbert.
+  \item Entender por qué los espacios de funciones continuas no son completos y cómo los espacios $\Ldos$ resuelven el problema.
+  \item Descomponer señales en partes real/imaginaria, par/impar y hermítica/antihermítica, y deducir sus simetrías.
+  \item Calcular valor medio, energía, potencia media, normas y distancias, y aplicar cambios de la variable independiente
+        respetando el orden de las operaciones.
+\end{itemize}
+
+% =====================================================================
+\section{Introducción: señales y su clasificación}
+\label{sec:tema02-intro}
+
+Una \emph{señal} describe cómo se reparte una magnitud física (tensión, presión, intensidad luminosa, temperatura\ldots)
+a lo largo de una variable independiente, que puede ser el tiempo, el espacio o cualquier otra. El modelo matemático
+de una señal es una función, y todo el tema consiste en dotar a los conjuntos de funciones de la estructura geométrica
+(distancias, ángulos, proyecciones) que después explotarán las transformadas de Fourier.
+
+\begin{definicion}{Función y señal}{senal}
+Sean $K_1$ y $K_2$ dos conjuntos de números. Una \emph{función} $a:K_1\to K_2$ asigna a cada $\tau\in K_1$ un único valor
+$a(\tau)\in K_2$. De forma equivalente, es un conjunto de pares $(\tau,\alpha)$ con $\tau\in K_1$, $\alpha\in K_2$, en el
+que no hay dos pares con el mismo $\tau$ y distinto $\alpha$. Una \emph{señal} es una función que modela la distribución
+de una magnitud a lo largo de la variable independiente $\tau$.
+\end{definicion}
+
+La notación genérica $\tau$, $a(\tau)$ se concreta según el conjunto de partida:
+\begin{itemize}
+  \item $K_1=\R$: variable continua (VC). Se escribe $\tau\to x$ y $a(\tau)\to f(x)$.
+  \item $K_1=\Z$: variable discreta (VD). Se escribe $\tau\to n$ y $a(\tau)\to x(n)$, siempre con paréntesis.
+\end{itemize}
+Y según el conjunto de llegada:
+\begin{itemize}
+  \item $K_2=\R$: señal real.
+  \item $K_2=\C$: señal compleja, $a(\tau)=\Re\{a(\tau)\}+j\,\Im\{a(\tau)\}$.
+\end{itemize}
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 3 del tema aparece «$K_2=\Z$: función compleja». El conjunto de llegada de una función compleja es,
+obviamente, $K_2=\C$.
+\end{nota}
+
+\paragraph{Otros criterios de clasificación.}
+\begin{itemize}
+  \item \textbf{Escalares y vectoriales.} Si $K_2$ es un cuerpo ($\R$ o $\C$) la señal es escalar (presión, potencial
+        eléctrico); si $K_2$ es un espacio vectorial como $\R^3$, la señal es vectorial (campo eléctrico, velocidad).
+  \item \textbf{Unidimensionales y multidimensionales.} Depende de si la variable independiente es un escalar ($x$, $n$)
+        o un vector (una imagen es una señal de dos variables espaciales). En la asignatura trabajaremos siempre con señales
+        escalares unidimensionales.
+  \item \textbf{Según el dominio en que la señal es no nula.}
+        \begin{itemize}
+          \item Finitas o de soporte compacto: nulas fuera de un intervalo acotado $[a,b]$.
+          \item A derechas: nulas para $\tau<\tau_1$.
+          \item A izquierdas: nulas para $\tau>\tau_2$.
+          \item Indefinidas: no se anulan en ninguna semirrecta.
+        \end{itemize}
+  \item \textbf{Periódicas y aperiódicas.} Una señal $f_0(x)$ es periódica de periodo $X_0>0$ si $f_0(x+X_0)=f_0(x)$
+        para todo $x$. Una señal discreta $x_0(n)$ es periódica de periodo $N_0\in\N\setminus\{0\}$ si
+        $x_0(n+N_0)=x_0(n)$ para todo $n$. El menor de esos periodos es el \emph{periodo fundamental}.
+        El subíndice $0$ indica, en todo el libro, que la señal es periódica.
+\end{itemize}
+
+\begin{propiedad}{Periodo de una suma de señales periódicas}{periodo-suma}
+Sean $f_1(x)$ y $f_2(x)$ periódicas de periodos $X_1$ y $X_2$.
+\begin{enumerate}
+  \item Si $X_1/X_2=p/q$ es racional ($p,q\in\N$ primos entre sí), la suma $f_1+f_2$ es periódica y
+        $X_0=qX_1=pX_2$ es un periodo; habitualmente es el fundamental (puede no serlo si hay cancelaciones).
+  \item Si $X_1/X_2$ es irracional, la suma de dos sinusoides de esos periodos no es periódica.
+\end{enumerate}
+En VD, una suma de señales periódicas de periodos $N_1$ y $N_2$ es siempre periódica, con periodo $\operatorname{mcm}(N_1,N_2)$.
+\end{propiedad}
+\begin{demostracion}
+(1) Si $X_1/X_2=p/q$, entonces $qX_1=pX_2=:X_0$. Como $X_0$ es múltiplo entero de $X_1$, $f_1(x+X_0)=f_1(x+qX_1)=f_1(x)$
+aplicando $q$ veces la periodicidad; igual para $f_2$ con $p$. Luego $(f_1+f_2)(x+X_0)=(f_1+f_2)(x)$.
+
+(2) Si $f_1+f_2$ tuviera un periodo $T$, el periodo común debería ser múltiplo entero de ambos periodos fundamentales de las
+sinusoides (cada sinusoide de una suma de frecuencias distintas puede aislarse calculando su coeficiente, como se verá en el
+Tema~6), es decir $T=kX_1=lX_2$ con $k,l\in\N$, lo que obligaría a $X_1/X_2=l/k\in\Q$.
+
+En VD, $\operatorname{mcm}(N_1,N_2)$ es un entero múltiplo de ambos periodos, y el mismo razonamiento del apartado (1)
+muestra que es un periodo de la suma.
+\end{demostracion}
+
+\begin{ejemplo}{Periodo de una suma de sinusoides}{suma-sinus}
+Para $f(x)=\cos(x/3)+\sin(x/4)$ los periodos son $X_1=6\pi$ y $X_2=8\pi$; su cociente $3/4$ es racional y
+$X_0=4X_1=3X_2=24\pi$. En cambio, $\cos x+\cos(\sqrt2\,x)$ no es periódica, porque $2\pi/(2\pi/\sqrt2)=\sqrt2\notin\Q$.
+
+En VD, $x(n)=\cos(2\pi n/6)+\sin(2\pi n/15)$ tiene periodos $6$ y $15$, y su periodo es $\operatorname{mcm}(6,15)=30$.
+\end{ejemplo}
+
+% =====================================================================
+\section{Espacios vectoriales}
+\label{sec:tema02-ev}
+
+\subsection{Definición y estructura complementaria}
+
+\begin{definicion}{Espacio vectorial}{ev}
+Un \emph{espacio vectorial} $V_K$ sobre un cuerpo $K$ ($\R$ o $\C$) es un conjunto con dos operaciones:
+\begin{itemize}
+  \item una \emph{ley interna} (suma) $\vect v+\vect w\in V_K$, asociativa y conmutativa, con elemento neutro $\vect 0$
+        y opuesto $-\vect v$ para cada vector;
+  \item una \emph{ley externa} (producto por escalares) $\alpha\vect v\in V_K$ con $\alpha\in K$, que cumple
+        $\alpha(\vect v+\vect w)=\alpha\vect v+\alpha\vect w$, $(\alpha+\beta)\vect v=\alpha\vect v+\beta\vect v$,
+        $(\alpha\beta)\vect v=\alpha(\beta\vect v)$ y $1\,\vect v=\vect v$.
+\end{itemize}
+\end{definicion}
+
+Para hablar de ángulos, tamaños y distancias necesitamos estructura adicional.
+
+\begin{definicion}{Producto escalar}{prodesc}
+Un \emph{producto escalar} en $V_K$ es una aplicación $\prodesc{\cdot}{\cdot}:V_K\times V_K\to K$ que cumple, para
+todo $\vect a,\vect b,\vect c\in V_K$ y $\alpha\in K$:
+\begin{enumerate}
+  \item Simetría hermítica: $\prodesc{\vect a}{\vect b}=\prodesc{\vect b}{\vect a}^*$.
+  \item Linealidad en el primer argumento: $\prodesc{\alpha\vect a+\vect b}{\vect c}=\alpha\prodesc{\vect a}{\vect c}+\prodesc{\vect b}{\vect c}$.
+  \item Definida positiva: $\prodesc{\vect a}{\vect a}\ge 0$, con igualdad solo si $\vect a=\vect 0$.
+\end{enumerate}
+Un espacio vectorial con producto escalar se llama \emph{pre-Hilbert} (o prehilbertiano).
+\end{definicion}
+
+De (1) y (2) se sigue que el producto es \emph{antilineal} en el segundo argumento:
+$\prodesc{\vect a}{\alpha\vect b}=\prodesc{\alpha\vect b}{\vect a}^*=\alpha^*\prodesc{\vect b}{\vect a}^*=\alpha^*\prodesc{\vect a}{\vect b}$.
+Dos vectores son \emph{ortogonales}, $\vect a\perp\vect b$, si $\prodesc{\vect a}{\vect b}=0$.
+
+\begin{definicion}{Norma y métrica}{norma}
+Una \emph{norma} es una aplicación $\norma{\cdot}:V_K\to\R$ tal que
+(N1) $\norma{\vect a}\ge0$ y $\norma{\vect a}=0\iff\vect a=\vect 0$;
+(N2) $\norma{\alpha\vect a}=\abs{\alpha}\norma{\vect a}$;
+(N3) $\norma{\vect a+\vect b}\le\norma{\vect a}+\norma{\vect b}$ (desigualdad triangular).
+
+Una \emph{métrica} o distancia es una aplicación $d:V_K\times V_K\to\R$ tal que
+(M1) $d(\vect a,\vect b)\ge0$ y $d(\vect a,\vect b)=0\iff\vect a=\vect b$;
+(M2) $d(\vect a,\vect b)=d(\vect b,\vect a)$;
+(M3) $d(\vect a,\vect c)\le d(\vect a,\vect b)+d(\vect b,\vect c)$.
+\end{definicion}
+
+En un espacio pre-Hilbert se usan siempre la \emph{norma inducida} $\norma{\vect a}=\prodesc{\vect a}{\vect a}^{1/2}$ y la
+\emph{métrica natural} $d(\vect a,\vect b)=\norma{\vect a-\vect b}$. Que estas definiciones cumplan los axiomas no es
+evidente: la clave es la desigualdad de Cauchy--Schwarz.
+
+\begin{teorema}{Desigualdad de Cauchy--Schwarz}{cs}
+En un espacio pre-Hilbert, para todo $\vect a,\vect b$:
+\[
+  \abs{\prodesc{\vect a}{\vect b}}\le\norma{\vect a}\,\norma{\vect b},
+\]
+con igualdad si y solo si $\vect a$ y $\vect b$ son proporcionales.
+\end{teorema}
+\begin{demostracion}
+Si $\vect b=\vect 0$ ambos miembros valen $0$. Supongamos $\vect b\ne\vect 0$ y tomemos el escalar
+$\lambda=\prodesc{\vect a}{\vect b}/\norma{\vect b}^2$. Por ser el producto definido positivo,
+\[
+0\le\prodesc{\vect a-\lambda\vect b}{\vect a-\lambda\vect b}
+=\norma{\vect a}^2-\lambda^*\prodesc{\vect a}{\vect b}-\lambda\prodesc{\vect b}{\vect a}+\abs{\lambda}^2\norma{\vect b}^2 .
+\]
+Sustituyendo $\lambda$ y usando $\prodesc{\vect b}{\vect a}=\prodesc{\vect a}{\vect b}^*$:
+\[
+0\le\norma{\vect a}^2-\frac{\abs{\prodesc{\vect a}{\vect b}}^2}{\norma{\vect b}^2}-\frac{\abs{\prodesc{\vect a}{\vect b}}^2}{\norma{\vect b}^2}
++\frac{\abs{\prodesc{\vect a}{\vect b}}^2}{\norma{\vect b}^2}
+=\norma{\vect a}^2-\frac{\abs{\prodesc{\vect a}{\vect b}}^2}{\norma{\vect b}^2}.
+\]
+Multiplicando por $\norma{\vect b}^2>0$ y tomando raíces se obtiene la desigualdad. La igualdad se da si y solo si
+$\norma{\vect a-\lambda\vect b}=0$, es decir, $\vect a=\lambda\vect b$.
+\end{demostracion}
+
+\begin{teorema}{La norma inducida es una norma y la métrica natural es una métrica}{norma-inducida}
+En un espacio pre-Hilbert, $\norma{\vect a}=\prodesc{\vect a}{\vect a}^{1/2}$ cumple (N1)--(N3) y
+$d(\vect a,\vect b)=\norma{\vect a-\vect b}$ cumple (M1)--(M3).
+\end{teorema}
+\begin{demostracion}
+La demostración completa se pide en los ejercicios \ref{ej:tema02-norma} y \ref{ej:tema02-metrica}, donde se desarrolla paso a paso.
+El único punto no inmediato es la desigualdad triangular, que se reduce a Cauchy--Schwarz:
+$\norma{\vect a+\vect b}^2=\norma{\vect a}^2+2\Re\prodesc{\vect a}{\vect b}+\norma{\vect b}^2
+\le\norma{\vect a}^2+2\norma{\vect a}\norma{\vect b}+\norma{\vect b}^2=(\norma{\vect a}+\norma{\vect b})^2$.
+\end{demostracion}
+
+\subsection{Combinación lineal, bases y coeficientes}
+
+Una \emph{combinación lineal} de $\vect v_1,\dots,\vect v_N$ es $\sum_{i=1}^N\alpha_i\vect v_i$. Los vectores son
+\emph{linealmente independientes} si la única combinación nula es la de coeficientes nulos. El conjunto de todas las
+combinaciones lineales es el subespacio \emph{generado}, $\gen\{\vect v_1,\dots,\vect v_N\}$. Una \emph{base} es un
+conjunto linealmente independiente que genera todo el espacio; el número de sus elementos es la \emph{dimensión}.
+Una base es \emph{ortogonal} si sus vectores son ortogonales dos a dos, y \emph{ortonormal} si además tienen norma unidad.
+
+\begin{propiedad}{Coeficientes en una base ortogonal}{coef-ortogonal}
+Si $\{\vect u_1,\dots,\vect u_N\}$ es una base ortogonal de $V_K$ y $\vect a=\sum_i\alpha_i\vect u_i$, entonces
+\[
+\alpha_i=\frac{\prodesc{\vect a}{\vect u_i}}{\norma{\vect u_i}^2},\qquad i=1,\dots,N .
+\]
+\end{propiedad}
+\begin{demostracion}
+Multiplicamos escalarmente por $\vect u_j$ y usamos la linealidad en el primer argumento:
+$\prodesc{\vect a}{\vect u_j}=\sum_i\alpha_i\prodesc{\vect u_i}{\vect u_j}=\alpha_j\norma{\vect u_j}^2$, ya que los
+términos con $i\ne j$ se anulan por ortogonalidad. Basta despejar $\alpha_j$.
+\end{demostracion}
+
+La ventaja de las bases ortogonales es enorme: cada coeficiente se calcula por separado, sin resolver un sistema de ecuaciones.
+Esta es exactamente la idea que hay detrás de los desarrollos en serie de Fourier.
+
+\subsection{Teorema de la mejor aproximación}
+
+\begin{teorema}{Pitágoras}{pitagoras}
+Si $\vect a\perp\vect b$, entonces $\norma{\vect a+\vect b}^2=\norma{\vect a}^2+\norma{\vect b}^2$.
+\end{teorema}
+\begin{demostracion}
+$\norma{\vect a+\vect b}^2=\prodesc{\vect a+\vect b}{\vect a+\vect b}
+=\norma{\vect a}^2+\prodesc{\vect a}{\vect b}+\prodesc{\vect b}{\vect a}+\norma{\vect b}^2$,
+y los dos términos cruzados son nulos por ortogonalidad.
+\end{demostracion}
+
+\begin{teorema}{Mejor aproximación en un subespacio de dimensión finita}{mejor-aprox}
+Sea $V_K$ un espacio pre-Hilbert (de cualquier dimensión), $\vect a\in V_K$ y $S=\gen\{\vect u_1,\dots,\vect u_M\}$ con
+$\{\vect u_i\}$ ortogonales y no nulos. Sea
+\[
+\vect p=\sum_{i=1}^{M}\alpha_i\vect u_i,\qquad \alpha_i=\frac{\prodesc{\vect a}{\vect u_i}}{\norma{\vect u_i}^2}.
+\]
+Entonces:
+\begin{enumerate}
+  \item $\vect a-\vect p$ es ortogonal a todo $\vect w\in S$;
+  \item $\norma{\vect a-\vect p}<\norma{\vect a-\vect w}$ para todo $\vect w\in S$ con $\vect w\ne\vect p$.
+\end{enumerate}
+Es decir, $\vect p$ (la \emph{proyección ortogonal} de $\vect a$ sobre $S$) es el único vector de $S$ más cercano a $\vect a$.
+\end{teorema}
+\begin{demostracion}
+\emph{(1) Ortogonalidad del error.} Para cada $\vect u_j$:
+\[
+\prodesc{\vect a-\vect p}{\vect u_j}=\prodesc{\vect a}{\vect u_j}-\sum_{i=1}^M\alpha_i\prodesc{\vect u_i}{\vect u_j}
+=\prodesc{\vect a}{\vect u_j}-\alpha_j\norma{\vect u_j}^2=0 .
+\]
+Como todo $\vect w\in S$ es $\vect w=\sum_j\beta_j\vect u_j$, por antilinealidad en el segundo argumento
+$\prodesc{\vect a-\vect p}{\vect w}=\sum_j\beta_j^*\prodesc{\vect a-\vect p}{\vect u_j}=0$.
+
+\emph{(2) Minimalidad.} Sea $\vect w\in S$, $\vect w\ne\vect p$. Escribimos $\vect a-\vect w=(\vect a-\vect p)+(\vect p-\vect w)$.
+El vector $\vect p-\vect w$ está en $S$ (es diferencia de dos vectores de $S$), luego por (1) es ortogonal a $\vect a-\vect p$.
+Por Pitágoras:
+\[
+\norma{\vect a-\vect w}^2=\norma{\vect a-\vect p}^2+\norma{\vect p-\vect w}^2>\norma{\vect a-\vect p}^2,
+\]
+porque $\norma{\vect p-\vect w}>0$ al ser $\vect w\ne\vect p$.
+\end{demostracion}
+
+\begin{nota}
+\begin{itemize}
+  \item Si $\vect a\in S$, el error es nulo y $\vect p=\vect a$: recuperamos la propiedad de los coeficientes en una base.
+  \item La aproximación se puede mejorar añadiendo vectores a la base sin recalcular los coeficientes ya obtenidos: cada
+        $\alpha_i$ depende solo de $\vect a$ y $\vect u_i$. Esto deja de ser cierto si la base no es ortogonal.
+  \item Por Pitágoras, $\norma{\vect a}^2=\norma{\vect p}^2+\norma{\vect a-\vect p}^2$, y como
+        $\norma{\vect p}^2=\sum_i\abs{\alpha_i}^2\norma{\vect u_i}^2$, el error cuadrático es
+        $\norma{\vect a-\vect p}^2=\norma{\vect a}^2-\sum_i\abs{\prodesc{\vect a}{\vect u_i}}^2/\norma{\vect u_i}^2$.
+\end{itemize}
+\end{nota}
+
+\begin{ejemplo}{Proyecciones en $\R^3$}{r3}
+En $\R^3$ con el producto escalar usual, sea $\vect a=(2,-1,3)$.
+\begin{itemize}
+  \item Con $S=\gen\{\hat x,\hat y\}$ (el plano horizontal), $\alpha_1=\prodesc{\vect a}{\hat x}=2$, $\alpha_2=-1$ y
+        $\vect p=(2,-1,0)$. El error $\vect a-\vect p=(0,0,3)$ es vertical, ortogonal al plano, y $\norma{\vect a-\vect p}=3$.
+  \item Con $S=\gen\{\hat x,\hat y,\hat z\}=\R^3$, $\vect p=\vect a$ y el error es nulo.
+  \item Con una base ortogonal no normalizada, $\vect u_1=(1,1,0)$ y $\vect u_2=(1,-1,1)$ (su producto es $1-1+0=0$), y el vector
+        $\vect b=(3,1,2)$:
+        $\alpha_1=\frac{3+1}{2}=2$, $\alpha_2=\frac{3-1+2}{3}=\frac43$, de modo que
+        $\vect p=2(1,1,0)+\tfrac43(1,-1,1)=\left(\tfrac{10}{3},\tfrac23,\tfrac43\right)$ y
+        $\vect b-\vect p=\left(-\tfrac13,\tfrac13,\tfrac23\right)$, que es ortogonal a $\vect u_1$ y a $\vect u_2$.
+\end{itemize}
+\end{ejemplo}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1,>=Latex]
+  \fill[blue!6] (-0.5,-0.6) -- (4.2,-0.6) -- (5.2,1.0) -- (0.5,1.0) -- cycle;
+  \node[blue!60!black] at (4.6,0.95) [above] {\small $S$};
+  \draw[->,thick] (0,0) -- (3.2,2.6) node[above] {$\vect a$};
+  \draw[->,thick,blue!70!black] (0,0) -- (3.2,0.3) node[below right] {$\vect p$};
+  \draw[->,thick,red!70!black] (3.2,0.3) -- (3.2,2.6) node[midway,right] {\small $\vect a-\vect p$};
+  \draw[->,gray] (0,0) -- (1.6,0.75) node[above left] {\small $\vect w$};
+  \draw[dashed,gray] (1.6,0.75) -- (3.2,2.6);
+  \draw (3.0,0.28) -- (3.0,0.48) -- (3.2,0.5);
+\end{tikzpicture}
+\caption{La mejor aproximación $\vect p$ de $\vect a$ en el subespacio $S$: el error $\vect a-\vect p$ es ortogonal a $S$, y
+cualquier otro $\vect w\in S$ está más lejos de $\vect a$.}
+\label{fig:tema02-proyeccion}
+\end{figure}
+
+% =====================================================================
+\section{Espacios vectoriales de dimensión infinita}
+\label{sec:tema02-diminf}
+
+Casi todos los espacios de señales tienen dimensión infinita: no hay un número finito de funciones que genere todas las
+señales de energía finita. Trasladar la teoría anterior a ese caso plantea problemas que conviene tener claros.
+
+\subsection{El problema de las combinaciones lineales infinitas}
+
+Las leyes del espacio vectorial permiten sumar dos vectores y, repitiendo, cualquier número \emph{finito} de vectores.
+Una suma de infinitos términos no está definida en general.
+
+\begin{ejemplo}{Una suma infinita sin sentido}{rinf}
+Sea $\R^\infty$ el espacio de las sucesiones reales $\vect u=(u_1,u_2,\dots)$, con suma y producto término a término.
+Tomamos $\vect v_i=(i,i,i,\dots)$. La «combinación» $\sum_{i=1}^\infty\vect v_i=(1,1,\dots)+(2,2,\dots)+\cdots$ tendría en
+cada componente la serie $1+2+3+\cdots$, que diverge: el resultado no es ningún elemento de $\R^\infty$.
+\end{ejemplo}
+
+\subsection{Bases de Hamel}
+
+Si solo se admiten combinaciones finitas, la definición de base se lee así: ningún vector de la base es combinación lineal
+\emph{finita} de otros de la base, y todo vector del espacio es combinación lineal \emph{finita} de vectores de la base.
+Una base en este sentido se llama \emph{base de Hamel}.
+
+\begin{ejemplo}{Base de Hamel de las sucesiones finalmente nulas}{hamel}
+Sea $X\subset\R^\infty$ el subespacio de sucesiones que son nulas a partir de algún índice (que depende de la sucesión).
+Los vectores $\vect e_1=(1,0,0,\dots)$, $\vect e_2=(0,1,0,\dots)$, \ldots\ forman una base de Hamel de $X$: cada
+$\vect u\in X$ tiene solo un número finito de componentes no nulas, $u_1,\dots,u_N$, y $\vect u=\sum_{i=1}^N u_i\vect e_i$.
+En cambio, $(1,\tfrac12,\tfrac14,\dots)$ no es combinación finita de los $\vect e_i$, así que no son una base de Hamel de $\R^\infty$.
+\end{ejemplo}
+
+Puede demostrarse, usando el axioma de elección, que todo espacio vectorial tiene una base de Hamel. Pero la demostración no es
+constructiva: en espacios de dimensión no numerable no hay forma práctica de encontrarla. Por eso, en teoría de señales se usa
+otro concepto de base.
+
+\subsection{Combinaciones lineales infinitas y bases de Hilbert}
+
+Para dar sentido a $\vect w=\sum_{i=-\infty}^{\infty}\alpha_i\vect u_i$ se usan las \emph{sumas parciales}
+$\vect w_n=\sum_{i=-n}^{n}\alpha_i\vect u_i$ y una norma para medir si se acercan a algo.
+
+\begin{definicion}{Combinación lineal infinita}{comb-infinita}
+Se dice que $\vect w=\sum_{i=-\infty}^{\infty}\alpha_i\vect u_i$ si $\lim_{n\to\infty}\norma{\vect w_n-\vect w}=0$; es
+decir, si para cada $\varepsilon>0$ existe $N$ tal que $\norma{\vect w_n-\vect w}<\varepsilon$ para todo $n>N$.
+\end{definicion}
+
+La igualdad tiene \emph{solo} este significado (convergencia en norma), y depende de la norma elegida: con otra norma, la misma
+serie podría no converger, o converger a otro límite.
+
+\begin{definicion}{Base de Hilbert}{base-hilbert}
+En un espacio pre-Hilbert $V_K$ de dimensión infinita, $\{\vect e_m\}_{m\in\Z}$ es una \emph{base de Hilbert} (u
+\emph{ortonormal}) si
+\begin{enumerate}
+  \item $\prodesc{\vect e_m}{\vect e_n}=0$ para $m\ne n$ y $\norma{\vect e_n}=1$;
+  \item para todo $\vect v\in V_K$ existen escalares $\{\alpha_m\}$ con $\vect v=\sum_{m=-\infty}^{\infty}\alpha_m\vect e_m$
+        en el sentido de la definición anterior.
+\end{enumerate}
+\end{definicion}
+
+\begin{ejemplo}{La base canónica de las sucesiones de cuadrado sumable}{hilbert-l2}
+Sea $\ell^2\subset\R^\infty$ el espacio de sucesiones con $\sum_i u_i^2<\infty$, con el producto
+$\prodesc{\vect u}{\vect v}=\sum_i u_iv_i$. Los vectores $\vect e_i$ del ejemplo anterior son una base de Hilbert de $\ell^2$:
+para $\vect u\in\ell^2$, $\norma{\vect u-\sum_{i=1}^n u_i\vect e_i}^2=\sum_{i>n}u_i^2\to0$ (es la cola de una serie
+convergente). Ahora sí, $(1,\tfrac12,\tfrac14,\dots)=\sum_i 2^{1-i}\vect e_i$.
+\end{ejemplo}
+
+\begin{nota}
+En las diapositivas el ejemplo se plantea sobre $\R^\infty$; para que exista una norma en la que estudiar la convergencia hay que
+restringirse a las sucesiones de norma finita, como hemos hecho con $\ell^2$.
+\end{nota}
+
+Que $B$ sea base de Hilbert no implica $\gen\{B\}=V_K$ (el generado solo contiene combinaciones finitas), sino que
+$\gen\{B\}$ es \emph{denso} en $V_K$: para todo $\vect u\in V_K$ y todo $\varepsilon>0$ existe $\vect v\in\gen\{B\}$ con
+$\norma{\vect u-\vect v}<\varepsilon$.
+
+\subsection{Mejor aproximación en dimensión infinita numerable}
+
+\begin{teorema}{Mejor aproximación con infinitos vectores; desigualdad de Bessel}{bessel}
+Sea $\{\vect u_i\}_{i\in\Z}$ un conjunto ortogonal de vectores no nulos de un espacio pre-Hilbert, $\vect a\in V_K$,
+$\alpha_i=\prodesc{\vect a}{\vect u_i}/\norma{\vect u_i}^2$ y $\vect p_n=\sum_{i=-n}^{n}\alpha_i\vect u_i$. Entonces
+\[
+\norma{\vect p_n}^2=\sum_{i=-n}^{n}\frac{\abs{\prodesc{\vect a}{\vect u_i}}^2}{\norma{\vect u_i}^2}\le\norma{\vect a}^2
+\quad\text{para todo }n,
+\qquad\text{y}\qquad
+\sum_{i=-\infty}^{\infty}\frac{\abs{\prodesc{\vect a}{\vect u_i}}^2}{\norma{\vect u_i}^2}\le\norma{\vect a}^2 .
+\]
+Además, la sucesión $\{\vect p_n\}$ es de Cauchy, y en un espacio completo tiene un límite $\vect p$ que es la mejor aproximación
+de $\vect a$ en la clausura de $\gen\{\vect u_i\}$.
+\end{teorema}
+\begin{demostracion}
+\emph{Valor de $\norma{\vect p_n}^2$.} Desarrollando el producto escalar de dos sumas finitas:
+\[
+\norma{\vect p_n}^2=\Big\langle\sum_{i=-n}^n\alpha_i\vect u_i,\sum_{k=-n}^n\alpha_k\vect u_k\Big\rangle
+=\sum_{i=-n}^n\sum_{k=-n}^n\alpha_i\alpha_k^*\prodesc{\vect u_i}{\vect u_k}
+=\sum_{i=-n}^n\abs{\alpha_i}^2\norma{\vect u_i}^2
+=\sum_{i=-n}^n\frac{\abs{\prodesc{\vect a}{\vect u_i}}^2}{\norma{\vect u_i}^2}.
+\]
+
+\emph{Cota.} $\vect p_n$ es la mejor aproximación en el subespacio finito $\gen\{\vect u_{-n},\dots,\vect u_n\}$, así que
+$\vect a-\vect p_n\perp\vect p_n$ y, por Pitágoras, $\norma{\vect a}^2=\norma{\vect p_n}^2+\norma{\vect a-\vect p_n}^2$.
+Luego $\norma{\vect p_n}^2=\norma{\vect a}^2-\norma{\vect a-\vect p_n}^2\le\norma{\vect a}^2$.
+
+\emph{Convergencia.} La sucesión $\norma{\vect p_n}^2$ es creciente (a cada paso se añaden dos términos no negativos) y está
+acotada por $\norma{\vect a}^2$; toda sucesión real monótona y acotada converge. Pasando al límite se obtiene la desigualdad
+de Bessel. Además, para $m>n$, por ortogonalidad,
+$\norma{\vect p_m-\vect p_n}^2=\sum_{n<\abs{i}\le m}\abs{\alpha_i}^2\norma{\vect u_i}^2$, que es la diferencia entre dos
+sumas parciales de una serie convergente y tiende a $0$: $\{\vect p_n\}$ es de Cauchy.
+
+\emph{Límite.} Si el espacio es completo, existe $\vect p=\lim_n\vect p_n$. Para cada $\vect u_j$ y todo $n\ge\abs j$,
+$\prodesc{\vect a-\vect p_n}{\vect u_j}=0$; como el producto escalar es continuo (por Cauchy--Schwarz,
+$\abs{\prodesc{\vect p_n-\vect p}{\vect u_j}}\le\norma{\vect p_n-\vect p}\norma{\vect u_j}\to0$), también
+$\prodesc{\vect a-\vect p}{\vect u_j}=0$. El error es ortogonal a todos los $\vect u_j$, y el mismo argumento de Pitágoras del
+teorema \ref{teo:mejor-aprox} muestra que $\vect p$ es la mejor aproximación.
+\end{demostracion}
+
+La mejor aproximación $\vect p$ minimiza la distancia a $\vect a$ dentro de $S$. Para garantizar que esa distancia es
+\emph{cero}, es decir, $\vect p=\vect a$ para todo $\vect a$, el conjunto $\{\vect u_i\}$ tiene que ser una base (de Hilbert)
+de todo el espacio. En ese caso la desigualdad de Bessel se convierte en igualdad, que es la forma abstracta de la
+\emph{igualdad de Parseval} que veremos en los Temas~6, 7, 9 y 10.
+
+\subsection{Completitud y espacios de Hilbert}
+
+\begin{definicion}{Sucesión de Cauchy y completitud}{cauchy}
+Una sucesión $\{\vect a_n\}$ es \emph{de Cauchy} respecto de la métrica $d$ si para todo $\varepsilon>0$ existe $N$ tal que
+$d(\vect a_n,\vect a_m)<\varepsilon$ para todo $m,n>N$. El espacio es \emph{completo} si toda sucesión de Cauchy tiene
+límite \emph{dentro} del espacio.
+\end{definicion}
+
+Toda sucesión convergente es de Cauchy (por la desigualdad triangular). Lo contrario falla cuando al espacio le «faltan
+puntos».
+
+\begin{ejemplo}{Los racionales no son completos}{racionales}
+Consideremos $\Q$ como espacio vectorial sobre sí mismo, con $d(a,b)=\abs{a-b}$. La sucesión $1;\ 1{,}4;\ 1{,}41;\ 1{,}414;\dots$
+de truncamientos decimales de $\sqrt2$ está formada por racionales y es de Cauchy (dos términos a partir del $N$-ésimo
+difieren en menos de $10^{-N}$), pero su límite $\sqrt2$ no es racional. En cambio, $\R$ (sobre $\Q$ o sobre $\R$) es completo.
+\end{ejemplo}
+
+\begin{definicion}{Espacio de Hilbert}{hilbert}
+Un \emph{espacio de Hilbert} $H_K$ es un espacio vectorial con producto escalar que es completo respecto de la métrica inducida
+por ese producto.
+\end{definicion}
+
+En un espacio de Hilbert, toda serie $\sum\alpha_i\vect u_i$ cuyas sumas parciales sean de Cauchy converge a un elemento del
+espacio: la propiedad «la combinación lineal de elementos del espacio está en el espacio» se extiende a combinaciones
+infinitas convergentes. Por eso es el marco natural de los desarrollos de Fourier.
+
+Con la completitud ya disponible podemos dar las tres formas equivalentes de reconocer una base de Hilbert, que son las que se
+usan en la práctica (y en examen).
+
+\begin{teorema}{Caracterizaciones de una base de Hilbert}{base-hilbert-caract}
+Sea $H_K$ un espacio de Hilbert y $\{\vect e_m\}_{m\in\Z}$ un conjunto ortonormal. Son equivalentes:
+\begin{enumerate}[label=(\alph*)]
+  \item $\{\vect e_m\}$ es base de Hilbert: para todo $\vect v\in H_K$,
+        $\displaystyle\lim_{N\to\infty}\Big\lVert\vect v-\sum_{\abs m\le N}\prodesc{\vect v}{\vect e_m}\vect e_m\Big\rVert=0$;
+  \item igualdad de Parseval: $\norma{\vect v}^2=\sum_{m=-\infty}^{\infty}\abs{\prodesc{\vect v}{\vect e_m}}^2$ para todo
+        $\vect v\in H_K$;
+  \item el conjunto es \emph{completo} (no se le puede añadir ningún vector ortogonal a todos): si
+        $\prodesc{\vect v}{\vect e_m}=0$ para todo $m$, entonces $\vect v=\vect 0$.
+\end{enumerate}
+\[
+  \destacar{\text{base de Hilbert}\iff\norma{\vect v}^2=\sum_m\abs{\prodesc{\vect v}{\vect e_m}}^2\ \forall\vect v
+  \iff\big(\prodesc{\vect v}{\vect e_m}=0\ \forall m\Rightarrow\vect v=\vect 0\big)}
+\]
+\end{teorema}
+\begin{demostracion}
+\emph{Los coeficientes de (a) son los de la definición.} Si $\vect v=\sum_m\alpha_m\vect e_m$ en el sentido de la definición
+\ref{def:base-hilbert}, para $n\ge\abs k$ la ortonormalidad da $\prodesc{\vect w_n}{\vect e_k}=\alpha_k$. Por la continuidad del
+producto escalar (Cauchy--Schwarz, como en el teorema \ref{teo:bessel}), $\prodesc{\vect v}{\vect e_k}=\lim_n\prodesc{\vect w_n}{\vect e_k}
+=\alpha_k$: los únicos coeficientes posibles son $\alpha_k=\prodesc{\vect v}{\vect e_k}$.
+
+\emph{(a)$\Rightarrow$(b).} Sea $\vect p_N=\sum_{\abs m\le N}\prodesc{\vect v}{\vect e_m}\vect e_m$. Como en la demostración del
+teorema \ref{teo:bessel}, $\vect v-\vect p_N\perp\vect p_N$ y, por Pitágoras y $\norma{\vect e_m}=1$,
+\[
+  \norma{\vect v}^2=\norma{\vect p_N}^2+\norma{\vect v-\vect p_N}^2=\sum_{\abs m\le N}\abs{\prodesc{\vect v}{\vect e_m}}^2
+  +\norma{\vect v-\vect p_N}^2 .
+\]
+Por (a), el último término tiende a $0$ cuando $N\to\infty$, y queda la igualdad de Parseval.
+
+\emph{(b)$\Rightarrow$(c).} Si todos los coeficientes son nulos, (b) da $\norma{\vect v}^2=0$, luego $\vect v=\vect 0$.
+
+\emph{(c)$\Rightarrow$(a).} Por el teorema \ref{teo:bessel} (aquí se usa que $H_K$ es completo), $\vect p_N$ converge a un
+$\vect p\in H_K$ y $\prodesc{\vect v-\vect p}{\vect e_j}=0$ para todo $j$. Por (c), $\vect v-\vect p=\vect 0$, es decir,
+$\vect v=\lim_N\vect p_N$, que es (a).
+\end{demostracion}
+
+En $\Ldos(X_0)$ la familia $\{e^{jm\xi_0x}/\sqrt{X_0}\}_{m\in\Z}$ es una base de Hilbert (se admite aquí; es el fundamento del
+Tema~\ref{cap:tema06}). La igualdad (b) aplicada a ella es la relación de Parseval de la DSF.
+
+\begin{nota}[Clave de examen: base de Hamel frente a base de Hilbert]
+Ante la pregunta «tipos de base en un espacio de dimensión infinita con producto escalar» no basta con nombrarlas:
+\begin{itemize}
+  \item \textbf{Hamel}: combinaciones lineales \emph{finitas}; es un concepto puramente algebraico (no usa la norma). Existe
+        siempre (axioma de elección), pero no es constructiva y en un espacio de Hilbert de dimensión infinita es \emph{no
+        numerable}: no sirve para el análisis de señales.
+  \item \textbf{Hilbert}: conjunto ortonormal con desarrollos \emph{infinitos} que convergen \emph{en norma},
+        $\lim_N\norma{\vect v-\sum_{\abs m\le N}\prodesc{\vect v}{\vect e_m}\vect e_m}=0$. Necesita la norma (para dar sentido
+        al límite), las sucesiones de Cauchy y la \emph{completitud} del espacio (para que el límite exista dentro de él).
+\end{itemize}
+El profesor penaliza confundirlas o no mencionar la convergencia en norma ni la completitud.
+\end{nota}
+
+% =====================================================================
+\section{Espacios de señales}
+\label{sec:tema02-espacios}
+
+Las señales se suman y se multiplican por escalares \emph{punto a punto}:
+$b(\tau)=a_1(\tau)+a_2(\tau)$ y $b(\tau)=\alpha\,a(\tau)$. Con estas operaciones, un conjunto de señales cerrado frente a ellas es
+un espacio vectorial, y las señales pueden tratarse como vectores. Veamos los espacios que usaremos en la asignatura.
+
+\subsection{Variable continua}
+
+\paragraph{Señales periódicas, $\Pesp(X_0)$.}
+Señales $f_0:\R\to\C$ continuas con periodo fundamental $X_0$, sobre el cuerpo $\C$. Una señal de periodo $X_0$ también es periódica
+de periodo $mX_0$ para todo $m\in\N\setminus\{0\}$, de modo que $\Pesp(X_0)\subset\Pesp(mX_0)$. Su estructura:
+\begin{gather*}
+\prodesc{f_0}{g_0}=\int_{\per{X_0}}f_0(x)g_0^*(x)\dif x,\qquad
+\norma{f_0}=\Big[\int_{\per{X_0}}\abs{f_0(x)}^2\dif x\Big]^{1/2},\\
+d(f_0,g_0)=\Big[\int_{\per{X_0}}\abs{f_0(x)-g_0(x)}^2\dif x\Big]^{1/2},
+\end{gather*}
+donde $\int_{\per{X_0}}$ indica la integral sobre un intervalo cualquiera de longitud $X_0$ (el resultado no depende del
+intervalo elegido; véase el ejercicio \ref{ej:tema02-periodo-cualquiera}).
+
+\begin{propiedad}{Ortogonalidad de las exponenciales armónicas en $\Pesp(X_0)$}{exp-ortog}
+Sea $\xi_0=2\pi/X_0$. Las exponenciales $e^{jn\xi_0x}$, $n\in\Z$, tienen todas periodo $X_0$ (no necesariamente fundamental) y
+\[
+  \prodesc{e^{jn\xi_0x}}{e^{jm\xi_0x}}=\int_{\per{X_0}}e^{j(n-m)\xi_0x}\dif x=X_0\,\delta(n-m)
+  =\begin{cases}X_0,&n=m,\\0,&n\ne m.\end{cases}
+\]
+En particular, en $\Pesp(2\pi)$ ($X_0=2\pi$, $\xi_0=1$):
+\[
+  \destacar{\prodesc{e^{jnx}}{e^{jmx}}_{\Pesp(2\pi)}=\int_{\per{2\pi}}e^{j(n-m)x}\dif x=2\pi\,\delta(n-m)}
+\]
+La familia $\{e^{jn\xi_0x}\}_{n\in\Z}$ es ortogonal, pero no ortonormal; la ortonormal es $\{e^{jn\xi_0x}/\sqrt{X_0}\}_{n\in\Z}$.
+\end{propiedad}
+\begin{demostracion}
+Por la definición de producto escalar, el integrando es $e^{jn\xi_0x}\big(e^{jm\xi_0x}\big)^*=e^{j(n-m)\xi_0x}$. Integramos en
+$[x_1,x_1+X_0]$.
+Si $n=m$, el integrando vale $1$ y la integral es la longitud del intervalo, $X_0$.
+Si $n\ne m$, con $k=n-m\ne0$ hay una primitiva,
+\[
+  \int_{x_1}^{x_1+X_0}e^{jk\xi_0x}\dif x=\frac{e^{jk\xi_0x_1}\big(e^{jk\xi_0X_0}-1\big)}{jk\xi_0}=0,
+\]
+porque $\xi_0X_0=2\pi$ y $e^{j2\pi k}=1$ para $k\in\Z$. Las normas son $\norma{e^{jn\xi_0x}}=\sqrt{X_0}$, de donde la
+normalización.
+\end{demostracion}
+
+\begin{nota}[Clave de examen: ¿ortogonales para todo $n,m$?]
+La respuesta a «¿es $\{e^{jnx},e^{jmx}\}$ ortogonal para todo $n,m\in\Z$?» es \textbf{no}: el producto escalar se anula solo si
+$n\ne m$; si $n=m$ vale $\norma{e^{jnx}}^2=2\pi\ne0$. Hay que distinguir los dos casos y calcular ambos. Además, la familia es
+ortogonal pero \emph{no} ortonormal: para que lo sea hay que dividir por $\sqrt{2\pi}$ (en general, por $\sqrt{X_0}$).
+\end{nota}
+
+\paragraph{Señales aperiódicas, $\Sesp(-\infty,\infty)$ y $\Sesp(a,b)$.}
+Señales $f:\R\to\C$ continuas con norma finita, con
+\[
+\prodesc{f}{g}=\int_{-\infty}^{\infty}f(x)g^*(x)\dif x,\qquad
+\norma{f}=\Big[\int_{-\infty}^{\infty}\abs{f(x)}^2\dif x\Big]^{1/2},\qquad
+d(f,g)=\norma{f-g}.
+\]
+En $\Sesp(a,b)$ las integrales se extienden solo a $(a,b)$.
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 39, las fórmulas de $\Sesp(-\infty,\infty)$ aparecen escritas con $f_0(x)$. En este espacio las señales no son
+periódicas y deben escribirse $f(x)$, sin subíndice.
+\end{nota}
+
+\subsection{Construcción de un espacio de Hilbert en variable continua}
+
+$\Pesp(X_0)$ y $\Sesp(-\infty,\infty)$ tienen producto escalar; serían espacios de Hilbert si fueran completos. No lo son.
+
+\begin{ejemplo}{Una sucesión de Cauchy de funciones continuas con límite discontinuo}{cauchy-xn}
+Para $n\ge1$ sea
+\[
+f_n(x)=\begin{cases}0,&x<0,\\ x^{1/n},&0\le x\le1,\\ 1,&x>1,\end{cases}
+\]
+continua en todo $\R$. (Para que tenga norma finita en $\Sesp(-\infty,\infty)$ podemos pensar en $\Sesp(-1,2)$, o multiplicar todas
+las funciones por una misma ventana; el razonamiento no cambia.) Fuera de $[0,1]$ todas coinciden, así que
+\begin{align*}
+\norma{f_n-f_m}^2&=\int_0^1\big(x^{1/n}-x^{1/m}\big)^2\dif x
+=\int_0^1\big(x^{2/n}+x^{2/m}-2x^{1/n+1/m}\big)\dif x\\
+&=\frac{1}{\frac2n+1}+\frac{1}{\frac2m+1}-\frac{2}{\frac1n+\frac1m+1},
+\end{align*}
+usando $\int_0^1x^{s}\dif x=1/(s+1)$. Cuando $n,m\to\infty$ los tres sumandos tienden a $1$, $1$ y $2$, y la expresión tiende a
+$0$: la sucesión es de Cauchy. Pero para cada $x\in(0,1]$, $x^{1/n}\to1$, y en $x=0$ vale siempre $0$. El límite es
+\[
+f(x)=\begin{cases}0,&x\le0,\\1,&x>0,\end{cases}
+\]
+y de hecho $\norma{f_n-f}^2=\int_0^1(1-x^{1/n})^2\dif x=1-\frac{2}{\frac1n+1}+\frac{1}{\frac2n+1}\to0$. Como $f$ es discontinua,
+no pertenece al espacio: $\Sesp$ no es completo.
+\end{ejemplo}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=8cm, height=4.5cm, xmin=-0.6, xmax=1.6, ymin=0, ymax=1.25, xlabel={$x$},
+  xtick={0,1}, ytick={1}, legend style={font=\scriptsize, at={(0.98,0.45)}, anchor=east}]
+  \addplot[domain=0:1, samples=80, blue!40] {x^(1/1)}; \addlegendentry{$n=1$}
+  \addplot[domain=0:1, samples=80, blue!60] {x^(1/3)}; \addlegendentry{$n=3$}
+  \addplot[domain=0:1, samples=200, blue!90!black] {x^(1/15)}; \addlegendentry{$n=15$}
+  \addplot[domain=1:1.6, black] {1};
+  \addplot[domain=-0.6:0, black] {0};
+\end{axis}
+\end{tikzpicture}
+\caption{Las funciones continuas $f_n(x)=x^{1/n}$ en $[0,1]$ se acercan, en norma, a un escalón, que no es continuo.}
+\label{fig:tema02-cauchy}
+\end{figure}
+
+La solución natural sería admitir también funciones discontinuas con norma finita (\emph{de cuadrado integrable}). Si la integral se
+entiende en el sentido de Riemann, el espacio resultante sigue sin ser completo: hay sucesiones de Cauchy cuyo límite es tan
+irregular que no es integrable Riemann. La salida es la \emph{integral de Lebesgue}, que integra una clase de funciones mucho más
+amplia y con la que se construyen los espacios
+\begin{gather*}
+\Ldos(X_0)=\Big\{f_0 \text{ periódica de periodo } X_0:\ \int_{\per{X_0}}\abs{f_0(x)}^2\dif x<\infty\Big\},\\
+\Ldos(-\infty,\infty)=\Big\{f:\R\to\C:\ \int_{-\infty}^{\infty}\abs{f(x)}^2\dif x<\infty\Big\}.
+\end{gather*}
+
+Queda un último detalle. Para que $d$ sea una métrica necesitamos $d(f,g)=0\Rightarrow f=g$. Pero dos funciones que solo difieren
+en un \emph{conjunto de medida nula} (por ejemplo, en un número finito o numerable de puntos) tienen distancia cero. Por eso los
+elementos de $\Ldos$ no son funciones sueltas sino \emph{clases de equivalencia}: todas las funciones que coinciden salvo en un
+conjunto de medida nula («casi en todas partes») se consideran el mismo elemento. Con esta convención:
+
+\begin{teorema}{Riesz--Fischer (enunciado)}{riesz-fischer}
+$\Ldos(X_0)$ y $\Ldos(-\infty,\infty)$, con el producto escalar integral, son espacios de Hilbert.
+\end{teorema}
+
+La demostración requiere teoría de la medida y queda fuera del curso; lo importante es la consecuencia práctica: los desarrollos en
+serie y las integrales de Fourier que construiremos convergen \emph{en norma} dentro de $\Ldos$, aunque puedan fallar en puntos
+aislados (por ejemplo, en las discontinuidades).
+
+\subsection{Variable discreta}
+
+\paragraph{Señales periódicas, $\Desp(N_0)$.}
+Señales $x_0:\Z\to\C$ con periodo fundamental $N_0$; también aquí $\Desp(N_0)\subset\Desp(mN_0)$. La estructura es
+\[
+\prodesc{x_0}{y_0}=\sum_{n=\per{N_0}}x_0(n)y_0^*(n),\qquad
+\norma{x_0}=\Big[\sum_{n=\per{N_0}}\abs{x_0(n)}^2\Big]^{1/2},\qquad
+d(x_0,y_0)=\norma{x_0-y_0},
+\]
+donde $\sum_{n=\per{N_0}}$ indica la suma sobre $N_0$ enteros consecutivos cualesquiera.
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 47 los sumatorios de $\Desp(N_0)$ aparecen como $\sum_{n=\per{X_0}}$. En variable discreta el periodo es $N_0$ y
+debe leerse $\sum_{n=\per{N_0}}$.
+\end{nota}
+
+\paragraph{Señales aperiódicas, $\Desp(-\infty,\infty)$ y $\Desp[N_1,N_2]$.}
+Para señales $x:\Z\to\C$ de norma finita,
+\[
+\prodesc{x}{y}=\sum_{n=-\infty}^{\infty}x(n)y^*(n),\qquad
+\norma{x}=\Big[\sum_{n=-\infty}^{\infty}\abs{x(n)}^2\Big]^{1/2},\qquad
+d(x,y)=\norma{x-y}.
+\]
+En $\Desp[N_1,N_2]$ las sumas van de $N_1$ a $N_2$. En variable discreta no aparecen los problemas de completitud: $\Desp(N_0)$ y
+$\Desp[N_1,N_2]$ son de dimensión finita ($N_0$ y $N_2-N_1+1$), y el espacio de sucesiones de cuadrado sumable es completo
+(es el $\ell^2$ del ejemplo \ref{ex:hilbert-l2}). Todos ellos son espacios de Hilbert.
+
+% =====================================================================
+\section{Descomposición de señales}
+\label{sec:tema02-descomp}
+
+Muchas propiedades de las transformadas se entienden mejor si se descompone la señal según sus simetrías.
+
+\subsection{Partes real e imaginaria}
+
+Una señal es \emph{real} si $a(\tau)=a^*(\tau)$ y \emph{imaginaria} si $a(\tau)=-a^*(\tau)$ para todo $\tau$. Toda señal se
+escribe como suma de una real y una imaginaria:
+\[
+a(\tau)=a_r(\tau)+a_i(\tau),\qquad a_r(\tau)=\tfrac12\big[a(\tau)+a^*(\tau)\big],\quad a_i(\tau)=\tfrac12\big[a(\tau)-a^*(\tau)\big].
+\]
+\begin{nota}
+Con esta notación (la de las diapositivas), $a_i(\tau)=j\Im\{a(\tau)\}$ \emph{incluye} la unidad imaginaria, de modo que
+$a=a_r+a_i$ sin factor $j$. No debe confundirse con $\Im\{a(\tau)\}$, que es real.
+\end{nota}
+
+\subsection{Partes par e impar}
+
+Una señal es \emph{par} si $a(\tau)=a(-\tau)$ e \emph{impar} si $a(\tau)=-a(-\tau)$.
+
+\begin{propiedad}{Descomposición par--impar}{par-impar}
+Toda señal se escribe de forma única como suma de una señal par y otra impar:
+\[
+a(\tau)=a_e(\tau)+a_o(\tau),\qquad a_e(\tau)=\tfrac12\big[a(\tau)+a(-\tau)\big],\quad a_o(\tau)=\tfrac12\big[a(\tau)-a(-\tau)\big].
+\]
+Usaremos también la notación $\Ev\{a\}=a_e$ e $\Od\{a\}=a_o$.
+\end{propiedad}
+\begin{demostracion}
+\emph{Existencia.} $a_e+a_o=a$ sumando las expresiones. $a_e(-\tau)=\frac12[a(-\tau)+a(\tau)]=a_e(\tau)$, luego $a_e$ es par;
+$a_o(-\tau)=\frac12[a(-\tau)-a(\tau)]=-a_o(\tau)$, luego $a_o$ es impar.
+
+\emph{Unicidad.} Si $a=e_1+o_1=e_2+o_2$ con $e_k$ pares y $o_k$ impares, entonces $e_1-e_2=o_2-o_1$ es a la vez par e impar:
+$g(\tau)=g(-\tau)=-g(\tau)$, luego $g=0$.
+\end{demostracion}
+
+\begin{propiedad}{Productos y energías}{par-impar-prod}
+\begin{enumerate}
+  \item par $\times$ par y impar $\times$ impar son pares; par $\times$ impar es impar.
+  \item Si $a$ es impar, $\int_{-L}^{L}a=0$ y $\sum_{n=-N}^{N}a(n)=0$; en particular $a_o(0)=0$.
+  \item Las partes par e impar de una señal real son ortogonales, y $E[a]=E[a_e]+E[a_o]$.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+(1) Si $g=a\,b$ con $a$ par y $b$ impar, $g(-\tau)=a(-\tau)b(-\tau)=a(\tau)(-b(\tau))=-g(\tau)$; los otros casos son iguales.
+(2) Partiendo la integral en $\int_{-L}^0+\int_0^L$ y cambiando $x\to-x$ en la primera, $\int_{-L}^0a(x)\dif x=\int_0^La(-x)\dif x=-\int_0^La(x)\dif x$.
+En $\tau=0$, $a_o(0)=-a_o(0)$, luego $a_o(0)=0$.
+(3) $a_ea_o$ es impar por (1), así que $\prodesc{a_e}{a_o}=\int a_ea_o=0$ por (2), y Pitágoras da la igualdad de energías.
+Los detalles para VD se piden en el ejercicio \ref{ej:tema02-par-impar-prop}.
+\end{demostracion}
+
+\begin{ejemplo}{Partes par e impar de un pulso a derechas}{par-impar-exp}
+Para $f(x)=e^{-x}u(x)$:
+$f_e(x)=\frac12e^{-\abs{x}}$ y $f_o(x)=\frac12\sgn(x)\,e^{-\abs{x}}$ (para $x\ne0$).
+Sus energías son $E[f]=\int_0^\infty e^{-2x}\dif x=\frac12$, $E[f_e]=\frac14\int_{-\infty}^{\infty}e^{-2\abs{x}}\dif x=\frac14$ y
+$E[f_o]=\frac14$, que suman $\frac12$, como predice la propiedad.
+\end{ejemplo}
+
+\subsection{Partes hermítica y antihermítica}
+
+Una señal es \emph{hermítica} si $a(\tau)=a^*(-\tau)$ y \emph{antihermítica} si $a(\tau)=-a^*(-\tau)$.
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 52 la definición de señal antihermítica aparece sin conjugado. La condición correcta es
+$a_{ah}(\tau)=-a_{ah}^*(-\tau)$; sin el conjugado se trataría simplemente de una señal impar.
+\end{nota}
+
+\begin{propiedad}{Descomposición hermítica--antihermítica}{herm}
+\[
+a(\tau)=a_h(\tau)+a_{ah}(\tau),\qquad a_h(\tau)=\tfrac12\big[a(\tau)+a^*(-\tau)\big],\quad a_{ah}(\tau)=\tfrac12\big[a(\tau)-a^*(-\tau)\big].
+\]
+\end{propiedad}
+\begin{demostracion}
+La suma es $a$. Además $a_h^*(-\tau)=\frac12[a^*(-\tau)+a(\tau)]=a_h(\tau)$ y
+$-a_{ah}^*(-\tau)=-\frac12[a^*(-\tau)-a(\tau)]=a_{ah}(\tau)$.
+\end{demostracion}
+
+Las señales hermíticas son esenciales en Fourier: la transformada de una señal real es hermítica (Temas~6 y~7). Sus simetrías,
+que se demuestran en los ejercicios \ref{ej:tema02-herm-re-im} y \ref{ej:tema02-herm-mod-fase}, se resumen así:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & parte real & parte imaginaria & módulo & fase \\
+\midrule
+hermítica & par & impar & par & impar \\
+antihermítica & impar & par & par & $\phi(\tau)=\pm\pi-\phi(-\tau)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Parámetros de interés de una señal}
+\label{sec:tema02-parametros}
+
+\subsection{Valor medio}
+
+El valor medio $\media{a(\tau)}$ depende del espacio en que vive la señal:
+\begin{center}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{lll}
+\toprule
+ & variable continua & variable discreta \\
+\midrule
+intervalo finito & $\displaystyle\media{f}=\frac{1}{b-a}\int_a^bf(x)\dif x$ & $\displaystyle\media{x}=\frac{1}{N_2-N_1+1}\sum_{n=N_1}^{N_2}x(n)$ \\
+toda la recta & $\displaystyle\media{f}=\lim_{b\to\infty}\frac{1}{2b}\int_{-b}^{b}f(x)\dif x$ & $\displaystyle\media{x}=\lim_{N\to\infty}\frac{1}{2N+1}\sum_{n=-N}^{N}x(n)$ \\
+periódicas & $\displaystyle\media{f_0}=\frac{1}{X_0}\int_{\per{X_0}}f_0(x)\dif x$ & $\displaystyle\media{x_0}=\frac{1}{N_0}\sum_{n=\per{N_0}}x_0(n)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Para señales complejas, $\media{a}=\media{\Re\{a\}}+j\media{\Im\{a\}}$. En una señal periódica basta promediar en un periodo
+porque todos los periodos contribuyen igual al límite de la segunda fila.
+
+\subsection{Potencia instantánea}
+
+La potencia instantánea de $a(\tau)$ es la señal $P[a(\tau)]=\abs{a(\tau)}^2$, real y no negativa, que pertenece al mismo espacio
+que $a$. El adjetivo «instantánea» indica que hay un valor por cada $\tau$, aunque la variable no sea el tiempo. El nombre procede
+de la física: la potencia disipada por una tensión $v(t)$ en una resistencia unidad es $v^2(t)$.
+
+\subsection{Energía}
+
+La energía acumula la potencia instantánea a lo largo de toda la variable independiente, y coincide con el cuadrado de la norma:
+$E[a]=\norma{a}^2$.
+\begin{center}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{lll}
+\toprule
+ & variable continua & variable discreta \\
+\midrule
+intervalo finito & $\displaystyle E[f]=\int_a^b\abs{f(x)}^2\dif x$ & $\displaystyle E[x]=\sum_{n=N_1}^{N_2}\abs{x(n)}^2$ \\
+toda la recta & $\displaystyle E[f]=\int_{-\infty}^{\infty}\abs{f(x)}^2\dif x$ & $\displaystyle E[x]=\sum_{n=-\infty}^{\infty}\abs{x(n)}^2$ \\
+energía por periodo & $\displaystyle E_0[f_0]=\int_{\per{X_0}}\abs{f_0(x)}^2\dif x$ & $\displaystyle E_0[x_0]=\sum_{n=\per{N_0}}\abs{x_0(n)}^2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Una señal periódica no nula tiene energía infinita; por eso se define la energía por periodo $E_0$.
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 57 la suma de la energía en $\Desp(-\infty,\infty)$ aparece con límite inferior $n=\infty$; debe ser $n=-\infty$.
+\end{nota}
+
+\subsection{Potencia media}
+
+La potencia media es el valor medio de la potencia instantánea, $\media{P[a]}=\media{\abs{a}^2}$:
+\[
+\media{P[f]}=\lim_{b\to\infty}\frac{1}{2b}\int_{-b}^{b}\abs{f(x)}^2\dif x,\qquad
+\media{P[x]}=\lim_{N\to\infty}\frac{1}{2N+1}\sum_{n=-N}^{N}\abs{x(n)}^2,
+\]
+y, para señales periódicas,
+\[
+\media{P[f_0]}=\frac{1}{X_0}\int_{\per{X_0}}\abs{f_0(x)}^2\dif x=\frac{E_0[f_0]}{X_0},\qquad
+\media{P[x_0]}=\frac{1}{N_0}\sum_{n=\per{N_0}}\abs{x_0(n)}^2=\frac{E_0[x_0]}{N_0}.
+\]
+
+\begin{nota}[errata de las diapositivas]
+En la diapositiva 58 la potencia media en $\Desp(N_0)$ aparece con el factor $\frac{1}{2N_0+1}$. El factor correcto es
+$\frac{1}{N_0}$: se promedia sobre los $N_0$ valores de un periodo (así figura también en las diapositivas del Tema~8).
+\end{nota}
+
+\begin{propiedad}{Señales de energía y señales de potencia}{energia-potencia}
+\begin{enumerate}
+  \item Si $0<E[a]<\infty$ («señal de energía»), entonces $\media{P[a]}=0$.
+  \item Si $0<\media{P[a]}<\infty$ («señal de potencia»), entonces $E[a]=\infty$.
+\end{enumerate}
+Hay señales que no son ni de energía ni de potencia (por ejemplo, $f(x)=x$).
+\end{propiedad}
+\begin{demostracion}
+(1) $\int_{-b}^b\abs{f}^2\le E[f]<\infty$, luego $\frac1{2b}\int_{-b}^b\abs{f}^2\le E[f]/(2b)\to0$.
+(2) Si fuera $E<\infty$, por (1) la potencia sería nula, en contra de la hipótesis. (En VD, igual con $2N+1$.)
+\end{demostracion}
+
+% =====================================================================
+\section{Operaciones básicas con señales}
+\label{sec:tema02-operaciones}
+
+\subsection{Suma y producto por escalares}
+
+Las operaciones de espacio vectorial producen una nueva señal del mismo espacio: $c(\tau)=a(\tau)+b(\tau)$ y $b(\tau)=Aa(\tau)$ con
+$A\in\C$. Si escribimos $a(\tau)=\abs{a(\tau)}e^{j\phi_a(\tau)}$ y $A=\abs{A}e^{j\phi_A}$,
+\[
+b(\tau)=\abs{A}\,\abs{a(\tau)}\,e^{j(\phi_a(\tau)+\phi_A)}\quad\Longrightarrow\quad \abs{b(\tau)}=\abs{A}\abs{a(\tau)},\qquad \phi_b(\tau)=\phi_a(\tau)+\phi_A .
+\]
+El módulo queda escalado por $\abs{A}$ y la fase desplazada en la constante $\phi_A$.
+
+\begin{ejemplo}{Producto por un escalar imaginario}{escalar-j}
+Sea $f(x)=\tri(x/4)$ (triángulo real de base $4$ y altura $1$) y $A=j\,0{,}5=0{,}5\,e^{j\pi/2}$. Entonces $g(x)=Af(x)$ tiene:
+parte real nula; parte imaginaria $0{,}5\,\tri(x/4)$; módulo $0{,}5\,\tri(x/4)$ (la mitad del original) y fase $\pi/2$ en todo el soporte
+(donde la original tenía fase $0$). En el plano complejo, cada valor $f(x)$ gira $90^\circ$ y se reduce a la mitad.
+\end{ejemplo}
+
+\subsection{Desplazamientos}
+
+El desplazamiento de $a(\tau)$ es $b(\tau)=a(\tau+\tau_0)$. Lo que $a$ hacía en $\tau_1+\tau_0$ lo hace $b$ en $\tau_1$. Por tanto
+la gráfica se desplaza \emph{a la izquierda} si $\tau_0>0$ y \emph{a la derecha} si $\tau_0<0$. En VD el desplazamiento ha de ser
+entero, $\tau_0=n_0\in\Z$.
+
+\subsection{Abatimientos}
+
+El abatimiento (reflexión) $b(\tau)=a(-\tau)$ es la simetría de la gráfica respecto al eje de ordenadas.
+
+\subsection{Cambios de escala}
+
+\paragraph{Variable continua.} $g(x)=f(ax)$ con $a\in\R$:
+\begin{itemize}
+  \item $a>1$: compresión (lo que $f$ hacía en $x_1$, $g$ lo hace en $x_1/a$, más cerca del origen);
+  \item $0<a<1$: expansión;
+  \item $a<0$: el mismo efecto con $\abs{a}$, combinado con un abatimiento.
+\end{itemize}
+
+\paragraph{Variable discreta.} El argumento debe ser entero, lo que cambia la situación:
+\begin{itemize}
+  \item \emph{Diezmado}, $y(n)=x(nN)$ con $N\in\N$, $N>1$: se conserva una de cada $N$ muestras y \emph{se pierde información}.
+  \item \emph{Ensanchamiento con inserción de ceros}:
+        \[
+        y(n)=\begin{cases}x(n/N),& n=mN,\ m\in\Z,\\ 0,& \text{en otro caso},\end{cases}
+        \]
+        que intercala $N-1$ ceros entre muestras consecutivas sin perder información.
+  \item $N<0$: lo mismo con $\abs{N}$, combinado con un abatimiento.
+\end{itemize}
+
+\subsection{Combinación de operaciones}
+
+Las operaciones pueden encadenarse, pero \textbf{el orden importa}. Con $x_0>0$:
+\begin{itemize}
+  \item abatir y luego desplazar a la derecha: $f(x)\to f(-x)\to f(-(x-x_0))=f(-x+x_0)$;
+  \item desplazar a la derecha y luego abatir: $f(x)\to f(x-x_0)\to f(-x-x_0)$.
+\end{itemize}
+Son señales distintas. Una regla segura para dibujar $f(ax+b)$ es escribirla como $f\big(a(x+b/a)\big)$:
+primero se escala (y se abate si $a<0$) y después se desplaza en $-b/a$. Otra, aún más segura, es calcular a dónde va cada punto
+singular: el valor que $f$ toma en $t$ aparece en $g$ en $x=(t-b)/a$.
+
+\begin{ejemplo}{Transformación compuesta}{compuesta}
+Sea $f(x)=\rect\big((x-1)/2\big)$, el pulso unidad en $(0,2)$. Para $g(x)=f(3-2x)$, los extremos $t=0$ y $t=2$ del soporte van a
+$x=(0-3)/(-2)=\tfrac32$ y $x=(2-3)/(-2)=\tfrac12$. Luego $g$ es el pulso unidad en $(\tfrac12,\tfrac32)$, de anchura $1$
+(la mitad de la original, por el factor $\abs{a}=2$).
+\end{ejemplo}
+
+% =====================================================================
+\section{Resumen de fórmulas}
+\label{sec:tema02-resumen}
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}X}
+\toprule
+Concepto & Expresión \\
+\midrule
+Norma y métrica inducidas & $\norma{\vect a}=\prodesc{\vect a}{\vect a}^{1/2}$, \quad $d(\vect a,\vect b)=\norma{\vect a-\vect b}$ \\
+Cauchy--Schwarz & $\abs{\prodesc{\vect a}{\vect b}}\le\norma{\vect a}\norma{\vect b}$ \\
+Coeficientes (base ortogonal) & $\alpha_i=\prodesc{\vect a}{\vect u_i}/\norma{\vect u_i}^2$ \\
+Mejor aproximación & $\vect p=\sum_i\alpha_i\vect u_i$, \quad $(\vect a-\vect p)\perp S$, \quad $\norma{\vect a-\vect p}^2=\norma{\vect a}^2-\sum_i\abs{\prodesc{\vect a}{\vect u_i}}^2/\norma{\vect u_i}^2$ \\
+Bessel & $\sum_i\abs{\prodesc{\vect a}{\vect u_i}}^2/\norma{\vect u_i}^2\le\norma{\vect a}^2$ \\
+Producto escalar VC & $\int_{-\infty}^{\infty}f g^*\dif x$; \quad periódicas: $\int_{\per{X_0}}f_0g_0^*\dif x$ \\
+Producto escalar VD & $\sum_{n=-\infty}^{\infty}x(n)y^*(n)$; \quad periódicas: $\sum_{n=\per{N_0}}x_0(n)y_0^*(n)$ \\
+Real / imaginaria & $a_r=\frac12(a+a^*)$, \quad $a_i=\frac12(a-a^*)$ \\
+Par / impar & $a_e=\frac12[a(\tau)+a(-\tau)]$, \quad $a_o=\frac12[a(\tau)-a(-\tau)]$ \\
+Hermítica / antihermítica & $a_h=\frac12[a(\tau)+a^*(-\tau)]$, \quad $a_{ah}=\frac12[a(\tau)-a^*(-\tau)]$ \\
+Valor medio (periódicas) & $\frac1{X_0}\int_{\per{X_0}}f_0$, \quad $\frac1{N_0}\sum_{\per{N_0}}x_0(n)$ \\
+Energía & $E=\norma{a}^2$; \quad periódicas: $E_0=\norma{a_0}^2$ (en un periodo) \\
+Potencia media & $\media{\abs{a}^2}$; \quad periódicas: $E_0/X_0$, $E_0/N_0$ \\
+Transformación $f(ax+b)$ & el valor de $f$ en $t$ aparece en $x=(t-b)/a$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Errores frecuentes}
+\label{sec:tema02-errores}
+\begin{itemize}
+  \item Olvidar el conjugado del segundo argumento al desarrollar productos escalares complejos:
+        $\prodesc{\vect a}{\alpha\vect b}=\alpha^*\prodesc{\vect a}{\vect b}$, no $\alpha\prodesc{\vect a}{\vect b}$.
+  \item Calcular coeficientes con $\prodesc{\vect a}{\vect u_i}$ olvidando dividir por $\norma{\vect u_i}^2$ cuando la base es
+        ortogonal pero no ortonormal.
+  \item Afirmar que una suma de sinusoides es periódica sin comprobar que el cociente de periodos es racional.
+  \item Dar como energía de una señal periódica su energía por periodo: la energía de una señal periódica no nula es infinita.
+  \item En $\Desp(N_0)$, promediar con $\frac1{2N_0+1}$ (errata de las diapositivas): se promedia con $\frac1{N_0}$.
+  \item Escribir $a=a_r+ja_i$ con la notación de este tema, en la que $a_i$ ya incluye la $j$.
+  \item Confundir antihermítica con impar: la definición lleva conjugado, $a_{ah}(\tau)=-a^*_{ah}(-\tau)$.
+  \item Aplicar desplazamiento y escalado en el orden equivocado: $f(2x+1)$ no es «comprimir y desplazar 1 a la izquierda», sino
+        comprimir y desplazar $\tfrac12$ a la izquierda.
+  \item Suponer que el diezmado $x(2n)$ conserva la periodicidad con el mismo periodo, o que es reversible.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema02-ejercicios}
+
+\pgfplotsset{mini/.style={senal, width=5.4cm, height=3.3cm, xlabel={$x$}, every axis plot/.append style={thick, blue!70!black}}}
+
+En los ejercicios se usan el escalón continuo $u(x)=1$ si $x>0$ y $0$ si $x<0$, el escalón discreto $u(n)=1$ si $n\ge0$ y $0$ si
+$n<0$, y el impulso discreto $\delta(n)=1$ si $n=0$ y $0$ en otro caso. Su estudio detallado llega en los Temas~5 y~8. Los ejercicios están agrupados por bloque temático, colocando seguidos los que entrenan técnicas afines.
+
+% =====================================================================
+\subsection*{Bloque I: Espacios vectoriales, normas, métricas y mejor aproximación}
+
+\begin{ejercicio}[Básico]{Diapositivas T2, Ej. 2.1}
+\label{ej:tema02-06}
+En $\Ldos(2\pi)$ se consideran $f_0(x)=\sin x$ y $g_0(x)$, igual a $\sin x$ salvo en los puntos $x=2k\pi$, $k\in\Z$, donde vale $1$.
+Represéntelas, calcule $d(f_0,g_0)$ y comente el resultado.
+\end{ejercicio}
+\begin{solucion}
+Las gráficas coinciden salvo en un punto por periodo, donde $g_0$ «salta» a $1$. La diferencia $f_0-g_0$ es nula salvo en $x=2k\pi$,
+de modo que $d^2=\int_0^{2\pi}\abs{f_0-g_0}^2\dif x=0$: un único punto (conjunto de medida nula) no aporta nada a la integral.
+Así $d(f_0,g_0)=0$ aunque $f_0\ne g_0$ como funciones. Por eso en $\Ldos$ ambas se identifican como \emph{el mismo elemento} (la misma clase
+de equivalencia), y $d$ resulta ser una métrica sobre las clases.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 9}
+\label{ej:tema02-norma}
+Demuestre que $\norma{\vect a}=\prodesc{\vect a}{\vect a}^{1/2}$ cumple los tres axiomas de norma.
+\end{ejercicio}
+\begin{solucion}
+(N1) $\prodesc{\vect a}{\vect a}\ge0$ por ser definido positivo, así que la raíz es real y no negativa; y $\norma{\vect a}=0\iff\prodesc{\vect a}{\vect a}=0\iff\vect a=\vect 0$.
+
+(N2) $\norma{\alpha\vect a}^2=\prodesc{\alpha\vect a}{\alpha\vect a}=\alpha\alpha^*\prodesc{\vect a}{\vect a}=\abs\alpha^2\norma{\vect a}^2$
+(lineal en el primero, antilineal en el segundo). Tomando raíces, $\norma{\alpha\vect a}=\abs\alpha\norma{\vect a}$.
+
+(N3) Desarrollando,
+\[
+\norma{\vect a+\vect b}^2=\norma{\vect a}^2+\prodesc{\vect a}{\vect b}+\prodesc{\vect b}{\vect a}+\norma{\vect b}^2
+=\norma{\vect a}^2+2\Re\prodesc{\vect a}{\vect b}+\norma{\vect b}^2,
+\]
+ya que $\prodesc{\vect b}{\vect a}=\prodesc{\vect a}{\vect b}^*$ y $z+z^*=2\Re z$. Como $\Re z\le\abs z$ y por Cauchy--Schwarz
+(teorema \ref{teo:cs}), $2\Re\prodesc{\vect a}{\vect b}\le2\norma{\vect a}\norma{\vect b}$. Así
+$\norma{\vect a+\vect b}^2\le(\norma{\vect a}+\norma{\vect b})^2$, y basta tomar raíces (ambos lados son no negativos).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 10}
+\label{ej:tema02-metrica}
+Demuestre que $d(\vect a,\vect b)=\norma{\vect a-\vect b}$ cumple los tres axiomas de métrica.
+\end{ejercicio}
+\begin{solucion}
+(M1) Por (N1), $d\ge0$ y $d=0\iff\vect a-\vect b=\vect 0\iff\vect a=\vect b$.
+
+(M2) Por (N2) con $\alpha=-1$: $d(\vect b,\vect a)=\norma{-(\vect a-\vect b)}=\abs{-1}\norma{\vect a-\vect b}=d(\vect a,\vect b)$.
+
+(M3) Escribimos $\vect a-\vect c=(\vect a-\vect b)+(\vect b-\vect c)$ y aplicamos (N3):
+$d(\vect a,\vect c)\le\norma{\vect a-\vect b}+\norma{\vect b-\vect c}=d(\vect a,\vect b)+d(\vect b,\vect c)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 11; Gago-Ribas}
+\label{ej:tema02-21}
+Calcule la norma en $\Ldos(-\infty,\infty)$ de las señales siguientes y ordénelas por tamaño:
+$f_1=e^{-x^2}$, $f_2=e^{-\abs x}$, $f_3=\frac{1}{x^2+1}$, $f_4=\frac{x}{x^2+1}$, $f_5=e^{-\abs x}\cos(\xi_0x)$,
+$f_6=e^{-\abs x}\sin(\xi_0x)$ ($\xi_0>0$). Puede usar $\int_{-\infty}^{\infty}e^{-ax^2}\dif x=\sqrt{\pi/a}$,
+$\int\frac{\dif x}{(x^2+a^2)^2}=\frac{x}{2a^2(x^2+a^2)}+\frac{1}{2a^3}\arctan\frac xa$ y
+$\int\frac{x^2\dif x}{(x^2+a^2)^2}=-\frac{x}{2(x^2+a^2)}+\frac1{2a}\arctan\frac xa$.
+\end{ejercicio}
+\begin{solucion}
+\begin{itemize}
+  \item $\norma{f_1}^2=\int e^{-2x^2}\dif x=\sqrt{\pi/2}\approx1{,}2533$, luego $\norma{f_1}=(\pi/2)^{1/4}\approx1{,}1195$.
+  \item $\norma{f_2}^2=2\int_0^\infty e^{-2x}\dif x=1$, luego $\norma{f_2}=1$.
+  \item $\norma{f_3}^2=\Big[\frac{x}{2(x^2+1)}+\frac12\arctan x\Big]_{-\infty}^{\infty}=\frac\pi2$, luego $\norma{f_3}=\sqrt{\pi/2}\approx1{,}2533$.
+  \item $\norma{f_4}^2=\Big[-\frac{x}{2(x^2+1)}+\frac12\arctan x\Big]_{-\infty}^{\infty}=\frac\pi2$; $\norma{f_4}=\norma{f_3}$.
+  \item Con $\cos^2=\frac12(1+\cos2\xi_0x)$ y $\int_0^\infty e^{-2x}\cos(2\xi_0x)\dif x=\frac{2}{4+4\xi_0^2}$:
+        $\norma{f_5}^2=2\Big[\frac14+\frac12\cdot\frac{1}{2(1+\xi_0^2)}\Big]=\frac{2+\xi_0^2}{2(1+\xi_0^2)}$.
+  \item Análogamente, con $\sin^2=\frac12(1-\cos2\xi_0x)$: $\norma{f_6}^2=\frac{\xi_0^2}{2(1+\xi_0^2)}$.
+\end{itemize}
+Observe que $\norma{f_5}^2+\norma{f_6}^2=1=\norma{f_2}^2$, como debe ser porque $\cos^2+\sin^2=1$. Como
+$\norma{f_6}^2<\frac12<\norma{f_5}^2\le1$:
+\[
+\boxed{\norma{f_6}<\norma{f_5}\le\norma{f_2}<\norma{f_1}<\norma{f_3}=\norma{f_4}}
+\]
+(la igualdad $\norma{f_5}=\norma{f_2}$ solo se daría en el caso límite $\xi_0=0$).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 13; Gago-Ribas}
+\label{ej:tema02-22}
+Calcule la norma de $x_1(n)=e^{-n^2}$ y $x_2(n)=e^{-\abs n}$ y ordénelas. Compare con el resultado del ejercicio anterior para $f_1$ y $f_2$.
+\end{ejercicio}
+\begin{solucion}
+$\norma{x_2}^2=\sum_ne^{-2\abs n}=1+2\sum_{n\ge1}e^{-2n}=1+\frac{2e^{-2}}{1-e^{-2}}=\frac{1+e^{-2}}{1-e^{-2}}=\coth1\approx1{,}3130$,
+luego $\norma{x_2}\approx1{,}1459$.
+
+$\norma{x_1}^2=\sum_ne^{-2n^2}=1+2(e^{-2}+e^{-8}+e^{-18}+\cdots)\approx1+2(0{,}135335+0{,}000335+\cdots)\approx1{,}27134$ (la serie
+converge rapidísimo), luego $\norma{x_1}\approx1{,}1275$.
+
+Por tanto $\boxed{\norma{x_1}<\norma{x_2}}$: el orden es el \emph{contrario} que en VC, donde $\norma{f_2}=1<\norma{f_1}\approx1{,}12$.
+Las muestras enteras de $e^{-n^2}$ caen muy rápido ($e^{-1}$, $e^{-4}$\ldots), mientras que la integral de la gaussiana recoge
+también los valores intermedios. La norma discreta no es, en general, una aproximación de la continua.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T2, Ej. 12; Gago-Ribas}
+\label{ej:tema02-25}
+Calcule la distancia en $\Ldos(-\infty,\infty)$ entre $f_1(x)=e^{-x^2}$ y $f_2(x)=e^{-\abs x}$. Puede usar
+$\int_0^\infty e^{-(ax^2+bx+c)}\dif x=\frac12\sqrt{\frac\pi a}\,e^{(b^2-4ac)/4a}\operatorname{erfc}\!\big(\frac{b}{2\sqrt a}\big)$, con
+$\operatorname{erfc}$ tabulada.
+\end{ejercicio}
+\begin{solucion}
+Las señales son reales, así que
+$d^2=\norma{f_1-f_2}^2=\norma{f_1}^2+\norma{f_2}^2-2\prodesc{f_1}{f_2}$. Los dos primeros términos son
+$\sqrt{\pi/2}$ y $1$ (Ejercicio~\ref{ej:tema02-21}). El producto escalar, por paridad del integrando:
+\[
+\prodesc{f_1}{f_2}=2\int_0^\infty e^{-(x^2+x)}\dif x=2\cdot\frac12\sqrt\pi\,e^{1/4}\operatorname{erfc}\!\Big(\frac12\Big)
+=\sqrt\pi\,e^{1/4}\operatorname{erfc}(1/2)\approx1{,}0913,
+\]
+aplicando la fórmula con $a=1$, $b=1$, $c=0$. Así
+\[
+d^2=\sqrt{\frac\pi2}+1-2\sqrt\pi\,e^{1/4}\operatorname{erfc}\Big(\frac12\Big)\approx0{,}07075,\qquad \boxed{d\approx0{,}2660}.
+\]
+\emph{Comentario:} la distancia es pequeña comparada con las normas ($\approx1$): ambas señales tienen forma de «campana» parecida.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 3.1}
+\label{ej:tema02-27}
+En $\Sesp(0,2)$ real, considere la base ortonormal formada por
+\[
+  \phi_1(x)=\begin{cases}\sqrt{\frac32}\,x, & 0\le x<1,\\ \sqrt{\frac32}(x-2), & 1\le x\le2,\end{cases}
+  \qquad
+  \phi_2(x)=\begin{cases}\sqrt{\frac32}\,x, & 0\le x<1,\\ \sqrt{\frac32}(2-x), & 1\le x\le2.\end{cases}
+\]
+Compruebe que $\{\phi_1,\phi_2\}$ es ortonormal y exprese como combinación lineal de $\phi_1$ y $\phi_2$ las señales:
+(a) $f_1(x)=2x$ en $[0,1)$ y $0$ en $[1,2]$;
+(b) $f_2(x)=0$ en $[0,1)$ y $2(x-2)$ en $[1,2]$;
+(c) $f_3(x)=3x$ en $[0,1)$ y $2(2-x)$ en $[1,2]$.
+\end{ejercicio}
+\begin{solucion}
+Primero comprobamos la ortonormalidad en $[0,2]$:
+\begin{align*}
+  \norma{\phi_1}^2 &= \frac32\int_0^1 x^2\dif x + \frac32\int_1^2 (x-2)^2\dif x = \frac32\cdot\frac13 + \frac32\cdot\frac13 = 1, \\
+  \norma{\phi_2}^2 &= \frac32\int_0^1 x^2\dif x + \frac32\int_1^2 (2-x)^2\dif x = \frac12 + \frac12 = 1, \\
+  \prodesc{\phi_1}{\phi_2} &= \frac32\int_0^1 x^2\dif x - \frac32\int_1^2 (2-x)^2\dif x = \frac12 - \frac12 = 0.
+\end{align*}
+Por ser una base ortonormal, los coeficientes son $c_k=\prodesc{f}{\phi_k}=\int_0^2 f(x)\phi_k(x)\dif x$:
+\begin{enumerate}[label=(\alph*)]
+  \item $c_1 = \int_0^1 2x\sqrt{\frac32}\,x\dif x = 2\sqrt{\frac32}\cdot\frac13 = \frac{\sqrt6}{3}$ y $c_2 = \frac{\sqrt6}{3}$. Por tanto $\boxed{f_1=\frac{\sqrt6}{3}\phi_1+\frac{\sqrt6}{3}\phi_2}$.
+  \item $c_1 = \int_1^2 2\sqrt{\frac32}(x-2)^2\dif x = \frac{\sqrt6}{3}$ y $c_2 = -\int_1^2 2\sqrt{\frac32}(x-2)^2\dif x = -\frac{\sqrt6}{3}$. Así $\boxed{f_2=\frac{\sqrt6}{3}\phi_1-\frac{\sqrt6}{3}\phi_2}$.
+  \item $c_1 = \sqrt{\frac32}\left(3\cdot\frac13 - 2\cdot\frac13\right)=\frac{\sqrt6}{6}$ y $c_2 = \sqrt{\frac32}\left(3\cdot\frac13 + 2\cdot\frac13\right)=\frac{5\sqrt6}{6}$. Así $\boxed{f_3=\frac{\sqrt6}{6}\phi_1+\frac{5\sqrt6}{6}\phi_2}$.
+\end{enumerate}
+En los tres casos la reconstrucción es exacta porque $f_1,f_2,f_3\in\gen\{\phi_1,\phi_2\}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 3.2}
+\label{ej:tema02-28}
+Dado un conjunto de señales reales linealmente independientes $\{f_1,f_2,f_3\}$ en $[x_0,x_f]$ con $E_i=\prodesc{f_i}{f_i}$, el proceso de Gram--Schmidt construye funciones ortogonales $\psi_1=f_1$, $\psi_2=f_2+a_1\psi_1$ y $\psi_3=f_3+b_1\psi_1+b_2\psi_2$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que $a_1=-\frac{\prodesc{f_1}{f_2}}{E_1}$, $b_1=-\frac{\prodesc{f_1}{f_3}}{E_1}$ y $b_2=-\frac{\prodesc{f_1}{f_2}\prodesc{f_1}{f_3}-E_1\prodesc{f_2}{f_3}}{\prodesc{f_1}{f_2}^2-E_1E_2}$.
+  \item Aplique el algoritmo en $[0,2]$ a $f_1(x)=1-x$, $f_2(x)=1$ y $f_3(x)=\sqrt{\frac32}\,x$ en $[0,1)$, $f_3(x)=\sqrt{\frac32}(x-2)$ en $[1,2]$.
+  \item Normalice $\{\psi_1,\psi_2,\psi_3\}$ para obtener una base ortonormal $\{\phi_1,\phi_2,\phi_3\}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Imponemos $\prodesc{\psi_2}{\psi_1}=0$: $\prodesc{f_2}{f_1}+a_1 E_1=0 \implies a_1=-\frac{\prodesc{f_1}{f_2}}{E_1}$. Para $\psi_3$:
+  \begin{itemize}
+    \item $\prodesc{\psi_3}{\psi_1}=0 \implies \prodesc{f_3}{f_1}+b_1 E_1 + b_2\underbrace{\prodesc{\psi_2}{\psi_1}}_{=0}=0 \implies b_1=-\frac{\prodesc{f_1}{f_3}}{E_1}$.
+    \item $\prodesc{\psi_3}{\psi_2}=0 \implies b_2=-\frac{\prodesc{f_3}{\psi_2}}{\prodesc{\psi_2}{\psi_2}}$. Sustituyendo $\psi_2=f_2-\frac{\prodesc{f_1}{f_2}}{E_1}f_1$:
+    \[
+      \prodesc{f_3}{\psi_2}=\prodesc{f_2}{f_3}-\frac{\prodesc{f_1}{f_2}\prodesc{f_1}{f_3}}{E_1},
+      \qquad
+      \prodesc{\psi_2}{\psi_2}=E_2-\frac{\prodesc{f_1}{f_2}^2}{E_1}.
+    \]
+    Multiplicando numerador y denominador por $-E_1$ se obtiene la expresión pedida para $b_2$.
+  \end{itemize}
+  \item Calculamos productos escalares en $[0,2]$:
+  \[
+    E_1=\int_0^2(1-x)^2\dif x=\frac23,\qquad E_2=\int_0^2 1\dif x=2,\qquad E_3=1,
+  \]
+  \[
+    \prodesc{f_1}{f_2}=\int_0^2(1-x)\dif x=0,\qquad \prodesc{f_2}{f_3}=\sqrt{\frac32}\left(\frac12-\frac12\right)=0,
+  \]
+  \[
+    \prodesc{f_1}{f_3}=\sqrt{\frac32}\left[\int_0^1 x(1-x)\dif x+\int_1^2(1-x)(x-2)\dif x\right]=\sqrt{\frac32}\left(\frac16+\frac16\right)=\frac{\sqrt6}{6}.
+  \]
+  Luego $a_1=0$, $b_1=-\frac{\sqrt6/6}{2/3}=-\frac{\sqrt6}{4}$ y $b_2=0$, de modo que:
+  \[
+    \psi_1(x)=1-x,\qquad \psi_2(x)=1,\qquad
+    \psi_3(x)=\begin{cases}\frac{\sqrt6}{4}(3x-1), & 0\le x<1,\\ \frac{\sqrt6}{4}(3x-5), & 1\le x\le2.\end{cases}
+  \]
+  \item Sus energías son $\norma{\psi_1}^2=\frac23$, $\norma{\psi_2}^2=2$ y $\norma{\psi_3}^2=E_3-b_1^2 E_1=1-\frac{6}{16}\cdot\frac23=\frac34$. Dividiendo por sus normas $\sqrt{2/3}$, $\sqrt2$ y $\sqrt3/2$:
+  \[
+    \boxed{\phi_1(x)=\sqrt{\frac32}(1-x),\qquad \phi_2(x)=\frac{1}{\sqrt2},\qquad
+    \phi_3(x)=\begin{cases}\frac{\sqrt2}{2}(3x-1), & 0\le x<1,\\ \frac{\sqrt2}{2}(3x-5), & 1\le x\le2.\end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Original (sustituye a Gago-Ribas ST-II, 4.1--4.4)}
+\label{ej:tema02-mejor-aprox}
+En $\Sesp(-1,1)$ real, con $\prodesc fg=\int_{-1}^1fg\dif x$:
+(a) Compruebe que $\{1,x\}$ es un conjunto ortogonal y calcule las normas.
+(b) Halle la mejor aproximación de $f(x)=x^2$ en $S=\gen\{1,x\}$ y el error cuadrático. Compárelo con el de $w(x)=\frac12$.
+(c) Halle la mejor aproximación de $g(x)=e^x$ en $S$ y compruebe la desigualdad de Bessel.
+\end{ejercicio}
+\begin{solucion}
+(a) $\prodesc1x=\int_{-1}^1x\dif x=0$ (integrando impar). $\norma1^2=2$ y $\norma x^2=\int_{-1}^1x^2\dif x=\frac23$.
+
+(b) $\alpha_0=\frac{\prodesc{x^2}{1}}{\norma1^2}=\frac{2/3}{2}=\frac13$ y $\alpha_1=\frac{\prodesc{x^2}{x}}{\norma x^2}=0$ ($x^3$ es impar).
+Luego $p(x)=\boxed{1/3}$: la mejor aproximación de una parábola por una recta en $[-1,1]$ es la constante igual a su valor medio. El error es
+\[
+\norma{x^2-\tfrac13}^2=\int_{-1}^1\Big(x^4-\tfrac23x^2+\tfrac19\Big)\dif x=\tfrac25-\tfrac49+\tfrac29=\boxed{\tfrac{8}{45}}\approx0{,}178,
+\]
+mientras que con $w=\frac12$ es $\int_{-1}^1(x^2-\frac12)^2\dif x=\frac25-\frac23+\frac12=\frac{7}{30}\approx0{,}233$, mayor, como garantiza el
+teorema \ref{teo:mejor-aprox}.
+
+(c) $\alpha_0=\frac12\int_{-1}^1e^x\dif x=\frac{e-e^{-1}}{2}=\sinh1$ y
+$\alpha_1=\frac32\int_{-1}^1xe^x\dif x=\frac32\big[(x-1)e^x\big]_{-1}^{1}=\frac32\cdot\frac2e=\frac3e$.
+Así $p(x)=\sinh1+\frac3e\,x$. Bessel:
+$\abs{\alpha_0}^2\norma1^2+\abs{\alpha_1}^2\norma x^2=2\sinh^21+\frac{6}{e^2}\approx3{,}574\le\norma{e^x}^2=\int_{-1}^1e^{2x}\dif x=\sinh2\approx3{,}627$.
+La diferencia, $\approx0{,}0527$, es precisamente el error cuadrático $\norma{e^x-p}^2$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Soliman, 3.3}
+\label{ej:tema02-29}
+En $\Ldos(0,\infty)$ considere $f_1(x)=e^{-x}u(x)$, $f_2(x)=e^{-2x}u(x)$ y $f_3(x)=e^{-3x}u(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Aplique Gram--Schmidt para construir una base ortonormal $\{\phi_1,\phi_2,\phi_3\}$.
+  \item Obtenga la mejor aproximación $\hat f(x)=\sum_{i=1}^{3} c_i\phi_i(x)$ de $f(x)=3e^{-4x}u(x)$ y evalúe la calidad de la aproximación mediante la razón de energías $E_\varepsilon/E_f$, donde $\varepsilon(x)=f(x)-\hat f(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Usamos repetidamente $\int_0^\infty e^{-\alpha x}\dif x = 1/\alpha$ ($\alpha>0$).
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Primer vector:} $\norma{f_1}^2=\frac12$, luego $\phi_1(x)=\sqrt2\,e^{-x}u(x)$.
+
+  \emph{Segundo vector:} $\prodesc{f_2}{\phi_1}=\frac{\sqrt2}{3}$, así que $\psi_2(x)=(e^{-2x}-\frac23 e^{-x})u(x)$, con energía
+  $\norma{\psi_2}^2=\frac14-\frac29=\frac{1}{36}$ y norma $\frac16$. Por tanto $\phi_2(x)=(6e^{-2x}-4e^{-x})u(x)$.
+
+  \emph{Tercer vector:} $\prodesc{f_3}{\phi_1}=\frac{\sqrt2}{4}$ y $\prodesc{f_3}{\phi_2}=\frac65-\frac44=\frac15$, luego
+  \[
+    \psi_3(x)=\left(e^{-3x}-\frac12 e^{-x}-\frac65 e^{-2x}+\frac45 e^{-x}\right)u(x)=\left(\frac{3}{10}e^{-x}-\frac65 e^{-2x}+e^{-3x}\right)u(x),
+  \]
+  con $\norma{\psi_3}^2=\frac16-\frac18-\frac{1}{25}=\frac{1}{600}$ y norma $\frac{1}{10\sqrt6}$. Normalizando:
+  \begin{align*}
+    \phi_1(x) &= \sqrt2\,e^{-x}u(x), \qquad \phi_2(x) = (6e^{-2x}-4e^{-x})u(x), \\
+    \phi_3(x) &= \sqrt6\,(3e^{-x}-12e^{-2x}+10e^{-3x})u(x).
+  \end{align*}
+  \item Proyectamos $f(x)=3e^{-4x}u(x)$ sobre la base ortonormal:
+  \begin{align*}
+    c_1 &= \prodesc{f}{\phi_1}=\frac{3\sqrt2}{5}, \qquad
+    c_2 = \prodesc{f}{\phi_2}=3\left(\frac66-\frac45\right)=\frac35, \\
+    c_3 &= \prodesc{f}{\phi_3}=3\sqrt6\left(\frac35-\frac{12}{6}+\frac{10}{7}\right)=\frac{3\sqrt6}{35}.
+  \end{align*}
+  La energía de $f$ es $E_f=\int_0^\infty 9e^{-8x}\dif x=\frac98$. Por ortogonalidad (Pitágoras),
+  \[
+    E_\varepsilon = E_f - (c_1^2+c_2^2+c_3^2) = \frac98 - \left(\frac{18}{25}+\frac{9}{25}+\frac{54}{1225}\right)
+    = \frac98 - \frac{1377}{1225} = \frac{9}{9800},
+  \]
+  de donde la razón de energías del error es
+  \[
+    \boxed{\frac{E_\varepsilon}{E_f} = \frac{9/9800}{9/8} = \frac{1}{1225} \approx 8{,}16\times 10^{-4} \ (0{,}082\text{\,\%}).}
+  \]
+  Con solo tres exponenciales se captura más del $99{,}9\text{\,\%}$ de la energía de $3e^{-4x}u(x)$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2025 (Datos), Teoría 2}
+\label{ej:tema02-examen-ortog}
+Sabiendo que $e^{jnx}\in\Pesp(2\pi)$ para todo $n\in\Z$, ¿es el conjunto $\{e^{jnx},e^{jmx}\}$ ortogonal para todo $n,m\in\Z$?
+Justifique la respuesta a partir de la definición de producto escalar.
+\end{ejercicio}
+\begin{solucion}
+En $\Pesp(2\pi)$ el producto escalar es $\prodesc{f_0}{g_0}=\int_{\per{2\pi}}f_0(x)g_0^*(x)\dif x$. Con $f_0=e^{jnx}$ y
+$g_0=e^{jmx}$, el conjugado da $g_0^*=e^{-jmx}$ y el integrando es $e^{j(n-m)x}$. Integramos en $[0,2\pi]$ y distinguimos dos casos.
+\begin{itemize}
+  \item $n\ne m$: con $k=n-m\in\Z\setminus\{0\}$,
+        $\int_0^{2\pi}e^{jkx}\dif x=\dfrac{e^{j2\pi k}-1}{jk}=\dfrac{1-1}{jk}=0$.
+  \item $n=m$: el integrando es $e^{j0x}=1$ y $\int_0^{2\pi}1\dif x=2\pi\ne0$.
+\end{itemize}
+En resumen, $\prodesc{e^{jnx}}{e^{jmx}}=2\pi\,\delta(n-m)$ (propiedad \ref{prop:exp-ortog}).
+
+\emph{Respuesta:} \textbf{no para todo $n,m$}. Dos exponenciales de índices \emph{distintos} son ortogonales, de modo que la familia
+$\{e^{jnx}\}_{n\in\Z}$ es un conjunto ortogonal; pero si $n=m$ los dos elementos coinciden y su producto es la norma al cuadrado,
+$2\pi$, que no es cero. Tampoco es un conjunto ortonormal, porque $\norma{e^{jnx}}=\sqrt{2\pi}\ne1$; el conjunto ortonormal es
+$\{e^{jnx}/\sqrt{2\pi}\}_{n\in\Z}$, que es además base de Hilbert de $\Ldos(2\pi)$ (teorema \ref{teo:base-hilbert-caract}).
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2023 (Datos), Ej. 1}
+\label{ej:tema02-examen-bases}
+Explique qué tipos de base pueden definirse en un espacio vectorial de dimensión infinita dotado de producto escalar, en qué se
+diferencian y cuál es la adecuada para el análisis de señales.
+\end{ejercicio}
+\begin{solucion}
+\emph{Punto de partida.} En dimensión finita, una base es un conjunto linealmente independiente que genera el espacio con
+combinaciones lineales finitas. En dimensión infinita hay dos formas de extender esta idea, según se admitan solo sumas finitas o
+también sumas infinitas (que requieren un concepto de límite).
+
+\emph{1. Base de Hamel (algebraica).} Es un conjunto $B$ tal que ningún elemento de $B$ es combinación lineal finita de otros de
+$B$ y todo vector del espacio es combinación lineal \emph{finita} de elementos de $B$. No usa ni el producto escalar ni la norma.
+Todo espacio vectorial tiene una (axioma de elección), pero la demostración no es constructiva, y en un espacio de Hilbert de
+dimensión infinita toda base de Hamel es no numerable. Ejemplo: $\{\vect e_i\}$ es base de Hamel de las sucesiones finalmente
+nulas, pero no de $\ell^2$, porque $(1,\frac12,\frac14,\dots)\in\ell^2$ no es combinación finita de los $\vect e_i$
+(ejemplos \ref{ex:hamel} y \ref{ex:hilbert-l2}).
+
+\emph{2. Base de Hilbert (ortonormal).} Es un conjunto $\{\vect e_m\}_{m\in\Z}$ ortonormal,
+$\prodesc{\vect e_m}{\vect e_n}=\delta(m-n)$, tal que todo $\vect v$ es una combinación lineal \emph{infinita}
+$\vect v=\sum_m\prodesc{\vect v}{\vect e_m}\vect e_m$, entendida como límite en norma de las sumas parciales:
+\[
+  \lim_{N\to\infty}\Big\lVert\vect v-\sum_{\abs m\le N}\prodesc{\vect v}{\vect e_m}\vect e_m\Big\rVert=0 .
+\]
+Para que esta definición funcione hacen falta tres ingredientes:
+\begin{itemize}
+  \item la \emph{norma} inducida por el producto escalar, $\norma{\vect v}=\prodesc{\vect v}{\vect v}^{1/2}$, para medir la
+        distancia entre $\vect v$ y las sumas parciales;
+  \item la \emph{ortogonalidad}, que hace que cada coeficiente $\prodesc{\vect v}{\vect e_m}$ se calcule por separado y que las
+        sumas parciales sean la mejor aproximación (teorema \ref{teo:bessel});
+  \item la \emph{completitud}: las sumas parciales forman una sucesión de Cauchy, y solo en un espacio completo (de Hilbert)
+        está garantizado que su límite pertenece al espacio.
+\end{itemize}
+Equivalentemente (teorema \ref{teo:base-hilbert-caract}), el conjunto ortonormal es base de Hilbert si y solo si se cumple la
+igualdad de Parseval $\norma{\vect v}^2=\sum_m\abs{\prodesc{\vect v}{\vect e_m}}^2$, o si y solo si el único vector ortogonal a
+todos los $\vect e_m$ es el nulo.
+
+\emph{Comparación.} La base de Hilbert no genera el espacio con sumas finitas ($\gen\{\vect e_m\}$ es solo denso), pero es
+numerable, se construye explícitamente y permite calcular coeficientes y errores. Es la adecuada para señales: en $\Ldos(X_0)$
+la familia $\{e^{jm\xi_0x}/\sqrt{X_0}\}_{m\in\Z}$ es base de Hilbert, y el desarrollo correspondiente es la serie de Fourier
+(Tema~\ref{cap:tema06}), que converge \emph{en norma} aunque pueda fallar en puntos aislados.
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque II: Periodicidad (VC y VD), combinaciones e integrales en un periodo}
+
+\begin{ejercicio}[Básico]{Soliman, 1.3}
+\label{ej:tema02-30}
+Demuestre que si $f(x)$ es periódica de periodo $X_0$, entonces también es periódica de periodo $kX_0$ para todo entero $k\ge 1$.
+\end{ejercicio}
+\begin{solucion}
+Procedemos por inducción en $k$. Para $k=1$ es la hipótesis: $f(x+X_0)=f(x)$ para todo $x\in\R$. Suponiendo cierto $f(x+kX_0)=f(x)$, evaluamos en $x+(k+1)X_0$:
+\[
+  f\big(x+(k+1)X_0\big) = f\big((x+kX_0)+X_0\big) = f(x+kX_0) = f(x),
+\]
+donde hemos usado primero la periodicidad de periodo $X_0$ y después la hipótesis de inducción. Por tanto $kX_0$ es periodo para todo $k\in\N$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.4}
+\label{ej:tema02-31}
+Demuestre que si $f_1(x)$ y $f_2(x)$ son periódicas de periodo $X_0$, entonces toda combinación lineal $f_3(x)=\alpha f_1(x)+\beta f_2(x)$ ($\alpha,\beta\in\C$) es también periódica de periodo $X_0$.
+\end{ejercicio}
+\begin{solucion}
+Para todo $x\in\R$,
+\[
+  f_3(x+X_0) = \alpha f_1(x+X_0) + \beta f_2(x+X_0) = \alpha f_1(x) + \beta f_2(x) = f_3(x).
+\]
+Esto confirma que $\Pesp(X_0)$ es un subespacio vectorial. (El periodo \emph{fundamental} de $f_3$ puede ser un divisor de $X_0$, o no existir si $f_3$ resulta constante.)
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.7}
+\label{ej:tema02-32}
+Si $f(x)$ es periódica de periodo $X_0$, demuestre que $f(ax)$ ($a>0$) tiene periodo $X_0/a$ y que $f(x/b)$ ($b>0$) tiene periodo $bX_0$. Compruébelo explícitamente para $f(x)=\sin x$ con $a=b=2$.
+\end{ejercicio}
+\begin{solucion}
+Para $g(x)=f(ax)$: $g(x+X_0/a)=f\big(a(x+X_0/a)\big)=f(ax+X_0)=f(ax)=g(x)$, luego su periodo es $X_0/a$.
+Para $h(x)=f(x/b)$: $h(x+bX_0)=f\big((x+bX_0)/b\big)=f(x/b+X_0)=f(x/b)=h(x)$, luego su periodo es $bX_0$.
+
+Con $f(x)=\sin x$ ($X_0=2\pi$) y $a=b=2$: $\sin(2x)$ tiene pulsación $\xi_0=2$, luego periodo $2\pi/2=\pi=X_0/2$; y $\sin(x/2)$ tiene pulsación $1/2$, luego periodo $2\pi/(1/2)=4\pi=2X_0$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T2, Ej. 2; Oppenheim 1.6}
+\label{ej:tema02-02}
+Determine si son periódicas:
+(a) $f_1(x)=2e^{j(x+\pi/4)}u(x)$; (b) $x_2(n)=u(n)+u(-n)$;
+(c) $x_3(n)=\sum_{k=-\infty}^{\infty}\big[\delta(n-4k)-\delta(n-1-4k)\big]$.
+\end{ejercicio}
+\begin{solucion}
+(a) No: es nula para $x<0$ y de módulo $2$ para $x>0$. Si tuviera periodo $T>0$, sería $f_1(-T/2)=f_1(T/2)$, es decir $0=2e^{j(T/2+\pi/4)}$, imposible.
+
+(b) $u(n)+u(-n)$ vale $1$ para $n\ne0$ y $2$ en $n=0$: es $1+\delta(n)$. El valor $2$ aparece una sola vez, así que no es periódica.
+
+(c) En cada bloque de $4$ muestras hay un $+1$ en $n=4k$ y un $-1$ en $n=4k+1$, y ceros en $4k+2$ y $4k+3$. Es periódica de periodo
+fundamental $N_0=4$ (con periodo $2$ debería ser $x_3(0)=x_3(2)$, pero $1\ne0$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T2, Ej. 3; Oppenheim 1.10}
+\label{ej:tema02-03}
+Halle el periodo fundamental de $f(x)=2\cos(10x+1)-\sin(4x-1)$.
+\end{ejercicio}
+\begin{solucion}
+Los periodos de los sumandos son $X_1=2\pi/10=\pi/5$ y $X_2=2\pi/4=\pi/2$. Su cociente $X_1/X_2=2/5$ es racional y, por la
+propiedad \ref{prop:periodo-suma}, $X_0=5X_1=2X_2=\boxed{\pi}$. Las fases no afectan al periodo. Puede comprobarse que con $\pi/2$ no
+basta: $\cos(10x+5\pi+1)=-\cos(10x+1)$, luego $f(x+\pi/2)\ne f(x)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.14}
+\label{ej:tema02-33}
+Sean $f_1(x)$ y $f_2(x)$ dos señales continuas periódicas de periodos fundamentales $X_1$ y $X_2$. Determine bajo qué condición la suma $f(x)=f_1(x)+f_2(x)$ es periódica y cuál es entonces su periodo fundamental.
+\end{ejercicio}
+\begin{solucion}
+Para que $X>0$ sea periodo de ambos sumandos deben existir enteros positivos $m,k\in\N$ tales que $X=mX_1=kX_2$, lo cual equivale a que
+\[
+  \boxed{\frac{X_1}{X_2} = \frac{k}{m} \in \mathbb{Q}.}
+\]
+Si la fracción $k/m$ está reducida ($\operatorname{mcd}(k,m)=1$), el mínimo común múltiplo de $X_1$ y $X_2$ es $X_0=mX_1=kX_2$ (salvo cancelaciones accidentales entre armónicos de $f_1$ y $f_2$). Si $X_1/X_2\notin\mathbb{Q}$, no existe ningún periodo común y la suma no es periódica.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.15}
+\label{ej:tema02-34}
+Repita el ejercicio anterior en variable discreta para la suma $x(n)=x_1(n)+x_2(n)$ de dos secuencias periódicas de periodos fundamentales $N_1$ y $N_2$.
+\end{ejercicio}
+\begin{solucion}
+Como los periodos $N_1,N_2\in\N$ son siempre enteros positivos, su cociente $N_1/N_2$ es \textbf{siempre racional}. Existen siempre enteros positivos $m,k$ tales que $mN_1=kN_2=N$. Por tanto la suma de dos secuencias periódicas en VD es \textbf{siempre periódica}, y su periodo es $\boxed{N_0=\operatorname{mcm}(N_1,N_2)}$ (o un divisor suyo si hubiera cancelación parcial entre las secuencias).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.6}
+\label{ej:tema02-35}
+Determine si las siguientes señales son periódicas y, en caso afirmativo, calcule su periodo fundamental:
+(a) $f_1(x)=\sin(\frac{\pi}{3}x)+2\cos(\frac{8\pi}{3}x)$;
+(b) $f_2(x)=e^{j\frac{7\pi}{6}x}+e^{j\frac{5\pi}{6}x}$;
+(c) $f_3(x)=e^{j\frac{7\pi}{6}x}+e^{\frac{5}{6}x}$;
+(d) $f_4(x)=e^{j\frac{5\pi}{6}x}+e^{\frac{\pi}{6}x}$;
+(e) $f_5(x)=2\sin(\frac{3\pi}{8}x)+\cos(\frac{3}{4}x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1=\frac{2\pi}{\pi/3}=6$ y $X_2=\frac{2\pi}{8\pi/3}=\frac34$. Como $X_1/X_2=8\in\mathbb{Q}$, es periódica de periodo $\boxed{X_0=6}$.
+  \item $X_1=\frac{12}{7}$ y $X_2=\frac{12}{5}$. Su cociente es $\frac57\in\mathbb{Q}$, luego $\boxed{X_0=7X_1=5X_2=12}$.
+  \item El término $e^{\frac{5}{6}x}$ es una exponencial real creciente no acotada (no periódica): \textbf{no es periódica}.
+  \item Igual que (c): $e^{\frac{\pi}{6}x}$ crece sin límite al carecer de $j$ en el exponente: \textbf{no es periódica}.
+  \item $X_1=\frac{16}{3}$ y $X_2=\frac{8\pi}{3}$. Su cociente $X_1/X_2=\frac{2}{\pi}\notin\mathbb{Q}$ es irracional: \textbf{no es periódica}.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu 1.16 y 1.20 (parámetros propios)}
+\label{ej:tema02-20}
+(a) Indique si son periódicas y su periodo: $f_1(x)=\cos(2x/3)+2\sin(x/2)$, $f_2(x)=\cos x+\sin(\pi x)$,
+$x_3(n)=\cos(\pi n/3)+\sin(\pi n/4)$, $x_4(n)=\cos(n/4)$.
+(b) Clasifique como señal de energía, de potencia o ninguna: $u(n)$, $x\,e^{-x}u(x)$, $u(x-1)/\sqrt{x}$.
+\end{ejercicio}
+\begin{solucion}
+(a) $f_1$: periodos $3\pi$ y $4\pi$, cociente $3/4$; $X_0=\boxed{12\pi}$.
+$f_2$: periodos $2\pi$ y $2$, cociente $\pi$ irracional: \textbf{no periódica}.
+$x_3$: $\cos(\pi n/3)$ tiene periodo $6$ y $\sin(\pi n/4)$ periodo $8$; $N_0=\operatorname{mcm}(6,8)=\boxed{24}$.
+$x_4$: $\cos(\Omega_0n)$ es periódica solo si $\Omega_0/2\pi$ es racional; aquí $\frac{1/4}{2\pi}=\frac{1}{8\pi}\notin\Q$, así que
+\textbf{no es periódica}, aunque la envolvente continua $\cos(x/4)$ sí lo sea (este fenómeno se estudia en el Tema~8).
+
+(b) $u(n)$: $E=\infty$ y $P=\lim_N\frac{N+1}{2N+1}=\frac12$; \textbf{de potencia}.
+$xe^{-x}u(x)$: $E=\int_0^\infty x^2e^{-2x}\dif x=\frac{2!}{2^3}=\frac14$; \textbf{de energía}.
+$u(x-1)/\sqrt x$: $E=\int_1^\infty\frac{\dif x}{x}=\infty$, pero $P=\lim_b\frac{\ln b}{2b}=0$: \textbf{ni de energía ni de potencia}.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 6; Oppenheim 1.25}
+\label{ej:tema02-13}
+Determine si son periódicas y, en su caso, el periodo fundamental:
+(a) $3\cos(4x+\pi/3)$; (b) $e^{j(\pi x-1)}$; (c) $\cos^2(2x-\pi/3)$; (d) $\Ev\{\cos(4\pi x)u(x)\}$;
+(e) $\Ev\{\sin(4\pi x)u(x)\}$; (f) $\sum_{n=-\infty}^{\infty}e^{-(2x-n)}u(2x-n)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $X_0=2\pi/4=\boxed{\pi/2}$.
+
+(b) $e^{j\pi x}$ tiene periodo $2\pi/\pi=\boxed{2}$; el factor constante $e^{-j}$ no influye.
+
+(c) $\cos^2\theta=\frac12(1+\cos2\theta)$, luego $f(x)=\frac12+\frac12\cos(4x-2\pi/3)$, de periodo $\boxed{\pi/2}$ (la mitad del de
+$\cos(2x-\pi/3)$).
+
+(d) Para $x>0$, $\frac12[\cos(4\pi x)+0]$; para $x<0$, $\frac12[0+\cos(-4\pi x)]=\frac12\cos(4\pi x)$. Así
+$f(x)=\frac12\cos(4\pi x)$ (salvo quizá en $x=0$, irrelevante en $\Ldos$), de periodo $\boxed{1/2}$.
+
+(e) Para $x>0$, $\frac12\sin(4\pi x)$; para $x<0$, $\frac12\sin(-4\pi x)$; es decir, $f(x)=\frac12\sin(4\pi\abs{x})$. No es periódica: en
+$x>0$ repite con periodo $\frac12$, pero al cruzar el origen la forma cambia (es la reflexión de un seno). Por ejemplo,
+$f(-0{,}1)=\frac12\sin(0{,}4\pi)>0$ y $f(0{,}4)=\frac12\sin(1{,}6\pi)<0$, aunque $0{,}4=-0{,}1+\frac12$.
+
+(f) Cada término $e^{-(2x-n)}u(2x-n)$ es una exponencial decreciente que arranca en $x=n/2$. Sustituyendo $x\to x+\frac12$:
+$\sum_ne^{-(2x+1-n)}u(2x+1-n)$ y, con $m=n-1$, se obtiene la misma suma. Luego es periódica de periodo $\boxed{1/2}$ (y no menor:
+en cada intervalo $[k/2,(k+1)/2)$ la señal decrece estrictamente). En cada punto la suma converge, porque solo cuentan los
+$n\le2x$ y forman una serie geométrica de razón $e^{-1}$.
+
+\begin{nota}[errata de la hoja]
+En la hoja, (f) aparece como $\sum_ne^{2x-n}$, sin signo menos ni escalón. Esa serie diverge para todo $x$ (los términos con
+$n\to-\infty$ crecen sin límite). El enunciado correcto, el del libro de Oppenheim, es el que se ha resuelto.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.17}
+\label{ej:tema02-periodo-cualquiera}
+Sea $f_0(x)$ periódica de periodo $X_0$. Demuestre que $\int_a^{a+X_0}f_0(x)\dif x=\int_0^{X_0}f_0(x)\dif x$ para todo $a\in\R$, lo que
+justifica la notación $\int_{\per{X_0}}$. Enuncie el resultado análogo en VD.
+\end{ejercicio}
+\begin{solucion}
+Sea $k$ el entero con $kX_0\le a<(k+1)X_0$. Partimos en $\int_a^{(k+1)X_0}+\int_{(k+1)X_0}^{a+X_0}$. En el segundo tramo cambiamos
+$x=x'+X_0$ y usamos $f_0(x'+X_0)=f_0(x')$: queda $\int_{kX_0}^{a}f_0(x')\dif x'$. Sumando, $\int_{kX_0}^{(k+1)X_0}f_0$, que con el
+cambio $x=x''+kX_0$ (y $k$ aplicaciones de la periodicidad) es $\int_0^{X_0}f_0$.
+
+En VD: $\sum_{n=n_1}^{n_1+N_0-1}x_0(n)=\sum_{n=0}^{N_0-1}x_0(n)$ para todo $n_1\in\Z$, con la misma demostración cambiando integrales
+por sumas.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.52 (complementario)}
+\label{ej:tema02-36}
+Sea $x_0(n)$ periódica de periodo $N_0$. Demuestre explícitamente que para todo $n_0\in\Z$:
+(a) $\sum_{k=n_0}^{n_0+N_0-1} x_0(k) = \sum_{k=n_0+1}^{n_0+N_0} x_0(k)$;
+(b) $\sum_{k=n_0}^{n_0+N_0-1} x_0(k) = \sum_{k=0}^{N_0-1} x_0(k)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Separando el primer término en la izquierda y el último en la derecha:
+\[
+  \sum_{k=n_0}^{n_0+N_0-1} x_0(k) - \sum_{k=n_0+1}^{n_0+N_0} x_0(k) = x_0(n_0) - x_0(n_0+N_0) = 0,
+\]
+ya que $x_0(n_0+N_0)=x_0(n_0)$.
+
+(b) La identidad (a) afirma que la suma de $N_0$ muestras consecutivas es invariante al desplazar la ventana en $+1$ (o $-1$). Aplicándola $\abs{n_0}$ veces desde $n_0$ hasta $0$ se concluye que $\sum_{k=n_0}^{n_0+N_0-1} x_0(k)=\sum_{k=0}^{N_0-1} x_0(k)$, justificando la notación $\sum_{k=\per{N_0}}$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T2, Ej. 7; Oppenheim 1.32}
+\label{ej:tema02-23}
+Sea $f(x)$ una señal VC, $g_1(x)=f(2x)$ y $g_2(x)=f(x/2)$. Decida si son ciertas y, si lo son, relacione los periodos:
+(1) $f$ periódica $\Rightarrow g_1$ periódica; (2) $g_1$ periódica $\Rightarrow f$ periódica;
+(3) $f$ periódica $\Rightarrow g_2$ periódica; (4) $g_2$ periódica $\Rightarrow f$ periódica.
+\end{ejercicio}
+\begin{solucion}
+Las cuatro son \textbf{ciertas}, porque en VC el cambio de escala es invertible ($f(x)=g_1(x/2)=g_2(2x)$).
+\begin{enumerate}
+  \item Si $f$ tiene periodo $X_0$: $g_1(x+X_0/2)=f(2x+X_0)=f(2x)=g_1(x)$. Periodo de $g_1$: $X_0/2$.
+  \item Si $g_1$ tiene periodo $T$: $f(x+2T)=g_1(x/2+T)=g_1(x/2)=f(x)$. Periodo de $f$: $2T$.
+  \item $g_2(x+2X_0)=f(x/2+X_0)=f(x/2)=g_2(x)$. Periodo de $g_2$: $2X_0$.
+  \item Si $g_2$ tiene periodo $T$: $f(x+T/2)=g_2(2x+T)=g_2(2x)=f(x)$. Periodo de $f$: $T/2$.
+\end{enumerate}
+Las relaciones valen también para los periodos fundamentales: si un periodo menor sirviera para la señal escalada, deshaciendo el
+cambio obtendríamos un periodo menor para la original.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Oppenheim, 1.33}
+\label{ej:tema02-24}
+Versión discreta del anterior. Sea $y_1(n)=x(2n)$ (diezmado) e $y_2(n)=x(n/2)$ si $n$ es par y $0$ si es impar (inserción de ceros).
+Decida si son ciertas: (1) $x$ periódica $\Rightarrow y_1$ periódica; (2) $y_1$ periódica $\Rightarrow x$ periódica;
+(3) $x$ periódica $\Rightarrow y_2$ periódica; (4) $y_2$ periódica $\Rightarrow x$ periódica.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}
+  \item \textbf{Cierta.} Si $x$ tiene periodo $N_0$, $y_1(n+N_0)=x(2n+2N_0)=y_1(n)$. Si $N_0$ es par, $N_0/2$ también es periodo. El
+        periodo fundamental de $y_1$ divide a $N_0/\operatorname{mcd}(N_0,2)$, pero puede ser menor: con $x$ de periodo $4$ y valores
+        $1,0,1,2$, $y_1(n)=x(2n)=1$ es constante (periodo $1$).
+  \item \textbf{Falsa.} El diezmado descarta las muestras impares, que pueden ser cualesquiera. Contraejemplo: $x(n)=1$ si $n$ es par y
+        $x(n)=n$ si es impar; $y_1\equiv1$ es periódica, pero $x$ no.
+  \item \textbf{Cierta.} $y_2(n+2N_0)$: si $n$ es par, vale $x(n/2+N_0)=x(n/2)=y_2(n)$; si es impar, ambos son $0$. Periodo $2N_0$.
+  \item \textbf{Cierta.} Si $y_2$ tiene periodo $N$, entonces $y_2(2n+2N)=y_2(2n)$, es decir $x(n+N)=x(n)$: $x$ tiene periodo $N$.
+        Si además $N$ es par, de $y_2(2n+N)=y_2(2n)$ resulta $x(n+N/2)=x(n)$, y el periodo de $x$ es $N/2$.
+\end{enumerate}
+La diferencia con el caso continuo está en (2): en VD el diezmado \emph{pierde información} y no se puede deshacer.
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque III: Descomposiciones par/impar y hermítica/antihermítica}
+
+\begin{ejercicio}[Básico]{Soliman, 1.14}
+\label{ej:tema02-37}
+Dada cualquier señal $f(x)$, demuestre directamente a partir de la definición que $f_e(x)=\frac12[f(x)+f(-x)]$ es par y $f_o(x)=\frac12[f(x)-f(-x)]$ es impar, y compruebe que $f(x)=f_e(x)+f_o(x)$.
+\end{ejercicio}
+\begin{solucion}
+Sustituyendo $x$ por $-x$:
+\[
+  f_e(-x)=\frac12[f(-x)+f(x)]=f_e(x),\qquad
+  f_o(-x)=\frac12[f(-x)-f(x)]=-\frac12[f(x)-f(-x)]=-f_o(x).
+\]
+Además, $f_e(x)+f_o(x)=\frac12 f(x)+\frac12 f(-x)+\frac12 f(x)-\frac12 f(-x)=f(x)$. La misma verificación sirve en VD cambiando $x$ por $n$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T2, Ej. 2.2}
+\label{ej:tema02-07}
+Demuestre: (a) si $f_e(x)$ es par y derivable, $f_e'(0)=0$; (b) si $f_o(x)$ es impar (y está definida en $0$), $f_o(0)=0$.
+\end{ejercicio}
+\begin{solucion}
+(a) Derivando la identidad $f_e(x)=f_e(-x)$ con la regla de la cadena, $f_e'(x)=-f_e'(-x)$: la derivada de una función par es impar.
+En $x=0$, $f_e'(0)=-f_e'(0)$, luego $f_e'(0)=0$.
+
+(b) Evaluando $f_o(x)=-f_o(-x)$ en $x=0$, $f_o(0)=-f_o(0)$, luego $f_o(0)=0$.
+
+\emph{Comentario:} en (b) hace falta que la señal esté definida en $0$ con un valor concreto; $\sgn(x)$ es impar y discontinua en
+$0$, donde suele tomarse $\sgn(0)=0$ precisamente por coherencia con esta propiedad.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.7}
+\label{ej:tema02-38}
+Demuestre que el producto de dos señales pares o de dos señales impares es una señal par, y que el producto de una señal par por una impar es una señal impar (tanto en VC como en VD).
+\end{ejercicio}
+\begin{solucion}
+Sea $a(\tau)=a_1(\tau)a_2(\tau)$ (con $\tau=x$ o $\tau=n$):
+\begin{itemize}
+  \item $a_1,a_2$ pares: $a(-\tau)=a_1(-\tau)a_2(-\tau)=a_1(\tau)a_2(\tau)=a(\tau)$ (par).
+  \item $a_1,a_2$ impares: $a(-\tau)=[-a_1(\tau)][-a_2(\tau)]=a_1(\tau)a_2(\tau)=a(\tau)$ (par).
+  \item $a_1$ par, $a_2$ impar: $a(-\tau)=a_1(\tau)[-a_2(\tau)]=-a(\tau)$ (impar).
+\end{itemize}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.8}
+\label{ej:tema02-39}
+Demuestre que para cualquier $a>0$ y cualquier entero $K\ge 1$:
+\begin{enumerate}[label=(\alph*)]
+  \item Si $f(x)$ y $x(n)$ son pares, entonces $\int_{-a}^{a} f(x)\dif x = 2\int_0^a f(x)\dif x$ y $\sum_{n=-K}^{K} x(n) = x(0) + 2\sum_{n=1}^{K} x(n)$.
+  \item Si $f(x)$ y $x(n)$ son impares, entonces $\int_{-a}^{a} f(x)\dif x = 0$ y $\sum_{n=-K}^{K} x(n) = 0$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+(a) Partimos $\int_{-a}^a f=\int_{-a}^0 f+\int_0^a f$. En la primera integral hacemos $u=-x$ ($\dif x=-\dif u$): $\int_{-a}^0 f(x)\dif x=\int_0^a f(-u)\dif u=\int_0^a f(u)\dif u$, luego la suma vale $2\int_0^a f(x)\dif x$. En VD, con $m=-n$ en $\sum_{n=-K}^{-1} x(n)=\sum_{m=1}^{K} x(-m)=\sum_{m=1}^{K} x(m)$, resulta $\sum_{n=-K}^{K} x(n)=x(0)+2\sum_{n=1}^{K} x(n)$.
+
+(b) Con el mismo cambio $u=-x$ y $f(-u)=-f(u)$, $\int_{-a}^0 f=-\int_0^a f$, que se cancela con $\int_0^a f$. En VD, $x(0)=0$ y $\sum_{n=-K}^{-1} x(n)=-\sum_{m=1}^{K} x(m)$, por lo que la suma total se anula.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T2, Ej. 2.3}
+\label{ej:tema02-05}
+Calcule y represente las partes par e impar del escalón discreto $u(n)$.
+\end{ejercicio}
+\begin{solucion}
+$u_e(n)=\frac12[u(n)+u(-n)]$ vale $\frac12$ para $n\ne0$ y $1$ en $n=0$: $u_e(n)=\frac12+\frac12\delta(n)$.
+$u_o(n)=\frac12[u(n)-u(-n)]$ vale $\frac12$ para $n>0$, $-\frac12$ para $n<0$ y $0$ en $n=0$ (como toda señal impar).
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6cm, height=3.2cm, xlabel={$n$}, ymin=-0.7, ymax=1.2, ytick={-0.5,0.5,1}, title={\small $u_e(n)$}]
+  \addplot coordinates {(-4,0.5)(-3,0.5)(-2,0.5)(-1,0.5)(0,1)(1,0.5)(2,0.5)(3,0.5)(4,0.5)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6cm, height=3.2cm, xlabel={$n$}, ymin=-0.7, ymax=1.2, ytick={-0.5,0.5,1}, title={\small $u_o(n)$}]
+  \addplot coordinates {(-4,-0.5)(-3,-0.5)(-2,-0.5)(-1,-0.5)(0,0)(1,0.5)(2,0.5)(3,0.5)(4,0.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.6 (ampliado)}
+\label{ej:tema02-10}
+Halle las partes par e impar de $f(x)=e^{jx}$. ¿Es hermítica?
+\end{ejercicio}
+\begin{solucion}
+$f(-x)=e^{-jx}$, luego $f_e(x)=\frac12(e^{jx}+e^{-jx})=\cos x$ y $f_o(x)=\frac12(e^{jx}-e^{-jx})=j\sin x$ (fórmulas de Euler).
+Además $f^*(-x)=(e^{-jx})^*=e^{jx}=f(x)$: es hermítica, con parte real $\cos x$ par y parte imaginaria $\sin x$ impar, como exige la
+tabla de simetrías.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.48 (complementario)}
+\label{ej:tema02-40}
+Determine las partes par e impar de:
+(a) $f_1(x)=u(x)$;
+(b) $f_2(x)=\sin(\xi_0 x+\pi/4)$;
+(c) $x_3(n)=e^{j(\Omega_0 n+\pi/2)}$;
+(d) $x_4(n)=\delta(n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Para $x\neq 0$, $u(x)+u(-x)=1$ y $u(x)-u(-x)=\sgn(x)$, luego $\boxed{f_{1,e}(x)=\frac12,\ f_{1,o}(x)=\frac12\sgn(x)}$.
+  \item Desarrollando $\sin(\xi_0 x+\frac\pi4)=\frac{\sqrt2}{2}(\sin\xi_0 x+\cos\xi_0 x)$ y separando lo par de lo impar: $\boxed{f_{2,e}(x)=\frac{\sqrt2}{2}\cos(\xi_0 x),\ f_{2,o}(x)=\frac{\sqrt2}{2}\sin(\xi_0 x)}$.
+  \item Como $e^{j\pi/2}=j$, $x_3(n)=je^{j\Omega_0 n}=j\cos(\Omega_0 n)-\sin(\Omega_0 n)$, luego $\boxed{x_{3,e}(n)=j\cos(\Omega_0 n),\ x_{3,o}(n)=-\sin(\Omega_0 n)}$.
+  \item Como $\delta(-n)=\delta(n)$ ya es par, $\boxed{x_{4,e}(n)=\delta(n),\ x_{4,o}(n)=0}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.7 (parámetros modificados)}
+\label{ej:tema02-11}
+¿Para qué valores de la variable es seguro que la parte par se anula?
+(a) $x_1(n)=u(n)-u(n-5)$; (b) $f_2(x)=\sin(x/2)$; (c) $x_3(n)=(1/2)^nu(n-3)$; (d) $f_4(x)=e^{-5x}u(x+2)$.
+\end{ejercicio}
+\begin{solucion}
+La parte par es $\frac12[a(\tau)+a(-\tau)]$, nula donde ambos sumandos se anulan (o se cancelan).
+(a) $x_1$ vale $1$ en $0\le n\le4$; $x_1(-n)$ en $-4\le n\le0$. La parte par es nula para $\abs n\ge5$.
+(b) El seno es impar: la parte par es nula para todo $x$.
+(c) $x_3(n)\ne0$ solo si $n\ge3$, y $x_3(-n)\ne0$ solo si $n\le-3$: la parte par es nula para $\abs n\le2$.
+(d) $f_4(x)>0$ para $x>-2$ y $f_4(-x)>0$ para $x<2$; todo $x$ cumple al menos una de las dos y los términos son positivos, así que la
+parte par no se anula en ningún punto.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.5}
+\label{ej:tema02-41}
+Determine las expresiones analíticas y describa las gráficas de las partes par e impar de las cuatro señales causales siguientes:
+(a) rampa truncada $f_1(x)=\frac45 x$ en $[0,5]$ y $0$ fuera;
+(b) exponencial $f_2(x)=4e^{-0{,}5x}u(x)$;
+(c) pulso discreto $x_3(n)=4$ para $n=0,1,2,3,4,5$ y $0$ fuera;
+(d) triángulo discreto $x_4(n)=\{2,4,2\}$ en $n=1,2,3$ y $0$ fuera.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $f_{1,e}(x)=\frac25\abs{x}$ en $[-5,5]$ (dos rampas simétricas en «V» de altura $2$ en $x=\pm 5$) y $0$ fuera; $f_{1,o}(x)=\frac25 x$ en $[-5,5]$ (recta que pasa por el origen de $-2$ a $+2$) y $0$ fuera.
+  \item $f_{2,e}(x)=2e^{-0{,}5\abs{x}}$ para todo $x\in\R$ (campana exponencial bilateral de altura $2$ en $x=0$); $f_{2,o}(x)=2\sgn(x)e^{-0{,}5\abs{x}}$ (salta de $-2$ a $+2$ en $x=0$).
+  \item $x_{3,e}(0)=4$, $x_{3,e}(\pm n)=2$ para $n=1,\dots,5$ y $0$ para $\abs{n}\ge 6$; $x_{3,o}(0)=0$, $x_{3,o}(n)=+2$ para $n=1,\dots,5$, $x_{3,o}(n)=-2$ para $n=-5,\dots,-1$ y $0$ en el resto.
+  \item Como $x_4(0)=0$, $x_{4,e}(\pm 1)=1$, $x_{4,e}(\pm 2)=2$, $x_{4,e}(\pm 3)=1$ y $0$ fuera; $x_{4,o}(1)=1, x_{4,o}(2)=2, x_{4,o}(3)=1$, $x_{4,o}(-n)=-x_{4,o}(n)$ y $0$ en el resto.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 5; Oppenheim 1.23}
+\label{ej:tema02-12}
+Determine y represente las partes par e impar de:
+$f_1(x)$, triángulo de altura $1$ con vértice en $x=1$ y base $[0,2]$;
+$f_2(x)$, que vale $0$ para $x<-2$, $x+2$ en $(-2,-1)$, $-x$ en $(-1,0)$, $x$ en $(0,1)$ y $1$ para $x>1$;
+$f_3(x)$, que vale $-2x$ para $x<0$ y $x$ para $x>0$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-1, xmax=3, ymin=-0.2, ymax=1.3, xtick={1,2}, ytick={1}, title={\small $f_1$}]
+  \addplot coordinates {(-1,0)(0,0)(1,1)(2,0)(3,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-3, xmax=3, ymin=-0.2, ymax=1.3, xtick={-2,-1,1}, ytick={1}, title={\small $f_2$}]
+  \addplot coordinates {(-3,0)(-2,0)(-1,1)(0,0)(1,1)(3,1)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-1.5, xmax=1.5, ymin=-0.2, ymax=3.2, xtick={-1,1}, ytick={1,2}, title={\small $f_3$}]
+  \addplot coordinates {(-1.5,3)(0,0)(1.5,1.5)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\textbf{$f_1$.} $f_1(-x)$ es el triángulo reflejado, con base $[-2,0]$. Así
+$f_{1,e}=\frac12[f_1(x)+f_1(-x)]$ son dos triángulos de altura $\frac12$ centrados en $\pm1$, y
+$f_{1,o}$ es el triángulo de altura $\frac12$ en $+1$ y su opuesto (altura $-\frac12$) en $-1$.
+
+\textbf{$f_2$.} Basta calcular para $x>0$ y extender por simetría:
+\begin{itemize}
+  \item $0<x<1$: $f_2(x)=x$ y $f_2(-x)=x$, luego $f_{2,e}=x$ y $f_{2,o}=0$.
+  \item $1<x<2$: $f_2(x)=1$ y $f_2(-x)=2-x$, luego $f_{2,e}=\frac{3-x}{2}$ y $f_{2,o}=\frac{x-1}{2}$.
+  \item $x>2$: $f_2(x)=1$ y $f_2(-x)=0$, luego $f_{2,e}=f_{2,o}=\frac12$.
+\end{itemize}
+
+\textbf{$f_3$.} Para $x>0$, $f_3(x)=x$ y $f_3(-x)=2x$, luego $f_{3,e}=\frac{3x}{2}$ y $f_{3,o}=-\frac x2$. Por simetría,
+$f_{3,e}(x)=\frac32\abs{x}$ y $f_{3,o}(x)=-\frac x2$ para todo $x$. (Comprobación en $x<0$: $\frac32\abs x-\frac x2=-2x$.)
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-3, xmax=3, ymin=-0.7, ymax=0.8, xtick={-2,-1,1,2}, ytick={-0.5,0.5}, title={\small $f_{1,e}$}]
+  \addplot coordinates {(-3,0)(-2,0)(-1,0.5)(0,0)(1,0.5)(2,0)(3,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-4, xmax=4, ymin=-0.2, ymax=1.3, xtick={-2,-1,1,2}, ytick={0.5,1}, title={\small $f_{2,e}$}]
+  \addplot coordinates {(-4,0.5)(-2,0.5)(-1,1)(0,0)(1,1)(2,0.5)(4,0.5)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-1.5, xmax=1.5, ymin=-0.2, ymax=2.5, xtick={-1,1}, ytick={1.5}, title={\small $f_{3,e}$}]
+  \addplot coordinates {(-1.5,2.25)(0,0)(1.5,2.25)};
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-3, xmax=3, ymin=-0.7, ymax=0.8, xtick={-2,-1,1,2}, ytick={-0.5,0.5}, title={\small $f_{1,o}$}]
+  \addplot coordinates {(-3,0)(-2,0)(-1,-0.5)(0,0)(1,0.5)(2,0)(3,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-4, xmax=4, ymin=-0.7, ymax=0.8, xtick={-2,-1,1,2}, ytick={-0.5,0.5}, title={\small $f_{2,o}$}]
+  \addplot coordinates {(-4,-0.5)(-2,-0.5)(-1,0)(1,0)(2,0.5)(4,0.5)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini, width=4.6cm, xmin=-1.5, xmax=1.5, ymin=-0.9, ymax=0.9, xtick={-1,1}, ytick={-0.5,0.5}, title={\small $f_{3,o}$}]
+  \addplot coordinates {(-1.5,0.75)(1.5,-0.75)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.24}
+\label{ej:tema02-42}
+Determine las partes par e impar de las tres señales discretas:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=1$ para $n\ge 0$ y $-1$ para $n<0$ (es decir, $u(n)-u(-n-1)$);
+  \item $x_2(n)$ con muestras no nulas $x_2(-2)=1$, $x_2(-1)=2$, $x_2(0)=3$, $x_2(7)=1$;
+  \item $x_3(n)$ con muestras no nulas $x_3(-4)=-1$, $x_3(-3)=2$, $x_3(-2)=2$, $x_3(-1)=1$, $x_3(0)=1$, $x_3(1)=2$, $x_3(2)=1$, $x_3(3)=-1$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Usamos $x_e(n)=\frac12[x(n)+x(-n)]$ y $x_o(n)=\frac12[x(n)-x(-n)]$:
+\begin{enumerate}[label=(\alph*)]
+  \item Para $n\neq 0$, $x_1(n)+x_1(-n)=1+(-1)=0$; en $n=0$, $x_1(0)=1$. Por tanto $\boxed{x_{1,e}(n)=\delta(n)}$ y $\boxed{x_{1,o}(n)=1\ (n>0),\ 0\ (n=0),\ -1\ (n<0)}$.
+  \item Evaluando cada par $(n,-n)$:
+  \begin{itemize}
+    \item $x_{2,e}(0)=3$; $x_{2,e}(\pm 1)=1$; $x_{2,e}(\pm 2)=\frac12$; $x_{2,e}(\pm 7)=\frac12$ ($0$ en el resto).
+    \item $x_{2,o}(0)=0$; $x_{2,o}(1)=-1,\,x_{2,o}(-1)=1$; $x_{2,o}(2)=-\frac12,\,x_{2,o}(-2)=\frac12$; $x_{2,o}(7)=\frac12,\,x_{2,o}(-7)=-\frac12$ ($0$ en el resto).
+  \end{itemize}
+  \item Evaluando para $n=0,1,2,3,4$ (el resto por simetría):
+  \begin{itemize}
+    \item $x_{3,e}(0)=1$; $x_{3,e}(\pm 1)=\frac{2+1}{2}=\frac32$; $x_{3,e}(\pm 2)=\frac{1+2}{2}=\frac32$; $x_{3,e}(\pm 3)=\frac{-1+2}{2}=\frac12$; $x_{3,e}(\pm 4)=\frac{0-1}{2}=-\frac12$.
+    \item $x_{3,o}(0)=0$; $x_{3,o}(1)=\frac12$; $x_{3,o}(2)=-\frac12$; $x_{3,o}(3)=-\frac32$; $x_{3,o}(4)=\frac12$ (y $x_{3,o}(-n)=-x_{3,o}(n)$).
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T2, Ej. 8; Oppenheim 1.34}
+\label{ej:tema02-par-impar-prop}
+Demuestre:
+(a) si $x(n)$ es impar, $\sum_{n=-\infty}^{\infty}x(n)=0$ (supuesta convergente);
+(b) si $x_1(n)$ es impar y $x_2(n)$ par, $x_1(n)x_2(n)$ es impar;
+(c) para $x(n)$ real, $\sum_nx^2(n)=\sum_nx_e^2(n)+\sum_nx_o^2(n)$;
+(d) para $f(x)$ real, $\int_{-\infty}^{\infty}f^2=\int_{-\infty}^{\infty}f_e^2+\int_{-\infty}^{\infty}f_o^2$.
+\end{ejercicio}
+\begin{solucion}
+(a) $x(0)=-x(0)$ da $x(0)=0$. Para $n\ge1$, $x(n)+x(-n)=0$. Agrupando los términos simétricos,
+$\sum_{n=-N}^{N}x(n)=x(0)+\sum_{n=1}^{N}[x(n)+x(-n)]=0$ para todo $N$, y el límite es $0$.
+
+(b) $(x_1x_2)(-n)=x_1(-n)x_2(-n)=-x_1(n)x_2(n)$.
+
+(c) $x^2=(x_e+x_o)^2=x_e^2+2x_ex_o+x_o^2$. El producto $x_ex_o$ es impar por (b), y su suma es nula por (a). Sumando,
+$\sum x^2=\sum x_e^2+\sum x_o^2$.
+
+(d) Igual, con integrales: $f_ef_o$ es impar y $\int_{-\infty}^{\infty}f_ef_o\dif x=0$. Geométricamente es el teorema de Pitágoras:
+$f_e\perp f_o$.
+
+\emph{Ejemplo numérico:} para $f(x)=e^{-x}u(x)$, $E[f]=\frac12$ y $E[f_e]=E[f_o]=\frac14$ (ejemplo \ref{ex:par-impar-exp}).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.49 (complementario)}
+\label{ej:tema02-43}
+Sea $f(x)$ una señal real de energía finita (o compleja con $\abs{f}^2$). Demuestre que
+\[
+  \int_{-\infty}^{\infty} \abs{f(x)}^2\dif x = \int_{-\infty}^{\infty} \abs{f_e(x)}^2\dif x + \int_{-\infty}^{\infty} \abs{f_o(x)}^2\dif x.
+\]
+\end{ejercicio}
+\begin{solucion}
+Como $f=f_e+f_o$, desarrollamos el módulo al cuadrado:
+\[
+  \abs{f(x)}^2 = \big(f_e(x)+f_o(x)\big)\big(f_e^*(x)+f_o^*(x)\big) = \abs{f_e(x)}^2 + \abs{f_o(x)}^2 + 2\Re\big\{f_e(x)f_o^*(x)\big\}.
+\]
+La conjugada $f_o^*$ sigue siendo impar (pues $f_o^*(-x)=[-f_o(x)]^*=-f_o^*(x)$), luego el producto $f_e f_o^*$ y su parte real son señales impares (Ejercicio~\ref{ej:tema02-38}). Por el Ejercicio~\ref{ej:tema02-39}(b), $\int_{-\infty}^{\infty} 2\Re\{f_e(x)f_o^*(x)\}\dif x=0$, de donde se obtiene la igualdad (teorema de Pitágoras en $\Ldos(\R)$ para los subespacios ortogonales par e impar).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.50 (complementario)}
+\label{ej:tema02-44}
+Demuestre la identidad análoga en variable discreta: para cualquier secuencia $x(n)\in\Desp(\Z)$ de energía finita,
+\[
+  \sum_{n=-\infty}^{\infty} \abs{x(n)}^2 = \sum_{n=-\infty}^{\infty} \abs{x_e(n)}^2 + \sum_{n=-\infty}^{\infty} \abs{x_o(n)}^2.
+\]
+\end{ejercicio}
+\begin{solucion}
+Desarrollando $\abs{x(n)}^2 = \abs{x_e(n)}^2 + \abs{x_o(n)}^2 + 2\Re\{x_e(n)x_o^*(n)\}$, el término cruzado $2\Re\{x_e(n)x_o^*(n)\}$ es una secuencia impar (producto de par por impar). Al sumar simétricamente sobre $n\in\Z$, su suma se anula por el Ejercicio~\ref{ej:tema02-39}(b), quedando $\sum_n \abs{x(n)}^2 = \sum_n \abs{x_e(n)}^2 + \sum_n \abs{x_o(n)}^2$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Diapositivas T2, Ej. 2.4}
+\label{ej:tema02-herm-re-im}
+¿Qué simetría tienen las partes real e imaginaria de una señal hermítica? ¿Y de una antihermítica?
+\end{ejercicio}
+\begin{solucion}
+Escribimos $a(\tau)=r(\tau)+js(\tau)$ con $r,s$ reales. Entonces $a^*(-\tau)=r(-\tau)-js(-\tau)$.
+
+\emph{Hermítica}: $a(\tau)=a^*(-\tau)$. Igualando partes reales e imaginarias, $r(\tau)=r(-\tau)$ y $s(\tau)=-s(-\tau)$:
+\textbf{parte real par, parte imaginaria impar}.
+
+\emph{Antihermítica}: $a(\tau)=-a^*(-\tau)=-r(-\tau)+js(-\tau)$. Así $r(\tau)=-r(-\tau)$ y $s(\tau)=s(-\tau)$:
+\textbf{parte real impar, parte imaginaria par}.
+
+En particular, una señal real hermítica es par, y una señal real antihermítica es impar.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Diapositivas T2, Ej. 2.5}
+\label{ej:tema02-herm-mod-fase}
+Demuestre: (a) si $a_h$ es hermítica, $\abs{a_h}$ es par y su fase $\phi_{a_h}$ es impar; (b) si $a_{ah}$ es antihermítica, $\abs{a_{ah}}$ es
+par y $\phi_{a_{ah}}(\tau)=\pm\pi-\phi_{a_{ah}}(-\tau)$; (c) en ese caso, ¿qué valores puede tomar $\phi_{a_{ah}}(0)$?
+\end{ejercicio}
+\begin{solucion}
+Escribimos $a(\tau)=\abs{a(\tau)}e^{j\phi(\tau)}$, de modo que $a^*(-\tau)=\abs{a(-\tau)}e^{-j\phi(-\tau)}$.
+
+(a) $a(\tau)=a^*(-\tau)$ exige iguales módulos, $\abs{a(\tau)}=\abs{a(-\tau)}$ (par), y fases iguales módulo $2\pi$,
+$\phi(\tau)=-\phi(-\tau)$ (impar, con la fase tomada en $(-\pi,\pi]$).
+
+(b) $a(\tau)=-a^*(-\tau)=e^{\pm j\pi}\abs{a(-\tau)}e^{-j\phi(-\tau)}$. Los módulos coinciden (par) y las fases cumplen
+$\phi(\tau)=\pm\pi-\phi(-\tau)$, eligiendo el signo que deje la fase en $(-\pi,\pi]$.
+
+(c) En $\tau=0$: $\phi(0)=\pm\pi-\phi(0)$, luego $\phi(0)=\pm\frac\pi2$. Es coherente con (Ej. \ref{ej:tema02-herm-re-im}): la parte real de
+una antihermítica es impar y se anula en $0$, así que $a_{ah}(0)$ es imaginario puro (si no es nulo).
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque IV: Valor medio, energía y potencia media}
+
+\begin{ejercicio}[Básico]{Diapositivas T2, Ej. 2.6}
+\label{ej:tema02-04}
+Calcule el valor medio de: (a) $x(n)=2n^2+3$ en $\Desp[-2,3]$; (b) $f(x)=e^{-x}$ en $\Sesp(0,2)$;
+(c) $f(x)=\abs{\sin(2\pi x)}+j\cos(4\pi x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Los valores para $n=-2,\dots,3$ son $11,5,3,5,11,21$, que suman $56$. Hay $6$ muestras:
+$\media{x}=\frac{56}{6}=\boxed{\frac{28}{3}}$.
+
+(b) $\media{f}=\frac12\int_0^2e^{-x}\dif x=\boxed{\frac{1-e^{-2}}{2}}\approx0{,}432$.
+
+(c) Las dos partes tienen periodo $1/2$ ($\abs{\sin2\pi x}$ repite cada medio periodo del seno). Usamos
+$\media{f}=\media{\Re f}+j\media{\Im f}$ sobre $(0,\frac12)$:
+$\media{\abs{\sin2\pi x}}=2\int_0^{1/2}\sin(2\pi x)\dif x=2\cdot\frac{1}{\pi}=\frac2\pi$ y
+$\media{\cos4\pi x}=2\int_0^{1/2}\cos(4\pi x)\dif x=0$. Luego $\media{f}=\boxed{2/\pi}$, un número real.
+
+\begin{nota}[errata de las diapositivas]
+El enunciado de (a) en las diapositivas escribe $2x^2+3$; la señal es discreta y debe leerse $2n^2+3$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T2, Ej. 1; Oppenheim 1.3}
+\label{ej:tema02-energia}
+Calcule la energía $E$ y la potencia media $P$ de las señales:
+(a) $f_1(x)=e^{-2x}u(x)$; (b) $f_2(x)=e^{j(2x+\pi/4)}$; (c) $f_3(x)=\cos x$;
+(d) $x_1(n)=(1/2)^nu(n)$; (e) $x_2(n)=e^{j(\pi n/2+\pi/8)}$; (f) $x_3(n)=\cos(\pi n/4)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $E=\int_0^\infty e^{-4x}\dif x=\frac14$. Al ser finita, $P=0$ (propiedad \ref{prop:energia-potencia}).
+
+(b) $\abs{f_2(x)}^2=1$ para todo $x$, luego $E=\infty$ y $P=\lim_b\frac{1}{2b}\int_{-b}^b1\dif x=1$.
+
+(c) $\cos^2x=\frac12(1+\cos2x)$. La energía es infinita, y la potencia es la media en un periodo:
+$P=\frac{1}{\pi}\int_0^\pi\cos^2x\dif x=\frac12$.
+
+(d) $E=\sum_{n=0}^\infty(1/4)^n=\frac{1}{1-1/4}=\frac43$, serie geométrica; $P=0$.
+
+(e) Módulo unidad: $E=\infty$, $P=1$.
+
+(f) Periódica de periodo $N_0=8$, con $\sum_{n=0}^{7}\cos^2(\pi n/4)=1+\frac12+0+\frac12+1+\frac12+0+\frac12=4$. Así $E=\infty$ y
+$P=\frac{4}{8}=\frac12$.
+
+\emph{Comentario:} (a) y (d) son señales de energía; (b), (c), (e) y (f) son de potencia.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.18}
+\label{ej:tema02-45}
+Demuestre que la potencia media de una señal periódica $f_0(x)$ de periodo fundamental $X_0$ coincide con su potencia media sobre un solo periodo:
+\[
+  P = \lim_{T\to\infty}\frac{1}{2T}\int_{-T}^{T} \abs{f_0(x)}^2\dif x = \frac{1}{X_0}\int_0^{X_0} \abs{f_0(x)}^2\dif x.
+\]
+\end{ejercicio}
+\begin{solucion}
+Sea $E_0=\int_0^{X_0}\abs{f_0(x)}^2\dif x$ la energía en un periodo. Para todo $T>0$, sea $k=\lfloor 2T/X_0\rfloor$ el número entero de periodos completos que caben en $[-T,T]$, de modo que $kX_0\le 2T < (k+1)X_0$. Como $\abs{f_0}^2\ge 0$ es periódica de periodo $X_0$, por el Ejercicio~\ref{ej:tema02-periodo-cualquiera} la integral sobre $[-T,T]$ queda acotada entre $k$ y $k+1$ periodos completos:
+\[
+  \frac{kE_0}{(k+1)X_0} \le \frac{1}{2T}\int_{-T}^{T}\abs{f_0(x)}^2\dif x \le \frac{(k+1)E_0}{kX_0}.
+\]
+Cuando $T\to\infty$, $k\to\infty$ y ambos extremos tienden a $E_0/X_0$. Por el teorema del emparedado, $P=\frac{1}{X_0}\int_0^{X_0}\abs{f_0(x)}^2\dif x$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.8}
+\label{ej:tema02-46}
+Clasifique cada una de las siguientes señales como de energía, de potencia o ninguna de las dos, calculando $E$ y $P$:
+(a) $A\sin x$;
+(b) $A[u(x-a)-u(x+a)]$ ($a>0$);
+(c) $r(x)-r(x-1)$ (donde $r(x)=xu(x)$ es la rampa unitaria);
+(d) $e^{-ax}u(x)$ ($a>0$);
+(e) $x\,u(x)$;
+(f) $u(x)$;
+(g) $Ae^{bx}$ ($b>0$).
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Periódica ($X_0=2\pi$): $E=\infty$, $P=\frac{A^2}{2\pi}\int_0^{2\pi}\sin^2 x\dif x=\frac{A^2}{2}$ $\implies$ \textbf{de potencia}.
+  \item Vale $-A$ en $(-a,a)$ y $0$ fuera: $E=\int_{-a}^{a}A^2\dif x=2aA^2<\infty$, $P=0$ $\implies$ \textbf{de energía}.
+  \item Vale $x$ en $[0,1]$ y $1$ para $x>1$: $E=\infty$, $P=\lim_{T\to\infty}\frac{1}{2T}\big(\frac13+T-1\big)=\frac12$ $\implies$ \textbf{de potencia}.
+  \item $E=\int_0^\infty e^{-2ax}\dif x=\frac{1}{2a}<\infty$, $P=0$ $\implies$ \textbf{de energía}.
+  \item $E=\int_0^\infty x^2\dif x=\infty$, $P=\lim_{T\to\infty}\frac{T^3/3}{2T}=\infty$ $\implies$ \textbf{ninguna de las dos}.
+  \item $E=\infty$, $P=\lim_{T\to\infty}\frac{T}{2T}=\frac12$ $\implies$ \textbf{de potencia}.
+  \item Crece exponencialmente para $x\to+\infty$: $E=\infty$, $P=\infty$ $\implies$ \textbf{ninguna de las dos}.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.9}
+\label{ej:tema02-47}
+Clasifique como de energía, de potencia o ninguna de las dos:
+(a) $x\sin(\frac{\pi}{3}x)$;
+(b) $e^{-2\abs{x}}\sin(\pi x)$;
+(c) $e^{4\abs{x}}$;
+(d) $e^{j\frac{5\pi}{6}x}$;
+(e) $2\sin(\frac{3\pi}{8}x)\cos(\frac{2\pi}{3}x)$;
+(f) $f(x)=1$ si $x<0$ y $e^{3x}$ si $x\ge 0$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Amplitud creciente con $\abs{x}$: $\int_{-T}^T x^2\sin^2(\frac\pi3 x)\dif x \sim \frac{T^3}{3}$, luego $E=\infty$ y $P=\infty$ $\implies$ \textbf{ninguna}.
+  \item Decae exponencialmente en ambos sentidos:
+  \begin{align*}
+    E &= 2\int_0^\infty e^{-4x}\sin^2(\pi x)\dif x = \int_0^\infty e^{-4x}\big(1-\cos 2\pi x\big)\dif x \\
+      &= \frac14 - \frac{4}{16+4\pi^2} = \frac{\pi^2}{4(4+\pi^2)}<\infty,\quad P=0
+  \end{align*}
+  $\implies$ \textbf{de energía}.
+  \item Crece sin límite para $x\to\pm\infty$: $E=\infty$, $P=\infty$ $\implies$ \textbf{ninguna}.
+  \item Módulo unidad para todo $x$: $E=\infty$, $P=1$ $\implies$ \textbf{de potencia}.
+  \item Linealizando el producto: $f(x)=\sin(\frac{25\pi}{24}x)-\sin(\frac{7\pi}{24}x)$ es suma de dos sinusoides de frecuencias distintas (periódica de periodo $48$, ortogonales en un periodo), luego $E=\infty$ y $P=\frac12+\frac12=1$ $\implies$ \textbf{de potencia}.
+  \item Crece exponencialmente para $x\to+\infty$: $E=\infty$, $P=\infty$ $\implies$ \textbf{ninguna}.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.10 (corregido)}
+\label{ej:tema02-48}
+Sea $f_0(x)$ periódica de periodo $X_0$ y potencia media $P=\frac{1}{X_0}\int_0^{X_0}\abs{f_0(x)}^2\dif x$. Demuestre que
+\[
+  \abs{\int_0^{X_0} f_0(x)\dif x} \le X_0\sqrt{P}
+  \qquad\text{(equivalentemente, }\abs{\media{f_0}} \le \sqrt{P}\text{)}.
+\]
+\end{ejercicio}
+\begin{solucion}
+Aplicamos la desigualdad de Cauchy--Schwarz (teorema~\ref{teo:cs}) en $\Ldos(0,X_0)$ a las funciones $f_0(x)$ y $g(x)\equiv 1$:
+\begin{align*}
+  \abs{\int_0^{X_0} f_0(x)\cdot 1\dif x}^2 &= \abs{\prodesc{f_0}{1}}^2
+  \le \norma{f_0}^2\norma{1}^2 \\
+  &= \left(\int_0^{X_0}\abs{f_0(x)}^2\dif x\right)\left(\int_0^{X_0} 1^2\dif x\right)
+  = (P X_0)\cdot X_0 = P X_0^2.
+\end{align*}
+Tomando raíces cuadradas se obtiene $\abs{\int_0^{X_0} f_0(x)\dif x}\le X_0\sqrt{P}$, y dividiendo por $X_0$, $\abs{\media{f_0}}\le\sqrt{P}$ (el valor medio en módulo nunca supera al valor eficaz $f_{\text{rms}}=\sqrt{P}$; la igualdad se alcanza solo cuando $f_0$ es constante).
+\begin{nota}[errata en el libro de Soliman]
+En el enunciado impreso de Soliman (Prob.~1.10) figura la cota $\abs{\int_0^T x(t)\dif t}\le\sqrt{PT}$, donde falta un factor $\sqrt{T}$: basta probar $x(t)\equiv 1$ con $T=4$ ($P=1$), para la cual el miembro izquierdo vale $4$ mientras que $\sqrt{PT}=2<4$. La cota correcta es $T\sqrt{P}=X_0\sqrt{P}$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Enero 2024, Cuestión 1.1}
+\label{ej:tema02-examen-energia}
+Calcule la energía de $f(x)=\rect(x-2)+\rect\big(\frac{x-5}{3}\big)$. ¿Cuánto vale la energía de $g(x)=\beta f(x-x_0)$, con
+$\beta\in\C$ y $x_0\in\R$?
+\end{ejercicio}
+\begin{solucion}
+\emph{Soportes.} $\rect(x-2)$ vale $1$ en $\abs{x-2}<\frac12$, es decir, en $(\frac32,\frac52)$ (anchura $1$);
+$\rect(\frac{x-5}{3})$ vale $1$ en $\abs{x-5}<\frac32$, es decir, en $(\frac72,\frac{13}2)$ (anchura $3$). Los dos pulsos son
+\emph{disjuntos}: entre $\frac52$ y $\frac72$ la señal es nula.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=7cm, xmin=0, xmax=8, ymin=-0.2, ymax=1.4, xtick={1.5,2.5,3.5,6.5}, xticklabels={$\frac32$,$\frac52$,$\frac72$,$\frac{13}2$}, ytick={1}, title={\small $f(x)$}]
+  \addplot coordinates {(0,0)(1.5,0)(1.5,1)(2.5,1)(2.5,0)(3.5,0)(3.5,1)(6.5,1)(6.5,0)(8,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\emph{Energía.} Escribimos $f=f_1+f_2$. Desarrollando el módulo al cuadrado,
+\[
+  E[f]=\int_{-\infty}^{\infty}\abs{f_1+f_2}^2\dif x=E[f_1]+E[f_2]+2\Re\prodesc{f_1}{f_2}.
+\]
+El producto escalar es nulo porque $f_1(x)f_2(x)=0$ para todo $x$ (soportes disjuntos): los pulsos son ortogonales y se aplica
+Pitágoras. Como $\abs{\rect}^2=\rect$, la energía de cada pulso es su anchura:
+\[
+  E[f]=\int_{3/2}^{5/2}1\dif x+\int_{7/2}^{13/2}1\dif x=1+3=\boxed{4}.
+\]
+\emph{Energía de $g$.} Con el cambio $x'=x-x_0$ (que no altera los límites $\pm\infty$),
+$E[g]=\int\abs{\beta}^2\abs{f(x-x_0)}^2\dif x=\abs\beta^2E[f]=\boxed{4\abs\beta^2}$: el desplazamiento no cambia la energía y
+el factor de escala la multiplica por $\abs\beta^2$. (El resto de la cuestión, la correlación $R_{gf}$, se estudia en el
+Tema~\ref{cap:tema03}.)
+\end{solucion}
+
+% =====================================================================
+\subsection*{Bloque V: Operaciones con la variable independiente y representación gráfica}
+
+\begin{ejercicio}[Básico]{Soliman, 1.2}
+\label{ej:tema02-49}
+Analice los puntos clave y describa la representación gráfica de las siguientes señales continuas:
+(a) $f_1(x)=\sin\!\left(\frac{\pi}{4}x+20^\circ\right)$;
+(b) $f_2(x)=x+e^{3x}$ en $[0,2]$;
+(c) $f_3(x)=x+2$ si $x\le -2$, $0$ si $-2\le x\le 2$, y $x-2$ si $x\ge 2$;
+(d) $f_4(x)=2e^{-x}$ en $0\le x<1$, extendida periódicamente con $f_4(x+1)=f_4(x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sinusoide de amplitud $1$, periodo $X_0=\frac{2\pi}{\pi/4}=8$ y adelanto de fase $20^\circ=\frac{\pi}{9}\text{ rad}$ (desplazada $\frac{4}{9}$ hacia la izquierda: cruza cero subiendo en $x=-\frac{4}{9}$, máximo $1$ en $x=\frac{14}{9}$).
+  \item Suma creciente convexa en $[0,2]$: parte de $f_2(0)=1$, pasa por $f_2(1)=1+e^3\approx 21{,}09$ y termina en $f_2(2)=2+e^6\approx 405{,}4$.
+  \item Función impar continua con «zona muerta» nula en $[-2,2]$ y pendientes $+1$ fuera de ella: pasa por $(-4,-2)$, $(-2,0)$, $(2,0)$ y $(4,2)$.
+  \item Tren periódico (diente de sierra exponencial) de periodo $X_0=1$: en cada intervalo $[k,k+1)$ cae exponencialmente desde $2$ hasta $2e^{-1}\approx 0{,}736$, con saltos de discontinuidad en cada entero $x=k$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.1}
+\label{ej:tema02-50}
+Sea $f(x)=\frac34 x$ para $0\le x\le 4$ y $0$ fuera (rampa triangular de altura $3$). Obtenga la expresión analítica y el soporte de:
+(a) $f(x-2)$; (b) $f(2x)$; (c) $f(x/2)$; (d) $f(-x)$.
+\end{ejercicio}
+\begin{solucion}
+Aplicamos $g(x)=f(ax+b)\ne 0 \iff 0\le ax+b\le 4$:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x-2)=\frac34(x-2)$ en $[2,6]$ y $0$ fuera (desplazada $2$ unidades a la derecha).
+  \item $f(2x)=\frac32 x$ en $[0,2]$ y $0$ fuera (comprimida a la mitad, misma altura $3$).
+  \item $f(x/2)=\frac38 x$ en $[0,8]$ y $0$ fuera (expandida al doble, misma altura $3$).
+  \item $f(-x)=-\frac34 x$ en $[-4,0]$ y $0$ fuera (reflejada respecto al eje vertical, altura $3$ en $x=-4$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T2, Ej. 4; Oppenheim 1.21 (a)--(e)}
+\label{ej:tema02-transf}
+La señal $f(x)$ de la figura vale $x+1$ en $(-2,-1)$, $1$ en $(-1,0)$, $2$ en $(0,1)$, $2-x$ en $(1,2)$ y $0$ fuera de $(-2,2)$.
+Represente: (a) $f(x-1)$; (b) $f(2-x)$; (c) $f(2x+1)$; (d) $f(4-x/2)$; (e) $[f(x)+f(-x)]u(x)$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, width=7cm, xmin=-3, xmax=3, ymin=-1.3, ymax=2.4, xtick={-2,-1,1,2}, ytick={-1,1,2}, title={\small $f(x)$}]
+  \addplot coordinates {(-3,0)(-2,0)(-2,-1)(-1,0)(-1,1)(0,1)(0,2)(1,2)(1,1)(2,0)(3,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+Método: el valor que $f$ toma en $t$ aparece en $g(x)=f(ax+b)$ en $x=(t-b)/a$. Aplicándolo a los puntos singulares
+$t=-2,-1,0,1,2$:
+\begin{itemize}
+  \item (a) $a=1$, $b=-1$: todo se desplaza una unidad a la derecha; soporte $(-1,3)$.
+  \item (b) $a=-1$, $b=2$: $x=2-t$; reflejada y desplazada; soporte $(0,4)$; la rampa negativa queda en $(3,4)$.
+  \item (c) $a=2$, $b=1$: $x=(t-1)/2$; comprimida a la mitad y centrada en $-\frac12$; soporte $(-\frac32,\frac12)$.
+  \item (d) $a=-\frac12$, $b=4$: $x=8-2t$; expandida al doble, reflejada y desplazada; soporte $(4,12)$.
+  \item (e) Para $x>0$: en $(0,1)$, $f(x)+f(-x)=2+1=3$; en $(1,2)$, $(2-x)+(-x+1)=3-2x$ (de $1$ a $-1$); y $0$ para $x>2$. Para $x<0$ el
+        escalón la anula.
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-2, xmax=4, ymin=-1.3, ymax=2.4, xtick={-1,1,3}, ytick={-1,1,2}, title={\small (a) $f(x-1)$}]
+  \addplot coordinates {(-2,0)(-1,0)(-1,-1)(0,0)(0,1)(1,1)(1,2)(2,2)(2,1)(3,0)(4,0)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-1, xmax=5, ymin=-1.3, ymax=2.4, xtick={1,2,3,4}, ytick={-1,1,2}, title={\small (b) $f(2-x)$}]
+  \addplot coordinates {(-1,0)(0,0)(1,1)(1,2)(2,2)(2,1)(3,1)(3,0)(4,-1)(4,0)(5,0)};
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-2, xmax=1, ymin=-1.3, ymax=2.4, xtick={-1.5,-1,-0.5,0.5}, ytick={-1,1,2}, title={\small (c) $f(2x+1)$}]
+  \addplot coordinates {(-2,0)(-1.5,0)(-1.5,-1)(-1,0)(-1,1)(-0.5,1)(-0.5,2)(0,2)(0,1)(0.5,0)(1,0)};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=2, xmax=13, ymin=-1.3, ymax=2.4, xtick={4,6,8,10,12}, ytick={-1,1,2}, title={\small (d) $f(4-x/2)$}]
+  \addplot coordinates {(2,0)(4,0)(6,1)(6,2)(8,2)(8,1)(10,1)(10,0)(12,-1)(12,0)(13,0)};
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[mini, xmin=-1, xmax=3, ymin=-1.3, ymax=3.4, xtick={1,2}, ytick={-1,1,3}, title={\small (e) $[f(x)+f(-x)]u(x)$}]
+  \addplot coordinates {(-1,0)(0,0)(0,3)(1,3)(2,-1)(2,0)(3,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+Comprobación rápida de (d): en $x=5$, $4-\frac52=\frac32\in(1,2)$ y $f(\frac32)=\frac12$, que coincide con la rampa de bajada entre
+$(4,0)$ y $(6,1)$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.11}
+\label{ej:tema02-51}
+Dada la señal continua
+\[
+  f(x)=\begin{cases}-x+1, & -1\le x<0,\\ x, & 0\le x<2,\\ 2, & 2\le x<3,\\ 0, & \text{en el resto,}\end{cases}
+\]
+encuentre las expresiones analíticas por tramos de: (a) $f(x-2)$; (b) $f(x+3)$; (c) $f(-3x-2)$; (d) $f\!\left(\frac23 x+\frac12\right)$.
+\end{ejercicio}
+\begin{solucion}
+Sustituyendo el nuevo argumento en cada tramo y despejando $x$:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x-2)$: $-x+3$ en $[1,2)$, $x-2$ en $[2,4)$, $2$ en $[4,5)$ y $0$ fuera.
+  \item $f(x+3)$: $-x-2$ en $[-4,-3)$, $x+3$ en $[-3,-1)$, $2$ en $[-1,0)$ y $0$ fuera.
+  \item Con $u=-3x-2\iff x=-(u+2)/3$ (invierte el sentido de las desigualdades):
+  \[
+    f(-3x-2)=\begin{cases}2, & -\frac53<x\le -\frac43,\\ -3x-2, & -\frac43<x\le -\frac23,\\ 3x+3, & -\frac23<x\le -\frac13,\\ 0, & \text{en el resto.}\end{cases}
+  \]
+  \item Con $u=\frac23 x+\frac12 \iff x=\frac32(u-\frac12)$:
+  \[
+    f\!\left(\frac23 x+\frac12\right)=\begin{cases}-\frac23 x+\frac12, & -\frac94\le x<-\frac34,\\ \frac23 x+\frac12, & -\frac34\le x<\frac94,\\ 2, & \frac94\le x<\frac{15}{4},\\ 0, & \text{en el resto.}\end{cases}
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.12}
+\label{ej:tema02-52}
+Repita el ejercicio anterior (calculando $f(x-2)$, $f(x+3)$, $f(-3x-2)$ y $f(\frac23 x+\frac12)$) para la señal
+\[
+  f(x)=\begin{cases}2x+2, & -1\le x<0,\\ 2x-2, & 0\le x<1,\\ 0, & \text{en el resto.}\end{cases}
+\]
+\end{ejercicio}
+\begin{solucion}
+Aplicando el mismo cambio $u=ax+b$ a los tramos $[-1,0)$ y $[0,1)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x-2)$: $2x-2$ en $[1,2)$, $2x-6$ en $[2,3)$ y $0$ fuera.
+  \item $f(x+3)$: $2x+8$ en $[-4,-3)$, $2x+4$ en $[-3,-2)$ y $0$ fuera.
+  \item $f(-3x-2)$: $-6x-6$ en $(-1,-\frac23]$, $-6x-2$ en $(-\frac23,-\frac13]$ y $0$ fuera.
+  \item $f(\frac23 x+\frac12)$: $\frac43 x+3$ en $[-\frac94,-\frac34)$, $\frac43 x-1$ en $[-\frac34,\frac34)$ y $0$ fuera.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.5}
+\label{ej:tema02-53}
+Sea $f(x)$ una señal continua tal que $f(x)=0$ para $x<3$. Determine para qué valores de $x$ está garantizado que se anulan:
+(a) $f(1-x)$; (b) $f(1-x)+f(2-x)$; (c) $f(1-x)\,f(2-x)$; (d) $f(3x)$; (e) $f(x/3)$.
+\end{ejercicio}
+\begin{solucion}
+La condición de anulación garantizada es que el argumento sea $<3$:
+\begin{enumerate}[label=(\alph*)]
+  \item $1-x<3 \iff \boxed{x>-2}$.
+  \item La suma es segura nula cuando se anulan ambos sumandos: $1-x<3$ ($x>-2$) y $2-x<3$ ($x>-1$). La intersección es $\boxed{x>-1}$.
+  \item El producto es seguro nulo en cuanto se anule al menos un factor: $x>-2$ o $x>-1$. La unión es $\boxed{x>-2}$.
+  \item $3x<3 \iff \boxed{x<1}$.
+  \item $x/3<3 \iff \boxed{x<9}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.4 (parámetros modificados)}
+\label{ej:tema02-09}
+Una señal $x(n)$ es nula para $n<-3$ y para $n>5$. Indique para qué valores de $n$ es seguro que se anulan:
+(a) $x(n-2)$; (b) $x(n+3)$; (c) $x(-n)$; (d) $x(-n+2)$; (e) $x(-n-2)$.
+\end{ejercicio}
+\begin{solucion}
+Basta imponer que el argumento esté en $[-3,5]$; fuera de ahí la señal es nula.
+(a) $-3\le n-2\le5\iff-1\le n\le7$: nula para $n<-1$ y $n>7$.
+(b) $-6\le n\le2$: nula para $n<-6$ y $n>2$.
+(c) $-5\le n\le3$: nula para $n<-5$ y $n>3$.
+(d) $-3\le-n+2\le5\iff-3\le n\le5$: nula para $n<-3$ y $n>5$ (mismo intervalo que la original, pero reflejada respecto a $n=1$).
+(e) $-7\le n\le1$: nula para $n<-7$ y $n>1$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.2}
+\label{ej:tema02-54}
+Sea la secuencia discreta $x(n)$ con muestras no nulas $x(1)=1$, $x(2)=2$, $x(3)=3$, $x(4)=3$ (y $0$ en el resto). Determine todas las muestras no nulas de:
+(a) $x(n-2)$; (b) $x(2n)$; (c) $x(-n)$; (d) $x(-n+2)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Retardo de $2$ muestras: $n\in\{3,4,5,6\}$ con valores $\{1,2,3,3\}$.
+  \item Diezmado por $2$: $x(2\cdot 1)=x(2)=2$, $x(2\cdot 2)=x(4)=3$ (las muestras impares $x(1)$ y $x(3)$ se pierden).
+  \item Reflexión: $n\in\{-4,-3,-2,-1\}$ con valores $\{3,3,2,1\}$.
+  \item Reflexión seguida de desplazamiento a la derecha en $2$: $n\in\{-2,-1,0,1\}$ con valores $\{3,3,2,1\}$ (comprobación: en $n=1$, $x(-1+2)=x(1)=1$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.22}
+\label{ej:tema02-55}
+Considere la secuencia discreta $x(n)$ cuyas únicas muestras no nulas son:
+\begin{align*}
+  x(-4)&=-1,\quad x(-3)=-\tfrac12,\quad x(-2)=\tfrac12,\quad x(-1)=1, \\
+  x(0)&=1,\quad x(1)=1,\quad x(2)=1,\quad x(3)=\tfrac12.
+\end{align*}
+Calcule todas las muestras no nulas de:
+(a) $x(n-4)$; (b) $x(3-n)$; (c) $x(3n)$; (d) $x(3n+1)$;
+(e) $x(n)\,u(3-n)$; (f) $x(n-2)\,\delta(n-2)$; (g) $\frac12 x(n)+\frac12(-1)^n x(n)$; (h) $x\big((n-1)^2\big)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n-4)$: soporte $0\le n\le 7$, valores $\{-1,-\frac12,\frac12,1,1,1,1,\frac12\}$.
+  \item $x(3-n)$: soporte $0\le n\le 7$, con $n=0\mapsto x(3)=\frac12$ hasta $n=7\mapsto x(-4)=-1$, es decir $\{\frac12,1,1,1,1,\frac12,-\frac12,-1\}$.
+  \item $x(3n)$: solo $n=-1,0,1$ caen en $[-4,3]$, dando $x(-3)=-\frac12$, $x(0)=1$, $x(3)=\frac12$.
+  \item $x(3n+1)$: $3n+1\in[-4,3]\iff n\in\{-1,0\}$, dando $x(-2)=\frac12$ en $n=-1$ y $x(1)=1$ en $n=0$.
+  \item $u(3-n)=1$ para $n\le 3$ y $0$ para $n\ge 4$: como $x(n)$ ya es nula para $n\ge 4$, resulta $x(n)\,u(3-n)=x(n)$ (idéntica a la original).
+  \item $\delta(n-2)$ solo vale $1$ en $n=2$: la única muestra no nula es en $n=2$, con valor $x(0)=1$, es decir $\delta(n-2)$.
+  \item El factor $\frac12[1+(-1)^n]$ vale $1$ para $n$ par y $0$ para $n$ impar (conserva solo índices pares): $n=-4\mapsto -1$, $n=-2\mapsto\frac12$, $n=0\mapsto 1$, $n=2\mapsto 1$.
+  \item Como $(n-1)^2\ge 0$, solo importan valores $(n-1)^2\in\{0,1,2,3\}$; al ser cuadrado perfecto, $(n-1)^2\in\{0,1\}\iff n\in\{0,1,2\}$, dando $x(1)=1$ en $n=0$, $x(0)=1$ en $n=1$ y $x(1)=1$ en $n=2$ (cero en el resto).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.3}
+\label{ej:tema02-56}
+Dada la señal triangular $f(x)=\tri(x/2)=1-\abs{x}$ para $\abs{x}\le 1$ y $0$ fuera, obtenga la secuencia discreta $x(n)=f(nX_s)$ resultante de muestrear uniformemente con: (a) $X_s=0{,}25$; (b) $X_s=0{,}5$; (c) $X_s=1$.
+\end{ejercicio}
+\begin{solucion}
+Evaluando $1-\abs{n}X_s$ en los enteros $n$ con $\abs{n}X_s<1$:
+\begin{enumerate}[label=(\alph*)]
+  \item $X_s=0{,}25$: soporte $-3\le n\le 3$, con valores $\{0{,}25,\ 0{,}5,\ 0{,}75,\ \underline{1},\ 0{,}75,\ 0{,}5,\ 0{,}25\}$ (subrayado el origen $n=0$).
+  \item $X_s=0{,}5$: soporte $-1\le n\le 1$, con valores $\{0{,}5,\ \underline{1},\ 0{,}5\}$.
+  \item $X_s=1$: solo sobrevive $n=0$, es decir $x(n)=\delta(n)$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.4}
+\label{ej:tema02-57}
+Sean las secuencias discretas de soporte finito:
+$x_1(n)$ con valores $\{1,2,3,0,0,2,2\}$ en $n=0,1,2,3,4,5,6$, y
+$x_2(n)$ con valores $\{-2,-2,2,2,0,-2\}$ en $n=-2,-1,0,1,2,3$ (cero en el resto).
+Calcule las secuencias: (a) $y_1(n)=x_1(n)+x_2(n)$; (b) $y_2(n)=2x_1(n)$; (c) $y_3(n)=x_1(n)x_2(n)$.
+\end{ejercicio}
+\begin{solucion}
+Operando muestra a muestra sobre el rango conjunto $n\in[-2,6]$ (el origen $n=0$ va subrayado):
+\begin{enumerate}[label=(\alph*)]
+  \item $y_1(n)=\{-2,\,-2,\,\underline{3},\,4,\,3,\,-2,\,0,\,2,\,2\}$ en $n=-2,\dots,6$.
+  \item $y_2(n)=\{\underline{2},\,4,\,6,\,0,\,0,\,4,\,4\}$ en $n=0,\dots,6$.
+  \item El soporte de $y_3$ es la intersección $\{0,1,2,3\}$: $y_3(0)=1\cdot 2=2$, $y_3(1)=2\cdot 2=4$, $y_3(2)=3\cdot 0=0$, $y_3(3)=0\cdot(-2)=0$, es decir $\boxed{y_3(n)=2\delta(n)+4\delta(n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.17}
+\label{ej:tema02-58}
+Si la \emph{duración} de una señal causal decreciente se define como el instante $d$ en el que cae a $1/e$ de su valor en el origen, calcule la duración de:
+(a) $f_1(x)=Ae^{-x/T}u(x)$ ($T>0$);
+(b) $f_2(x)=f_1(3x)$;
+(c) $f_3(x)=f_1(x/2)$;
+(d) $f_4(x)=2f_1(x)$.
+\end{ejercicio}
+\begin{solucion}
+Imponemos $f(d)=f(0^+)/e$:
+\begin{enumerate}[label=(\alph*)]
+  \item $Ae^{-d/T}=Ae^{-1} \implies \boxed{d_1=T}$.
+  \item $f_2(x)=Ae^{-3x/T}u(x) \implies 3d_2/T=1 \implies \boxed{d_2=T/3}$ (la compresión temporal divide la duración por $3$).
+  \item $f_3(x)=Ae^{-x/(2T)}u(x) \implies d_3/(2T)=1 \implies \boxed{d_3=2T}$ (la expansión duplica la duración).
+  \item $f_4(d)=2Ae^{-d/T}=(2A)/e \implies \boxed{d_4=T}$ (un escalado de amplitud no altera la duración temporal).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.15}
+\label{ej:tema02-59}
+En una matriz estéreo se combinan dos señales de audio por tramos constantes en $[0,3)$:
+$L(x)$ vale $-1$ en $[0,1)$, $2$ en $[1,2)$ y $-1$ en $[2,3)$;
+$R(x)$ vale $1$ en $[0,1)$, $-1$ en $[1,2)$ y $2$ en $[2,3)$ (ambas nulas fuera de $[0,3)$).
+Determine por tramos: (a) $S(x)=L(x)+R(x)$ y $D(x)=L(x)-R(x)$; (b) $S(x)+D(x)$; (c) $S(x)-D(x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item En los tres intervalos $[0,1)$, $[1,2)$ y $[2,3)$:
+  \[
+    S=L+R \text{ vale } \{0,\ 1,\ 1\}, \qquad D=L-R \text{ vale } \{-2,\ 3,\ -3\}
+  \]
+  (y $0$ fuera de $[0,3)$).
+  \item $S+D=(L+R)+(L-R)=2L$, que vale $\{-2,\ 4,\ -2\}$ en los tres tramos: recupera el canal izquierdo amplificado por $2$.
+  \item $S-D=(L+R)-(L-R)=2R$, que vale $\{2,\ -2,\ 4\}$ en los tres tramos: recupera el canal derecho amplificado por $2$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.18}
+\label{ej:tema02-60}
+Se transmite un pulso $f(x)=\rect(x/2)$ (anchura $2$, centrado en $0$). Debido a reflexiones múltiples, la señal recibida es
+\[
+  y(x)=f(x)+\frac12 f\!\left(x-\frac{T}{2}\right)+\frac14 f(x-T),\qquad T\gg 2.
+\]
+Para atenuar los ecos, $y(x)$ atraviesa una red con dos retardos en cascada (el primero de $T/2$ y el segundo de $T$) que forma la salida
+\[
+  z(x) = y(x) - \frac12 y\!\left(x-\frac{T}{2}\right) + \frac18 y\!\left(x-\frac{3T}{2}\right).
+\]
+(a) Describa $y(x)$ para $T=10$.
+(b) Simplifique $z(x)$ en función de $f$, compruebe qué ecos se cancelan y descríbala para $T=10$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Para $T=10$, los tres pulsos $\rect(x/2)$ no se solapan (cada uno tiene soporte de longitud $2$, muy inferior a $T/2=5$):
+  altura $1$ en $[-1,1]$, altura $\frac12$ en $[4,6]$ y altura $\frac14$ en $[9,11]$.
+  \item Sustituimos $y(x)$ en la expresión de $z(x)$ agrupando por retardos múltiplos de $T/2$:
+  \begin{align*}
+    y(x) &= f(x) + \frac12 f\!\left(x-\frac{T}{2}\right) + \frac14 f(x-T), \\
+    -\frac12 y\!\left(x-\frac{T}{2}\right) &= -\frac12 f\!\left(x-\frac{T}{2}\right) - \frac14 f(x-T) - \frac18 f\!\left(x-\frac{3T}{2}\right), \\
+    +\frac18 y\!\left(x-\frac{3T}{2}\right) &= +\frac18 f\!\left(x-\frac{3T}{2}\right) + \frac{1}{16} f(x-2T) + \frac{1}{32} f\!\left(x-\frac{5T}{2}\right).
+  \end{align*}
+  Al sumar las tres filas se cancelan \emph{exactamente} los tres primeros ecos (en $T/2$, $T$ y $3T/2$), quedando
+  \[
+    \boxed{z(x) = f(x) + \frac{1}{16}f(x-2T) + \frac{1}{32}f\!\left(x-\frac{5T}{2}\right).}
+  \]
+  Para $T=10$, $z(x)$ consta del pulso principal de altura $1$ en $[-1,1]$ y solo dos ecos residuales diminutos: altura $\frac{1}{16}=0{,}0625$ en $[19,21]$ y altura $\frac{1}{32}=0{,}03125$ en $[24,26]$.
+\end{enumerate}
+\end{solucion}

@@ -1,0 +1,65 @@
+% =====================================================================
+% tomo1.tex — Libro Maestro de Señales y Sistemas (Tomo I de II)
+% Contenido: Formulario + Parte I (Temas 1–3) + Parte II completa (Temas 4–7)
+% Licencia: Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)
+%
+% Compilación:
+%   latexmk -pdf -interaction=nonstopmode -outdir=build -jobname=SyS-Tomo1 tomo1.tex
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openright]{book}
+
+\usepackage{xr-hyper}
+\input{preambulo}
+\input{src/portada}
+
+\IfFileExists{build/SyS-Tomo2.aux}{%
+  \externaldocument{build/SyS-Tomo2}[SyS-Tomo2.pdf]%
+}{}
+
+\hypersetup{
+  pdftitle={Señales y Sistemas — Tomo I: Fundamentos y Variable Continua},
+  pdfauthor={Grado en Ciencia e Ingeniería de Datos}
+}
+
+\begin{document}
+\frontmatter
+\portadatomoI
+
+% Página de créditos y licencia
+\thispagestyle{empty}
+\vspace*{\fill}
+\noindent\small
+\textbf{Señales y Sistemas — Tomo I de II}\\
+\emph{Fundamentos, espacios de señales y sistemas, distribuciones y análisis de Fourier en variable continua.}\\[0.6em]
+El Tomo~II (\texttt{SyS-Tomo2.pdf}) incluye nuevamente el formulario oficial y completa la obra con la
+variable discreta (Temas~8--10), el muestreo y los conversores (Tema~11), las transformadas de Laplace y~Z
+(Anexos~A y~B) y las 13 convocatorias de exámenes resueltas paso a paso (Apéndice~C).
+
+\medskip\noindent
+Este documento se distribuye bajo la licencia
+\emph{Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional} (CC BY-SA 4.0).
+Puede copiarse, redistribuirse y adaptarse para cualquier fin, siempre que se reconozca la autoría
+y las obras derivadas se compartan con la misma licencia.
+
+\medskip\noindent
+La teoría y las soluciones son de redacción propia. Los ejercicios basados en libros de texto
+están reformulados e indican su procedencia entre corchetes; las figuras se generan con código.
+\clearpage
+
+\tableofcontents
+\input{src/formulario}
+
+\mainmatter
+\part{Introducción y análisis general}
+\input{src/tema01}
+\input{src/tema02}
+\input{src/tema03}
+
+\part{Variable continua}
+\input{src/tema04}
+\input{src/tema05}
+\input{src/tema06}
+\input{src/tema07}
+
+\contraportadatomoI
+\end{document}

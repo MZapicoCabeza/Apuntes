@@ -1,0 +1,372 @@
+% =====================================================================
+% src/portada.tex — Portadas vectoriales en TikZ (Estilo 1 · Editorial luminoso)
+% Coherente con la paleta y tipografía de preambulo.tex (TeX Gyre Heros)
+% =====================================================================
+
+\newcommand{\portadatomo}[6]{%
+  % #1 = color de acento (cazul | crosa)
+  % #2 = insignia de tomo (TOMO I | TOMO II)
+  % #3 = subtítulo del tomo
+  % #4 = etiqueta de contenido superior
+  % #5 = bloque de ilustración TikZ (dentro de un scope centrado en el panel pastel)
+  % #6 = bloque de resumen de contenidos (parte inferior)
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    % Fondo blanco limpio
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Banda vertical izquierda de identidad del tomo
+    \fill[#1] (current page.south west) rectangle ([xshift=11mm]current page.north west);
+    \fill[#1!25] ([xshift=11mm]current page.south west) rectangle ([xshift=13mm]current page.north west);
+
+    % Cabecera superior: titulación + píldora de tomo
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=25mm, yshift=-20mm]current page.north west)
+      {\textls{GRADO EN CIENCIA E INGENIERÍA DE DATOS}\quad\textcolor{#1}{\textbullet}\quad\textls{SEÑALES Y SISTEMAS}};
+
+    \node[anchor=north east, fill=#1, text=white, rounded corners=3pt,
+          inner xsep=11pt, inner ysep=5pt, font=\small\bfseries]
+      at ([xshift=-20mm, yshift=-18.5mm]current page.north east)
+      {\textls{#2}};
+
+    % Línea fina separadora bajo la cabecera
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=-29mm]current page.north west) --
+      ([xshift=-20mm, yshift=-29mm]current page.north east);
+
+    % Bloque de título principal
+    \node[anchor=north west, text=tinta, font=\fontsize{40}{44}\selectfont\bfseries]
+      at ([xshift=25mm, yshift=-39mm]current page.north west)
+      {Señales y Sistemas};
+
+    % Barra de acento bajo el título
+    \fill[#1] ([xshift=25mm, yshift=-58.5mm]current page.north west)
+      rectangle ([xshift=63mm, yshift=-60.2mm]current page.north west);
+
+    % Subtítulo del tomo
+    \node[anchor=north west, text=tinta!80, text width=155mm,
+          font=\fontsize{15}{20}\selectfont\mdseries, align=left]
+      at ([xshift=25mm, yshift=-66mm]current page.north west)
+      {#3};
+
+    % Etiqueta de alcance
+    \node[anchor=north west, text=#1, font=\small\bfseries]
+      at ([xshift=25mm, yshift=-87mm]current page.north west)
+      {\textls{#4}};
+
+    % ================================================================
+    % Panel central luminoso (azul claro / rojo claro) con ilustración TikZ
+    % ================================================================
+    \coordinate (panelNW) at ([xshift=13mm, yshift=-101mm]current page.north west);
+    \coordinate (panelSE) at ([xshift=0mm,  yshift=-205mm]current page.north east);
+    \fill[#1!7] (panelNW) rectangle (panelSE);
+
+    % Filetes superior e inferior del panel
+    \draw[#1!45, line width=1.2pt]
+      (panelNW) -- ([yshift=-101mm]current page.north east);
+    \draw[#1!35, line width=0.8pt]
+      ([xshift=13mm, yshift=-205mm]current page.north west) -- (panelSE);
+
+    % Cuadrícula pastel sutil dentro del panel
+    \begin{scope}
+      \clip (panelNW) rectangle (panelSE);
+      \foreach \x in {20,30,...,205} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=\x mm, yshift=-101mm]current page.north west) --
+          ([xshift=\x mm, yshift=-205mm]current page.north west);
+      }
+      \foreach \y in {110,120,...,200} {
+        \draw[#1!18, line width=0.4pt]
+          ([xshift=13mm, yshift=-\y mm]current page.north west) --
+          ([yshift=-\y mm]current page.north east);
+      }
+      \coordinate (panelC) at ($(panelNW)!0.5!(panelSE)$);
+      \begin{scope}[shift={(panelC)}]
+        #5
+      \end{scope}
+    \end{scope}
+
+    % ================================================================
+    % Bloque inferior: contenido del tomo + pie de edición
+    % ================================================================
+    \node[anchor=north west, text=gris, font=\scriptsize\bfseries]
+      at ([xshift=25mm, yshift=-213mm]current page.north west)
+      {\textls{CONTENIDO DE ESTE VOLUMEN}};
+
+    \node[anchor=north west, text=tinta, text width=163mm, align=left]
+      at ([xshift=25mm, yshift=-220mm]current page.north west)
+      {#6};
+
+    % Línea y pie inferior
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=25mm, yshift=22mm]current page.south west) --
+      ([xshift=-20mm, yshift=22mm]current page.south east);
+
+    \node[anchor=south west, text=gris, font=\footnotesize]
+      at ([xshift=25mm, yshift=13mm]current page.south west)
+      {Libro de apuntes, teoría y ejercicios resueltos \quad\textcolor{#1}{\textbullet}\quad Edición completa con soluciones};
+
+    \node[anchor=south east, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=-20mm, yshift=13mm]current page.south east)
+      {CC BY-SA 4.0};
+  \end{tikzpicture}
+  \end{titlepage}
+}
+
+% ---------------------------------------------------------------------
+% Portada del Tomo I (Azul claro): Síntesis de Fourier (VC) + |a(m)|
+% ---------------------------------------------------------------------
+\newcommand{\portadatomoI}{%
+  \portadatomo{cazul}{TOMO I}{%
+    Fundamentos, espacios de señales y sistemas,\\
+    distribuciones y análisis de Fourier en variable continua%
+  }{%
+    FORMULARIO \;\textperiodcentered\; PARTE I (TEMAS 1--3) \;\textperiodcentered\; PARTE II (TEMAS 4--7)%
+  }{%
+    \begin{scope}[shift={(0, 0.55)}]
+      \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-8.0,0) -- (8.1,0);
+      \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-4.1,-2.9) -- (-4.1,3.2);
+
+      % Onda cuadrada ideal de referencia
+      \draw[tinta!30, dashed, line width=0.9pt]
+        (-7.6,-1.8) -- (-7.6,1.8) -- (-4.1,1.8) -- (-4.1,-1.8) -- (-0.6,-1.8) --
+        (-0.6,1.8) -- (2.9,1.8) -- (2.9,-1.8) -- (6.4,-1.8) -- (6.4,1.8) -- (7.6,1.8);
+
+      % Armónico fundamental (N=1)
+      \draw[cazul!45, line width=1.1pt, smooth, samples=160, domain=-7.6:7.6]
+        plot (\x, { -2.28*sin(deg(pi*(\x+4.1)/3.5)) });
+
+      % Aproximación N=5
+      \draw[cazul, line width=1.45pt, smooth, samples=200, domain=-7.6:7.6]
+        plot (\x, { -2.28*(sin(deg(pi*(\x+4.1)/3.5))
+                   + (1/3)*sin(deg(3*pi*(\x+4.1)/3.5))
+                   + (1/5)*sin(deg(5*pi*(\x+4.1)/3.5))) });
+
+      % Aproximación N=13 (Gibbs)
+      \draw[crosa, line width=1.85pt, smooth, samples=260, domain=-7.6:7.6]
+        plot (\x, { -2.28*(sin(deg(pi*(\x+4.1)/3.5))
+                   + (1/3)*sin(deg(3*pi*(\x+4.1)/3.5))
+                   + (1/5)*sin(deg(5*pi*(\x+4.1)/3.5))
+                   + (1/7)*sin(deg(7*pi*(\x+4.1)/3.5))
+                   + (1/9)*sin(deg(9*pi*(\x+4.1)/3.5))
+                   + (1/11)*sin(deg(11*pi*(\x+4.1)/3.5))
+                   + (1/13)*sin(deg(13*pi*(\x+4.1)/3.5))) });
+    \end{scope}
+
+    \node[anchor=north west, text=tinta!85, font=\small]
+      at (-7.9, 4.25)
+      {$f(x) = \displaystyle\sum_{m=-\infty}^{\infty} a(m)\,e^{jm\xi_0 x}$};
+
+    % Mini espectro |a(m)|
+    \begin{scope}[shift={(4.4,-4.15)}]
+      \draw[tinta!45, line width=0.6pt] (-2.8,0) -- (2.8,0);
+      \foreach \m/\h in {-5/0.22, -3/0.38, -1/1.02, 1/1.02, 3/0.38, 5/0.22} {
+        \draw[cverde, line width=1.4pt] (\m*0.46, 0) -- (\m*0.46, \h);
+        \fill[cverde] (\m*0.46, \h) circle (1.8pt);
+      }
+      \node[anchor=west, text=tinta!70, font=\scriptsize] at (2.85, 0) {$m$};
+      \node[anchor=south east, text=cverde!90!black, font=\scriptsize\bfseries] at (2.7, 0.82) {$|a(m)|$};
+    \end{scope}
+
+    \node[anchor=north east, text=tinta!80, font=\scriptsize]
+      at (7.9, 4.25)
+      {\textcolor{cazul}{\rule[0.5ex]{12pt}{1.5pt}}~$S_5(x)$\qquad
+       \textcolor{crosa}{\rule[0.5ex]{12pt}{1.8pt}}~$S_{13}(x)$};
+  }{%
+    \begin{minipage}[t]{77mm}
+      \textbf{\textcolor{cazul}{Formulario y demostraciones}}\\[2pt]
+      {\small\color{gris} Tablas oficiales de VC, VD, Laplace y Z}\\[10pt]
+      \textbf{\textcolor{cazul}{Parte I \textperiodcentered{} Introducción y análisis general}}\\[2pt]
+      {\small\color{gris} Temas 1, 2 y 3: señales, espacios y sistemas}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{77mm}
+      \textbf{\textcolor{cazul}{Parte II \textperiodcentered{} Variable continua}}\\[2pt]
+      {\small\color{gris} Tema 4. Señales de partida importantes (VC)\\[2pt]
+      Tema 5. Teoría de distribuciones\\[2pt]
+      Temas 6 y 7. DSF y Transformada de Fourier (VC)}
+    \end{minipage}%
+  }%
+}
+
+% ---------------------------------------------------------------------
+% Portada del Tomo II (Rojo/rosa claro): Muestreo VC->VD + plano Z
+% ---------------------------------------------------------------------
+\newcommand{\portadatomoII}{%
+  \portadatomo{crosa}{TOMO II}{%
+    Variable discreta, muestreo y conversores,\\
+    transformadas de Laplace y Z y exámenes resueltos%
+  }{%
+    FORMULARIO \;\textperiodcentered\; PARTES III--IV (TEMAS 8--11) \;\textperiodcentered\; ANEXOS A, B Y C%
+  }{%
+    % Mitad izquierda: señal continua + muestreo discreto x(n)
+    \begin{scope}[shift={(-3.5, 0)}]
+      \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (-4.4,0) -- (4.5,0);
+      \draw[tinta!35, line width=0.7pt, -{Latex[length=2.2mm]}] (0,-3.3) -- (0,3.4);
+
+      \draw[cazul, opacity=0.85, line width=1.45pt, smooth, samples=160, domain=-4.2:4.2]
+        plot (\x, { 2.75 * exp(-0.14*\x*\x) * cos(deg(1.45*\x)) });
+
+      \foreach \n in {-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7} {
+        \pgfmathsetmacro{\xx}{\n*0.56}
+        \pgfmathsetmacro{\yy}{2.75 * exp(-0.14*\xx*\xx) * cos(deg(1.45*\xx))}
+        \draw[crosa, line width=1.5pt] (\xx, 0) -- (\xx, \yy);
+        \fill[crosa] (\xx, \yy) circle (2.2pt);
+      }
+
+      \node[anchor=north west, text=tinta!85, font=\small]
+        at (-4.4, 4.15)
+        {$x(n) = f(n X_s),\quad \xi_s > 2\xi_m$};
+    \end{scope}
+
+    \draw[tinta!18, dashed, line width=0.6pt] (1.6, -3.8) -- (1.6, 3.8);
+
+    % Mitad derecha: plano complejo z con ROC anular, polos y ceros
+    \begin{scope}[shift={(4.8, -0.15)}]
+      \fill[cazul, opacity=0.14, even odd rule] (0,0) circle (2.65) (0,0) circle (1.20);
+      \draw[cazul!75, dashed, line width=0.9pt] (0,0) circle (2.65);
+      \draw[cazul!75, dashed, line width=0.9pt] (0,0) circle (1.20);
+
+      \draw[tinta!38, line width=0.7pt, -{Latex[length=2mm]}] (-3.1,0) -- (3.2,0);
+      \draw[tinta!38, line width=0.7pt, -{Latex[length=2mm]}] (0,-3.1) -- (0,3.2);
+
+      \draw[tinta!85, line width=1.35pt] (0,0) circle (1.95);
+      \node[anchor=north east, text=tinta!85, font=\scriptsize\bfseries] at (1.50, 1.48) {$|z|=1$};
+      \node[anchor=center, text=cazul!90!black, font=\scriptsize\bfseries] at (-1.52, 1.72) {ROC};
+
+      \foreach \px/\py in {0.85/0.85, 0.85/-0.85, -2.65/0} {
+        \draw[crosa, line width=1.6pt]
+          (\px-0.14,\py-0.14) -- (\px+0.14,\py+0.14)
+          (\px-0.14,\py+0.14) -- (\px+0.14,\py-0.14);
+      }
+
+      \foreach \zx/\zy in {0/0, -0.97/1.69, -0.97/-1.69} {
+        \draw[cverde!90!black, fill=white, line width=1.5pt] (\zx,\zy) circle (0.14);
+      }
+
+      \node[anchor=north east, text=tinta!85, font=\small]
+        at (3.15, 4.15)
+        {$X(z) = \displaystyle\sum_{n=-\infty}^{\infty} x(n)\,z^{-n}$};
+    \end{scope}
+  }{%
+    \begin{minipage}[t]{77mm}
+      \textbf{\textcolor{crosa}{Formulario y demostraciones}}\\[2pt]
+      {\small\color{gris} Tablas oficiales de VC, VD, Laplace y Z}\\[10pt]
+      \textbf{\textcolor{crosa}{Parte III \textperiodcentered{} Variable discreta}}\\[2pt]
+      {\small\color{gris} Temas 8, 9 y 10: señales VD, DSF, DTFT, DFT y FFT}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{77mm}
+      \textbf{\textcolor{crosa}{Parte IV \textperiodcentered{} Relación VC--VD}}\\[2pt]
+      {\small\color{gris} Tema 11. Muestreo, reconstrucción y conversores}\\[10pt]
+      \textbf{\textcolor{crosa}{Anexos y exámenes}}\\[2pt]
+      {\small\color{gris} Anexos A (Laplace), B (Z) y C (Exámenes 2022--2025)}
+    \end{minipage}%
+  }%
+}
+
+% =====================================================================
+% Contraportadas a juego (Estilo 1 · siempre en página PAR final)
+% =====================================================================
+\newcommand{\contraportadatomo}[4]{%
+  % #1 = color de acento (cazul | crosa)
+  % #2 = insignia (TOMO I DE II | TOMO II DE II)
+  % #3 = texto descriptivo del volumen
+  % #4 = lista resumida de capítulos
+  \clearpage
+  \ifodd\value{page}%
+    \thispagestyle{empty}\null\clearpage
+  \fi
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    % Fondo blanco limpio
+    \fill[white] (current page.south west) rectangle (current page.north east);
+
+    % Banda vertical en el borde DERECHO (junto al lomo al mirar la contraportada)
+    \fill[#1] ([xshift=-11mm]current page.south east) rectangle (current page.north east);
+    \fill[#1!25] ([xshift=-13mm]current page.south east) rectangle ([xshift=-11mm]current page.north east);
+
+    % Cabecera discreta
+    \node[anchor=north west, text=gris, font=\footnotesize\bfseries]
+      at ([xshift=22mm, yshift=-22mm]current page.north west)
+      {\textls{SEÑALES Y SISTEMAS}\quad\textcolor{#1}{\textbullet}\quad\textls{#2}};
+
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=22mm, yshift=-31mm]current page.north west) --
+      ([xshift=-26mm, yshift=-31mm]current page.north east);
+
+    % Tarjeta pastel con sinopsis del libro
+    \coordinate (cNW) at ([xshift=22mm, yshift=-46mm]current page.north west);
+    \coordinate (cSE) at ([xshift=-26mm, yshift=-148mm]current page.north east);
+    \fill[#1!6, rounded corners=8pt] (cNW) rectangle (cSE);
+    \draw[#1!35, line width=0.8pt, rounded corners=8pt] (cNW) rectangle (cSE);
+
+    \node[anchor=north west, text=tinta, text width=148mm, align=left,
+          font=\fontsize{12}{18}\selectfont]
+      at ([xshift=30mm, yshift=-56mm]current page.north west)
+      {#3};
+
+    % Resumen estructurado de la obra
+    \node[anchor=north west, text=gris, font=\scriptsize\bfseries]
+      at ([xshift=22mm, yshift=-162mm]current page.north west)
+      {\textls{ESTRUCTURA DE ESTE VOLUMEN}};
+
+    \node[anchor=north west, text=tinta, text width=160mm, align=left]
+      at ([xshift=22mm, yshift=-170mm]current page.north west)
+      {#4};
+
+    % Pie con licencia y edición
+    \draw[gris!30, line width=0.5pt]
+      ([xshift=22mm, yshift=30mm]current page.south west) --
+      ([xshift=-26mm, yshift=30mm]current page.south east);
+
+    \node[anchor=south west, text=gris, font=\footnotesize, align=left]
+      at ([xshift=22mm, yshift=14mm]current page.south west)
+      {\textbf{\color{tinta}Señales y Sistemas} \textperiodcentered{} Grado en Ciencia e Ingeniería de Datos\\
+       Edición completa con soluciones verificadas simbólicamente con \texttt{SymPy}/\texttt{SciPy}.};
+
+    \node[anchor=south east, fill=#1!12, draw=#1!40, rounded corners=3pt,
+          inner xsep=8pt, inner ysep=4pt, text=#1, font=\scriptsize\bfseries]
+      at ([xshift=-26mm, yshift=15mm]current page.south east)
+      {CC BY-SA 4.0};
+  \end{tikzpicture}
+  \null
+}
+
+\newcommand{\contraportadatomoI}{%
+  \contraportadatomo{cazul}{TOMO I DE II}{%
+    \textbf{\textcolor{cazul}{Libro maestro de apuntes, teoría y ejercicios resueltos}} para la asignatura
+    \emph{Señales y Sistemas} del Grado en Ciencia e Ingeniería de Datos.\\[0.8em]
+    Este \textbf{Tomo~I} reúne el formulario oficial con todas sus demostraciones paso a paso,
+    los fundamentos de espacios de señales y sistemas (Parte~I) y el desarrollo completo del análisis
+    en variable continua: señales fundamentales, teoría de distribuciones, desarrollo en serie de Fourier
+    y Transformada de Fourier (Parte~II).\\[0.8em]
+    La obra se completa con el \textbf{Tomo~II}, dedicado a la variable discreta, el muestreo y los conversores,
+    las transformadas de Laplace y~Z y las 13 convocatorias de exámenes (2022--2025) resueltas paso a paso.%
+  }{%
+    \renewcommand{\arraystretch}{1.3}%
+    \begin{tabular}{@{}p{26mm}p{130mm}@{}}
+      \textbf{\textcolor{cazul}{Formulario}} & Tablas oficiales de VC, VD, Laplace y Z + demostraciones paso a paso.\\
+      \textbf{\textcolor{cazul}{Parte I}} & Temas 1, 2 y 3: Introducción, espacios de señales y operadores/sistemas.\\
+      \textbf{\textcolor{cazul}{Parte II}} & Temas 4, 5, 6 y 7: Señales VC, distribuciones, DSF y Transformada de Fourier.\\
+    \end{tabular}%
+  }%
+}
+
+\newcommand{\contraportadatomoII}{%
+  \contraportadatomo{crosa}{TOMO II DE II}{%
+    \textbf{\textcolor{crosa}{Libro maestro de apuntes, teoría y ejercicios resueltos}} para la asignatura
+    \emph{Señales y Sistemas} del Grado en Ciencia e Ingeniería de Datos.\\[0.8em]
+    Este \textbf{Tomo~II} incorpora nuevamente el formulario oficial con demostraciones para estudiar
+    de forma autónoma y desarrolla la variable discreta (DSF, DTFT, DFT y FFT), el muestreo y los
+    conversores VC--VD, las transformadas bilaterales de Laplace y~Z y el \textbf{Apéndice~C}:
+    las 13 convocatorias reales (2022--2025) explicadas paso a paso con estrategia de examen.\\[0.8em]
+    El \textbf{Tomo~I} precede a este volumen con los fundamentos generales y todo el análisis en variable continua.%
+  }{%
+    \renewcommand{\arraystretch}{1.3}%
+    \begin{tabular}{@{}p{26mm}p{130mm}@{}}
+      \textbf{\textcolor{crosa}{Formulario}} & Tablas oficiales de VC, VD, Laplace y Z + demostraciones paso a paso.\\
+      \textbf{\textcolor{crosa}{Partes III--IV}} & Temas 8, 9, 10 y 11: Señales VD, DSF, DTFT/DFT/FFT y muestreo VC--VD.\\
+      \textbf{\textcolor{crosa}{Anexos A--C}} & Transformada de Laplace, Transformada Z y Exámenes 2022--2025 paso a paso.\\
+    \end{tabular}%
+  }%
+}

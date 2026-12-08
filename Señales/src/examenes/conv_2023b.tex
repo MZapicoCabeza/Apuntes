@@ -1,0 +1,1034 @@
+% =====================================================================
+% conv_2023b.tex — Convocatorias Junio 2023 y Julio 2023 (Datos)
+% Apéndice C: Exámenes resueltos paso a paso
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+
+% =====================================================================
+\section{Convocatoria Junio 2023}
+\label{sec:ex-jun2023}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% JUNIO 2023 — EJERCICIO 1 (Tema 11)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2023, Ej.\ 1 (Tema~\ref{cap:tema11})}
+\label{exap:jun23-1}
+Se desea implementar el derivador continuo $g(x)=\frac{\dif f(x)}{\dif x}$ sobre señales limitadas en banda a $\abs{\xi}<\xi_m$ mediante la cadena C/D $\to H_d(\Omega)\to$ D/C con periodo de muestreo $X_s=\frac{\pi}{\xi_m}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la respuesta en frecuencia continua $H_c(\xi)$ del derivador y represente su módulo y su fase.
+  \item Determine $H_d(\Omega)$ en $[-\pi,\pi]$ y su respuesta al impulso discreta $h_d(n)$.
+  \item Para la entrada $f(x)=\frac{\xi_m}{\pi}\sinc(\xi_m x)$ (caso límite), calcule $x(n)$ e $y(n)$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+El enunciado plantea el diseño clásico de \emph{procesado discreto de señales continuas} (Tema~\ref{cap:tema11}): sustituir un sistema continuo SLI ideal (el derivador $g=f'$) por la cadena completa $\text{C/D}\to H_d(\Omega)\to \text{D/C}$. Hay tres datos clave que guían todo el ejercicio:
+\begin{itemize}
+  \item La entrada $f(x)$ está limitada en banda a $\abs{\xi}<\xi_m$ y el periodo de muestreo elegido es exactamente el \emph{límite de Nyquist}, $X_s=\frac{\pi}{\xi_m}$, es decir, $\xi_s=\frac{2\pi}{X_s}=2\xi_m$ y $\frac{\xi_s}{2}=\xi_m$. Por tanto, no hay solapamiento espectral (aliasing) para ninguna señal estrictamente limitada a $\abs{\xi}<\xi_m$, y la relación de equivalencia entre el sistema continuo y el discreto es exacta:
+  \[
+    H_c(\xi) = H_d(\xi X_s)\,\rect\!\left(\frac{\xi}{\xi_s}\right)
+    \quad\Longleftrightarrow\quad
+    H_d(\Omega) = H_c\!\left(\frac{\Omega}{X_s}\right) \quad\text{para }\abs{\Omega}<\pi.
+  \]
+  \item En el apartado (b), obtener $h_d(n)$ mediante la ecuación de síntesis de la TF en variable discreta exige una integral elemental por partes; es más seguro y autocontenido hacerla explícitamente (separando $n=0$ de $n\neq 0$) que intentar adivinar la antitransformada de memoria.
+  \item En el apartado (c), la señal $f(x)=\frac{\xi_m}{\pi}\sinc(\xi_m x)$ es la respuesta al impulso de un filtro paso bajo ideal de corte $\xi_m$ (su espectro es $F(\xi)=\rect(\xi/(2\xi_m))$, que alcanza justo la frontera $\abs{\xi}=\xi_m$, de ahí que el enunciado la llame «caso límite»). Muestrearla directamente en $x=nX_s$ da un impulso discreto escalado, lo que convierte la convolución $y(n)=(x\conv h_d)(n)$ en una multiplicación trivial sin hacer ninguna suma infinita.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Aplicar la propiedad de derivación de la TF en variable continua para obtener $H_c(\xi)$, descomponerla en módulo y fase y representar ambas gráficas.
+  \item Trasladar $H_c(\xi)$ al dominio discreto mediante $\xi=\Omega/X_s$ en $(-\pi,\pi)$ (periódica de periodo $2\pi$) y calcular $h_d(n)=\ITF\{H_d(\Omega)\}$ por integración por partes, separando $n=0$ y $n\neq 0$.
+  \item Evaluar $x(n)=f(nX_s)$ usando $\sinc(\pi n)=\delta(n)$ y obtener $y(n)=(x\conv h_d)(n)$ por la propiedad neutra de la delta discreta.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Respuesta en frecuencia continua $H_c(\xi)$, módulo y fase.}
+  El sistema continuo que queremos emular es $g(x)=\frac{\dif f(x)}{\dif x}$. Tomando la Transformada de Fourier en variable continua a ambos lados y aplicando la propiedad de derivación $\TF\{f'(x)\}=j\xi\,F(\xi)$:
+  \[
+    G(\xi) = \TF\!\left\{\frac{\dif f(x)}{\dif x}\right\} = j\xi\,F(\xi).
+  \]
+  Como para todo SLI continuo $G(\xi)=H_c(\xi)\,F(\xi)$, la respuesta en frecuencia del derivador ideal es
+  \[
+    \boxed{H_c(\xi) = j\xi.}
+  \]
+  Para separar su módulo y su fase distinguimos el signo de $\xi$, recordando que $j=e^{j\pi/2}$ y $-j=e^{-j\pi/2}$:
+  \begin{itemize}
+    \item \emph{Módulo:} $\abs{H_c(\xi)} = \abs{j}\cdot\abs{\xi} = 1\cdot\abs{\xi} = \boxed{\abs{\xi}}$ (función par con forma de «V» de pendiente $\pm 1$, que se anula en $\xi=0$ porque la derivada de una constante es cero).
+    \item \emph{Fase:} si $\xi>0$, $H_c(\xi)=\xi\,e^{j\pi/2}$, luego $\arg H_c(\xi)=+\frac{\pi}{2}$; si $\xi<0$, $H_c(\xi)=(-\xi)(-j)=\abs{\xi}\,e^{-j\pi/2}$, luego $\arg H_c(\xi)=-\frac{\pi}{2}$. En $\xi=0$ el módulo es cero y la fase queda indeterminada (presenta un salto de $\pi$). En forma compacta:
+    \[
+      \boxed{\arg H_c(\xi) = \frac{\pi}{2}\sgn(\xi) = \begin{cases} +\dfrac{\pi}{2}, & \xi>0,\\[4pt] -\dfrac{\pi}{2}, & \xi<0.\end{cases}}
+    \]
+  \end{itemize}
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[senal, width=6.6cm, height=3.8cm, xmin=-3.4, xmax=3.4, ymin=-0.4, ymax=3.4,
+      xlabel={$\xi$}, ylabel={$\abs{H_c(\xi)}$},
+      xtick={-2,0,2}, xticklabels={$-\xi_m$,$0$,$\xi_m$},
+      ytick={2}, yticklabels={$\xi_m$}]
+      \addplot coordinates {(-3,3) (0,0) (3,3)};
+      \addplot[dashed, gris, thin] coordinates {(-2,0) (-2,2) (2,2) (2,0)};
+    \end{axis}
+  \end{tikzpicture}\hspace{0.5cm}
+  \begin{tikzpicture}
+    \begin{axis}[senal, width=6.6cm, height=3.8cm, xmin=-3.4, xmax=3.4, ymin=-2.3, ymax=2.3,
+      xlabel={$\xi$}, ylabel={$\arg H_c(\xi)$},
+      xtick={-2,0,2}, xticklabels={$-\xi_m$,$0$,$\xi_m$},
+      ytick={-1.5708,1.5708}, yticklabels={$-\frac{\pi}{2}$,$+\frac{\pi}{2}$}]
+      \addplot coordinates {(-3,-1.5708) (0,-1.5708)};
+      \addplot coordinates {(0,1.5708) (3,1.5708)};
+      \addplot[only marks, mark=o, fill=white, mark size=2pt] coordinates {(0,-1.5708) (0,1.5708)};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+
+  \item \textbf{Respuesta en frecuencia discreta $H_d(\Omega)$ y respuesta al impulso $h_d(n)$.}
+  En ausencia de aliasing ($\abs{\xi}<\xi_m=\frac{\pi}{X_s}$), la equivalencia entre la cadena C/D $\to H_d(\Omega)\to$ D/C y el SLI continuo $H_c(\xi)$ impone $H_c(\xi)=H_d(\xi X_s)$ para $\abs{\xi}<\frac{\pi}{X_s}$. Haciendo el cambio $\Omega=\xi X_s \iff \xi=\frac{\Omega}{X_s}$, que mapea $(-\xi_m,\xi_m)$ exactamente en $(-\pi,\pi)$, obtenemos:
+  \[
+    H_d(\Omega) = H_c\!\left(\frac{\Omega}{X_s}\right) = j\frac{\Omega}{X_s}, \qquad \abs{\Omega}<\pi.
+  \]
+  Sustituyendo $X_s=\frac{\pi}{\xi_m}$ (es decir, $\frac{1}{X_s}=\frac{\xi_m}{\pi}$) y recordando que toda TF en variable discreta es periódica de periodo $2\pi$:
+  \[
+    \boxed{H_d(\Omega) = j\frac{\Omega}{X_s} = j\frac{\xi_m}{\pi}\,\Omega \qquad (\abs{\Omega}<\pi,\text{ periódica de periodo }2\pi).}
+  \]
+  En los extremos $\Omega=\pm\pi$ la extensión periódica presenta una discontinuidad de salto (pasa de $+j\xi_m$ por la izquierda de $\pi$ a $-j\xi_m$ por la derecha de $\pi$), por lo que su valor en $\Omega=\pm\pi$ es irrelevante para la integral de síntesis.
+
+  Para hallar $h_d(n)$ aplicamos la ecuación de síntesis de la TF en variable discreta:
+  \[
+    h_d(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} H_d(\Omega)\,e^{j\Omega n}\dif\Omega
+           = \frac{j}{2\pi X_s}\int_{-\pi}^{\pi} \Omega\,e^{j\Omega n}\dif\Omega.
+  \]
+  Separamos los dos casos $n=0$ y $n\neq 0$:
+  \begin{itemize}
+    \item \textbf{Caso $n=0$:}
+    \[
+      h_d(0) = \frac{j}{2\pi X_s}\int_{-\pi}^{\pi} \Omega\dif\Omega = 0,
+    \]
+    por ser el integrando $\Omega$ una función impar integrada sobre el intervalo simétrico $[-\pi,\pi]$.
+    \item \textbf{Caso $n\neq 0$:} integramos por partes con $u=\Omega \implies \dif u=\dif\Omega$ y $\dif v=e^{j\Omega n}\dif\Omega \implies v=\frac{e^{j\Omega n}}{jn}$:
+    \begin{align*}
+      \int_{-\pi}^{\pi} \Omega\,e^{j\Omega n}\dif\Omega
+      &= \left[\Omega\,\frac{e^{j\Omega n}}{jn}\right]_{-\pi}^{\pi}
+         - \frac{1}{jn}\int_{-\pi}^{\pi} e^{j\Omega n}\dif\Omega \\
+      &= \frac{\pi e^{j\pi n} - (-\pi)e^{-j\pi n}}{jn}
+         - \frac{1}{jn}\left[\frac{e^{j\Omega n}}{jn}\right]_{-\pi}^{\pi}.
+    \end{align*}
+    Como $n\in\Z\setminus\{0\}$, se cumple $e^{j\pi n}=e^{-j\pi n}=\cos(\pi n)=(-1)^n$. Por tanto:
+    \begin{itemize}
+      \item En el primer término: $\pi e^{j\pi n}+\pi e^{-j\pi n}=2\pi(-1)^n$.
+      \item En el segundo término: $e^{j\pi n}-e^{-j\pi n}=2j\sin(\pi n)=0$.
+    \end{itemize}
+    Así, la integral vale simplemente $\frac{2\pi(-1)^n}{jn}$. Multiplicando por el prefactor $\frac{j}{2\pi X_s}$:
+    \[
+      h_d(n) = \frac{j}{2\pi X_s}\cdot\frac{2\pi(-1)^n}{jn} = \frac{(-1)^n}{X_s\,n} = \frac{\xi_m\,(-1)^n}{\pi n}.
+    \]
+  \end{itemize}
+  Reuniendo ambos casos:
+  \[
+    \boxed{h_d(n) = \begin{cases} 0, & n=0,\\[4pt] \dfrac{(-1)^n}{X_s\,n} = \dfrac{\xi_m\,(-1)^n}{\pi n}, & n\neq 0.\end{cases}}
+  \]
+  Obsérvese que $h_d(n)$ es real, impar ($h_d(-n)=-h_d(n)$, coherente con que $H_d(\Omega)$ sea puramente imaginaria e impar), no causal (toma valores para $n<0$) y de soporte infinito (filtro IIR).
+
+  \item \textbf{Señales discretas $x(n)$ e $y(n)$ para $f(x)=\frac{\xi_m}{\pi}\sinc(\xi_m x)$.}
+  El conversor C/D muestrea la señal continua en los instantes $x=nX_s$ con $X_s=\frac{\pi}{\xi_m}$:
+  \[
+    x(n) = f(nX_s) = \frac{\xi_m}{\pi}\sinc\!\left(\xi_m\cdot n\frac{\pi}{\xi_m}\right)
+         = \frac{\xi_m}{\pi}\sinc(\pi n).
+  \]
+  Recordemos que usamos la definición no normalizada $\sinc(u)=\frac{\sin u}{u}$ para $u\neq 0$ y $\sinc(0)=1$:
+  \begin{itemize}
+    \item Para $n=0$: $\sinc(0)=1 \implies x(0)=\frac{\xi_m}{\pi}$.
+    \item Para $n\in\Z\setminus\{0\}$: $\sinc(\pi n)=\frac{\sin(\pi n)}{\pi n}=\frac{0}{\pi n}=0 \implies x(n)=0$.
+  \end{itemize}
+  En consecuencia, $\sinc(\pi n)=\delta(n)$ y la entrada discreta es un impulso escalado:
+  \[
+    \boxed{x(n) = \frac{\xi_m}{\pi}\,\delta(n).}
+  \]
+  Al introducir $x(n)$ en el SLI discreto de respuesta al impulso $h_d(n)$, la salida discreta es la convolución $y(n)=(x\conv h_d)(n)$. Usando la linealidad y el elemento neutro $\delta\conv h_d=h_d$:
+  \[
+    y(n) = \left(\frac{\xi_m}{\pi}\,\delta\conv h_d\right)(n) = \frac{\xi_m}{\pi}\,h_d(n).
+  \]
+  Sustituyendo la expresión de $h_d(n)$ hallada en (b):
+  \[
+    \boxed{y(n) = \frac{\xi_m}{\pi}\,h_d(n) = \begin{cases} 0, & n=0,\\[4pt] \dfrac{\xi_m^2\,(-1)^n}{\pi^2 n}, & n\neq 0.\end{cases}}
+  \]
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación directa de $y(n)=f'(nX_s)$:} como la cadena implementa el derivador, $y(n)$ debe coincidir con la derivada exacta de $f(x)=\frac{\sin(\xi_m x)}{\pi x}$ muestreada en $x=nX_s=\frac{\pi n}{\xi_m}$. Derivando el cociente para $x\neq 0$:
+  \[
+    f'(x) = \frac{\xi_m x\cos(\xi_m x)-\sin(\xi_m x)}{\pi x^2}.
+  \]
+  En $x=0$, $f$ es par y suave, luego $f'(0)=0=y(0)$. Para $n\neq 0$, en $x=\frac{\pi n}{\xi_m}$ se tiene $\sin(\pi n)=0$ y $\cos(\pi n)=(-1)^n$, luego
+  \[
+    f'(nX_s) = \frac{\pi n(-1)^n - 0}{\pi\,(\pi n/\xi_m)^2} = \frac{\xi_m^2\,(-1)^n}{\pi^2 n} = y(n).
+  \]
+  La coincidencia es exacta en todos los puntos $n\in\Z$.
+  \item \emph{Comprobación de simetría:} $H_d(\Omega)$ es puramente imaginaria e impar $\implies h_d(n)$ debe ser real e impar ($h_d(0)=0$, $h_d(-n)=-h_d(n)$). Si al integrar por partes saliera un factor $j$ sobrante o un $h_d(n)$ par, habría un error de signo o de $j$.
+  \item \emph{Errores típicos:} (i) olvidar el factor $1/X_s$ y escribir $H_d(\Omega)=j\Omega$ en lugar de $j\Omega/X_s$; (ii) dejar el signo al revés en la fase de $H_c(\xi)$ para $\xi<0$ (la fase de $-j$ es $-\pi/2$, no $+\pi/2$); (iii) confundir $\sinc(u)=\sin u/u$ con la sinc normalizada $\sin(\pi u)/(\pi u)$ al evaluar $\sinc(\xi_m n X_s)$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% JUNIO 2023 — EJERCICIO 2 (Anexo A · Laplace)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2023, Ej.\ 2 (Anexo~\ref{cap:anexo01})}
+\label{exap:jun23-2}
+Considere el sistema SLI realimentado de la figura (sumador con realimentación positiva $r(x)=f(x)+w(x)$), donde los subsistemas causales $h_1$ y $h_2$ vienen dados por las EDOs $g(x)=2r(x)-\frac12 g'(x)$ y $w(x)=2g(x)-\frac15 w'(x)$:
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, font=\small]
+  \tikzset{
+    blk/.style={rectangle, draw=cdef, fill=cdef!6, minimum width=1.4cm, minimum height=0.65cm},
+    sum/.style={circle, draw=cdef, fill=cdef!6, inner sep=1pt, minimum size=15pt, font=\bfseries}
+  }
+  \node (f) {$f(x)$};
+  \node[sum, right=0.8cm of f] (s) {$+$};
+  \node[blk, right=1.1cm of s] (h1) {$h_1(x)$};
+  \coordinate[right=1.0cm of h1] (tap);
+  \node[right=0.9cm of tap] (g) {$g(x)$};
+  \node[blk, below=0.8cm of h1] (h2) {$h_2(x)$};
+  \draw[->] (f) -- (s);
+  \draw[->] (s) -- node[above]{$r(x)$} (h1);
+  \draw[->] (h1) -- (g);
+  \draw[->] (tap) |- (h2);
+  \draw[->] (h2) -| node[pos=0.25, above]{$w(x)$} (s);
+\end{tikzpicture}
+\end{center}
+Halle: (a) la función de transferencia total $H(s)$; (b) la EDO que modela el sistema; (c) la respuesta al impulso $h(x)$ (asumiendo sistema causal; indique también el caso estable).
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Tenemos dos subsistemas SLI de primer orden conectados en \emph{lazo realimentado}. Intentar eliminar las variables intermedias $r(x)$ y $w(x)$ directamente en el dominio temporal (derivando EDOs y sustituyendo) es farragoso y muy propenso a errores de signos. La herramienta idónea es la \textbf{Transformada de Laplace bilateral}:
+\begin{itemize}
+  \item Al ser los sistemas SLI, las derivadas se convierten en multiplicaciones por $s$ (sin condiciones iniciales), de modo que cada EDO da al instante una función de transferencia racional $H_1(s)$ y $H_2(s)$.
+  \item Atención al signo del sumador: el enunciado indica explícitamente \textbf{realimentación positiva}, $r(x)=f(x)+w(x)$. Por eso el denominador de la fórmula del lazo cerrado llevará un signo \emph{menos}, $1-H_1(s)H_2(s)$ (y no $1+H_1 H_2$, que corresponde a realimentación negativa).
+  \item Al factorizar el denominador de $H(s)$ veremos si algún polo cae en el semiplano derecho ($\Re\{s\}>0$): si ocurre, la realimentación positiva habrá desestabilizado el lazo, y los casos \emph{causal} y \emph{estable BIBO} corresponderán a ROC distintas (dos respuestas al impulso diferentes).
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Transformar por Laplace las dos EDOs para hallar $H_1(s)=G(s)/R(s)$ y $H_2(s)=W(s)/G(s)$, y combinar con $R(s)=F(s)+W(s)$ para despejar $H(s)=G(s)/F(s)$.
+  \item Escribir $H(s)=G(s)/F(s)$ como cociente de polinomios, multiplicar en cruz y antitransformar $s^k\leftrightarrow \frac{\dif^k}{\dif x^k}$ para obtener la EDO global.
+  \item Factorizar el denominador de $H(s)$, descomponer en fracciones simples por residuos y aplicar la regla de signos de la ROC para los dos casos pedidos (causal y estable BIBO).
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Función de transferencia total $H(s)$.}
+  Aplicamos la Transformada de Laplace bilateral ($\frac{\dif}{\dif x}\leftrightarrow s$) a las dos ecuaciones diferenciales:
+  \begin{itemize}
+    \item Para el bloque $h_1$: de $g(x)=2r(x)-\frac12 g'(x)$ pasamos el término derivativo al primer miembro, $\frac12 g'(x)+g(x)=2r(x)$, y transformamos:
+    \[
+      \left(\frac12 s + 1\right)G(s) = 2R(s)
+      \;\Longrightarrow\;
+      H_1(s) = \frac{G(s)}{R(s)} = \frac{2}{1+\frac12 s} = \frac{4}{s+2}
+      \quad (\text{causal: }\Re\{s\}>-2).
+    \]
+    \item Para el bloque $h_2$: de $w(x)=2g(x)-\frac15 w'(x)$ reordenamos $\frac15 w'(x)+w(x)=2g(x)$ y transformamos:
+    \[
+      \left(\frac15 s + 1\right)W(s) = 2G(s)
+      \;\Longrightarrow\;
+      H_2(s) = \frac{W(s)}{G(s)} = \frac{2}{1+\frac15 s} = \frac{10}{s+5}
+      \quad (\text{causal: }\Re\{s\}>-5).
+    \]
+  \end{itemize}
+  Ahora planteamos las ecuaciones del diagrama de bloques en el dominio $s$:
+  \[
+    R(s) = F(s) + W(s), \qquad G(s) = H_1(s)\,R(s), \qquad W(s) = H_2(s)\,G(s).
+  \]
+  Sustituyendo $W(s)$ en $R(s)$ y esta en $G(s)$:
+  \[
+    G(s) = H_1(s)\bigl[F(s) + H_2(s)G(s)\bigr]
+    \;\Longrightarrow\;
+    \bigl[1 - H_1(s)H_2(s)\bigr]G(s) = H_1(s)F(s),
+  \]
+  de donde resulta la fórmula de realimentación positiva:
+  \[
+    H(s) = \frac{G(s)}{F(s)} = \frac{H_1(s)}{1 - H_1(s)H_2(s)}.
+  \]
+  Sustituimos $H_1(s)=\frac{4}{s+2}$ y $H_2(s)=\frac{10}{s+5}$:
+  \begin{align*}
+    H(s) &= \frac{\dfrac{4}{s+2}}{1 - \dfrac{4}{s+2}\cdot\dfrac{10}{s+5}}
+          = \frac{\dfrac{4}{s+2}}{\dfrac{(s+2)(s+5)-40}{(s+2)(s+5)}}
+          = \frac{4(s+5)}{(s+2)(s+5)-40}.
+  \end{align*}
+  Desarrollamos el denominador: $(s+2)(s+5)-40 = (s^2+7s+10)-40 = s^2+7s-30$. Sus raíces son
+  \[
+    s = \frac{-7\pm\sqrt{49+120}}{2} = \frac{-7\pm\sqrt{169}}{2} = \frac{-7\pm 13}{2}
+    \;\Longrightarrow\; s_1 = -10,\quad s_2 = 3.
+  \]
+  Por tanto, la función de transferencia global es:
+  \[
+    \boxed{H(s) = \frac{4(s+5)}{s^2+7s-30} = \frac{4(s+5)}{(s+10)(s-3)}.}
+  \]
+  El sistema tiene un cero finito en $z_1=-5$ y dos polos reales simples en $p_1=-10$ y $p_2=3$. Nótese que, aunque ambos bloques individuales eran estables (polos en $-2$ y $-5$), la realimentación positiva desplaza un polo al semiplano derecho ($p_2=3>0$).
+
+  \item \textbf{EDO que modela el sistema.}
+  De $\frac{G(s)}{F(s)}=\frac{4s+20}{s^2+7s-30}$ multiplicamos en cruz:
+  \[
+    (s^2 + 7s - 30)G(s) = (4s + 20)F(s).
+  \]
+  Antitransformando cada potencia $s^k\leftrightarrow \frac{\dif^k}{\dif x^k}$ obtenemos directamente la ecuación diferencial lineal de coeficientes constantes:
+  \[
+    \boxed{g''(x) + 7g'(x) - 30g(x) = 4f'(x) + 20f(x).}
+  \]
+
+  \item \textbf{Respuesta al impulso $h(x)$ (casos causal y estable).}
+  Como el grado del numerador ($1$) es estrictamente menor que el del denominador ($2$), $H(s)$ es estrictamente propia y admite descomposición directa en fracciones simples:
+  \[
+    H(s) = \frac{4(s+5)}{(s+10)(s-3)} = \frac{A}{s+10} + \frac{B}{s-3}.
+  \]
+  Calculamos los residuos por el método de Heaviside (tapar el factor y evaluar en el polo):
+  \begin{align*}
+    A &= \left.(s+10)H(s)\right|_{s=-10} = \frac{4(-10+5)}{-10-3} = \frac{4(-5)}{-13} = \frac{20}{13},\\[4pt]
+    B &= \left.(s-3)H(s)\right|_{s=3} = \frac{4(3+5)}{3+10} = \frac{4\cdot 8}{13} = \frac{32}{13}.
+  \end{align*}
+  Así pues,
+  \[
+    H(s) = \frac{20/13}{s+10} + \frac{32/13}{s-3}.
+  \]
+  Los dos polos $p_1=-10$ y $p_2=3$ dividen el plano complejo $s$ en tres franjas verticales posibles para la ROC ($\Re\{s\}>3$, $-10<\Re\{s\}<3$ y $\Re\{s\}<-10$). Recordamos los dos pares básicos de Laplace bilateral:
+  \[
+    e^{ax}u(x) \longleftrightarrow \frac{1}{s-a}\quad(\Re\{s\}>a),
+    \qquad
+    -e^{ax}u(-x) \longleftrightarrow \frac{1}{s-a}\quad(\Re\{s\}<a).
+  \]
+  \par\medskip
+  \begin{center}
+  \begin{tikzpicture}[>=Latex, font=\small]
+    % Ejes
+    \fill[cdef!10] (0.75,-1.25) rectangle (2.2,1.25);
+    \fill[cverde!10] (-2.2,-1.25) rectangle (0.75,1.25);
+    \draw[->] (-3.1,0) -- (2.5,0) node[right]{$\Re\{s\}$};
+    \draw[->] (0,-1.4) -- (0,1.45) node[above]{$\Im\{s\}$};
+    % Lineas de polos
+    \draw[dashed, gris] (-2.2,-1.3) -- (-2.2,1.3);
+    \draw[dashed, gris] (0.75,-1.3) -- (0.75,1.3);
+    % Polos y cero
+    \node[cteo, font=\bfseries] at (-2.2,0) {$\times$};
+    \node[below left, font=\footnotesize] at (-2.2,0) {$-10$};
+    \node[cteo, font=\bfseries] at (0.75,0) {$\times$};
+    \node[below right, font=\footnotesize] at (0.75,0) {$3$};
+    \node[cdef, font=\bfseries] at (-1.1,0) {$\circ$};
+    \node[below, font=\footnotesize] at (-1.1,-0.08) {$-5$};
+    % Etiquetas ROC
+    \node[cdef!80!black, font=\scriptsize, align=center] at (1.5,0.85) {Causal\\$\Re\{s\}>3$};
+    \node[cverde!80!black, font=\scriptsize, align=center] at (-0.85,0.85) {Estable\\$-10<\Re\{s\}<3$};
+  \end{tikzpicture}
+  \end{center}
+  \par\medskip
+  Analizamos los dos casos solicitados:
+  \begin{itemize}
+    \item \textbf{Sistema causal:} la ROC es el semiplano situado a la derecha del polo más a la derecha, es decir, $\Re\{s\}>3$. Como $\Re\{s\}>3$ está a la derecha tanto de $p_1=-10$ como de $p_2=3$, ambos términos son exponenciales unilaterales derechas ($u(x)$):
+    \[
+      \boxed{h_{\text{causal}}(x) = \left(\frac{20}{13}\,e^{-10x} + \frac{32}{13}\,e^{3x}\right)u(x), \qquad \text{ROC: }\Re\{s\}>3.}
+    \]
+    Esta ROC \emph{no contiene} el eje imaginario $\Re\{s\}=0$, luego el sistema causal es \textbf{inestable} (de hecho, el término $e^{3x}u(x)$ diverge cuando $x\to+\infty$).
+    \item \textbf{Sistema estable BIBO:} la ROC debe contener al eje imaginario $\Re\{s\}=0$, por lo que es la franja bilateral $-10<\Re\{s\}<3$. Esta franja queda a la \emph{derecha} de $p_1=-10$ (término derecho $+e^{-10x}u(x)$) y a la \emph{izquierda} de $p_2=3$ (término izquierdo $-e^{3x}u(-x)$):
+    \[
+      \boxed{h_{\text{est}}(x) = \frac{20}{13}\,e^{-10x}u(x) - \frac{32}{13}\,e^{3x}u(-x), \qquad \text{ROC: }-10<\Re\{s\}<3.}
+    \]
+    Al ser no nula para $x<0$, el sistema estable es \textbf{no causal} (y es absolutamente integrable porque $e^{-10x}\to 0$ si $x\to+\infty$ y $e^{3x}\to 0$ si $x\to-\infty$).
+  \end{itemize}
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de las fracciones simples:} reagrupando denominador común,
+  \[
+    \frac{20}{13}(s-3)+\frac{32}{13}(s+10)
+    = \frac{(20+32)s + (-60+320)}{13}
+    = \frac{52s + 260}{13} = 4s + 20 = 4(s+5). \;\checkmark
+  \]
+  \item \emph{Comprobación en continua ($s=0$):} en régimen permanente constante ($g'=w'=0$), las EDOs dan $g=2r$ y $w=2g$, con $r=f+w=f+2g$, luego $g=2(f+2g)\implies -3g=2f \implies \frac{g}{f}=-\frac{2}{3}$. Evaluando nuestra fórmula en $s=0$: $H(0)=\frac{4\cdot 5}{-30}=-\frac{2}{3}$. Exacto.
+  \item \emph{Comprobación del teorema del valor inicial (caso causal):} $\lim_{s\to\infty} sH(s)=4$, y $h_{\text{causal}}(0^+)=\frac{20}{13}+\frac{32}{13}=\frac{52}{13}=4$. Exacto.
+  \item \emph{Errores típicos:} (i) poner $1+H_1H_2$ en lugar de $1-H_1H_2$ por automatismo de realimentación negativa; (ii) olvidar el signo \emph{menos} delante de $e^{3x}u(-x)$ al invertir el polo $p_2=3$ hacia la izquierda; (iii) no despejar bien $\frac12 g'+g=2r$ y escribir $H_1(s)=\frac{2}{s+1/2}$ en vez de $\frac{2}{1+s/2}=\frac{4}{s+2}$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% JUNIO 2023 — EJERCICIO 3 (Temas 8 y 9 unificados)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Junio 2023, Ej.\ 3 (Temas~\ref{cap:tema08} y~\ref{cap:tema09})}
+\label{exap:jun23-3}
+Sean las secuencias $x_0(n)=1+\cos\!\bigl(\frac{\pi}{3}n\bigr)$, $y_0(n)=\sin\!\bigl(\frac{\pi}{3}n+\frac{\pi}{4}\bigr)$ y su producto $z_0(n)=x_0(n)\,y_0(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Determine el periodo fundamental de $x_0(n)$ y calcule sus coeficientes del DSF $a(m)$.
+  \item Determine el periodo fundamental de $y_0(n)$ y calcule sus coeficientes del DSF $b(m)$.
+  \item Calcule los coeficientes del DSF $c(m)$ de $z_0(n)$ utilizando los resultados de (a) y (b).
+  \item Halle el periodo fundamental de $z_0(n)$, escriba $z_0(n)$ como suma de sinusoides y calcule sus coeficientes del DSF $c(m)$ sin utilizar los resultados de (a) y (b), comprobando que coinciden con los de (c).
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Este ejercicio combina dos ideas centrales de los Temas~\ref{cap:tema08} y~\ref{cap:tema09}: la \emph{periodicidad en variable discreta} y la \emph{propiedad de multiplicación del DSF discreto}.
+\begin{itemize}
+  \item \textbf{Nunca usar la suma de análisis para sinusoides simples.} Cuando una señal periódica discreta es una suma finita de constantes, senos y cosenos, aplicar las fórmulas de Euler ($\cos\theta=\frac12(e^{j\theta}+e^{-j\theta})$, $\sin\theta=\frac{1}{2j}(e^{j\theta}-e^{-j\theta})$) permite leer los coeficientes del DSF \emph{por inspección directa} de la ecuación de síntesis $x_0(n)=\sum_{m=\per{N_0}}a(m)e^{jm\Omega_0 n}$, sin hacer ni una sola suma.
+  \item \textbf{Por qué el enunciado pide $c(m)$ por dos vías:}
+  \begin{enumerate}[label=(\roman*)]
+    \item En (c), «usando (a) y (b)» significa aplicar la propiedad de multiplicación en tiempo $\leftrightarrow$ \textbf{convolución periódica} de coeficientes DSF (sin factor $N_0$):
+    \[
+      z_0(n)=x_0(n)\,y_0(n) \;\Longleftrightarrow\; c(m) = (a\convc b)(m) = \sum_{k=\per{N_0}} a(k)\,b(m-k),
+    \]
+    recordando siempre que $a(m)$ y $b(m)$ son secuencias \emph{periódicas de periodo $N_0$} (los índices se reducen módulo $N_0$).
+    \item En (d), «sin usar (a) ni (b)» significa linealizar primero el producto $x_0(n)y_0(n)$ con identidades trigonométricas (producto a suma) y leer $c(m)$ por inspección con Euler. Ambas listas deben coincidir al milímetro, lo que sirve de autoverificación completa dentro del examen.
+  \end{enumerate}
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Hallar el periodo fundamental de $x_0$ e $y_0$ con el criterio $\frac{\Omega_0}{2\pi}=\frac{k}{N_0}$ (fracción irreducible), y leer $a(m)$ y $b(m)$ en un periodo $m\in\{-2,-1,0,1,2,3\}$ mediante las fórmulas de Euler.
+  \item Calcular $c(m)=\sum_{k=\per{6}}a(k)\,b(m-k)$ evaluando explícitamente los seis valores de un periodo de $c(m)$ con aritmética módulo $6$.
+  \item Linealizar $z_0(n)=x_0(n)y_0(n)$ con $\sin A\cos B=\frac12[\sin(A+B)+\sin(A-B)]$, verificar que su periodo fundamental sigue siendo $N_0=6$ (descartando los divisores $1,2,3$) y leer $c(m)$ directamente por Euler para contrastar con (c).
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Periodo fundamental y DSF de $x_0(n)=1+\cos\!\bigl(\frac{\pi}{3}n\bigr)$.}
+  La constante $1$ es periódica con cualquier periodo entero $N\ge 1$. Para $\cos(\frac{\pi}{3}n)$, calculamos el cociente frecuencia/periodo angular $2\pi$:
+  \[
+    \frac{\Omega_0}{2\pi} = \frac{\pi/3}{2\pi} = \frac{1}{6}.
+  \]
+  Al ser $\frac{1}{6}$ una fracción irreducible, el menor entero positivo $N$ tal que $N\cdot\frac{\pi}{3}$ es múltiplo de $2\pi$ es $N_0=6$. Por tanto, $\boxed{N_0[x_0]=6}$ y la pulsación fundamental es $\Omega_0=\frac{2\pi}{6}=\frac{\pi}{3}$. (Como comprobación rápida, los valores de $x_0(n)$ para $n=0,1,2,3,4,5$ son $2,\frac32,\frac12,0,\frac12,\frac32$.)
+
+  Aplicamos Euler a $x_0(n)$ con $\Omega_0=\frac{\pi}{3}$:
+  \[
+    x_0(n) = 1 + \frac{1}{2}\,e^{j\Omega_0 n} + \frac{1}{2}\,e^{-j\Omega_0 n}.
+  \]
+  Comparando término a término con la ecuación de síntesis en el periodo simétrico $m\in\{-2,-1,0,1,2,3\}$:
+  \[
+    x_0(n) = \sum_{m=-2}^{3} a(m)\,e^{jm\Omega_0 n},
+  \]
+  leemos directamente los seis coeficientes del periodo fundamental (que se repiten periódicamente con periodo $6$ para todo $m\in\Z$, es decir, $a(m+6)=a(m)$):
+  \[
+    \boxed{a(0)=1, \qquad a(1)=a(-1)=\frac{1}{2}, \qquad a(2)=a(-2)=a(3)=0.}
+  \]
+
+  \item \textbf{Periodo fundamental y DSF de $y_0(n)=\sin\!\bigl(\frac{\pi}{3}n+\frac{\pi}{4}\bigr)$.}
+  Añadir una fase constante $+\frac{\pi}{4}$ no altera la periodicidad: la pulsación sigue siendo $\frac{\pi}{3}$, con $\frac{\pi/3}{2\pi}=\frac{1}{6}$ irreducible, por lo que $\boxed{N_0[y_0]=6}$ y $\Omega_0=\frac{\pi}{3}$.
+
+  Aplicamos Euler a $y_0(n)$ usando $\sin\theta=\frac{e^{j\theta}-e^{-j\theta}}{2j}$ y $\frac{1}{j}=-j=e^{-j\pi/2}$:
+  \begin{align*}
+    y_0(n) &= \frac{1}{2j}\left(e^{j(\Omega_0 n + \pi/4)} - e^{-j(\Omega_0 n + \pi/4)}\right) \\
+           &= \frac{e^{j\pi/4}}{2j}\,e^{j\Omega_0 n} - \frac{e^{-j\pi/4}}{2j}\,e^{-j\Omega_0 n}.
+  \end{align*}
+  Simplificamos ambos coeficientes en forma polar y en forma binómica:
+  \begin{align*}
+    b(1)  &= \frac{e^{j\pi/4}}{2j} = \frac{1}{2}\,e^{j\pi/4}\,e^{-j\pi/2} = \frac{1}{2}\,e^{-j\pi/4}
+           = \frac{1}{2}\left(\frac{\sqrt{2}}{2}-j\frac{\sqrt{2}}{2}\right) = \frac{\sqrt{2}}{4}(1-j),\\[4pt]
+    b(-1) &= -\frac{e^{-j\pi/4}}{2j} = \frac{j}{2}\,e^{-j\pi/4} = \frac{1}{2}\,e^{j\pi/2}\,e^{-j\pi/4}
+           = \frac{1}{2}\,e^{j\pi/4} = \frac{\sqrt{2}}{4}(1+j).
+  \end{align*}
+  Todos los demás coeficientes del periodo $m\in\{-2,-1,0,1,2,3\}$ son nulos:
+  \[
+    \boxed{b(1)=\frac{1}{2}\,e^{-j\pi/4}=\frac{\sqrt{2}}{4}(1-j), \quad
+           b(-1)=\frac{1}{2}\,e^{j\pi/4}=\frac{\sqrt{2}}{4}(1+j), \quad
+           b(0)=b(\pm 2)=b(3)=0.}
+  \]
+  (Nótese que $b(-1)=b^*(1)$, como exige la simetría hermítica de toda señal real.)
+
+  \item \textbf{DSF de $z_0(n)=x_0(n)\,y_0(n)$ usando (a) y (b).}
+  Como $x_0$ e $y_0$ comparten periodo $N_0=6$, su producto $z_0=x_0 y_0$ es también periódico de periodo $6$ (en $\Desp(6)$). Por la propiedad de multiplicación del DSF en variable discreta, los coeficientes $c(m)$ de $z_0$ son la convolución periódica de $a(m)$ y $b(m)$:
+  \[
+    c(m) = \sum_{k=\per{6}} a(k)\,b(m-k) = \sum_{k=-2}^{3} a(k)\,b(m-k).
+  \]
+  Como los únicos coeficientes no nulos de $a(k)$ en $k\in\{-2,\dots,3\}$ son $a(-1)=\frac12$, $a(0)=1$ y $a(1)=\frac12$, la suma de seis términos se reduce inmediatamente a tres:
+  \[
+    c(m) = a(-1)\,b(m+1) + a(0)\,b(m) + a(1)\,b(m-1)
+         = \frac{1}{2}\,b(m+1) + b(m) + \frac{1}{2}\,b(m-1).
+  \]
+  Evaluamos esta expresión para cada $m\in\{-2,-1,0,1,2,3\}$, reduciendo módulo $6$ cualquier índice que se salga del intervalo (en particular, $b(-3)=b(3)=0$ y $b(4)=b(-2)=0$):
+  \begin{align*}
+    c(-2) &= \frac12\,b(-1) + b(-2) + \frac12\,b(-3) = \frac12\,b(-1) + 0 + \frac12\,b(3) = \frac12\,b(-1) = \frac{1}{4}\,e^{j\pi/4},\\[3pt]
+    c(-1) &= \frac12\,b(0) + b(-1) + \frac12\,b(-2) = 0 + b(-1) + 0 = b(-1) = \frac{1}{2}\,e^{j\pi/4},\\[3pt]
+    c(0)  &= \frac12\,b(1) + b(0) + \frac12\,b(-1) = \frac12\cdot\frac{\sqrt{2}}{4}\bigl[(1-j)+(1+j)\bigr] = \frac{\sqrt{2}}{4},\\[3pt]
+    c(1)  &= \frac12\,b(2) + b(1) + \frac12\,b(0) = 0 + b(1) + 0 = b(1) = \frac{1}{2}\,e^{-j\pi/4},\\[3pt]
+    c(2)  &= \frac12\,b(3) + b(2) + \frac12\,b(1) = 0 + 0 + \frac12\,b(1) = \frac{1}{4}\,e^{-j\pi/4},\\[3pt]
+    c(3)  &= \frac12\,b(4) + b(3) + \frac12\,b(2) = \frac12\,b(-2) + 0 + 0 = 0.
+  \end{align*}
+  Resumiendo los seis coeficientes en un periodo (con $c(m+6)=c(m)$):
+  \[
+    \boxed{
+      c(0)=\frac{\sqrt{2}}{4},\qquad
+      c(\pm 1)=\frac{1}{2}\,e^{\mp j\pi/4},\qquad
+      c(\pm 2)=\frac{1}{4}\,e^{\mp j\pi/4},\qquad
+      c(3)=0.}
+  \]
+
+  \item \textbf{Periodo fundamental de $z_0(n)$, linealización y DSF directo sin usar (a) ni (b).}
+  Expandimos $z_0(n)=x_0(n)\,y_0(n)$ y aplicamos la identidad trigonométrica $\sin A\cos B = \frac12\bigl[\sin(A+B)+\sin(A-B)\bigr]$ con $A=\frac{\pi}{3}n+\frac{\pi}{4}$ y $B=\frac{\pi}{3}n$:
+  \begin{align*}
+    z_0(n) &= \left[1+\cos\!\left(\frac{\pi}{3}n\right)\right]\sin\!\left(\frac{\pi}{3}n+\frac{\pi}{4}\right) \\
+           &= \sin\!\left(\frac{\pi}{3}n+\frac{\pi}{4}\right)
+              + \frac12\left[\sin\!\left(\frac{2\pi}{3}n+\frac{\pi}{4}\right) + \sin\!\left(\frac{\pi}{4}\right)\right].
+  \end{align*}
+  Como $\sin(\frac{\pi}{4})=\frac{\sqrt{2}}{2}$, la expresión de $z_0(n)$ como suma de sinusoides es:
+  \[
+    \boxed{z_0(n) = \frac{\sqrt{2}}{4} + \sin\!\left(\frac{\pi}{3}n+\frac{\pi}{4}\right) + \frac{1}{2}\sin\!\left(\frac{2\pi}{3}n+\frac{\pi}{4}\right).}
+  \]
+  \emph{Periodo fundamental de $z_0(n)$:} los tres sumandos tienen pulsaciones $0$ (constante), $\frac{\pi}{3}$ (periodo $6$) y $\frac{2\pi}{3}$ ($\frac{2\pi/3}{2\pi}=\frac{1}{3}$, periodo $3$). Por tanto $z_0$ es periódica con periodo $\operatorname{mcm}(6,3)=6$. Para asegurar que $6$ es el periodo \emph{fundamental} (y no uno de sus divisores propios $1,2,3$), evaluamos $z_0(n)$ en $n=0,1,2,3$:
+  \begin{align*}
+    z_0(0) &= x_0(0)\,y_0(0) = 2\cdot\frac{\sqrt{2}}{2} = \sqrt{2},\\
+    z_0(1) &= \frac{3}{2}\sin\!\left(\frac{7\pi}{12}\right) = \frac{3(\sqrt{6}+\sqrt{2})}{8} \neq \sqrt{2},\\
+    z_0(2) &= \frac{1}{2}\sin\!\left(\frac{11\pi}{12}\right) = \frac{\sqrt{6}-\sqrt{2}}{8} \neq \sqrt{2},\\
+    z_0(3) &= 0\cdot y_0(3) = 0 \neq \sqrt{2}.
+  \end{align*}
+  Al no repetirse $z_0(0)$ en $n=1,2,3$, ningún divisor propio de $6$ es periodo, luego $\boxed{N_0[z_0]=6}$ ($\Omega_0=\frac{\pi}{3}$).
+
+  \emph{DSF directo por Euler:} escribiendo $\frac{\pi}{3}=\Omega_0$ y $\frac{2\pi}{3}=2\Omega_0$, cada término $\sin(p\Omega_0 n+\frac{\pi}{4})$ se descompone como
+  \[
+    \sin\!\left(p\Omega_0 n+\frac{\pi}{4}\right)
+    = \frac{e^{j\pi/4}}{2j}\,e^{jp\Omega_0 n} - \frac{e^{-j\pi/4}}{2j}\,e^{-jp\Omega_0 n}
+    = \frac{1}{2}\,e^{-j\pi/4}\,e^{jp\Omega_0 n} + \frac{1}{2}\,e^{j\pi/4}\,e^{-jp\Omega_0 n}.
+  \]
+  Sustituyendo para $p=1$ (peso $1$) y $p=2$ (peso $\frac12$):
+  \[
+    z_0(n) = \frac{\sqrt{2}}{4}
+             + \frac{1}{2}\,e^{-j\pi/4}\,e^{j\Omega_0 n} + \frac{1}{2}\,e^{j\pi/4}\,e^{-j\Omega_0 n}
+             + \frac{1}{4}\,e^{-j\pi/4}\,e^{j2\Omega_0 n} + \frac{1}{4}\,e^{j\pi/4}\,e^{-j2\Omega_0 n}.
+  \]
+  Leyendo por inspección los coeficientes en $m\in\{-2,-1,0,1,2,3\}$:
+  \[
+    c(0)=\frac{\sqrt{2}}{4},\qquad
+    c(\pm 1)=\frac{1}{2}\,e^{\mp j\pi/4},\qquad
+    c(\pm 2)=\frac{1}{4}\,e^{\mp j\pi/4},\qquad
+    c(3)=0,
+  \]
+  que coinciden exactamente con los obtenidos por convolución periódica en el apartado (c).
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de síntesis en $n=0$:} para toda señal periódica se cumple $z_0(0)=\sum_{m=\per{6}} c(m)$. Sumando nuestros coeficientes:
+  \[
+    c(0) + 2\Re\{c(1)\} + 2\Re\{c(2)\} + c(3)
+    = \frac{\sqrt{2}}{4} + 2\cdot\frac{\sqrt{2}}{4} + 2\cdot\frac{\sqrt{2}}{8} + 0
+    = \frac{\sqrt{2}}{4} + \frac{\sqrt{2}}{2} + \frac{\sqrt{2}}{4} = \sqrt{2},
+  \]
+  que coincide con $x_0(0)\,y_0(0)=2\cdot\sin(\frac{\pi}{4})=\sqrt{2}$.
+  \item \emph{Comprobación hermítica:} como $z_0(n)$ es real, debe cumplirse $c(-m)=c^*(m)$ y $c(0)\in\R$. En efecto, $c(0)=\frac{\sqrt2}{4}\in\R$, $c(-1)=\frac12 e^{j\pi/4}=c^*(1)$ y $c(-2)=\frac14 e^{j\pi/4}=c^*(2)$.
+  \item \emph{Errores típicos:} (i) multiplicar los periodos de $x_0$ e $y_0$ ($6\times 6=36$) en lugar de tomar el $\operatorname{mcm}(6,6)=6$; (ii) poner un factor $N_0$ o $1/N_0$ delante de la convolución periódica en $c(m)=\sum_{k=\per{N_0}}a(k)b(m-k)$ (en el DSF discreto la multiplicación en $n$ va \emph{sin} factor $N_0$, al contrario que la convolución periódica en $n$); (iii) olvidar reducir módulo $6$ el índice $m-k$ o evaluar $b(k-m)$ en vez de $b(m-k)$.
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+\section{Convocatoria Julio 2023 (Datos)}
+\label{sec:ex-jul2023d}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% JULIO 2023 (DATOS) — EJERCICIO 1 (Teoría, 1,0 p · Tema 6)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2023 (Datos), Ej.\ 1 (Teoría, 1,0 p · Tema~\ref{cap:tema06})}
+\label{exap:jul23d-1}
+Teoría sobre el fenómeno de Gibbs.
+\begin{enumerate}[label=(\alph*)]
+  \item Descríbalo. ¿En qué tipos de DSF aparece? Ilústrelo con un ejemplo y una gráfica.
+  \item Estudie el fenómeno de Gibbs en el DSF truncado $f_{0N}(x)=\sum_{\abs{m}\le N}a(m)e^{jm\xi_0 x}$: cómo varía con $N$ y qué ocurre cuando $N\to\infty$. Ilústrelo con la onda cuadrada bipolar $f_0(x)=\sgn(\sin x)$ ($X_0=2\pi$) para $N=5,20,100$.
+\end{enumerate}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Es una pregunta clásica de teoría del Tema~\ref{cap:tema06} donde cada matiz cuenta para obtener la puntuación completa. El corrector busca cuatro ideas precisas (y penaliza las vaguedades):
+\begin{itemize}
+  \item \textbf{Dónde aparece y dónde NO:} el fenómeno de Gibbs ocurre \emph{exclusivamente} en el DSF en \textbf{variable continua} de señales periódicas con \emph{discontinuidades de salto}. Nunca aparece en señales continuas (cuyo DSF converge uniformemente) ni en el DSF en \textbf{variable discreta} (cuya suma de síntesis tiene solo $N_0$ términos y es algebraicamente exacta).
+  \item \textbf{Cuantificación rigurosa del pico:} no basta con decir «aparece un rizado cerca del salto». Hay que demostrar con la onda cuadrada $f_0(x)=\sgn(\sin x)$ que al crecer $N$ el pico se acerca al salto ($x_N\propto 1/N$) pero su altura \emph{no tiende a cero}, sino a $\approx 8{,}95\text{\,\%}$ de la magnitud del salto ($\frac{2}{\pi}\operatorname{Si}(\pi)\approx 1{,}1790$ frente al valor $1$).
+  \item \textbf{Compatibilidad con la convergencia en $\Ldos$:} explicar por qué la energía del error $d_N^2=\norma{f_0-f_{0N}}_2^2\to 0$ aunque el pico no baje (el lóbulo se estrecha como $1/N$, por lo que su área/energía tiende a $0$, dando convergencia en media cuadrática pero \emph{no} uniforme).
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Definir el fenómeno de Gibbs, precisar los tipos de DSF en los que aparece y los que quedan exentos, e indicar el valor puntual en el salto.
+  \item Calcular el DSF de $f_0(x)=\sgn(\sin x)$ ($X_0=2\pi$) y escribir la suma parcial real $f_{0N}(x)$.
+  \item Derivar $f_{0N}(x)$, sumar la progresión de cosenos para localizar el primer máximo $x_N=\frac{\pi}{N'+1}$, pasar al límite $N\to\infty$ para obtener el $8{,}95\text{\,\%}$ y evaluar la energía del error $d_N^2$ con Parseval para $N=5,20,100$ junto con la gráfica comparativa.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Descripción y ámbito de aparición.}
+  El \textbf{fenómeno de Gibbs} consiste en la aparición de una sobreoscilación (por el lado superior) y una suboscilación simétrica (por el lado inferior) en las sumas parciales $f_{0N}(x)=\sum_{m=-N}^{N} a(m)e^{jm\xi_0 x}$ del Desarrollo en Serie de Fourier de una señal periódica en las inmediaciones de cualquier \emph{discontinuidad de salto}.
+  \begin{itemize}
+    \item \textbf{¿En qué tipos de DSF aparece?} Aparece únicamente en el \textbf{DSF en variable continua} de señales periódicas que presentan discontinuidades de salto finito (como ondas cuadradas, trenes de pulsos rectangulares o dientes de sierra).
+    \item \textbf{¿Dónde NO aparece?}
+    \begin{enumerate}[label=(\roman*)]
+      \item En el \textbf{DSF en variable continua de señales continuas} (de variación acotada, como un tren de pulsos triangulares o $\abs{\sin x}$): en ese caso los coeficientes decaen al menos como $O(1/m^2)$, la serie converge \emph{uniformemente} y no hay sobreoscilación.
+      \item En el \textbf{DSF en variable discreta}: la ecuación de síntesis $x_0(n)=\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}$ es una suma \emph{finita} de exactamente $N_0$ términos que reconstruye la secuencia sin ningún error de truncamiento.
+    \end{enumerate}
+    \item \textbf{Valor en el propio punto de salto:} por el teorema de convergencia puntual de Dirichlet (Teorema~\ref{teo:convergencia-dsf}), en cada discontinuidad $x_d$ la serie converge exactamente al punto medio de los límites laterales:
+    \[
+      \lim_{N\to\infty} f_{0N}(x_d) = \frac{f_0(x_d^+) + f_0(x_d^-)}{2}.
+    \]
+  \end{itemize}
+  Como ejemplo canónico (cuya gráfica se muestra en el apartado siguiente), consideramos la onda cuadrada bipolar $f_0(x)=\sgn(\sin x)$ de periodo $X_0=2\pi$, que vale $+1$ en $(0,\pi)$, $-1$ en $(-\pi,0)$ y tiene saltos de altura $\Delta=2$ en $x=k\pi$ ($k\in\Z$).
+
+  \item \textbf{Estudio cuantitativo en $f_{0N}(x)$ para $f_0(x)=\sgn(\sin x)$ ($X_0=2\pi$).}
+
+  \emph{Paso 1: Coeficientes del DSF y suma parcial $f_{0N}(x)$.}
+  El periodo es $X_0=2\pi$, luego $\xi_0=\frac{2\pi}{X_0}=1$. Como $f_0(x)$ es impar, $a(0)=0$. Para $m\neq 0$, integramos sobre el periodo $(-\pi,\pi)$:
+  \begin{align*}
+    a(m) &= \frac{1}{2\pi}\int_{-\pi}^{\pi} f_0(x)\,e^{-jmx}\dif x
+          = \frac{1}{2\pi}\left[\int_{0}^{\pi} e^{-jmx}\dif x - \int_{-\pi}^{0} e^{-jmx}\dif x\right] \\
+         &= \frac{1}{2\pi}\left(\left[\frac{e^{-jmx}}{-jm}\right]_{0}^{\pi} - \left[\frac{e^{-jmx}}{-jm}\right]_{-\pi}^{0}\right) \\
+         &= \frac{1}{-2\pi jm}\Bigl[\bigl(e^{-jm\pi}-1\bigr) - \bigl(1 - e^{jm\pi}\bigr)\Bigr].
+  \end{align*}
+  Como $e^{jm\pi}=e^{-jm\pi}=(-1)^m$, el corchete vale $2\bigl((-1)^m - 1\bigr)$, de modo que
+  \[
+    a(m) = \frac{2\bigl((-1)^m - 1\bigr)}{-2\pi jm} = \frac{1-(-1)^m}{j\pi m}
+         = \begin{cases} \dfrac{2}{j\pi m}, & m\text{ impar},\\[6pt] 0, & m\text{ par}.\end{cases}
+  \]
+  (Que solo sobrevivan los armónicos impares era previsible: $f_0$ tiene simetría de media onda $f_0(x+\pi)=-f_0(x)$.) Agrupando cada pareja $+m$ y $-m$ en la suma parcial truncada a orden $N$:
+  \[
+    a(m)e^{jmx} + a(-m)e^{-jmx} = \frac{2}{j\pi m}\bigl(e^{jmx}-e^{-jmx}\bigr) = \frac{4}{\pi}\frac{\sin(mx)}{m},
+  \]
+  de donde resulta la expresión real exacta del DSF truncado:
+  \[
+    \boxed{f_{0N}(x) = \frac{4}{\pi}\sum_{\substack{m=1\\ m\text{ impar}}}^{N} \frac{\sin(mx)}{m}.}
+  \]
+
+  \emph{Paso 2: Posición del primer pico $x_N$ y altura límite.}
+  Sea $N'$ el mayor entero impar $\le N$ (así, para $N=5$ es $N'=5$; para $N=20$ es $N'=19$; para $N=100$ es $N'=99$), y pongamos $K=\frac{N'+1}{2}$, que es el número de sumandos impares ($m=2k-1$ para $k=1,\dots,K$). Derivando $f_{0N}(x)$ término a término:
+  \[
+    f_{0N}'(x) = \frac{4}{\pi}\sum_{k=1}^{K} \cos\bigl((2k-1)x\bigr).
+  \]
+  Para cerrar esta suma de cosenos multiplicamos por $2\sin x$ y usamos la identidad producto--a--suma $2\sin x\cos((2k-1)x)=\sin(2kx)-\sin((2k-2)x)$, que forma una suma telescópica:
+  \[
+    2\sin x\sum_{k=1}^{K}\cos\bigl((2k-1)x\bigr)
+    = \sum_{k=1}^{K}\Bigl[\sin(2kx)-\sin\bigl(2(k-1)x\bigr)\Bigr]
+    = \sin(2Kx) - \sin(0) = \sin(2Kx).
+  \]
+  Dividiendo por $2\sin x$ y sustituyendo $2K=N'+1$:
+  \[
+    f_{0N}'(x) = \frac{2}{\pi}\,\frac{\sin\bigl((N'+1)x\bigr)}{\sin x}.
+  \]
+  En $(0,\pi)$, $\sin x>0$, así que el primer punto crítico positivo donde $f_{0N}'(x)$ pasa de positivo a negativo (primer máximo a la derecha del salto $x=0$) se produce en el primer cero positivo del numerador:
+  \[
+    (N'+1)x_N = \pi \;\Longrightarrow\; \boxed{x_N = \frac{\pi}{N'+1}.}
+  \]
+  Como $f_{0N}(0)=0$, el valor del máximo es la integral de $f_{0N}'$ entre $0$ y $x_N$:
+  \[
+    f_{0N}(x_N) = \int_{0}^{\pi/(N'+1)} f_{0N}'(t)\dif t
+                = \frac{2}{\pi}\int_{0}^{\pi/(N'+1)} \frac{\sin\bigl((N'+1)t\bigr)}{\sin t}\dif t.
+  \]
+  Hacemos el cambio de variable $u=(N'+1)t \implies t=\frac{u}{N'+1}$, $\dif t=\frac{\dif u}{N'+1}$, con límites $u\in[0,\pi]$:
+  \[
+    f_{0N}(x_N) = \frac{2}{\pi}\int_{0}^{\pi} \frac{\sin u}{(N'+1)\sin\!\left(\frac{u}{N'+1}\right)}\dif u.
+  \]
+  Cuando $N\to\infty$, como $\lim_{z\to 0}\frac{\sin z}{z}=1$, se cumple $(N'+1)\sin\!\left(\frac{u}{N'+1}\right)\to u$ uniformemente en $[0,\pi]$, por lo que el máximo tiende a la integral seno de Dirichlet:
+  \[
+    \lim_{N\to\infty} f_{0N}(x_N) = \frac{2}{\pi}\int_{0}^{\pi}\frac{\sin u}{u}\dif u
+    = \frac{2}{\pi}\operatorname{Si}(\pi) \approx 1{,}17898 \approx 1{,}1790.
+  \]
+  Dado que la magnitud del salto en $x=0$ es $\Delta = f_0(0^+)-f_0(0^-) = 1-(-1)=2$, la sobreoscilación límite respecto al salto es
+  \[
+    \boxed{\frac{1{,}17898 - 1}{2} \approx 0{,}08949 \approx 8{,}95\text{\,\%}\text{ del salto.}}
+  \]
+
+  \emph{Paso 3: Energía del error $d_N^2$ por Parseval y comparación para $N=5,20,100$.}
+  Por la identidad de Parseval, la energía en un periodo de $f_0(x)=\sgn(\sin x)$ es $E_0[f_0]=\int_{-\pi}^{\pi} 1^2\dif x = 2\pi$, y la energía del error de truncamiento $d_N^2=\int_{-\pi}^{\pi}\abs{f_0(x)-f_{0N}(x)}^2\dif x$ vale
+  \[
+    d_N^2 = E_0[f_0] - X_0\sum_{\abs{m}\le N}\abs{a(m)}^2
+          = 2\pi - 2\pi\cdot 2\sum_{\substack{m=1\\ m\text{ impar}}}^{N} \frac{4}{\pi^2 m^2}
+          = 2\pi\left[1 - \frac{8}{\pi^2}\sum_{\substack{m=1\\ m\text{ impar}}}^{N}\frac{1}{m^2}\right].
+  \]
+  Como $\sum_{k=1}^{\infty}\frac{1}{(2k-1)^2}=\frac{\pi^2}{8}$, se cumple $\lim_{N\to\infty} d_N^2 = 0$. Evaluando para $N=5,20,100$ y en el límite $N\to\infty$:
+  \par\medskip
+  \begin{center}
+  \small
+  \begin{tabular}{c c c c c}
+    \toprule
+    $N$ ($N'$) & Posición del pico $x_N=\frac{\pi}{N'+1}$ & $\max f_{0N}$ & Sobreoscilación (\% del salto) & Energía del error $d_N^2$ \\
+    \midrule
+    $5$ ($5$)     & $\pi/6 \approx 0{,}524$   & $1{,}1884$ & $9{,}42\text{\,\%}$ & $0{,}4206$ \\
+    $20$ ($19$)   & $\pi/20 \approx 0{,}157$  & $1{,}1798$ & $8{,}99\text{\,\%}$ & $0{,}1272$ \\
+    $100$ ($99$)  & $\pi/100 \approx 0{,}031$ & $1{,}1790$ & $8{,}95\text{\,\%}$ & $0{,}0255$ \\
+    \midrule
+    $\infty$      & $0$                       & $1{,}1790$ & $8{,}95\text{\,\%}$ & $0$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \par\medskip
+  \begin{center}
+  \includegraphics[width=\linewidth]{src/figuras/tema06_gibbs_examen.pdf}
+  \end{center}
+  \par\medskip
+  \emph{Síntesis de lo que ocurre al crecer $N$ y cuando $N\to\infty$:}
+  \begin{enumerate}
+    \item El pico principal (y los rizados secundarios) se comprimen horizontalmente y se desplazan hacia la discontinuidad como $x_N\propto 1/N$.
+    \item La altura del pico \textbf{no desaparece}: permanece estabilizada en torno al $8{,}95\text{\,\%}$ de la amplitud del salto (con una pequeña convergencia decreciente desde $9{,}42\text{\,\%}$ en $N=5$ hasta $8{,}95\text{\,\%}$).
+    \item La energía del error $d_N^2$ sí tiende a $0$ (convergencia en norma $\Ldos$), porque aunque el pico mantenga su altura, su anchura tiende a $0$.
+    \item Cuando $N\to\infty$ hay convergencia puntual en todo $x\in\R$ (al punto medio $0$ en los saltos $x=k\pi$) y convergencia en $\Ldos$, pero \textbf{no convergencia uniforme}: $\sup_x\abs{f_0(x)-f_{0N}(x)}\not\to 0$.
+  \end{enumerate}
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Chequeo de coherencia:} en $N=20$ el último armónico no nulo es $N'=19$ (no $20$, porque los pares valen $0$), de modo que $N'+1=20$ y $x_{20}=\frac{\pi}{20}$. Análogamente, para $N=100$ es $N'=99$ y $x_{100}=\frac{\pi}{100}$.
+  \item \emph{Errores típicos:} (i) afirmar que «al hacer $N\to\infty$ el fenómeno de Gibbs desaparece» (falso: el pico se estrecha, pero su altura nunca baja del $8{,}95\text{\,\%}$ del salto); (ii) decir que «la sobreoscilación es del $18\text{\,\%}$» sin aclarar que $0{,}179$ es sobre el semisaldo $1$, mientras que sobre el salto total $\Delta=2$ es $\approx 8{,}95\text{\,\%}$; (iii) olvidar mencionar que el DSF en variable discreta está libre del fenómeno de Gibbs.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% JULIO 2023 (DATOS) — EJERCICIO 2 (Teoría, 4,0 p · Tema 7)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2023 (Datos), Ej.\ 2 (Teoría, 4,0 p · Tema~\ref{cap:tema07})}
+\label{exap:jul23d-2}
+Demuestre que $\TF\{u(x)\}=\pi\delta(\xi)+\frac{1}{j\xi}$ suponiendo ciertas \emph{solo} las definiciones de la TF (análisis y síntesis) y de las distribuciones. El examen recomienda plantear primero la cadena de propiedades de las tablas que se necesitan (1,5 puntos) y demostrar después cada una por separado (2,5 puntos).
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Esta es la gran demostración teórica del Tema~\ref{cap:tema07} (4 puntos sobre 10 en el examen). La dificultad no está en el cálculo, sino en la \emph{rigurosidad lógica}: no se puede usar ninguna propiedad de tablas sin haberla demostrado previamente desde cero.
+\begin{itemize}
+  \item \textbf{Qué nos dejan asumir como punto de partida:} únicamente las ecuaciones de análisis y síntesis de la TF sobre funciones de prueba $\varphi\in\Sesp(\R)$ (espacio de Schwartz),
+  \[
+    \Phi(\xi) = \TF\{\varphi\}(\xi) = \int_{-\infty}^{\infty}\varphi(x)\,e^{-j\xi x}\dif x,
+    \qquad
+    \varphi(x) = \ITF\{\Phi\}(x) = \frac{1}{2\pi}\int_{-\infty}^{\infty}\Phi(\xi)\,e^{j\xi x}\dif\xi,
+  \]
+  y las definiciones de distribución atemperada (con $\prodesc{f}{\varphi}_s=\int_{-\infty}^{\infty}f(x)\varphi(x)\dif x$ para distribuciones regulares y $\prodesc{\delta}{\varphi}_s=\varphi(0)$), de derivada distribucional $\prodesc{T'}{\varphi}_s=-\prodesc{T}{\varphi'}_s$ y de TF generalizada $\prodesc{\TF\{T\}}{\varphi}_s=\prodesc{T}{\TF\{\varphi\}}_s$.
+  \item \textbf{Por qué se descarta derivar $u(x)$ directamente:} si hacemos $u'=\delta \implies j\xi\,U(\xi)=1$, al dividir por $j\xi$ en el espacio de distribuciones aparece una constante arbitraria $c\,\delta(\xi)$, es decir, $U(\xi)=\frac{1}{j\xi}+c\,\delta(\xi)$, y como $u(x)$ no es ni par ni impar, no podemos fijar $c=\pi$ por simetría directa. En cambio, descomponiendo $u(x)$ en su parte par y su parte impar,
+  \[
+    u(x) = \frac{1}{2} + \frac{1}{2}\sgn(x) \qquad (x\neq 0),
+  \]
+  la parte impar $\sgn(x)$ fuerza $c=0$ por imparidad, y la constante $\frac12$ entrega limpiamente el término $\pi\delta(\xi)$ a partir de $\TF\{1\}=2\pi\delta(\xi)$.
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item \textbf{Primera parte (1,5 p):} escribir la descomposición $u=\frac12+\frac12\sgn$, enumerar en orden exacto las seis propiedades auxiliares (P1)--(P6) y encadenarlas para deducir $\TF\{u(x)\}=\pi\delta(\xi)+\frac{1}{j\xi}$.
+  \item \textbf{Segunda parte (2,5 p):} demostrar por separado cada una de las seis propiedades (P1)--(P6) usando \emph{exclusivamente} las definiciones dadas, poniendo especial cuidado en el lema de división $\xi D=0\implies D=c\,\delta$ y en el argumento de paridad.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\textbf{Parte I: Cadena de propiedades necesarias (1,5 puntos).}
+Como dos funciones que solo difieren en un punto ($x=0$) definen exactamente la misma distribución regular, en $\Sesp'(\R)$ se cumple
+\[
+  u(x) = \frac{1}{2} + \frac{1}{2}\sgn(x),
+\]
+donde $\sgn(x)=1$ si $x>0$ y $\sgn(x)=-1$ si $x<0$. Por linealidad de la TF, $U(\xi)=\frac12\TF\{1\}+\frac12\TF\{\sgn(x)\}$. Para calcular ambos sumandos encadenamos las seis propiedades siguientes:
+\begin{enumerate}[label=(P\arabic*)]
+  \item \textbf{Derivada generalizada del signo:} $\dfrac{\dif}{\dif x}\sgn(x) = 2\delta(x)$.
+  \item \textbf{Transformada de la delta:} $\TF\{\delta(x)\} = 1$.
+  \item \textbf{Derivación en $\Sesp'(\R)$:} $\TF\{T'\} = j\xi\,\TF\{T\}$.
+  \item \textbf{División por $\xi$ en $\Sesp'(\R)$:} la solución general de $\xi\,D(\xi)=0$ es $D(\xi)=c\,\delta(\xi)$ ($c\in\C$).
+  \item \textbf{Reflexión (paridad) en $\Sesp'(\R)$:} $\TF\{T(-x)\} = (\TF\{T\})(-\xi)$ (en particular, la TF conserva la imparidad).
+  \item \textbf{Transformada de la constante (dualidad en $\Sesp'$):} $\TF\{1\} = 2\pi\delta(\xi)$.
+\end{enumerate}
+
+\emph{Encadenamiento lógico:} llamemos $S(\xi)=\TF\{\sgn(x)\}$. Aplicando (P1), (P3) y (P2):
+\[
+  j\xi\,S(\xi) \stackrel{\text{(P3)}}{=} \TF\{\sgn'\} \stackrel{\text{(P1)}}{=} \TF\{2\delta\} \stackrel{\text{(P2)}}{=} 2.
+\]
+Una solución particular de $j\xi\,S(\xi)=2$ es $S_0(\xi)=\frac{2}{j\xi}$ (entendida en sentido de valor principal). La diferencia $D=S-S_0$ satisface $j\xi\,D(\xi)=0 \iff \xi\,D(\xi)=0$, luego por (P4) existe una constante $c\in\C$ tal que
+\[
+  S(\xi) = \frac{2}{j\xi} + c\,\delta(\xi).
+\]
+Por (P5), al ser $\sgn(x)$ impar, $S(\xi)$ es impar. Como $\frac{2}{j\xi}$ es impar y $\delta(\xi)$ es par, la diferencia $c\,\delta(\xi)=S(\xi)-\frac{2}{j\xi}$ es a la vez par e impar, lo que obliga a que $c=0$ y por tanto $\TF\{\sgn(x)\}=\frac{2}{j\xi}$. Finalmente, sustituyendo este resultado y (P6) en $u=\frac12+\frac12\sgn$:
+\[
+  \TF\{u(x)\} = \frac{1}{2}\TF\{1\} + \frac{1}{2}\TF\{\sgn(x)\}
+              = \frac{1}{2}\bigl(2\pi\delta(\xi)\bigr) + \frac{1}{2}\left(\frac{2}{j\xi}\right)
+              = \boxed{\pi\delta(\xi) + \frac{1}{j\xi}.}
+\]
+
+\medskip
+\textbf{Parte II: Demostración independiente de cada propiedad (2,5 puntos).}
+En todo lo que sigue, $\varphi\in\Sesp(\R)$ es una función de prueba arbitraria (infinitamente derivable y de decrecimiento rápido, en particular $\lim_{x\to\pm\infty}\varphi(x)=0$) y denotamos $\Phi=\TF\{\varphi\}\in\Sesp(\R)$.
+
+\begin{enumerate}[label=(P\arabic*)]
+  \item \textbf{Demostración de $\sgn'(x)=2\delta(x)$.}
+  Partimos de la definición de derivada distribucional $\prodesc{T'}{\varphi}_s=-\prodesc{T}{\varphi'}_s$:
+  \begin{align*}
+    \prodesc{\sgn'}{\varphi}_s
+    &= -\prodesc{\sgn}{\varphi'}_s
+     = -\int_{-\infty}^{\infty}\sgn(x)\,\varphi'(x)\dif x \\
+    &= -\left[\int_{-\infty}^{0}(-1)\,\varphi'(x)\dif x + \int_{0}^{\infty}(+1)\,\varphi'(x)\dif x\right] \\
+    &= \int_{-\infty}^{0}\varphi'(x)\dif x - \int_{0}^{\infty}\varphi'(x)\dif x \\
+    &= \Bigl[\varphi(x)\Bigr]_{-\infty}^{0} - \Bigl[\varphi(x)\Bigr]_{0}^{\infty}
+     = \bigl(\varphi(0)-0\bigr) - \bigl(0-\varphi(0)\bigr)
+     = 2\varphi(0) = \prodesc{2\delta}{\varphi}_s.
+  \end{align*}
+  Como vale para toda $\varphi\in\Sesp(\R)$, queda probado $\sgn'(x)=2\delta(x)$.
+
+  \item \textbf{Demostración de $\TF\{\delta\}=1$.}
+  Usando la definición de TF distribucional $\prodesc{\TF\{T\}}{\varphi}_s=\prodesc{T}{\Phi}_s$, la acción de $\delta$ y la ecuación de análisis en $\xi=0$:
+  \[
+    \prodesc{\TF\{\delta\}}{\varphi}_s
+    = \prodesc{\delta}{\Phi}_s
+    = \Phi(0)
+    = \int_{-\infty}^{\infty}\varphi(x)\,e^{-j\cdot 0\cdot x}\dif x
+    = \int_{-\infty}^{\infty} 1\cdot\varphi(x)\dif x
+    = \prodesc{1}{\varphi}_s.
+  \]
+  Por tanto $\TF\{\delta\}=1$.
+
+  \item \textbf{Demostración de $\TF\{T'\}=j\xi\,\TF\{T\}$.}
+  Primero calculamos la derivada de $\Phi(x)=\int_{-\infty}^{\infty}\varphi(\xi)\,e^{-j\xi x}\dif\xi$ (donde renombramos la variable de integración como $\xi$ y la externa como $x$). Como $\varphi\in\Sesp(\R)$, podemos derivar bajo el signo integral:
+  \[
+    \Phi'(x) = \int_{-\infty}^{\infty} (-j\xi)\,\varphi(\xi)\,e^{-j\xi x}\dif\xi = \TF\{-j\xi\varphi\}(x) = -\TF\{j\xi\varphi\}(x).
+  \]
+  Ahora aplicamos sucesivamente las definiciones de TF generalizada, de derivada distribucional y de producto de una distribución por un polinomio ($\prodesc{j\xi\,S}{\varphi}_s=\prodesc{S}{j\xi\varphi}_s$):
+  \begin{align*}
+    \prodesc{\TF\{T'\}}{\varphi}_s
+    &= \prodesc{T'}{\Phi}_s
+     = -\prodesc{T}{\Phi'}_s
+     = -\prodesc{T}{-\TF\{j\xi\varphi\}}_s \\
+    &= \prodesc{T}{\TF\{j\xi\varphi\}}_s
+     = \prodesc{\TF\{T\}}{j\xi\varphi}_s
+     = \prodesc{j\xi\,\TF\{T\}}{\varphi}_s.
+  \end{align*}
+  Luego $\TF\{T'\}=j\xi\,\TF\{T\}$.
+
+  \item \textbf{Demostración de que $\xi\,D=0 \implies D=c\,\delta$ (y comprobación de $S_0=\frac{2}{j\xi}$).}
+  En primer lugar, la distribución valor principal $\operatorname{vp}\!\left(\frac{1}{\xi}\right)$ actúa como $\prodesc{\frac{1}{\xi}}{\varphi}_s=\lim_{\varepsilon\to 0^+}\int_{\abs{\xi}>\varepsilon}\frac{\varphi(\xi)}{\xi}\dif\xi$; multiplicada por $\xi$ da $\prodesc{\xi\cdot\frac{1}{\xi}}{\varphi}_s=\lim_{\varepsilon\to 0^+}\int_{\abs{\xi}>\varepsilon}\varphi(\xi)\dif\xi=\int_{-\infty}^{\infty}\varphi(\xi)\dif\xi=\prodesc{1}{\varphi}_s$, luego $S_0=\frac{2}{j\xi}$ cumple $j\xi S_0=2$.
+
+  Sea ahora $D\in\Sesp'(\R)$ tal que $\xi D=0$, es decir, $\prodesc{D}{\xi\chi}_s=0$ para toda $\chi\in\Sesp(\R)$.
+  \begin{itemize}
+    \item Si $\psi\in\Sesp(\R)$ cumple $\psi(0)=0$, por el teorema fundamental del cálculo $\psi(\xi)=\int_{0}^{\xi}\psi'(t)\dif t = \xi\int_{0}^{1}\psi'(\xi u)\dif u = \xi\,\chi(\xi)$, donde $\chi\in\Sesp(\R)$ (es $C^\infty$ y de decrecimiento rápido). Por tanto $\prodesc{D}{\psi}_s=\prodesc{D}{\xi\chi}_s=\prodesc{\xi D}{\chi}_s=0$.
+    \item Fijamos ahora una función de prueba auxiliar $\theta\in\Sesp(\R)$ tal que $\theta(0)=1$ (por ejemplo $\theta(\xi)=e^{-\xi^2}$). Para cualquier $\varphi\in\Sesp(\R)$, definimos
+    \[
+      \psi(\xi) = \varphi(\xi) - \varphi(0)\,\theta(\xi).
+    \]
+    Claramente $\psi\in\Sesp(\R)$ y $\psi(0)=\varphi(0)-\varphi(0)\cdot 1=0$, luego $\prodesc{D}{\psi}_s=0$. Aplicando linealidad de $D$:
+    \[
+      \prodesc{D}{\varphi}_s
+      = \prodesc{D}{\varphi(0)\theta + \psi}_s
+      = \varphi(0)\,\prodesc{D}{\theta}_s + \underbrace{\prodesc{D}{\psi}_s}_{0}
+      = c\,\varphi(0) = \prodesc{c\,\delta}{\varphi}_s,
+    \]
+    donde $c=\prodesc{D}{\theta}_s\in\C$ es una constante independiente de $\varphi$. Así queda demostrado $D=c\,\delta$.
+  \end{itemize}
+
+  \item \textbf{Demostración de la propiedad de reflexión $\TF\{\tilde{T}\}=\widetilde{\TF\{T\}}$.}
+  Definimos la reflexión de una función de prueba como $\tilde{\varphi}(x)=\varphi(-x)$, y la de una distribución por $\prodesc{\tilde{T}}{\varphi}_s=\prodesc{T}{\tilde{\varphi}}_s$ (consistente con el cambio $u=-x$ en $\int f(-x)\varphi(x)\dif x=\int f(u)\varphi(-u)\dif u$). Para toda $\varphi\in\Sesp(\R)$, el cambio $u=-x$ en la integral de análisis da:
+  \[
+    \TF\{\tilde{\varphi}\}(\xi)
+    = \int_{-\infty}^{\infty}\varphi(-x)\,e^{-j\xi x}\dif x
+    = \int_{-\infty}^{\infty}\varphi(u)\,e^{-j(-\xi)u}\dif u
+    = \Phi(-\xi) = \widetilde{\Phi}(\xi).
+  \]
+  Entonces, para toda distribución $T\in\Sesp'(\R)$:
+  \[
+    \prodesc{\TF\{\tilde{T}\}}{\varphi}_s
+    = \prodesc{\tilde{T}}{\Phi}_s
+    = \prodesc{T}{\widetilde{\Phi}}_s
+    = \prodesc{T}{\TF\{\tilde{\varphi}\}}_s
+    = \prodesc{\TF\{T\}}{\tilde{\varphi}}_s
+    = \prodesc{\widetilde{\TF\{T\}}}{\varphi}_s.
+  \]
+  Por tanto, si $T$ es impar ($\tilde{T}=-T$), entonces $\widetilde{\TF\{T\}}=\TF\{-T\}=-\TF\{T\}$, es decir, $\TF\{T\}$ es impar. Aplicado a $T=\sgn$: $S=\TF\{\sgn\}$ es impar; como $\frac{2}{j\xi}$ es impar y $\delta$ es par ($\tilde{\delta}=\delta$), $c\,\delta = S - \frac{2}{j\xi}$ cumple $c\,\delta = \widetilde{c\,\delta} = -c\,\delta \implies 2c\,\delta=0 \implies c=0$.
+
+  \item \textbf{Demostración de $\TF\{1\}=2\pi\delta(\xi)$.}
+  Usamos la definición de TF generalizada y la ecuación de síntesis de $\varphi$ evaluada en $x=0$:
+  \[
+    \prodesc{\TF\{1\}}{\varphi}_s
+    = \prodesc{1}{\Phi}_s
+    = \int_{-\infty}^{\infty} 1\cdot\Phi(\xi)\dif\xi.
+  \]
+  Por la ecuación de síntesis en $x=0$:
+  \[
+    \varphi(0) = \frac{1}{2\pi}\int_{-\infty}^{\infty}\Phi(\xi)\,e^{j\xi\cdot 0}\dif\xi
+               = \frac{1}{2\pi}\int_{-\infty}^{\infty}\Phi(\xi)\dif\xi
+    \;\Longrightarrow\;
+    \int_{-\infty}^{\infty}\Phi(\xi)\dif\xi = 2\pi\varphi(0).
+  \]
+  Sustituyendo arriba: $\prodesc{\TF\{1\}}{\varphi}_s = 2\pi\varphi(0) = \prodesc{2\pi\delta}{\varphi}_s$, es decir, $\TF\{1\}=2\pi\delta(\xi)$.
+\end{enumerate}
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación por paridad de $U(\xi)$:} $u(x)$ es real con parte par $\frac12$ y parte impar $\frac12\sgn(x)$. Por simetría de la TF de señales reales, la parte par genera la parte \emph{real y par} de $U(\xi)$ ($\pi\delta(\xi)$), y la parte impar genera la parte \emph{imaginaria e impar} de $U(\xi)$ ($\frac{1}{j\xi}=-j\frac{1}{\xi}$). Todo encaja.
+  \item \emph{Comprobación por el límite exponencial:} para $\varepsilon>0$, $\TF\{e^{-\varepsilon x}u(x)\}=\frac{1}{\varepsilon+j\xi}=\frac{\varepsilon}{\varepsilon^2+\xi^2}+\frac{-j\xi}{\varepsilon^2+\xi^2}$. Cuando $\varepsilon\to 0^+$, el primer sumando (núcleo de Poisson de área $\pi$) tiende a $\pi\delta(\xi)$ y el segundo a $\frac{1}{j\xi}$.
+  \item \emph{Errores típicos:} (i) escribir «$u'=\delta \implies j\xi U=1 \implies U=\frac{1}{j\xi}$» (se pierde el término $\pi\delta(\xi)$ al dividir por $j\xi$ sin añadir $c\,\delta$); (ii) olvidar justificar por qué $\xi D=0 \implies D=c\,\delta$ en el espacio de distribuciones; (iii) no demostrar la propiedad de reflexión antes de usar la imparidad de $\TF\{\sgn\}$.
+\end{itemize}
+\end{solucion}
+
+% ---------------------------------------------------------------------
+% JULIO 2023 (DATOS) — EJERCICIO 3 (NO CONSERVADO)
+% ---------------------------------------------------------------------
+\begin{nota}[Ejercicio 3 (Práctica, 3,5 p) --- Enunciado no conservado]
+El enunciado original del Ejercicio~3 de la convocatoria de Julio 2023 (Datos), correspondiente a un problema extenso de variable discreta (valorado en $3{,}5$ puntos), no se conserva en las copias originales recopiladas del examen.
+\end{nota}
+
+% ---------------------------------------------------------------------
+% JULIO 2023 (DATOS) — EJERCICIO 4 (Práctica, 1,5 p · Tema 7)
+% ---------------------------------------------------------------------
+\begin{ejercicio}[Examen]{Convocatoria Julio 2023 (Datos), Ej.\ 4 (Práctica, 1,5 p · Tema~\ref{cap:tema07})}
+\label{exap:jul23d-4}
+Calcule la Transformada de Fourier de la señal compleja $f(x)=f_R(x)+j\,f_I(x)$, cuya parte real y cuya parte imaginaria son las poligonales de las gráficas siguientes (valen $0$ fuera de los tramos dibujados):
+\begin{itemize}
+  \item $f_R$: $(-5,0)\to(-4,1)$, salto a $(-4,0)$, $\to(-2,2)\to(0,0)$, salto a $(0,1)$, $\to(1,0)$;
+  \item $f_I$: salto en $x=0$ de $0$ a $2$, $(0,2)\to(1,2)\to(2,1)\to(4,1)\to(5,2)\to(6,2)$, salto a $(6,0)$.
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}
+  \begin{axis}[senal, width=6.6cm, height=3.5cm, xmin=-6, xmax=2, ymin=-0.4, ymax=2.6,
+    xlabel={$x$}, ylabel={$f_R(x)$}, xtick={-5,-4,-2,0,1}, ytick={1,2}]
+    \addplot coordinates {(-6,0) (-5,0) (-4,1) (-4,0) (-2,2) (0,0) (0,1) (1,0) (2,0)};
+  \end{axis}
+\end{tikzpicture}\hspace{0.4cm}
+\begin{tikzpicture}
+  \begin{axis}[senal, width=6.6cm, height=3.5cm, xmin=-1, xmax=7.2, ymin=-0.4, ymax=2.6,
+    xlabel={$x$}, ylabel={$f_I(x)$}, xtick={1,2,4,5,6}, ytick={1,2}]
+    \addplot coordinates {(-1,0) (0,0) (0,2) (1,2) (2,1) (4,1) (5,2) (6,2) (6,0) (7,0)};
+  \end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+
+\begin{solucion}
+\textbf{1. Cómo leer el enunciado y elegir la estrategia.}
+Nos piden la TF de una señal \emph{compleja} $f(x)=f_R(x)+j\,f_I(x)$ cuyas componentes real e imaginaria son funciones lineales a trozos (poligonales) con soporte compacto y algunos saltos.
+\begin{itemize}
+  \item \textbf{Descartar la integración por tramos:} integrar $\int x\,e^{-j\xi x}\dif x$ por partes sobre nueve intervalos distintos lleva demasiado tiempo y es casi garantía de algún error de signo.
+  \item \textbf{Método ganador: segunda derivada generalizada.} Como $f_R$ y $f_I$ son lineales a trozos, sus derivadas segundas generalizadas $f_R''$ y $f_I''$ se reducen exclusivamente a una suma finita de impulsos $\delta(x-x_k)$ y dobletes $\delta'(x-x_k)$:
+  \begin{itemize}
+    \item Cada \textbf{salto} $\Delta_k = f(x_k^+)-f(x_k^-)$ aporta $\Delta_k\,\delta(x-x_k)$ a $f'$, y por tanto $\Delta_k\,\delta'(x-x_k)$ a $f''$.
+    \item Cada \textbf{cambio de pendiente} $\Delta m_k = m_k^+ - m_k^-$ en un vértice $x_k$ aporta $\Delta m_k\,\delta(x-x_k)$ a $f''$.
+  \end{itemize}
+  Después basta transformar con $\delta^{(n)}(x-x_k)\leftrightarrow (j\xi)^n e^{-j\xi x_k}$ y dividir por $(j\xi)^2=-\xi^2$ para $\xi\neq 0$.
+  \item \textbf{Cuidado con $\xi=0$ y con el factor $j$:} al dividir por $-\xi^2$, la fórmula deja indeterminado el punto $\xi=0$. Siempre hay que calcular $F_R(0)=\int f_R$ y $F_I(0)=\int f_I$ (áreas elementales) tanto para completar el resultado como para comprobar la fórmula mediante Taylor. Además, por linealidad, $F(\xi)=\TF\{f_R\}+j\,\TF\{f_I\}$ (como $f$ es compleja, $F$ \emph{no} tiene simetría hermítica).
+\end{itemize}
+
+\textbf{2. Plan de resolución.}
+\begin{enumerate}
+  \item Analizar todos los tramos, pendientes y saltos de $f_R(x)$ en una tabla ordenada de izquierda a derecha, escribir $f_R''(x)$ y obtener $F_R(\xi)=\TF\{f_R\}$ para $\xi\neq 0$.
+  \item Repetir exactamente el mismo procedimiento sistemático para $f_I(x)$ y obtener $F_I(\xi)=\TF\{f_I\}$ para $\xi\neq 0$.
+  \item Combinar $F(\xi)=F_R(\xi)+j\,F_I(\xi)$, calcular explícitamente $F(0)=F_R(0)+j\,F_I(0)$ por áreas y verificar que $\lim_{\xi\to 0}F_R(\xi)=F_R(0)$ y $\lim_{\xi\to 0}F_I(\xi)=F_I(0)$ desarrollando en serie de Taylor hasta orden $2$.
+\end{enumerate}
+
+\textbf{3. Desarrollo paso a paso.}
+
+\textbf{Paso 1: Transformada de la parte real $f_R(x)$.}
+Recorremos los intervalos de $f_R(x)$ de izquierda a derecha calculando la pendiente $m=\frac{\Delta y}{\Delta x}$ en cada tramo:
+\begin{itemize}
+  \item $(-\infty,-5)$: constante $0 \implies m=0$.
+  \item $(-5,-4)$: de $(-5,0)$ a $(-4,1) \implies m = \frac{1-0}{-4-(-5)} = +1$.
+  \item $(-4,-2)$: de $(-4,0)$ a $(-2,2) \implies m = \frac{2-0}{-2-(-4)} = +1$.
+  \item $(-2,0)$: de $(-2,2)$ a $(0,0) \implies m = \frac{0-2}{0-(-2)} = -1$.
+  \item $(0,1)$: de $(0,1)$ a $(1,0) \implies m = \frac{0-1}{1-0} = -1$.
+  \item $(1,+\infty)$: constante $0 \implies m=0$.
+\end{itemize}
+Resumimos los saltos $\Delta_k=f_R(x_k^+)-f_R(x_k^-)$ y los cambios de pendiente $\Delta m_k = m_k^+ - m_k^-$ en cada punto singular $x_k$:
+\par\medskip
+\begin{center}
+\small
+\begin{tabular}{c c c c c c}
+  \toprule
+  Punto $x_k$ & Salto $\Delta_k$ & $m_k^-$ & $m_k^+$ & $\Delta m_k = m_k^+-m_k^-$ & Aporte a $f_R''(x)$ \\
+  \midrule
+  $-5$ & $0$  & $0$  & $+1$ & $+1$ & $+\delta(x+5)$ \\
+  $-4$ & $-1$ & $+1$ & $+1$ & $0$  & $-\delta'(x+4)$ \\
+  $-2$ & $0$  & $+1$ & $-1$ & $-2$ & $-2\delta(x+2)$ \\
+  $0$  & $+1$ & $-1$ & $-1$ & $0$  & $+\delta'(x)$ \\
+  $1$  & $0$  & $-1$ & $0$  & $+1$ & $+\delta(x-1)$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+Obsérvese un detalle fino en $x=-4$ y $x=0$: aunque hay salto, la pendiente a izquierda y derecha coincide ($+1$ en $x=-4$, $-1$ en $x=0$), por lo que $\Delta m_k=0$ y en esos puntos solo aparece $\delta'$ (sin $\delta$). Así, la primera y la segunda derivada generalizadas son:
+\begin{align*}
+  f_R'(x)  &= \rect(x+\tfrac{9}{2}) - \delta(x+4) + \rect\!\left(\frac{x+3}{2}\right) - \rect\!\left(\frac{x+1}{2}\right) + \delta(x) - \rect(x-\tfrac{1}{2}),\\
+  f_R''(x) &= \delta(x+5) - \delta'(x+4) - 2\delta(x+2) + \delta'(x) + \delta(x-1).
+\end{align*}
+Aplicamos la Transformada de Fourier usando $\TF\{f_R''\}=(j\xi)^2 F_R(\xi) = -\xi^2 F_R(\xi)$ junto con $\delta(x-x_k)\leftrightarrow e^{-j\xi x_k}$ y $\delta'(x-x_k)\leftrightarrow j\xi\,e^{-j\xi x_k}$:
+\[
+  -\xi^2 F_R(\xi) = e^{j5\xi} - j\xi\,e^{j4\xi} - 2e^{j2\xi} + j\xi + e^{-j\xi}.
+\]
+Despejando $F_R(\xi)$ para $\xi\neq 0$:
+\[
+  \boxed{F_R(\xi) = -\frac{1}{\xi^2}\Bigl[e^{j5\xi} - j\xi\,e^{j4\xi} - 2e^{j2\xi} + j\xi + e^{-j\xi}\Bigr], \qquad \xi\neq 0.}
+\]
+
+\textbf{Paso 2: Transformada de la parte imaginaria $f_I(x)$.}
+Recorremos los intervalos de $f_I(x)$ de izquierda a derecha:
+\begin{itemize}
+  \item $(-\infty,0)$: $0 \implies m=0$.
+  \item $(0,1)$: constante $2 \implies m=0$.
+  \item $(1,2)$: de $(1,2)$ a $(2,1) \implies m = \frac{1-2}{2-1} = -1$.
+  \item $(2,4)$: constante $1 \implies m=0$.
+  \item $(4,5)$: de $(4,1)$ a $(5,2) \implies m = \frac{2-1}{5-4} = +1$.
+  \item $(5,6)$: constante $2 \implies m=0$.
+  \item $(6,+\infty)$: $0 \implies m=0$.
+\end{itemize}
+Construimos la tabla de saltos y cambios de pendiente para $f_I(x)$:
+\par\medskip
+\begin{center}
+\small
+\begin{tabular}{c c c c c c}
+  \toprule
+  Punto $x_k$ & Salto $\Delta_k$ & $m_k^-$ & $m_k^+$ & $\Delta m_k = m_k^+-m_k^-$ & Aporte a $f_I''(x)$ \\
+  \midrule
+  $0$ & $+2$ & $0$  & $0$  & $0$  & $+2\delta'(x)$ \\
+  $1$ & $0$  & $0$  & $-1$ & $-1$ & $-\delta(x-1)$ \\
+  $2$ & $0$  & $-1$ & $0$  & $+1$ & $+\delta(x-2)$ \\
+  $4$ & $0$  & $0$  & $+1$ & $+1$ & $+\delta(x-4)$ \\
+  $5$ & $0$  & $+1$ & $0$  & $-1$ & $-\delta(x-5)$ \\
+  $6$ & $-2$ & $0$  & $0$  & $0$  & $-2\delta'(x-6)$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+Por tanto, la segunda derivada generalizada de $f_I$ es:
+\[
+  f_I''(x) = 2\delta'(x) - \delta(x-1) + \delta(x-2) + \delta(x-4) - \delta(x-5) - 2\delta'(x-6).
+\]
+Transformando término a término y usando $\TF\{f_I''\}=-\xi^2 F_I(\xi)$:
+\[
+  -\xi^2 F_I(\xi) = 2j\xi - e^{-j\xi} + e^{-j2\xi} + e^{-j4\xi} - e^{-j5\xi} - 2j\xi\,e^{-j6\xi}.
+\]
+Despejando $F_I(\xi)$ para $\xi\neq 0$:
+\[
+  \boxed{F_I(\xi) = -\frac{1}{\xi^2}\Bigl[2j\xi - e^{-j\xi} + e^{-j2\xi} + e^{-j4\xi} - e^{-j5\xi} - 2j\xi\,e^{-j6\xi}\Bigr], \qquad \xi\neq 0.}
+\]
+
+\textbf{Paso 3: Ensamblaje de $F(\xi)$ y valor exacto en $\xi=0$.}
+Por linealidad de la Transformada de Fourier,
+\[
+  \boxed{F(\xi) = F_R(\xi) + j\,F_I(\xi) \quad (\xi\neq 0).}
+\]
+Para completar la definición en $\xi=0$, calculamos $F(0)=\int_{-\infty}^{\infty}f(x)\dif x = F_R(0)+j\,F_I(0)$ sumando las áreas geométricas elementales bajo cada gráfica:
+\begin{itemize}
+  \item \emph{Área de $f_R$:} tres triángulos, en $[-5,-4]$ (base $1$, altura $1$, área $\frac12$), en $[-4,0]$ (base $4$, altura $2$, área $4$) y en $[0,1]$ (base $1$, altura $1$, área $\frac12$):
+  \[
+    F_R(0) = \frac{1}{2} + 4 + \frac{1}{2} = 5.
+  \]
+  \item \emph{Área de $f_I$:} en $[0,1]$ rectángulo de área $2$; en $[1,2]$ trapecio de área $\frac{2+1}{2}=\frac32$; en $[2,4]$ rectángulo de área $2\cdot 1=2$; en $[4,5]$ trapecio de área $\frac{1+2}{2}=\frac32$; en $[5,6]$ rectángulo de área $2$:
+  \[
+    F_I(0) = 2 + \frac{3}{2} + 2 + \frac{3}{2} + 2 = 9.
+  \]
+\end{itemize}
+En consecuencia,
+\[
+  \boxed{F(0) = 5 + 9j.}
+\]
+
+\textbf{4. Comprobación rápida de examen y errores típicos.}
+\begin{itemize}
+  \item \emph{Comprobación de oro por Taylor en $\xi\to 0$:} como $f_R$ y $f_I$ tienen soporte acotado, $F_R(\xi)$ y $F_I(\xi)$ son continuas en $\xi=0$, así que en cada corchete los términos de orden $0$ y $1$ deben anularse exactamente y el coeficiente de $\xi^2$ debe ser $-F_R(0)=-5$ y $-F_I(0)=-9$. Usando $e^{ja\xi}=1+ja\xi-\frac{a^2}{2}\xi^2+O(\xi^3)$:
+  \begin{itemize}
+    \item En el corchete de $F_R$:
+    \begin{align*}
+      \text{Orden } \xi^0 &: \; 1 - 0 - 2 + 0 + 1 = 0, \;\checkmark\\
+      \text{Orden } j\xi &: \; 5 - 1 - 4 + 1 - 1 = 0, \;\checkmark\\
+      \text{Orden } \xi^2 &: \; -\frac{25}{2} + 4 + 4 + 0 - \frac{1}{2} = -13 + 8 = -5 \;\Longrightarrow\; \lim_{\xi\to 0} F_R(\xi) = -\frac{-5}{1} = 5. \;\checkmark
+    \end{align*}
+    \item En el corchete de $F_I$:
+    \begin{align*}
+      \text{Orden } \xi^0 &: \; 0 - 1 + 1 + 1 - 1 - 0 = 0, \;\checkmark\\
+      \text{Orden } j\xi &: \; 2 + 1 - 2 - 4 + 5 - 2 = 0, \;\checkmark\\
+      \text{Orden } \xi^2 &: \; 0 + \frac{1}{2} - 2 - 8 + \frac{25}{2} - 12 = 13 - 22 = -9 \;\Longrightarrow\; \lim_{\xi\to 0} F_I(\xi) = -\frac{-9}{1} = 9. \;\checkmark
+    \end{align*}
+  \end{itemize}
+  Esta comprobación detecta al instante cualquier signo cambiado, exponente equivocado o salto olvidado.
+  \item \emph{Errores típicos:} (i) confundir el signo del exponente en $\delta(x+5)\leftrightarrow e^{+j5\xi}$ (desplazamiento hacia la izquierda lleva signo $+$ en la exponencial); (ii) dividir por $+\xi^2$ en vez de $(j\xi)^2=-\xi^2$; (iii) escribir $F(\xi)=\Re\{F\}+j\Im\{F\}$ creyendo que $F_R$ es $\Re\{F\}$ y $F_I$ es $\Im\{F\}$ (falso: tanto $F_R=\TF\{f_R\}$ como $F_I=\TF\{f_I\}$ son funciones \emph{complejas}, porque $f_R$ y $f_I$ no son pares).
+\end{itemize}
+\end{solucion}

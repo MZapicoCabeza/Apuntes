@@ -1,0 +1,1825 @@
+% =====================================================================
+% tema09.tex — Señales periódicas: DSF en variable discreta (VD)
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Señales periódicas: el desarrollo en serie de Fourier (VD)}
+\label{cap:tema09}
+
+\begin{quote}\itshape
+\textbf{Objetivos del tema.} Al terminar este capítulo el estudiante será capaz de:
+(i) demostrar la ortogonalidad y completitud del conjunto finito $\{e^{jm\Omega_0 n}\}_{m=0}^{N_0-1}$ en $\Desp(N_0)$ y comprender por qué el DSF en variable discreta carece de problemas de convergencia y de fenómeno de Gibbs;
+(ii) calcular coeficientes $a(m)$ y reconstruir señales $x_0(n)$ por inspección (respetando la periodicidad módulo $N_0$), análisis directo, forma trigonométrica ($N_0$ par e impar) y propiedades operacionales (relleno con ceros, convolución periódica, producto, primera diferencia, Parseval y autodualidad);
+(iii) reconstruir secuencias de mínima energía a partir de restricciones espectrales y de Parseval;
+y (iv) determinar la respuesta en régimen permanente de cualquier SLI discreto (dado por $h(n)$, $H(\Omega)$ o ecuación en diferencias) ante entradas periódicas mediante $b(m)=a(m)H(m\Omega_0)$.
+\end{quote}
+
+% =====================================================================
+\section{Exponenciales imaginarias como funciones base en \texorpdfstring{$\Desp(N_0)$}{D(N0)}}
+\label{sec:tema09-base}
+
+En este capítulo trasladamos el Desarrollo en Serie de Fourier (Tema~\ref{cap:tema06}) al espacio $\Desp(N_0)$ de secuencias periódicas de periodo $N_0\in\Z^+$. Recordemos del Tema~\ref{cap:tema08} la estructura algebraica de $\Desp(N_0)$:
+\[
+  \prodesc{x_0(n)}{y_0(n)} = \sum_{n=\per{N_0}} x_0(n)\,y_0^*(n), \qquad
+  \norma{x_0(n)}^2 = \prodesc{x_0}{x_0}, \qquad
+  d(x_0,y_0) = \norma{x_0-y_0},
+\]
+así como la convolución periódica $(x_0\convc y_0)(n)=\sum_{k=\per{N_0}} x_0(k)\,y_0(n-k)\in\Desp(N_0)$ (denotada también $*$ en las diapositivas cuando no hay ambigüedad con la convolución lineal).
+
+La diferencia más profunda frente a la variable continua ($\Pesp(X_0)$, que era de dimensión infinita) es que $\Desp(N_0)$ tiene \textbf{dimensión finita igual a $N_0$}: toda señal queda determinada de forma única por $N_0$ muestras consecutivas. Por ello, cualquier base de $\Desp(N_0)$ consta exactamente de $N_0$ señales.
+
+\subsection{Doble periodicidad, ortogonalidad y completitud de la base}
+
+Fijada la pulsación fundamental $\Omega_0 = \frac{2\pi}{N_0}$, consideramos la familia de exponenciales imaginarias armónicamente relacionadas:
+\[
+  \phi(n;m) = e^{jm\Omega_0 n} = e^{j m\frac{2\pi}{N_0}n}, \qquad n,m\in\Z.
+\]
+Esta familia presenta una \textbf{doble periodicidad} de periodo $N_0$, tanto en el índice temporal $n$ como en el índice armónico $m$:
+\[
+  \phi(n+N_0; m) = e^{jm\frac{2\pi}{N_0}(n+N_0)} = \phi(n;m), \qquad
+  \phi(n; m+N_0) = e^{j(m+N_0)\frac{2\pi}{N_0}n} = \phi(n;m).
+\]
+En consecuencia, \textbf{solo existen $N_0$ exponenciales armónicas distintas}, correspondientes a cualquier conjunto de $N_0$ enteros consecutivos de $m$ (habitualmente $m\in\{0,1,\dots,N_0-1\}$ o un rango centrado en $0$).
+
+\begin{teorema}{Ortogonalidad y completitud de la base exponencial en $\Desp(N_0)$}{ortogonalidad-dsf-vd}
+Con $\Omega_0=\frac{2\pi}{N_0}$, las funciones $\phi(n;m)=e^{jm\Omega_0 n}$ satisfacen la relación de ortogonalidad
+\begin{equation}
+  \destacar{
+    \prodesc{\phi(n;m_1)}{\phi(n;m_2)} = \sum_{n=\per{N_0}} e^{j(m_1-m_2)\Omega_0 n}
+    = \begin{cases} N_0, & \text{si } m_1-m_2 = kN_0\ (k\in\Z),\\ 0, & \text{en otro caso.} \end{cases}
+  }
+  \label{eq:tema09-ortog}
+\end{equation}
+En particular, el conjunto $\{\phi(n;m)\}_{m=0}^{N_0-1}$ forma una \textbf{base ortogonal completa} de $\Desp(N_0)$ con norma al cuadrado $\norma{\phi(\cdot;m)}^2=N_0$.
+\end{teorema}
+
+\begin{demostracion}
+Sea $r = m_1 - m_2 \in \Z$. Como el sumando es periódico de periodo $N_0$ en $n$, podemos sumar sobre $n=0,1,\dots,N_0-1$:
+\[
+  \prodesc{\phi(n;m_1)}{\phi(n;m_2)} = \sum_{n=0}^{N_0-1} \left(e^{j r\frac{2\pi}{N_0}}\right)^n.
+\]
+\begin{itemize}
+  \item Si $r=kN_0$ ($k\in\Z$), la razón vale $e^{j2\pi k}=1$, por lo que la suma de $N_0$ unos es exactamente $N_0$.
+  \item Si $r$ no es múltiplo de $N_0$, la razón $\alpha = e^{j2\pi r/N_0}\neq 1$. Por la fórmula de la serie geométrica finita~\eqref{eq:tema08-geom-fin}:
+  \[
+    \sum_{n=0}^{N_0-1} \alpha^n = \frac{1-\alpha^{N_0}}{1-\alpha} = \frac{1-e^{j2\pi r}}{1-e^{j2\pi r/N_0}} = \frac{1-1}{1-e^{j2\pi r/N_0}} = 0.
+  \]
+\end{itemize}
+Los $N_0$ vectores $\{\phi(\cdot;m)\}_{m=0}^{N_0-1}$ son mutuamente ortogonales y no nulos, luego son linealmente independientes. Al coincidir su número con $\dim\Desp(N_0)=N_0$, constituyen automáticamente una base completa de $\Desp(N_0)$.
+\end{demostracion}
+
+\subsection{Ecuaciones de análisis y síntesis del DSF en variable discreta}
+
+Proyectando cualquier señal $x_0(n)\in\Desp(N_0)$ sobre la base ortogonal $\{\phi(\cdot;m)\}$ mediante $a(m)=\frac{1}{\norma{\phi(\cdot;m)}^2}\prodesc{x_0}{\phi(\cdot;m)}$ (corrigiendo la errata del índice de suma $n\to m$ de la diapositiva 4/23 de \texttt{Tema9\_jm.pdf}), se obtiene la definición del DSF discreto.
+
+\begin{definicion}{Desarrollo en Serie de Fourier en variable discreta (DSF VD)}{dsf-vd}
+Dada una secuencia periódica $x_0(n)\in\Desp(N_0)$ de periodo $N_0$ ($\Omega_0=\frac{2\pi}{N_0}$), su \textbf{Desarrollo en Serie de Fourier} viene dado por el par de ecuaciones:
+\begin{align}
+  \destacar{a(m) = \DSF\{x_0(n)\} = \frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)\,e^{-jm\Omega_0 n}} &&\text{(ecuación de análisis),} \label{eq:tema09-analisis}\\
+  \destacar{x_0(n) = \DSF^{-1}\{a(m)\} = \sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}} &&\text{(ecuación de síntesis).} \label{eq:tema09-sintesis}
+\end{align}
+Los coeficientes espectrales forman a su vez una secuencia \textbf{periódica de periodo $N_0$}:
+\[
+  \destacar{a(m+N_0) = a(m), \qquad \forall m\in\Z,}
+\]
+de modo que el operador DSF discreto es una \textbf{biyección entre el mismo espacio} $\Desp(N_0)$ consigo mismo (Figura~\ref{fig:tema09-operador}).
+\end{definicion}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Latex, color=tinta,
+  esp/.style={draw=cazul!75, fill=cazul!6, rounded corners=4pt, thick, minimum width=2.8cm, minimum height=1.1cm, align=center, font=\small}]
+  \node[esp] (T) {$\Desp(N_0)$\\[-2pt]\scriptsize Dominio de $n$: $x_0(n)$};
+  \node[esp, right=3.8cm of T] (F) {$\Desp(N_0)$\\[-2pt]\scriptsize Dominio de $m$: $a(m)$};
+  \draw[->, thick, cazul] ([yshift=6pt]T.east) -- node[above, font=\footnotesize\bfseries, text=cazul] {$\DSF$ (análisis, $\frac{1}{N_0}$)} ([yshift=6pt]F.west);
+  \draw[->, thick, crosa] ([yshift=-6pt]F.west) -- node[below, font=\footnotesize\bfseries, text=crosa] {$\DSF^{-1}$ (síntesis)} ([yshift=-6pt]T.east);
+\end{tikzpicture}
+\caption{El DSF en variable discreta mapea de forma biyectiva e invertible el espacio $\Desp(N_0)$ sobre sí mismo, lo que explica su autodualidad.}
+\label{fig:tema09-operador}
+\end{figure}
+
+\subsection{Forma trigonométrica para señales reales (\texorpdfstring{$N_0$}{N0} impar frente a \texorpdfstring{$N_0$}{N0} par)}
+
+Si $x_0(n)$ es real, sus coeficientes satisfacen la simetría hermítica $a(-m)=a^*(m)$ (y por periodicidad $a(N_0-m)=a^*(m)$). Emparejando cada armónico $+m$ con $-m$ en la suma de síntesis se obtiene la \textbf{forma trigonométrica real}, con una distinción clave según la paridad de $N_0$:
+\begin{itemize}
+  \item \textbf{$N_0$ impar ($N_0=2L+1$):} además de $a(0)\in\R$, hay $L=\frac{N_0-1}{2}$ pares conjugados:
+  \[
+    x_0(n) = a(0) + 2\sum_{m=1}^{(N_0-1)/2}\abs{a(m)}\cos\!\bigl(m\Omega_0 n + \arg a(m)\bigr).
+  \]
+  \item \textbf{$N_0$ par ($N_0=2L$):} el armónico central $m=\frac{N_0}{2}$ cumple $a(N_0/2)=a^*(-N_0/2)=a^*(N_0/2)\in\R$ y aporta un término real solitario $a(N_0/2)\,e^{j\pi n}=a(N_0/2)(-1)^n$ (\textbf{frecuencia de Nyquist}):
+  \[
+    x_0(n) = a(0) + 2\sum_{m=1}^{N_0/2-1}\abs{a(m)}\cos\!\bigl(m\Omega_0 n + \arg a(m)\bigr) + a\!\left(\frac{N_0}{2}\right)(-1)^n.
+  \]
+\end{itemize}
+
+% =====================================================================
+\section{Criterios de convergencia}
+\label{sec:tema09-convergencia}
+
+En las diapositivas oficiales (\texttt{Tema9\_jm.pdf}, diapositiva 8/23), la sección de criterios de convergencia aparece intencionadamente en blanco por una razón matemática contundente: a diferencia del DSF en variable continua (que involucraba una serie infinita y exigía condiciones de Dirichlet o convergencia en $\Ldos$, sufriendo el fenómeno de Gibbs en las discontinuidades), la ecuación de síntesis~\eqref{eq:tema09-sintesis} del DSF discreto es una \textbf{suma finita de exactamente $N_0$ términos}.
+
+Por consiguiente:
+\begin{enumerate}
+  \item \textbf{Convergencia exacta universal:} para \emph{toda} secuencia $x_0(n)\in\Desp(N_0)$ (con muestras finitas), la serie de Fourier discreta existe y converge puntualmente con igualdad estricta $x_0(n)=\sum_{m=\per{N_0}}a(m)e^{jm\Omega_0 n}$ en cada entero $n\in\Z$.
+  \item \textbf{Ausencia de fenómeno de Gibbs:} no existen discontinuidades ni sobreoscilaciones al incluir los $N_0$ armónicos (si se trunca la suma a $M<N_0$ armónicos, la proyección ortogonal minimiza el error cuadrático medio en $\Desp(N_0)$, pero al alcanzar $M=N_0$ el error se anula idénticamente).
+\end{enumerate}
+
+\begin{nota}[Clave de examen: ¿cuándo se usa el DSF-VD y qué criterios de convergencia tiene?]
+Es una pregunta teórica recurrente (Ejercicio~\ref{ej:tema09-ex-j24d-2}). La respuesta completa tiene tres piezas: (1) se aplica a \emph{toda} $x_0(n)\in\Desp(N_0)$, sin ninguna hipótesis adicional (ni sumabilidad, ni acotación, ni continuidad, que en VD no tiene sentido); (2) la síntesis es una \textbf{suma finita de $N_0$ términos}, luego converge \textbf{siempre y exactamente} en cada $n$; (3) por tanto \textbf{no hay condiciones de Dirichlet ni fenómeno de Gibbs}, en contraste explícito con el DSF en VC (serie infinita: convergencia en $L^2(X_0)$, puntual con Dirichlet y sobreoscilación de $\approx 9\text{\,\%}$ en los saltos). Responder «se cumplen las condiciones de Dirichlet» o hablar de Gibbs en VD se penaliza.
+\end{nota}
+
+% =====================================================================
+\section{Propiedades del DSF en variable discreta}
+\label{sec:tema09-propiedades}
+
+\begin{propiedad}{Propiedades operacionales del DSF en variable discreta}{prop-dsf-vd}
+Sean $x_0(n)\longleftrightarrow a(m)$ e $y_0(n)\longleftrightarrow b(m)$ dos pares DSF del mismo periodo $N_0$ ($\Omega_0=2\pi/N_0$). Se verifican las 14 propiedades recogidas en la Tabla~\ref{tab:tema09-propiedades}.
+\end{propiedad}
+
+\begin{table}[htbp]
+\centering
+\caption{Propiedades fundamentales del DSF en variable discreta para señales $x_0, y_0\in\Desp(N_0)$ ($\Omega_0=2\pi/N_0$).}
+\label{tab:tema09-propiedades}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.33}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Propiedad} & \textbf{Secuencia periódica ($n$)} & \textbf{Coeficientes DSF ($m$)} \\
+\midrule
+Linealidad & $\alpha x_0(n)+\beta y_0(n)$ & $\alpha a(m)+\beta b(m)$ \\
+Desplazamiento en $n$ & $x_0(n-n_0)$ & $a(m)\,e^{-jm\Omega_0 n_0}$ \\
+Modulación exponencial & $x_0(n)\,e^{jM\Omega_0 n}$ & $a(m-M)$ \\
+Conjugación & $x_0^*(n)$ & $a^*(-m)$ \\
+Reflexión & $x_0(-n)$ & $a(-m)$ \\
+Relleno con ceros (per. $pN_0$) & $x_{(p)}(n)=\begin{cases}x_0(n/p), & p\mid n\\ 0, & p\nmid n\end{cases}$ & $\dfrac{1}{p}\,a(m)$ \quad (periodo $pN_0$) \\
+Convolución periódica & $(x_0\convc y_0)(n)=\sum_{k=\per{N_0}} x_0(k)\,y_0(n-k)$ & $N_0\,a(m)\,b(m)$ \\
+Producto (modulación) & $x_0(n)\,y_0(n)$ & $(a\convc b)(m)=\sum_{k=\per{N_0}} a(k)\,b(m-k)$ \\
+Primera diferencia & $x_0(n)-x_0(n-1)$ & $\bigl(1-e^{-jm\Omega_0}\bigr)\,a(m)$ \\
+Suma acumulativa ($a(0)=0$) & $y_0(n)=\sum_{k=-\infty}^{n} x_0(k)$ & $\dfrac{a(m)}{1-e^{-jm\Omega_0}}$ \quad ($m\neq kN_0$) \\
+Producto escalar & $\prodesc{x_0(n)}{y_0(n)}$ & $N_0\prodesc{a(m)}{b(m)}$ \\
+Señal real & $x_0(n)\in\R$ & $a(m)=a^*(-m)$ \\
+Señal par & $x_0(-n)=x_0(n)$ & $a(-m)=a(m)$ \\
+Señal impar & $x_0(-n)=-x_0(n)$ & $a(-m)=-a(m)$ \quad ($a(0)=0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{demostracion}
+La linealidad se deduce de la linealidad de la suma finita~\eqref{eq:tema09-analisis}; el desplazamiento $r=n-n_0$, la modulación exponencial $e^{-j(m-M)\Omega_0 n}$, la conjugación, la reflexión $r=-n$ y las simetrías real/par/impar se obtienen sustituyendo directamente en~\eqref{eq:tema09-analisis} y reindexando el periodo $\per{N_0}$. Para las restantes:
+\begin{itemize}
+  \item \emph{Convolución periódica y producto:} en $(x_0\convc y_0)(n)$, el cambio $q=n-k$ factoriza la suma doble en $\frac{1}{N_0}\bigl(N_0 a(m)\bigr)\bigl(N_0 b(m)\bigr)=N_0 a(m)b(m)$. En $x_0(n)y_0(n)$, sustituir $x_0(n)=\sum_{k=\per{N_0}} a(k)e^{jk\Omega_0 n}$ en~\eqref{eq:tema09-analisis} produce $\sum_{k=\per{N_0}} a(k)b(m-k)$ \textit{(corrigiendo la errata $b(k-m)$ de la diapositiva 9/23 de \texttt{Tema9\_jm.pdf}, que daría $c(-m)$ si $b$ no es par)}.
+  \item \emph{Primera diferencia y suma acumulativa:} por linealidad y desplazamiento, $x_0(n)-x_0(n-1)\leftrightarrow(1-e^{-jm\Omega_0})a(m)$. Inversamente, una secuencia acumulada $y_0(n)$ que satisfaga $y_0(n)-y_0(n-1)=x_0(n)$ (p.~ej. $y_0(n)=\sum_{k=n_0}^{n}x_0(k)+C$, escrita simbólicamente $\sum_{k=-\infty}^{n}x_0(k)$ corrigiendo el límite inferior $k=\infty$ de la diapositiva 9/23) es periódica de periodo $N_0$ si y solo si $y_0(n+N_0)-y_0(n)=\sum_{k=n+1}^{n+N_0}x_0(k)=N_0 a(0)=0$, es decir, $a(0)=0$; en tal caso $(1-e^{-jm\Omega_0})b(m)=a(m)$ determina $b(m)=\frac{a(m)}{1-e^{-jm\Omega_0}}$ para todo $m\neq kN_0$ (quedando $b(kN_0)=b(0)$ fijado por el valor medio $C$ de $y_0$).
+\end{itemize}
+El relleno con ceros, el producto escalar y la autodualidad se demuestran a continuación.
+\end{demostracion}
+
+De la tabla, el par que más se usa en los exámenes es el del producto de dos señales del mismo periodo, cuyos coeficientes se obtienen por \textbf{convolución periódica} de los coeficientes:
+\[
+  \destacar{x_0(n)\,y_0(n) \longleftrightarrow c(m) = (a\convc b)(m) = \sum_{k=\per{N_0}} a(k)\,b(m-k).}
+\]
+
+\begin{nota}[Clave de examen: coeficientes de un producto por dos vías]
+Cuando se piden los coeficientes de $z_0=x_0y_0$ «usando los apartados anteriores» y «sin usarlos» (Ejercicio~\ref{ej:tema09-ex-j23-3}), hay que hacer las dos cuentas: (i) convolución periódica $c(m)=\sum_{k=\per{N_0}}a(k)b(m-k)$ (sin factor $N_0$, y reduciendo los índices módulo $N_0$, pues $a$ y $b$ son periódicas); (ii) desarrollo directo del producto (Euler o identidades trigonométricas) y lectura por inspección. Ambas listas de $c(m)$ \textbf{deben coincidir}: si no, hay un error de signo, de índice ($b(k-m)$ en lugar de $b(m-k)$) o un $N_0$ de más.
+\end{nota}
+
+\begin{nota}[Clave de examen: periodo fundamental de sumas y productos]
+Antes de calcular $a(m)$ hay que fijar $N_0$. Para $e^{j\Omega_1 n}$, el periodo fundamental es el menor $N\in\Z^+$ con $\Omega_1N\in2\pi\Z$ (solo existe si $\Omega_1/2\pi\in\Q$). En una suma o producto de sinusoides de periodos $N_1,N_2$, la señal resultante tiene periodo $\operatorname{mcm}(N_1,N_2)$, pero el \emph{fundamental} puede ser menor si algún armónico se cancela: hay que comprobarlo con el desarrollo final. Ejemplo: $1+\cos(\frac\pi3n)$ y $\sin(\frac\pi3n+\frac\pi4)$ tienen $N_0=6$, y su producto contiene los armónicos $m=0,\pm1,\pm2$; el término $m=\pm1$ sobrevive, luego sigue siendo $N_0=6$ (no $3$).
+\end{nota}
+
+\subsection{Teorema de Parseval y propiedad de autodualidad}
+
+\begin{teorema}{Teorema de Parseval y autodualidad del DSF en VD}{parseval-dualidad-vd}
+Para cualesquiera $x_0(n)\longleftrightarrow a(m)$ e $y_0(n)\longleftrightarrow b(m)$ en $\Desp(N_0)$:
+\begin{enumerate}
+  \item \textbf{Identidad de Parseval:} el producto escalar y la energía por periodo se conservan salvo el factor $N_0$:
+  \begin{equation}
+    \destacar{
+      \prodesc{x_0}{y_0} = N_0\prodesc{a}{b}, \qquad
+      E_0[x_0] = \sum_{n=\per{N_0}}\abs{x_0(n)}^2 = N_0\sum_{m=\per{N_0}}\abs{a(m)}^2 = N_0\,E_0[a],
+    }
+    \label{eq:tema09-parseval}
+  \end{equation}
+  es decir, la potencia media es directamente la suma de los módulos al cuadrado de los coeficientes: $\media{P[x_0]}=\frac{1}{N_0}\sum_{n=\per{N_0}}\abs{x_0(n)}^2=\sum_{m=\per{N_0}}\abs{a(m)}^2$.
+
+  \item \textbf{Autodualidad:} el DSF discreto es dual consigo mismo:
+  \begin{equation}
+    \destacar{
+      x_0(n)\longleftrightarrow a(m) \quad\Longleftrightarrow\quad a(n)\longleftrightarrow \frac{1}{N_0}\,x_0(-m).
+    }
+    \label{eq:tema09-dualidad}
+  \end{equation}
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+\begin{enumerate}
+  \item Sustituyendo la síntesis $x_0(n)=\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}$ e $y_0^*(n)=\sum_{r=\per{N_0}} b^*(r)e^{-jr\Omega_0 n}$ (tomando un mismo periodo $\per{N_0}$ para $m$ y $r$, de modo que $\abs{m-r}<N_0$) en el producto escalar y aplicando la ortogonalidad~\eqref{eq:tema09-ortog}:
+  \[
+    \prodesc{x_0}{y_0} = \sum_{m=\per{N_0}}\sum_{r=\per{N_0}} a(m)\,b^*(r)\underbrace{\sum_{n=\per{N_0}} e^{j(m-r)\Omega_0 n}}_{N_0\delta(m-r)}
+    = N_0\sum_{m=\per{N_0}} a(m)\,b^*(m) = N_0\prodesc{a}{b}.
+  \]
+  Haciendo $y_0=x_0$ resulta $E_0[x_0]=N_0 E_0[a]$.
+
+  \item En la ecuación de síntesis $x_0(k)=\sum_{n=\per{N_0}} a(n)e^{jn\Omega_0 k}$, evaluamos en $k=-m$ y dividimos ambos miembros entre $N_0$:
+  \[
+    \frac{1}{N_0}\,x_0(-m) = \frac{1}{N_0}\sum_{n=\per{N_0}} a(n)\,e^{-jm\Omega_0 n} = \DSF\{a(n)\},
+  \]
+  lo que demuestra $a(n)\longleftrightarrow\frac{1}{N_0}x_0(-m)$.
+\end{enumerate}
+\end{demostracion}
+
+\begin{nota}[cuidado con el relleno con ceros frente al escalado continuo]
+Al insertar $p-1$ ceros entre cada dos muestras consecutivas de $x_0(n)\in\Desp(N_0)$ se forma $x_{(p)}(n)\in\Desp(pN_0)$ con pulsación fundamental $\Omega_0'=\frac{2\pi}{pN_0}=\frac{\Omega_0}{p}$. Sus coeficientes son
+\[
+  a_{(p)}(m) = \frac{1}{pN_0}\sum_{n=0}^{pN_0-1} x_{(p)}(n)\,e^{-jm\frac{2\pi}{pN_0}n}
+             = \frac{1}{pN_0}\sum_{r=0}^{N_0-1} x_0(r)\,e^{-jm\frac{2\pi}{N_0}r}
+             = \frac{1}{p}\,a(m).
+\]
+Como $a(m)$ tiene periodo $N_0$, al contemplarlo sobre el nuevo periodo $pN_0$ el espectro original queda \textbf{atenuado por $1/p$ y repetido $p$ veces}.
+\end{nota}
+
+\begin{ejemplo}{Uso de linealidad y mínima energía por Parseval (diapositivas 11--12/23)}{tema09-diap1112}
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Descomposición por linealidad ($N_0=5$):} la secuencia periódica $x_0(n)$ que toma los valores $\{2,2,1,1,2\}$ en $n=-1,0,1,2,3$ puede escribirse como $x_0(n)=\rect_{0,3}(n)+1$ (donde $\rect_{0,3}(n)$ vale $1$ en $n=-1,0,1$ y $0$ en $n=2,3$). Usando el par del tren de pulsos (Sección~\ref{sec:tema09-pares}) y $1\leftrightarrow \sum_k\delta(m-5k)$, se obtiene de inmediato:
+  \[
+    a(m) = \begin{cases}
+      \dfrac{3}{5}+1 = \dfrac{8}{5}, & m\equiv 0\pmod{5},\\[6pt]
+      \dfrac{1}{5}\dfrac{\sin(3\pi m/5)}{\sin(\pi m/5)}, & m\not\equiv 0\pmod{5}.
+    \end{cases}
+  \]
+  \item \textbf{Reconstrucción de la señal de mínima energía ($N_0=6$):} halle $x_0(n)\in\Desp(6)$ sabiendo que $\sum_{n=0}^{5} x_0(n)=2$, $\sum_{n=2}^{7}(-1)^n x_0(n)=1$ y que, entre todas las señales que verifican esas condiciones, $x_0(n)$ posee la \textbf{mínima energía por periodo}.
+
+  \emph{Solución.} Traducimos las dos sumas directamente a coeficientes del DSF (con $\Omega_0=\frac{2\pi}{6}=\frac{\pi}{3}$):
+  \begin{itemize}
+    \item $a(0) = \frac{1}{6}\sum_{n=0}^{5} x_0(n) = \frac{2}{6} = \frac{1}{3}$.
+    \item Como $(-1)^n = e^{-j\pi n} = e^{-j\cdot 3\cdot\frac{2\pi}{6}n}$ y la suma recorre un periodo completo $\{2,\dots,7\}$:
+    \[
+      a(3) = \frac{1}{6}\sum_{n=2}^{7} x_0(n)\,e^{-j3\Omega_0 n} = \frac{1}{6}\sum_{n=2}^{7}(-1)^n x_0(n) = \frac{1}{6}.
+    \]
+  \end{itemize}
+  Por Parseval, $E_0[x_0]=6\bigl(\abs{a(0)}^2+\abs{a(1)}^2+\abs{a(2)}^2+\abs{a(3)}^2+\abs{a(4)}^2+\abs{a(5)}^2\bigr)$. Como $a(0)=\frac{1}{3}$ y $a(3)=\frac{1}{6}$ están fijados, el mínimo de energía se alcanza anulando todos los coeficientes libres: $a(1)=a(2)=a(4)=a(5)=0$. Sintetizando resulta
+  \[
+    \boxed{x_0(n) = a(0) + a(3)\,e^{j3\frac{2\pi}{6}n} = \frac{1}{3} + \frac{1}{6}(-1)^n.}
+  \]
+\end{enumerate}
+\end{ejemplo}
+
+% =====================================================================
+\section{Pares transformados fundamentales}
+\label{sec:tema09-pares}
+
+\subsection{Exponenciales, sinusoides y aliasing modular}
+
+Para la exponencial armónica $x_0(n)=e^{jp\Omega_0 n}$ ($p\in\Z$, $\Omega_0=2\pi/N_0$), por identificación directa con la síntesis y periodicidad en $m$:
+\[
+  e^{jp\Omega_0 n} \longleftrightarrow a(m) = \sum_{k=-\infty}^{\infty} \delta(m - p - kN_0).
+\]
+Aplicando Euler a $\cos(p\Omega_0 n)$ y $\sin(p\Omega_0 n)$ se obtienen sus espectros periódicos:
+\begin{align*}
+  \cos(p\Omega_0 n) &\longleftrightarrow \frac{1}{2}\sum_{k=-\infty}^{\infty}\bigl[\delta(m-p-kN_0)+\delta(m+p-kN_0)\bigr], \\
+  \sin(p\Omega_0 n) &\longleftrightarrow \frac{1}{2j}\sum_{k=-\infty}^{\infty}\bigl[\delta(m-p-kN_0)-\delta(m+p-kN_0)\bigr].
+\end{align*}
+Obsérvese un fenómeno exclusivamente discreto (Figura~\ref{fig:tema09-alias}): cuando $N_0=5$, la señal $\sin(\frac{2\pi}{5}n)$ ($p=1$) tiene rayas en $m\equiv 1$ ($+\frac{1}{2j}=-\frac{j}{2}$) y $m\equiv -1\equiv 4$ ($-\frac{1}{2j}=+\frac{j}{2}$), mientras que $\sin(\frac{6\pi}{5}n)$ ($p=3$) sitúa sus rayas en $m\equiv 3\equiv -2$ ($-\frac{j}{2}$) y $m\equiv -3\equiv 2$ ($+\frac{j}{2}$), reproduciendo exactamente la inversión de signo propia de $\sin(\frac{6\pi}{5}n)=-\sin(\frac{4\pi}{5}n)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.5cm, height=3.4cm,
+  xmin=-5.5, xmax=5.5, ymin=-0.75, ymax=0.75,
+  xlabel={$m$}, ylabel={$\Im\{a(m)\}$},
+  xtick={-5,-4,-3,-2,-1,0,1,2,3,4,5}, ytick={-0.5,0,0.5},
+  title={\scriptsize\color{gris} Espectro de $\sin(\frac{2\pi}{5}n)$ ($p=1,\, N_0=5$)}]
+  \addplot[ycomb, mark=*, mark size=1.6pt, thick, cplot]
+    coordinates {(-5,0) (-4,-0.5) (-3,0) (-2,0) (-1,0.5) (0,0) (1,-0.5) (2,0) (3,0) (4,0.5) (5,0)};
+\end{axis}
+\end{tikzpicture}
+\hspace{0.5cm}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.5cm, height=3.4cm,
+  xmin=-5.5, xmax=5.5, ymin=-0.75, ymax=0.75,
+  xlabel={$m$}, ylabel={$\Im\{a(m)\}$},
+  xtick={-5,-4,-3,-2,-1,0,1,2,3,4,5}, ytick={-0.5,0,0.5},
+  title={\scriptsize\color{gris} Espectro de $\sin(\frac{6\pi}{5}n)$ ($p=3\equiv -2,\, N_0=5$)}]
+  \addplot[ycomb, mark=*, mark size=1.6pt, thick, cplotb]
+    coordinates {(-5,0) (-4,0) (-3,0.5) (-2,-0.5) (-1,0) (0,0) (1,0) (2,0.5) (3,-0.5) (4,0) (5,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Parte imaginaria de $a(m)$ para $\sin(\frac{2\pi}{5}n)$ y $\sin(\frac{6\pi}{5}n)$ ($N_0=5$, diapositivas 16--17/23): al superar $p=N_0/2$, el armónico $m=3$ se repliega en $m=-2$ módulo $5$.}
+\label{fig:tema09-alias}
+\end{figure}
+
+\subsection{Tren de impulsos y tren de pulsos (núcleo de Dirichlet)}
+
+\begin{itemize}
+  \item \textbf{Tren periódico de impulsos} $\delta_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$: tomando el periodo $n\in\{0,\dots,N_0-1\}$, solo sobrevive $n=0$, por lo que
+  \[
+    a(m) = \frac{1}{N_0}\sum_{n=0}^{N_0-1}\delta(n)\,e^{-jm\Omega_0 n} = \frac{1}{N_0}, \qquad \forall m\in\Z
+  \]
+  \textit{(corrigiendo el rango arrastrado en la diapositiva 20/23 de \texttt{Tema9\_jm.pdf})}.
+
+  \item \textbf{Tren periódico de pulsos centrados} $\rect_{0,2N+1}(n)$ ($2N+1<N_0$): vale $1$ en $\abs{n}\le N$ y $0$ en el resto del periodo fundamental.
+  \begin{itemize}
+    \item Si $m=kN_0$ ($k\in\Z$), $e^{-jm\Omega_0 n}=1$ y $a(kN_0)=\frac{2N+1}{N_0}$.
+    \item Si $m\neq kN_0$, sumando la serie geométrica finita desde $n=-N$ hasta $N$ con razón $e^{-jm\Omega_0}\neq 1$:
+    \[
+      a(m) = \frac{1}{N_0}\sum_{n=-N}^{N} e^{-jm\Omega_0 n}
+           = \frac{1}{N_0}\,\frac{e^{jm\Omega_0 N}-e^{-jm\Omega_0(N+1)}}{1-e^{-jm\Omega_0}}
+           = \frac{1}{N_0}\,\frac{e^{jm\Omega_0(N+1/2)}-e^{-jm\Omega_0(N+1/2)}}{e^{jm\Omega_0/2}-e^{-jm\Omega_0/2}}
+           = \frac{1}{N_0}\,\frac{\sin\!\bigl[m\Omega_0(N+\tfrac{1}{2})\bigr]}{\sin(m\Omega_0/2)}.
+    \]
+  \end{itemize}
+  Esta expresión —cociente periódico de senos— es el \textbf{núcleo de Dirichlet} (versión discreta y periódica de la función $\sinc$, ilustrada en la Figura~\ref{fig:tema09-pulsos} para $N_0=5, N=1$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.2cm, height=3.4cm,
+  xmin=-6.5, xmax=6.5, ymin=-0.2, ymax=1.35,
+  xlabel={$n$}, ylabel={$\rect_{0,3}(n)$},
+  xtick={-5,-4,-3,-2,-1,0,1,2,3,4,5}, ytick={0,1},
+  title={\scriptsize\color{gris} Tren de pulsos $\rect_{0,3}(n)$ ($N_0=5,\, N=1$)}]
+  \addplot[ycomb, mark=*, mark size=1.5pt, thick, cplot]
+    coordinates {(-6,1) (-5,1) (-4,1) (-3,0) (-2,0) (-1,1) (0,1) (1,1) (2,0) (3,0) (4,1) (5,1) (6,1)};
+\end{axis}
+\end{tikzpicture}
+\hspace{0.5cm}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.6cm, height=3.4cm,
+  xmin=-6.5, xmax=6.5, ymin=-0.35, ymax=0.8,
+  xlabel={$m$}, ylabel={$a(m)$},
+  xtick={-5,-4,-3,-2,-1,0,1,2,3,4,5}, ytick={-0.2,0,0.2,0.4,0.6},
+  title={\scriptsize\color{gris} Espectro $a(m)=\frac{1}{5}\frac{\sin(3\pi m/5)}{\sin(\pi m/5)}$}]
+  \addplot[ycomb, mark=*, mark size=1.5pt, thick, cplotb]
+    coordinates {(-6,0.3236) (-5,0.6) (-4,0.3236) (-3,-0.1236) (-2,-0.1236) (-1,0.3236) (0,0.6) (1,0.3236) (2,-0.1236) (3,-0.1236) (4,0.3236) (5,0.6) (6,0.3236)};
+\end{axis}
+\end{tikzpicture}
+\caption{Tren periódico de pulsos $\rect_{0,3}(n)$ de periodo $N_0=5$ (diapositiva 19/23) y su espectro discreto periódico $a(m)$ (valores exactos: $a(0)=3/5$, $a(\pm 1)=\frac{1+\sqrt{5}}{10}\approx 0{,}3236$, $a(\pm 2)=\frac{1-\sqrt{5}}{10}\approx -0{,}1236$).}
+\label{fig:tema09-pulsos}
+\end{figure}
+
+\begin{ejemplo}{Cálculo por inspección con reducción de fases (diapositiva 18/23)}{tema09-diap18}
+Halle los coeficientes del DSF de $x_0(n)=1+\sin\bigl(\frac{2\pi}{N_0}n\bigr)+3\cos\bigl(\frac{2\pi}{N_0}n\bigr)+\cos\bigl(\frac{4\pi}{N_0}n+\frac{\pi}{2}\bigr)$ ($N_0\ge 5$).
+
+\emph{Solución.} Expandiendo mediante las fórmulas de Euler (con $\Omega_0=2\pi/N_0$ y $e^{\pm j\pi/2}=\pm j$):
+\begin{align*}
+  x_0(n) &= 1 + \frac{e^{j\Omega_0 n}-e^{-j\Omega_0 n}}{2j} + \frac{3}{2}\bigl(e^{j\Omega_0 n}+e^{-j\Omega_0 n}\bigr) + \frac{1}{2}\bigl(j e^{j2\Omega_0 n} - j e^{-j2\Omega_0 n}\bigr) \\
+         &= 1 + \left(\frac{3}{2}-\frac{j}{2}\right)e^{j\Omega_0 n} + \left(\frac{3}{2}+\frac{j}{2}\right)e^{-j\Omega_0 n} + \frac{j}{2}\,e^{j2\Omega_0 n} - \frac{j}{2}\,e^{-j2\Omega_0 n}.
+\end{align*}
+Por tanto, en el periodo centrado $\abs{m}\le\lfloor N_0/2\rfloor$ (repitiéndose periódicamente cada $N_0$):
+\[
+  a(0)=1, \qquad a(1)=\frac{3-j}{2}, \qquad a(-1)=\frac{3+j}{2}, \qquad a(2)=\frac{j}{2}, \qquad a(-2)=-\frac{j}{2},
+\]
+y $a(m)=0$ para el resto de armónicos del periodo. (Si $N_0=4$, los armónicos $m=+2$ y $m=-2$ coinciden módulo $4$ y se cancelan: $a(2)=\frac{j}{2}-\frac{j}{2}=0$.)
+\end{ejemplo}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabla resumen de pares transformados fundamentales del DSF en variable discreta ($\Omega_0=2\pi/N_0$).}
+\label{tab:tema09-pares}
+\footnotesize
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Señal periódica $x_0(n)\in\Desp(N_0)$} & \textbf{Coeficientes $a(m)\in\Desp(N_0)$} \\
+\midrule
+$K$ (constante) & $K\sum_{k=-\infty}^{\infty}\delta(m-kN_0)$ \\
+$e^{jp\Omega_0 n}$ ($p\in\Z$) & $\sum_{k=-\infty}^{\infty}\delta(m-p-kN_0)$ \\
+$\cos(p\Omega_0 n)$ & $\frac{1}{2}\sum_{k=-\infty}^{\infty}\bigl[\delta(m-p-kN_0)+\delta(m+p-kN_0)\bigr]$ \\
+$\sin(p\Omega_0 n)$ & $\frac{1}{2j}\sum_{k=-\infty}^{\infty}\bigl[\delta(m-p-kN_0)-\delta(m+p-kN_0)\bigr]$ \\
+$\delta_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-kN_0)$ & $\dfrac{1}{N_0}$, \quad $\forall m\in\Z$ \\
+$\rect_{0,2N+1}(n)$ ($2N+1<N_0$) & $\begin{cases}\dfrac{2N+1}{N_0}, & m=kN_0,\\ \dfrac{1}{N_0}\dfrac{\sin[m\Omega_0(N+1/2)]}{\sin(m\Omega_0/2)}, & m\neq kN_0\end{cases}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Relación del DSF en variable discreta con los SLI}
+\label{sec:tema09-sli}
+
+Considere un SLI de variable discreta con respuesta al impulso $h(n)$ (absolutamente sumable) excitado por una entrada periódica $x_0(n)=\sum_{m=\per{N_0}} a(m)e^{jm\Omega_0 n}\in\Desp(N_0)$. Como cada exponencial armónica es autofunción del SLI (corrigiendo el límite inferior $n'=\infty\to n'=-\infty$ de la diapositiva 21/23):
+\[
+  e^{jm\Omega_0 n}\conv h(n)
+  = \sum_{n'=-\infty}^{\infty} h(n')\,e^{jm\Omega_0(n-n')}
+  = e^{jm\Omega_0 n}\underbrace{\sum_{n'=-\infty}^{\infty} h(n')\,e^{-jm\Omega_0 n'}}_{H(m\Omega_0)}.
+\]
+La función periódica de periodo $2\pi$
+\begin{equation}
+  H(\Omega) = \sum_{n=-\infty}^{\infty} h(n)\,e^{-j\Omega n}
+  \label{eq:tema09-H}
+\end{equation}
+es la \textbf{respuesta en frecuencia} del SLI discreto (que estudiaremos sistemáticamente como Transformada de Fourier en variable discreta en el Tema~\ref{cap:tema10}).
+
+\begin{teorema}{Respuesta de un SLI discreto a una señal periódica}{sli-dsf-vd}
+Sea un SLI discreto estable BIBO ($\sum_{n=-\infty}^{\infty}\abs{h(n)}<\infty$) con respuesta en frecuencia $H(\Omega)=\sum_{n=-\infty}^{\infty} h(n)e^{-j\Omega n}$. Si recibe una entrada periódica $x_0(n)\in\Desp(N_0)$ con coeficientes $a(m)$, entonces la salida $y_0(n)=x_0(n)\conv h(n)$ es también periódica de periodo $N_0$ y sus coeficientes DSF vienen dados por
+\begin{equation}
+  \destacar{
+    b(m) = a(m)\,H(m\Omega_0), \qquad y_0(n) = \sum_{m=\per{N_0}} a(m)\,H(m\Omega_0)\,e^{jm\Omega_0 n}.
+  }
+  \label{eq:tema09-sli-salida}
+\end{equation}
+\end{teorema}
+
+\begin{demostracion}
+Como $x_0(n)$ es suma finita de $N_0$ términos y $\sum_{n'}\abs{h(n')}<\infty$ garantiza la convergencia absoluta de cada serie, por linealidad del SLI podemos intercambiar la suma finita sobre $m=\per{N_0}$ con la convolución infinita:
+\[
+  y_0(n) = \left(\sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}\right)\conv h(n)
+         = \sum_{m=\per{N_0}} a(m)\bigl(e^{jm\Omega_0 n}\conv h(n)\bigr)
+         = \sum_{m=\per{N_0}} \bigl[a(m)H(m\Omega_0)\bigr]e^{jm\Omega_0 n}.
+\]
+La expresión resultante pertenece a $\Desp(N_0)$ y, por la unicidad de la representación en la base ortogonal $\{e^{jm\Omega_0 n}\}_{m=\per{N_0}}$, sus coeficientes del DSF son necesariamente $b(m)=a(m)H(m\Omega_0)$.
+\end{demostracion}
+
+\begin{ejemplo}{Respuesta de $h(n)=\alpha^n u(n)$ a $\cos(\frac{2\pi}{4}n)$ (diapositiva 23/23)}{tema09-diap23}
+Calcule la salida $y_0(n)$ del SLI discreto $h(n)=\alpha^n u(n)$ ($\abs{\alpha}<1$) ante la entrada periódica $x_0(n)=\cos\bigl(\frac{2\pi}{4}n\bigr)=\cos\bigl(\frac{\pi}{2}n\bigr)$ ($N_0=4$, $\Omega_0=\frac{\pi}{2}$).
+
+\emph{Solución.} Primero calculamos la respuesta en frecuencia $H(\Omega)$ sumando la serie geométrica convergente ($\abs{\alpha e^{-j\Omega}}=\abs{\alpha}<1$):
+\[
+  H(\Omega) = \sum_{n=0}^{\infty} \alpha^n e^{-j\Omega n} = \frac{1}{1-\alpha e^{-j\Omega}}.
+\]
+Los coeficientes de $x_0(n)=\frac{1}{2}e^{j\frac{\pi}{2}n}+\frac{1}{2}e^{-j\frac{\pi}{2}n}$ en $m\in\{-1,0,1,2\}$ son $a(1)=a(-1)=\frac{1}{2}$ y $a(0)=a(2)=0$. Evaluamos $H(\Omega)$ en $\Omega=\pm\frac{\pi}{2}$ ($e^{\mp j\pi/2}=\mp j$):
+\[
+  H\!\left(\frac{\pi}{2}\right) = \frac{1}{1+j\alpha} = \frac{1}{\sqrt{1+\alpha^2}}\,e^{-j\arctan\alpha}, \qquad
+  H\!\left(-\frac{\pi}{2}\right) = H^*\!\left(\frac{\pi}{2}\right) = \frac{1}{1-j\alpha}.
+\]
+Sintetizando la salida:
+\[
+  y_0(n) = \frac{1}{2}H\!\left(\frac{\pi}{2}\right)e^{j\frac{\pi}{2}n} + \frac{1}{2}H\!\left(-\frac{\pi}{2}\right)e^{-j\frac{\pi}{2}n}
+         = \boxed{\frac{1}{\sqrt{1+\alpha^2}}\cos\!\left(\frac{\pi}{2}n - \arctan\alpha\right).}
+\]
+\end{ejemplo}
+
+% =====================================================================
+\section{Resumen y errores frecuentes}
+\label{sec:tema09-resumen}
+
+\begin{itemize}
+  \item \textbf{Resumen esencial:}
+  \begin{enumerate}
+    \item En $\Desp(N_0)$ ($\Omega_0=2\pi/N_0$), tanto $x_0(n)$ como $a(m)$ son periódicas de periodo $N_0$, con factor $\frac{1}{N_0}$ exclusivamente en el análisis.
+    \item La síntesis es una suma finita de $N_0$ términos: siempre converge exactamente y no existe fenómeno de Gibbs.
+    \item Convolución periódica en $n$ $\leftrightarrow N_0\,a(m)b(m)$; producto en $n$ $\leftrightarrow$ convolución periódica de $a(m)$ y $b(m)$; relleno con ceros por $p$ $\leftrightarrow \frac{1}{p}a(m)$ de periodo $pN_0$.
+    \item Parseval: $\frac{1}{N_0}\sum_{n=\per{N_0}}\abs{x_0(n)}^2 = \sum_{m=\per{N_0}}\abs{a(m)}^2$; autodualidad: $a(n)\leftrightarrow\frac{1}{N_0}x_0(-m)$.
+    \item Ante un SLI con respuesta en frecuencia $H(\Omega)$, cada armónico sale multiplicado por $H(m\Omega_0)$: $b(m)=a(m)H(m\Omega_0)$.
+  \end{enumerate}
+
+  \item \textbf{Errores frecuentes en examen:}
+  \begin{enumerate}
+    \item \emph{Olvidar reducir los índices armónicos módulo $N_0$:} en $N_0=5$, el armónico $m=3$ de $e^{j\frac{6\pi}{5}n}$ coincide con $m=-2$, y en $N_0=4$ los términos $e^{j\pi n}$ y $e^{-j\pi n}$ se suman ambos en el único coeficiente $a(2)$.
+    \item \emph{Omitir el factor $N_0$ en la convolución periódica:} $x_0\convc y_0 \leftrightarrow N_0\,a(m)b(m)$ (mientras que el producto $x_0 y_0$ no lleva $N_0$ en su convolución espectral $a\convc b$).
+    \item \emph{Olvidar el término de Nyquist $a(N_0/2)(-1)^n$} al escribir la forma trigonométrica cuando $N_0$ es par.
+    \item \emph{Asumir que $\sum_{n=0}^{N_0-1} x_0(n)$ es $a(0)$ sin dividir por $N_0$:} siempre $a(0)=\frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)$.
+    \item \emph{Confundir la convención de Hsu ($c_k$ sin $1/N_0$ en algunos problemas o con $1/N_0$ en síntesis) con la del curso:} en este libro siempre $\frac{1}{N_0}$ va en el análisis $a(m)$.
+  \end{enumerate}
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema09-ejercicios}
+
+% =====================================================================
+% Bloque I: Ortogonalidad, análisis/síntesis directa y forma trigonométrica (19 ejs.)
+% =====================================================================
+\subsection*{Bloque I: Ortogonalidad, análisis y síntesis directa del DSF en VD}
+
+% --- Ej. 01: Opp 3.54 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.54)}
+\label{ej:tema09-01}
+Considere la suma exponencial $S(m)=\sum_{n=0}^{N_0-1} e^{jm(2\pi/N_0)n}$ ($m\in\Z$, $N_0\in\Z^+$).
+(a) Demuestre que $S(m)=N_0$ para todo $m=kN_0$ ($k\in\Z$).
+(b) Demuestre que $S(m)=0$ cuando $m$ no es múltiplo de $N_0$.
+(c) Extienda ambos resultados a la suma sobre cualquier bloque de $N_0$ enteros consecutivos $\sum_{n=\per{N_0}} e^{jm(2\pi/N_0)n}$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Si $m=kN_0$, entonces $e^{jm(2\pi/N_0)n}=e^{j2\pi kn}=1$ para todo $n$, luego $S(kN_0)=\sum_{n=0}^{N_0-1} 1 = \boxed{N_0}$.
+  \item Si $N_0\nmid m$, la razón $\alpha=e^{j2\pi m/N_0}\neq 1$. Por la fórmula de la serie geométrica finita:
+  \[
+    S(m) = \sum_{n=0}^{N_0-1} \alpha^n = \frac{1-\alpha^{N_0}}{1-\alpha} = \frac{1-e^{j2\pi m}}{1-e^{j2\pi m/N_0}} = \boxed{0.}
+  \]
+  \item Como la secuencia $g(n)=e^{jm(2\pi/N_0)n}$ es periódica de periodo $N_0$ en $n$, la suma sobre cualquier conjunto de $N_0$ enteros consecutivos $\{n_0,\dots,n_0+N_0-1\}$ contiene exactamente los mismos $N_0$ términos reordenados que sobre $\{0,\dots,N_0-1\}$, conservando idéntico resultado ($N_0$ si $N_0\mid m$ y $0$ en otro caso).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 02: Hsu 6.1 ---
+\begin{ejercicio}[Básico]{Hsu, 6.1}
+\label{ej:tema09-02}
+Un conjunto de secuencias $\{\Psi_k(n)\}$ se dice ortogonal en $[N_1,N_2]$ si $\sum_{n=N_1}^{N_2}\Psi_m(n)\Psi_k^*(n)=\alpha\delta(m-k)$ ($\alpha\neq 0$). Demuestre que $\{\Psi_k(n)=e^{jk(2\pi/N_0)n}\}_{k=0}^{N_0-1}$ es ortogonal en cualquier intervalo discreto de $N_0$ enteros consecutivos ($N_2-N_1+1=N_0$) y halle $\alpha$.
+\end{ejercicio}
+\begin{solucion}
+Para cualesquiera $0\le m,k\le N_0-1$, la diferencia $r=m-k$ satisface $\abs{r}<N_0$, de modo que $N_0\mid r\iff m=k$. Aplicando el Ejercicio~\ref{ej:tema09-01}(c):
+\[
+  \sum_{n=\per{N_0}} \Psi_m(n)\,\Psi_k^*(n)
+  = \sum_{n=\per{N_0}} e^{j(m-k)(2\pi/N_0)n}
+  = \begin{cases} N_0, & m=k,\\ 0, & m\neq k, \end{cases}
+\]
+lo que prueba la ortogonalidad sobre cualquier intervalo de longitud $N_0$ con constante $\boxed{\alpha = N_0}$.
+\end{solucion}
+
+% --- Ej. 03: Hsu 6.2 ---
+\begin{ejercicio}[Básico]{Hsu, 6.2}
+\label{ej:tema09-03}
+A partir de la ecuación de síntesis $x_0(n)=\sum_{r=0}^{N_0-1} a(r)e^{jr\Omega_0 n}$ ($\Omega_0=2\pi/N_0$) y la relación de ortogonalidad del Ejercicio~\ref{ej:tema09-02}, deduzca la ecuación de análisis $a(m)=\frac{1}{N_0}\sum_{n=0}^{N_0-1} x_0(n)e^{-jm\Omega_0 n}$.
+\end{ejercicio}
+\begin{solucion}
+Multiplicamos ambos miembros de la síntesis por $e^{-jm\Omega_0 n}$ ($0\le m\le N_0-1$), sumamos sobre $n=0,\dots,N_0-1$ e intercambiamos las dos sumas finitas:
+\[
+  \sum_{n=0}^{N_0-1} x_0(n)\,e^{-jm\Omega_0 n}
+  = \sum_{r=0}^{N_0-1} a(r)\underbrace{\sum_{n=0}^{N_0-1} e^{j(r-m)\Omega_0 n}}_{N_0\delta(r-m)}
+  = N_0\,a(m)
+  \implies \boxed{a(m) = \frac{1}{N_0}\sum_{n=0}^{N_0-1} x_0(n)\,e^{-jm\Omega_0 n}.}
+\]
+\end{solucion}
+
+% --- Ej. 04: Opp 3.69 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.69)}
+\label{ej:tema09-04}
+Dos secuencias $\phi_k(n)$ y $\phi_m(n)$ son ortogonales en $[N_1,N_2]$ si $\sum_{n=N_1}^{N_2}\phi_k(n)\phi_m^*(n)=A_k\delta(k-m)$ con $A_k>0$ (y ortonormales si $A_k=1$).
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que $\phi_k(n)=\delta(n-k)$ ($k=-N,\dots,N$) son ortonormales en $[-N,N]$.
+  \item Demuestre que $\phi_k(n)=e^{jk(2\pi/N_0)n}$ ($k=0,\dots,N_0-1$) son ortogonales en cualquier bloque de $N_0$ enteros consecutivos ($N_2-N_1+1=N_0$).
+  \item Demuestre la relación de Parseval abstracta: si $x(n)=\sum_{r\in\mathcal{I}} a_r\phi_r(n)$ sobre un conjunto finito de índices $\mathcal{I}$ (p.~ej. $r=1,\dots,M$), entonces $\sum_{n=N_1}^{N_2}\abs{x(n)}^2=\sum_{r\in\mathcal{I}}\abs{a_r}^2 A_r$.
+  \item Demuestre que la aproximación $\hat{x}(n)=\sum_{r\in\mathcal{I}} a_r\phi_r(n)$ (p.~ej. $\mathcal{I}=\{0,\dots,M\}$) que minimiza $E=\sum_{n=N_1}^{N_2}\abs{x(n)-\hat{x}(n)}^2$ viene dada por $a_r=\frac{1}{A_r}\sum_{n=N_1}^{N_2} x(n)\phi_r^*(n)$.
+  \item Aplique (d) a la base de (a) ($\mathcal{I}=\{-N,\dots,N\}$) para hallar $a_r$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\sum_{n=-N}^{N}\delta(n-k)\delta(n-m) = \delta(k-m)$ para $-N\le k,m\le N$, luego son ortonormales ($A_k=1>0$).
+  \item Demostrado en el Ejercicio~\ref{ej:tema09-02} con $A_k=N_0>0$.
+  \item Expandiendo $\abs{x(n)}^2=x(n)x^*(n)$ y aplicando la ortogonalidad:
+  \[
+    \sum_{n=N_1}^{N_2}\abs{x(n)}^2
+    = \sum_{r\in\mathcal{I}}\sum_{q\in\mathcal{I}} a_r a_q^* \underbrace{\sum_{n=N_1}^{N_2}\phi_r(n)\phi_q^*(n)}_{A_r\delta(r-q)}
+    = \sum_{r\in\mathcal{I}}\abs{a_r}^2 A_r.
+  \]
+  \item Sea $c_r=\frac{1}{A_r}\sum_{n=N_1}^{N_2} x(n)\phi_r^*(n)$ ($A_r>0$). Desarrollando $\abs{x(n)-\hat{x}(n)}^2=\bigl(x-\hat{x}\bigr)\bigl(x^*-\hat{x}^*\bigr)$, usando (c) en $\sum\abs{\hat{x}}^2$ y sustituyendo $\sum_{n=N_1}^{N_2} x(n)\phi_r^*(n)=A_r c_r$:
+  \begin{align*}
+    E &= \sum_{n=N_1}^{N_2}\abs{x(n)}^2 - \sum_{r\in\mathcal{I}} a_r^* A_r c_r - \sum_{r\in\mathcal{I}} a_r A_r c_r^* + \sum_{r\in\mathcal{I}} A_r\abs{a_r}^2 \\
+      &= \sum_{n=N_1}^{N_2}\abs{x(n)}^2 - \sum_{r\in\mathcal{I}} A_r\abs{c_r}^2 + \sum_{r\in\mathcal{I}} A_r\abs{a_r-c_r}^2.
+  \end{align*}
+  Los dos primeros términos son independientes de $a_r$ y el último es suma de términos no negativos ($A_r>0$), que alcanza su mínimo único ($0$) si y solo si $\boxed{a_r = c_r = \frac{1}{A_r}\sum_{n=N_1}^{N_2} x(n)\phi_r^*(n)}$ (equivalentemente, escribiendo $a_r=b_r+jd_r$ y anulando $\frac{\partial E}{\partial b_r}=2A_r(b_r-\Re\{c_r\})=0$ y $\frac{\partial E}{\partial d_r}=2A_r(d_r-\Im\{c_r\})=0$).
+  \item Con $\phi_r(n)=\delta(n-r)$ y $A_r=1$ ($-N\le r\le N$): $\boxed{a_r = \sum_{n=-N}^{N} x(n)\delta(n-r) = x(r)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 05: Opp 3.32 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.32)}
+\label{ej:tema09-05}
+Considere la secuencia periódica de periodo $N_0=4$ dada en un periodo por $x_0(n)=\{\underset{\uparrow}{1},\,0,\,2,\,-1\}$ ($n=0,1,2,3$).
+(a) Plantee y resuelva el sistema lineal $4\times 4$ obtenido al evaluar la síntesis $x_0(n)=\sum_{m=0}^{3} a(m)e^{jm(\pi/2)n}$ para $n=0,1,2,3$.
+(b) Compruebe el resultado mediante la ecuación de análisis directa.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $e^{j\pi/2}=j$, las cuatro ecuaciones de síntesis ($n=0,1,2,3$) son:
+  \begin{align*}
+    n=0:\quad & a(0)+a(1)+a(2)+a(3) = 1, & n=2:\quad & a(0)-a(1)+a(2)-a(3) = 2, \\
+    n=1:\quad & a(0)+ja(1)-a(2)-ja(3) = 0, & n=3:\quad & a(0)-ja(1)-a(2)+ja(3) = -1.
+  \end{align*}
+  Sumando y restando las ecuaciones $n=0,2$: $a(0)+a(2)=\frac{3}{2}$ y $a(1)+a(3)=-\frac{1}{2}$. Sumando y restando $n=1,3$: $a(0)-a(2)=-\frac{1}{2}$ y $j[a(1)-a(3)]=\frac{1}{2}\implies a(1)-a(3)=-\frac{j}{2}$. Resolviendo los dos pares $2\times 2$:
+  \[
+    \boxed{a(0)=\frac{1}{2},\qquad a(1)=-\frac{1}{4}-j\frac{1}{4},\qquad a(2)=1,\qquad a(3)=-\frac{1}{4}+j\frac{1}{4}.}
+  \]
+  \item Por análisis directo ($e^{-j\pi/2}=-j$):
+  \begin{align*}
+    a(0)&=\tfrac{1}{4}(1+0+2-1)=\tfrac{1}{2}, &
+    a(1)&=\tfrac{1}{4}[1+0(-j)+2(-1)+(-1)(j)]=-\tfrac{1}{4}-\tfrac{j}{4}, \\
+    a(2)&=\tfrac{1}{4}(1-0+2+1)=1, &
+    a(3)&=a^*(1)=-\tfrac{1}{4}+\tfrac{j}{4}.
+  \end{align*}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 06: Hsu 6.3 ---
+\begin{ejercicio}[Básico]{Hsu, 6.3}
+\label{ej:tema09-06}
+Calcule los coeficientes del DSF de la extensión periódica (diente de sierra discreto, periodo $N_0=4$) de $x_0(n)=\{\underset{\uparrow}{0},\,1,\,2,\,3\}$ ($n=0,1,2,3$).
+\end{ejercicio}
+\begin{solucion}
+Con $N_0=4$, $\Omega_0=\frac{\pi}{2}$ y $e^{-j\Omega_0}=-j$:
+\begin{align*}
+  a(0) &= \frac{1}{4}(0+1+2+3) = \frac{3}{2}, &
+  a(1) &= \frac{1}{4}\bigl[0 + 1(-j) + 2(-1) + 3(j)\bigr] = -\frac{1}{2} + j\frac{1}{2}, \\
+  a(2) &= \frac{1}{4}(0-1+2-3) = -\frac{1}{2}, &
+  a(3) &= a^*(1) = -\frac{1}{2} - j\frac{1}{2}.
+\end{align*}
+En resumen, $\boxed{a(0..3)=\bigl\{\tfrac{3}{2},\, -\tfrac{1}{2}+\tfrac{j}{2},\, -\tfrac{1}{2},\, -\tfrac{1}{2}-\tfrac{j}{2}\bigr\}}$.
+\end{solucion}
+
+% --- Ej. 07: Hsu 6.64 ---
+\begin{ejercicio}[Básico]{Hsu, 6.64 (comp.)}
+\label{ej:tema09-07}
+Escriba la forma trigonométrica del DSF para la secuencia periódica $x_0(n)=\{\underset{\uparrow}{0},\,1,\,2,\,3\}$ ($N_0=4$) del Ejercicio~\ref{ej:tema09-06}.
+\end{ejercicio}
+\begin{solucion}
+Para $N_0=4$ par, $x_0(n)=a(0)+2\bigl[\Re\{a(1)\}\cos(\frac{\pi}{2}n)-\Im\{a(1)\}\sin(\frac{\pi}{2}n)\bigr]+a(2)(-1)^n$. Sustituyendo $a(0)=\frac{3}{2}$, $a(1)=-\frac{1}{2}+j\frac{1}{2}$ y $a(2)=-\frac{1}{2}$:
+\[
+  \boxed{x_0(n) = \frac{3}{2} - \cos\!\left(\frac{\pi}{2}n\right) - \sin\!\left(\frac{\pi}{2}n\right) - \frac{1}{2}\cos(\pi n).}
+\]
+(Comprobación: $n=0\to 0$, $n=1\to 1$, $n=2\to 2$, $n=3\to 3$.)
+\end{solucion}
+
+% --- Ej. 08: Hsu 6.5 ---
+\begin{ejercicio}[Básico]{Hsu, 6.5}
+\label{ej:tema09-08}
+Considere el tren periódico de impulsos $x_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-4k)$.
+(a) Describa su periodo fundamental y sus muestras en un periodo.
+(b) Determine sus coeficientes del DSF $a(m)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Tiene periodo fundamental $N_0=4$ ($\Omega_0=\pi/2$), repitiendo $\{\underset{\uparrow}{1},0,0,0\}$ cada $4$ muestras.
+  \item Evaluando sobre $n=0,1,2,3$ solo sobrevive $n=0$:
+  \[
+    a(m) = \frac{1}{4}\sum_{n=0}^{3}\delta(n)\,e^{-jm\frac{\pi}{2}n} = \boxed{\frac{1}{4}, \qquad \forall m\in\Z.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 09: Opp 3.9 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.9)}
+\label{ej:tema09-09}
+Use la ecuación de análisis directa para hallar un periodo de los coeficientes del DSF de
+\[
+  x_0(n) = \sum_{r=-\infty}^{\infty}\bigl[4\delta(n-4r) + 8\delta(n-1-4r)\bigr].
+\]
+\end{ejercicio}
+\begin{solucion}
+La secuencia tiene periodo $N_0=4$ ($\Omega_0=\frac{\pi}{2}$) con muestras $x_0(0)=4$, $x_0(1)=8$, $x_0(2)=x_0(3)=0$. Por análisis directo:
+\[
+  a(m) = \frac{1}{4}\bigl(4 + 8\,e^{-jm\pi/2}\bigr) = 1 + 2(-j)^m.
+\]
+Evaluando para $m=0,1,2,3$:
+\[
+  \boxed{a(0)=3,\qquad a(1)=1-2j,\qquad a(2)=-1,\qquad a(3)=1+2j.}
+\]
+\end{solucion}
+
+% --- Ej. 10: Hsu 6.4 ---
+\begin{ejercicio}[Básico]{Hsu, 6.4}
+\label{ej:tema09-10}
+Determine los coeficientes $a(m)$ y el espectro de magnitud $\abs{a(m)}$ del tren periódico de pulsos de periodo $N_0=10$ definido por $x_0(n)=1$ para $0\le n\le 4$ y $x_0(n)=0$ para $5\le n\le 9$.
+\end{ejercicio}
+\begin{solucion}
+Con $N_0=10$ y $\Omega_0=\frac{2\pi}{10}=\frac{\pi}{5}$, para $m\equiv 0\pmod{10}$ resulta $a(10k)=\frac{5}{10}=\frac{1}{2}$. Para $m\not\equiv 0\pmod{10}$, sumando la serie geométrica y extrayendo la fase media $e^{-jm2\pi/5}$:
+\begin{align*}
+  a(m) &= \frac{1}{10}\sum_{n=0}^{4} e^{-jm(\pi/5)n}
+        = \frac{1}{10}\,\frac{1-e^{-jm\pi}}{1-e^{-jm\pi/5}}
+        = \frac{1}{10}\,e^{-jm\frac{2\pi}{5}}\,\frac{e^{jm\pi/2}-e^{-jm\pi/2}}{e^{jm\pi/10}-e^{-jm\pi/10}} \\
+       &= \boxed{\frac{1}{10}\,e^{-jm\frac{2\pi}{5}}\,\frac{\sin(m\pi/2)}{\sin(m\pi/10)}} \qquad (m\not\equiv 0\pmod{10}), \quad a(10k)=\frac{1}{2}.
+\end{align*}
+Su módulo $\abs{a(m)}$ en $m=0,\dots,9$ toma los valores simétricos: $\abs{a(0)}=0{,}5$, $\abs{a(1)}=\abs{a(9)}=\frac{\sqrt{5}+1}{10}\approx 0{,}3236$, $\abs{a(2)}=\abs{a(4)}=\abs{a(6)}=\abs{a(8)}=0$, $\abs{a(3)}=\abs{a(7)}=\frac{\sqrt{5}-1}{10}\approx 0{,}1236$ y $\abs{a(5)}=0{,}1$.
+\end{solucion}
+
+% --- Ej. 11: Hsu 6.63 ---
+\begin{ejercicio}[Medio]{Hsu, 6.63 (comp.)}
+\label{ej:tema09-11}
+Halle el DSF de la secuencia periódica impar de periodo $N_0=9$ definida en el periodo centrado $-4\le n\le 4$ por
+\[
+  x_0(n) = \{0,\; -3,\; -2,\; -1,\; \underset{\uparrow}{0},\; 1,\; 2,\; 3,\; 0\}.
+\]
+\end{ejercicio}
+\begin{solucion}
+Con $N_0=9$ ($\Omega_0=\frac{2\pi}{9}$), aprovechamos la simetría impar emparejando cada $+n$ con $-n$ ($n=1,2,3$):
+\begin{align*}
+  a(m) &= \frac{1}{9}\sum_{n=1}^{3} n\bigl(e^{-jm\frac{2\pi}{9}n} - e^{jm\frac{2\pi}{9}n}\bigr)
+        = -\frac{2j}{9}\sum_{n=1}^{3} n\sin\!\left(\frac{2\pi m n}{9}\right) \\
+       &= \boxed{-j\frac{2}{9}\left[\sin\!\left(\frac{2\pi m}{9}\right) + 2\sin\!\left(\frac{4\pi m}{9}\right) + 3\sin\!\left(\frac{2\pi m}{3}\right)\right]}
+\end{align*}
+(coeficientes imaginarios puros e impares en $m$, como exige una señal real impar).
+\end{solucion}
+
+% --- Ej. 12: Hsu 6.6 ---
+\begin{ejercicio}[Básico]{Hsu, 6.6}
+\label{ej:tema09-12}
+Determine por inspección (fórmulas de Euler) el periodo fundamental $N_0$ y los coeficientes no nulos de un periodo del DSF para:
+(a) $\cos\bigl(\frac{\pi}{4}n\bigr)$;
+(b) $\cos\bigl(\frac{\pi}{3}n\bigr)+\sin\bigl(\frac{\pi}{4}n\bigr)$;
+(c) $\cos^2\bigl(\frac{\pi}{8}n\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $N_0=8$, $\Omega_0=\frac{\pi}{4}$: $\cos(\frac{\pi}{4}n)=\frac{1}{2}e^{j\Omega_0 n}+\frac{1}{2}e^{j7\Omega_0 n}\implies \boxed{a(1)=a(7)=\frac{1}{2}}$ (resto $0$).
+  \item Periodos $N_1=6$ y $N_2=8\implies N_0=\operatorname{mcm}(6,8)=24$, $\Omega_0=\frac{\pi}{12}$. Como $\frac{\pi}{3}=4\Omega_0$ y $\frac{\pi}{4}=3\Omega_0$:
+  \[
+    x_0(n) = \frac{1}{2}e^{j4\Omega_0 n}+\frac{1}{2}e^{j20\Omega_0 n}+\frac{1}{2j}e^{j3\Omega_0 n}-\frac{1}{2j}e^{j21\Omega_0 n}
+    \implies \boxed{a(3)=-\tfrac{j}{2},\; a(4)=a(20)=\tfrac{1}{2},\; a(21)=\tfrac{j}{2}}
+  \]
+  (y $0$ en el resto de $0\le m\le 23$).
+  \item $\cos^2(\frac{\pi}{8}n)=\frac{1}{2}+\frac{1}{2}\cos(\frac{\pi}{4}n)$ ($N_0=8$, $\Omega_0=\frac{\pi}{4}$): $\boxed{a(0)=\frac{1}{2},\; a(1)=a(7)=\frac{1}{4}}$ (resto $0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 13: Hsu 6.62 ---
+\begin{ejercicio}[Básico]{Hsu, 6.62 (comp.)}
+\label{ej:tema09-13}
+Determine la serie de Fourier discreta (periodo fundamental $N_0$ y coeficientes no nulos) de:
+(a) $\cos(0{,}1\pi n)$; (b) $\sin(0{,}1\pi n)$; (c) $2\cos(1{,}6\pi n)+\sin(2{,}4\pi n)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\frac{0{,}1\pi}{2\pi}=\frac{1}{20}\implies N_0=20$, $\Omega_0=0{,}1\pi$: $\boxed{a(1)=a(19)=\frac{1}{2}}$ (resto $0$).
+  \item $N_0=20$, $\Omega_0=0{,}1\pi$: $\boxed{a(1)=-\frac{j}{2},\; a(19)=\frac{j}{2}}$ (resto $0$).
+  \item Reduciendo frecuencias módulo $2\pi$: $1{,}6\pi\equiv -0{,}4\pi$ y $2{,}4\pi\equiv +0{,}4\pi\pmod{2\pi}$, luego ambos términos comparten $\Omega_0=0{,}4\pi=\frac{2\pi}{5}$ ($N_0=5$):
+  \[
+    x_0(n) = 2\cos(0{,}4\pi n)+\sin(0{,}4\pi n) = \left(1-\frac{j}{2}\right)e^{j\Omega_0 n} + \left(1+\frac{j}{2}\right)e^{j4\Omega_0 n}
+    \implies \boxed{a(1)=1-\tfrac{j}{2},\; a(4)=1+\tfrac{j}{2}}
+  \]
+  (y $a(0)=a(2)=a(3)=0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 14: Opp 3.28 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.28)}
+\label{ej:tema09-14}
+Determine los coeficientes del DSF $a(m)$ para las siguientes señales periódicas:
+\begin{enumerate}[label=(\alph*)]
+  \item (i) $N_0=7$: $x_0(n)=1$ en $0\le n\le 4$ y $0$ en $n=5,6$;
+        (ii) $N_0=6$: $x_0(n)=1$ en $0\le n\le 3$ y $0$ en $n=4,5$;
+        (iii) $N_0=6$: $x_0(n)=\{\underset{\uparrow}{1},2,-1,0,-1,2\}$ ($0\le n\le 5$);
+  \item $x_0(n)=\sin\bigl(\frac{2\pi}{3}n\bigr)\cos\bigl(\frac{\pi}{2}n\bigr)$;
+  \item $x_0(n)$ periódica de periodo $N_0=4$ con $x_0(n)=1-\sin\bigl(\frac{\pi}{4}n\bigr)$ para $0\le n\le 3$;
+  \item $x_0(n)$ periódica de periodo $N_0=12$ con $x_0(n)=1-\sin\bigl(\frac{\pi}{4}n\bigr)$ para $0\le n\le 11$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item
+  \begin{enumerate}[label=(\roman*)]
+    \item Suma geométrica de 5 términos ($N_0=7$, $\Omega_0=\frac{2\pi}{7}$):
+    $\boxed{a(7k)=\frac{5}{7},\quad a(m)=\frac{1}{7}e^{-jm\frac{4\pi}{7}}\frac{\sin(5\pi m/7)}{\sin(\pi m/7)}}$ ($7\nmid m$).
+    \item Suma geométrica de 4 términos ($N_0=6$, $\Omega_0=\frac{\pi}{3}$):
+    $\boxed{a(6k)=\frac{2}{3},\quad a(m)=\frac{1}{6}e^{-jm\frac{\pi}{2}}\frac{\sin(2\pi m/3)}{\sin(\pi m/6)}}$ ($6\nmid m$).
+    \item Secuencia real y par ($N_0=6$): $a(m)=\frac{1}{6}\bigl[1+4\cos(\frac{\pi m}{3})-2\cos(\frac{2\pi m}{3})\bigr]$, dando los valores reales exactos $\boxed{a(0..5)=\bigl\{\tfrac{1}{2},\,\tfrac{2}{3},\,0,\,-\tfrac{5}{6},\,0,\,\tfrac{2}{3}\bigr\}}$.
+  \end{enumerate}
+  \item Por producto a suma, $x_0(n)=\frac{1}{2}\sin\bigl(\frac{7\pi}{6}n\bigr)+\frac{1}{2}\sin\bigl(\frac{\pi}{6}n\bigr)$ ($N_0=12$, $\Omega_0=\frac{\pi}{6}$). Los armónicos caen en $m=1,7$ (con $-\frac{j}{4}$) y $m=5,11$ (con $+\frac{j}{4}$):
+  \[
+    \boxed{a(1)=a(7)=-\frac{j}{4},\qquad a(5)=a(11)=\frac{j}{4}} \qquad (\text{resto } 0 \text{ en } 0\le m\le 11).
+  \]
+  \item En $n=0,1,2,3$: $x_0(n)=\bigl\{1,\,1-\frac{\sqrt{2}}{2},\,0,\,1-\frac{\sqrt{2}}{2}\bigr\}$ (real y par!). Evaluando $a(m)=\frac{1}{4}\sum_{n=0}^{3} x_0(n)(-j)^{mn}$:
+  \[
+    \boxed{a(0)=\frac{3-\sqrt{2}}{4},\qquad a(1)=a(3)=\frac{1}{4},\qquad a(2)=\frac{\sqrt{2}-1}{4}.}
+  \]
+  \item En $n=0,\dots,11$ se tiene $x_0(n)=1-\sin\bigl(\frac{\pi}{4}n\bigr)$ con $N_0=12$ ($\Omega_0=\frac{\pi}{6}$). Separando la constante $1$ ($\to\delta(m)$) y sumando las dos series geométricas de $\sin(\frac{\pi}{4}n)=\frac{e^{j\pi n/4}-e^{-j\pi n/4}}{2j}$ sobre $n=0,\dots,11$ (notando $e^{\pm j3\pi}=-1$):
+  \begin{align*}
+    a(m) &= \delta(m) - \frac{1}{12j}\left[\frac{1}{1-e^{j\pi(\frac{1}{4}-\frac{m}{6})}} - \frac{1}{1-e^{-j\pi(\frac{1}{4}+\frac{m}{6})}}\right] \\
+         &= \boxed{\delta(m) - \frac{1}{12\bigl(\sqrt{2}\cos(\frac{\pi m}{6})-1\bigr)} \qquad (0\le m\le 11),}
+  \end{align*}
+  expresión manifiestamente real y par porque $x_0(12-n)=x_0(n)$ ($a(0..6)\approx\{0{,}7988,-0{,}3708,0{,}2845,0{,}0833,0{,}0488,0{,}0375,0{,}0345\}$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 15: Soliman 7.1 ---
+\begin{ejercicio}[Medio]{Soliman, 7.1}
+\label{ej:tema09-15}
+Determine los coeficientes del DSF $a(m)$ de las seis secuencias periódicas siguientes:
+(a) $\cos\bigl(\frac{3\pi}{4}n\bigr)$;
+(b) $4\cos\bigl(\frac{2\pi}{3}n\bigr)\sin\bigl(\frac{\pi}{2}n\bigr)$;
+(c) extensión periódica ($N_0=5$) de $\{\underset{\uparrow}{1},-1,0,1,-1\}$;
+(d) $N_0=8$, $x_0(n)=1$ en $0\le n\le 3$ y $0$ en $4\le n\le 7$;
+(e) $N_0=6$, $x_0(n)=n$ en $0\le n\le 3$ y $0$ en $n=4,5$;
+(f) $\sum_{k=-\infty}^{\infty}(-1)^k\delta(n-k) + \cos\bigl(\frac{2\pi}{3}n\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $N_0=8$, $\Omega_0=\frac{\pi}{4}$: $\boxed{a(3)=a(5)=\frac{1}{2}}$ (resto $0$ en $0\le m\le 7$).
+  \item $x_0(n)=2\bigl[\sin(\frac{7\pi}{6}n)-\sin(\frac{\pi}{6}n)\bigr]$ ($N_0=12$, $\Omega_0=\frac{\pi}{6}$): $\boxed{a(1)=a(5)=j,\; a(7)=a(11)=-j}$ (resto $0$).
+  \item $N_0=5$ ($\Omega_0=\frac{2\pi}{5}$): $\boxed{a(m)=\frac{1}{5}\bigl(1-e^{-j\frac{2\pi}{5}m}+e^{-j\frac{6\pi}{5}m}-e^{-j\frac{8\pi}{5}m}\bigr)}$ ($a(0)=0$).
+  \item $N_0=8$ ($\Omega_0=\frac{\pi}{4}$): $\boxed{a(8k)=\frac{1}{2},\; a(m)=\frac{1}{8}e^{-jm\frac{3\pi}{8}}\frac{\sin(m\pi/2)}{\sin(m\pi/8)}}$ ($8\nmid m$).
+  \item $N_0=6$ ($\Omega_0=\frac{\pi}{3}$), evaluando $a(m)=\frac{1}{6}(e^{-jm\pi/3}+2e^{-jm2\pi/3}+3e^{-jm\pi})$:
+  \[
+    \boxed{a(0)=1,\quad a(1)=a^*(5)=-\frac{7}{12}-j\frac{\sqrt{3}}{4},\quad a(2)=a^*(4)=\frac{1}{4}+j\frac{\sqrt{3}}{12},\quad a(3)=-\frac{1}{3}.}
+  \]
+  \item Como $\sum_{k=-\infty}^{\infty}(-1)^k\delta(n-k)=(-1)^n=e^{j\pi n}$, resulta $x_0(n)=(-1)^n+\cos(\frac{2\pi}{3}n)$ con $N_0=\operatorname{mcm}(2,3)=6$ ($\Omega_0=\frac{\pi}{3}$): $\boxed{a(2)=a(4)=\frac{1}{2},\; a(3)=1}$ (y $a(0)=a(1)=a(5)=0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 16: Opp 3.2 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.2)}
+\label{ej:tema09-16}
+Una secuencia real de periodo $N_0=5$ tiene coeficientes $a(0)=1$, $a(2)=a^*(-2)=e^{j\pi/4}$ y $a(4)=a^*(-4)=2e^{j\pi/3}$. Exprésela en la forma $x_0(n)=A_0+\sum_{k=1}^{2} A_k\sin(\Omega_k n+\phi_k)$.
+\end{ejercicio}
+\begin{solucion}
+Por periodicidad de periodo $5$, $a(1)=a(-4)=2e^{-j\pi/3}$ y $a(-1)=a(4)=2e^{j\pi/3}$. Emparejando $k=1$ y $k=2$ (con $\Omega_0=\frac{2\pi}{5}$) y pasando de coseno a seno mediante $\cos\theta=\sin(\theta+\frac{\pi}{2})$:
+\begin{align*}
+  x_0(n) &= 1 + 4\cos\!\left(\frac{2\pi}{5}n-\frac{\pi}{3}\right) + 2\cos\!\left(\frac{4\pi}{5}n+\frac{\pi}{4}\right) \\
+         &= \boxed{1 + 4\sin\!\left(\frac{2\pi}{5}n+\frac{\pi}{6}\right) + 2\sin\!\left(\frac{4\pi}{5}n+\frac{3\pi}{4}\right).}
+\end{align*}
+\end{solucion}
+
+% --- Ej. 17: Opp 3.27 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.27)}
+\label{ej:tema09-17}
+Una secuencia real de periodo $N_0=5$ tiene coeficientes $a(0)=2$, $a(2)=a^*(-2)=2e^{j\pi/6}$ y $a(4)=a^*(-4)=e^{j\pi/3}$. Exprésela como suma de constante y senos $A_0+\sum_{k=1}^{2} A_k\sin(\Omega_k n+\phi_k)$.
+\end{ejercicio}
+\begin{solucion}
+Como $a(1)=a(-4)=e^{-j\pi/3}$ y $a(2)=2e^{j\pi/6}$, sintetizando en cosenos y sumando $\frac{\pi}{2}$ a cada fase:
+\begin{align*}
+  x_0(n) &= 2 + 2\cos\!\left(\frac{2\pi}{5}n-\frac{\pi}{3}\right) + 4\cos\!\left(\frac{4\pi}{5}n+\frac{\pi}{6}\right) \\
+         &= \boxed{2 + 2\sin\!\left(\frac{2\pi}{5}n+\frac{\pi}{6}\right) + 4\sin\!\left(\frac{4\pi}{5}n+\frac{2\pi}{3}\right).}
+\end{align*}
+\end{solucion}
+
+% --- Ej. 18: Opp 3.29 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.29)}
+\label{ej:tema09-18}
+Determine la secuencia periódica $x_0(n)$ de periodo $N_0=8$ cuyos coeficientes del DSF son:
+(a) $a(m)=\cos\bigl(\frac{m\pi}{4}\bigr)+\sin\bigl(\frac{3m\pi}{4}\bigr)$;
+(b) $a(m)=\sin\bigl(\frac{m\pi}{3}\bigr)$ para $0\le m\le 6$ y $a(7)=0$;
+(c) $a(0..7)=\{1,1,0,1,1,1,0,1\}$;
+(d) $a(0..7)=\bigl\{2,1,\tfrac{1}{2},\tfrac{1}{4},0,\tfrac{1}{4},\tfrac{1}{2},1\bigr\}$.
+\end{ejercicio}
+\begin{solucion}
+Usamos $\Omega_0=\frac{\pi}{4}$ y la síntesis $x_0(n)=\sum_{m=0}^{7} a(m)e^{jm\frac{\pi}{4}n}$:
+\begin{enumerate}[label=(\alph*)]
+  \item Escribiendo $a(m)=\frac{1}{2}(e^{j\frac{\pi}{4}m}+e^{-j\frac{\pi}{4}m})+\frac{1}{2j}(e^{j\frac{3\pi}{4}m}-e^{-j\frac{3\pi}{4}m})$ y aplicando ortogonalidad ($\sum_{m=0}^{7}e^{jm\frac{\pi}{4}(n\pm r)}=8\delta_{\text{per}}(n\pm r)$):
+  \[
+    \boxed{x_0(n) = 4\delta(n-1)+4\delta(n-7)+4j\delta(n-3)-4j\delta(n-5) \quad (0\le n\le 7),}
+  \]
+  es decir, $x_0(0..7)=\{0,\,4,\,0,\,4j,\,0,\,-4j,\,0,\,4\}$.
+  \item Evaluando la síntesis $x_0(n)=\sum_{m=0}^{6}\sin\bigl(\frac{m\pi}{3}\bigr)e^{jm\frac{\pi}{4}n}$ (donde $\sin(\frac{m\pi}{3})=\{0,\frac{\sqrt{3}}{2},\frac{\sqrt{3}}{2},0,-\frac{\sqrt{3}}{2},-\frac{\sqrt{3}}{2},0\}$):
+  \[
+    \boxed{x_0(n) = \frac{\sqrt{3}}{2}\left(e^{j\frac{\pi}{4}n}+e^{j\frac{\pi}{2}n}-e^{j\pi n}-e^{j\frac{5\pi}{4}n}\right).}
+  \]
+  Evaluando muestra a muestra en $n=0,\dots,7$:
+  \begin{align*}
+    x_0(0) &= x_0(4)=0, \qquad x_0(2)=x_0(6)=-\sqrt{3}, \\
+    x_0(1) &= x_0^*(7) = \frac{\sqrt{3}}{2}(1+\sqrt{2})(1+j), \qquad
+    x_0(3) = x_0^*(5) = \frac{\sqrt{3}}{2}(\sqrt{2}-1)(-1+j).
+  \end{align*}
+  \item Como $a(m)=1-\delta(m-2)-\delta(m-6)$ en $0\le m\le 7$, sintetizando cada término:
+  \[
+    x_0(n) = 8\delta(n) - e^{j\frac{\pi}{2}n} - e^{-j\frac{\pi}{2}n} = \boxed{8\delta(n) - 2\cos\!\left(\frac{\pi}{2}n\right) \quad (0\le n\le 7),}
+  \]
+  es decir, $x_0(0..7)=\{6,\,0,\,2,\,0,\,-2,\,0,\,2,\,0\}$.
+  \item Secuencia real y par ($a(4)=0$):
+  \[
+    \boxed{x_0(n) = 2 + 2\cos\!\left(\frac{\pi}{4}n\right) + \cos\!\left(\frac{\pi}{2}n\right) + \frac{1}{2}\cos\!\left(\frac{3\pi}{4}n\right).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 19: Soliman 7.2 ---
+\begin{ejercicio}[Básico]{Soliman, 7.2}
+\label{ej:tema09-19}
+Determine la secuencia periódica $x_0(n)$ correspondiente a cada conjunto de coeficientes $a(m)$:
+(a) $a(m)=1+\frac{1}{2}\cos\bigl(\frac{\pi m}{2}\bigr)+2\cos\bigl(\frac{\pi m}{4}\bigr)$ ($0\le m\le 7$, $N_0=8$; \textit{corrigiendo la errata $0\le m\le 8$ de Soliman});
+(b) $N_0=8$, $a(m)=1$ en $0\le m\le 3$ y $0$ en $4\le m\le 7$;
+(c) $N_0=8$, $a(m)=e^{-j\pi m/4}$ ($0\le m\le 7$);
+(d) $N_0=5$, $a(0..4)=\{1,0,-1,0,1\}$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Expresando los cosenos con Euler y aplicando ortogonalidad ($N_0=8$, $\Omega_0=\frac{\pi}{4}$):
+  \[
+    x_0(n) = 8\delta(n) + 2\bigl[\delta(n-2)+\delta(n-6)\bigr] + 8\bigl[\delta(n-1)+\delta(n-7)\bigr] \quad (0\le n\le 7),
+  \]
+  es decir, $\boxed{x_0(0..7)=\{8,\,8,\,2,\,0,\,0,\,0,\,2,\,8\}}$.
+  \item Por suma geométrica directa ($N_0=8$): $x_0(0)=4$, y para $n\not\equiv 0\pmod{8}$:
+  \[
+    \boxed{x_0(n) = \sum_{m=0}^{3} e^{jm\frac{\pi}{4}n} = e^{j\frac{3\pi}{8}n}\,\frac{\sin(\pi n/2)}{\sin(\pi n/8)}} \qquad (x_0(8k)=4).
+  \]
+  \item $x_0(n)=\sum_{m=0}^{7} e^{jm\frac{\pi}{4}(n-1)} = \boxed{8\delta(n-1)}$ en $0\le n\le 7$ (tren periódico $8\sum_k\delta(n-1-8k)$).
+  \item Con $a(0)=1, a(2)=-1, a(4)=1$ ($N_0=5$, $\Omega_0=\frac{2\pi}{5}$):
+  \[
+    \boxed{x_0(n) = 1 - e^{j\frac{4\pi}{5}n} + e^{-j\frac{2\pi}{5}n}}
+  \]
+  (secuencia compleja porque $a(1)=0\neq a^*(4)=1$).
+\end{enumerate}
+\end{solucion}
+
+% --- Examen Junio 2024 (Datos), Ej. 2 ---
+\begin{ejercicio}[Examen]{Examen Junio 2024 (Datos), Ej. 2}
+\label{ej:tema09-ex-j24d-2}
+Explique cuándo se utiliza el desarrollo en serie de Fourier en variable discreta y cuáles son sus criterios de convergencia. Justifique la respuesta a partir de las ecuaciones de análisis y síntesis.
+\end{ejercicio}
+\begin{solucion}
+\textbf{Cuándo se usa.} El DSF-VD se aplica a \emph{cualquier} secuencia periódica $x_0(n)\in\Desp(N_0)$, $\Omega_0=\frac{2\pi}{N_0}$, sin más hipótesis. Sus usos típicos son: (i) representar $x_0(n)$ como combinación de las $N_0$ exponenciales armónicas $e^{jm\Omega_0 n}$ y leer su contenido espectral $a(m)$; (ii) calcular la respuesta de un SLI estable a una entrada periódica, $b(m)=a(m)H(m\Omega_0)$ (Teorema~\ref{teo:sli-dsf-vd}); (iii) analizar secuencias de duración finita $N$ a través de su extensión periódica, que es la base de la DFT (Tema~\ref{cap:tema10}).
+
+\textbf{Criterios de convergencia.} Sustituimos el análisis~\eqref{eq:tema09-analisis} en la síntesis~\eqref{eq:tema09-sintesis} e intercambiamos las dos sumas (ambas finitas, luego el intercambio siempre es lícito):
+\[
+  \sum_{m=\per{N_0}} a(m)\,e^{jm\Omega_0 n}
+  = \sum_{k=\per{N_0}} x_0(k)\,\underbrace{\frac{1}{N_0}\sum_{m=\per{N_0}} e^{jm\Omega_0(n-k)}}_{=1 \text{ si } n-k\in N_0\Z,\ 0 \text{ si no, por }\eqref{eq:tema09-ortog}}
+  = x_0(n).
+\]
+La igualdad es exacta en cada $n\in\Z$ y para toda $x_0\in\Desp(N_0)$. En consecuencia:
+\begin{itemize}
+  \item \textbf{No hay ningún problema de convergencia}: la síntesis es una suma finita de $N_0$ términos, no una serie; no se necesitan condiciones de Dirichlet ni de cuadrado integrable.
+  \item \textbf{No existe fenómeno de Gibbs}: no hay sobreoscilación porque no hay truncamiento de una serie infinita (si se usan menos de $N_0$ armónicos se obtiene la mejor aproximación cuadrática, pero con los $N_0$ el error es exactamente cero).
+  \item \textbf{Contraste con VC}: allí la síntesis $\sum_{m\in\Z}a(m)e^{jm\xi_0x}$ es infinita y converge en $L^2(X_0)$ si $f_0\in L^2(X_0)$, puntualmente bajo Dirichlet (al valor medio $\frac12[f_0(x^+)+f_0(x^-)]$ en los saltos) y con Gibbs ($\approx 9\text{\,\%}$ del salto) cerca de las discontinuidades.
+\end{itemize}
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Simetrías, forma trigonométrica, Parseval y reconstrucción (9 ejs.)
+% =====================================================================
+\subsection*{Bloque II: Simetrías, forma trigonométrica, Parseval y reconstrucción}
+
+% --- Ej. 20: Soliman 7.4 ---
+\begin{ejercicio}[Básico]{Soliman, 7.4}
+\label{ej:tema09-20}
+Demuestre que si $x_0(n)\in\Desp(N_0)$ es real, entonces sus coeficientes del DSF satisfacen $a(m)=a^*(N_0-m)$.
+\end{ejercicio}
+\begin{solucion}
+Conjugando la ecuación de análisis con $x_0^*(n)=x_0(n)$ y usando $e^{jm\frac{2\pi}{N_0}n}=e^{-j(N_0-m)\frac{2\pi}{N_0}n}$:
+\[
+  a^*(m) = \frac{1}{N_0}\sum_{n=\per{N_0}} x_0^*(n)\,e^{jm\Omega_0 n}
+         = \frac{1}{N_0}\sum_{n=\per{N_0}} x_0(n)\,e^{-j(N_0-m)\Omega_0 n} = a(N_0-m),
+\]
+y conjugando de nuevo ambos miembros queda $\boxed{a(m) = a^*(N_0-m) = a^*(-m)}$.
+\end{solucion}
+
+% --- Ej. 21: Opp 3.53 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.53)}
+\label{ej:tema09-21}
+Sea $x_0(n)$ una señal periódica real de periodo $N_0$. Demuestre que dentro de un periodo de $a(m)$ existen:
+(a) al menos dos coeficientes reales si $N_0$ es par;
+(b) al menos un coeficiente real si $N_0$ es impar.
+\end{ejercicio}
+\begin{solucion}
+Para cualquier $N_0$, $a(0)=\frac{1}{N_0}\sum_{n=0}^{N_0-1} x_0(n)$ es suma de números reales, luego $a(0)\in\R$ siempre —esto demuestra (b). Si $N_0$ es par, en el periodo $\{0,\dots,N_0-1\}$ aparece además el índice distinto $m=\frac{N_0}{2}$, que satisface $a(N_0/2)=\frac{1}{N_0}\sum_{n=0}^{N_0-1} x_0(n)(-1)^n\in\R$ (o equivalentemente $a(N_0/2)=a^*(N_0-N_0/2)=a^*(N_0/2)$), garantizando al menos \textbf{dos} coeficientes reales ($a(0)$ y $a(N_0/2)$), lo que demuestra (a).
+\end{solucion}
+
+% --- Ej. 22: Hsu 6.7 ---
+\begin{ejercicio}[Medio]{Hsu, 6.7}
+\label{ej:tema09-22}
+Sea $x_0(n)\in\Desp(N_0)$ real con coeficientes $a(m)=\alpha(m)+j\beta(m)$ ($\alpha,\beta\in\R$).
+(a) Demuestre que $\alpha(-m)=\alpha(m)$ y $\beta(-m)=-\beta(m)$.
+(b) Demuestre que $a(N_0/2)\in\R$ cuando $N_0$ es par.
+(c) Deduzca las formas trigonométricas del DSF para $N_0$ impar y $N_0$ par.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Por el Ejercicio~\ref{ej:tema09-20}, $a(-m)=a^*(m)\implies \alpha(-m)+j\beta(-m)=\alpha(m)-j\beta(m)$, de donde $\boxed{\alpha(-m)=\alpha(m)}$ (par) y $\boxed{\beta(-m)=-\beta(m)}$ (impar).
+  \item Demostrado en el Ejercicio~\ref{ej:tema09-21}(a): $a(N_0/2)=\frac{1}{N_0}\sum_{n=0}^{N_0-1}(-1)^n x_0(n)\in\R$.
+  \item En $x_0(n)=\sum_{m=0}^{N_0-1} a(m)e^{jm\Omega_0 n}$, separamos $m=0$ (y $m=N_0/2$ si $N_0$ es par) y emparejamos cada $m$ con $N_0-m$:
+  \[
+    a(m)e^{jm\Omega_0 n} + a(N_0-m)e^{j(N_0-m)\Omega_0 n}
+    = 2\Re\bigl\{(\alpha(m)+j\beta(m))e^{jm\Omega_0 n}\bigr\}
+    = 2\bigl[\alpha(m)\cos(m\Omega_0 n) - \beta(m)\sin(m\Omega_0 n)\bigr].
+  \]
+  Sumando sobre los pares resulta:
+  \begin{align*}
+    N_0\text{ impar:}\quad & x_0(n) = a(0) + 2\sum_{m=1}^{(N_0-1)/2}\bigl[\alpha(m)\cos(m\Omega_0 n)-\beta(m)\sin(m\Omega_0 n)\bigr], \\
+    N_0\text{ par:}\quad & x_0(n) = a(0) + a(N_0/2)(-1)^n + 2\sum_{m=1}^{(N_0-2)/2}\bigl[\alpha(m)\cos(m\Omega_0 n)-\beta(m)\sin(m\Omega_0 n)\bigr].
+  \end{align*}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 23: Opp 3.52 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.52)}
+\label{ej:tema09-23}
+Sea $x_0(n)$ real de periodo $N_0$ con $a(m)=b(m)+jc(m)=A(m)e^{j\theta(m)}$ ($b(m),c(m),A(m),\theta(m)\in\R$).
+\begin{enumerate}[label=(\alph*)]
+  \item[(a)--(d)] Deduzca las formas trigonométrica (senos y cosenos) y módulo--fase $A(m)\cos(m\Omega_0 n+\theta(m))$ para $N_0$ impar y $N_0$ par.
+  \item[(e)] Dadas dos señales de periodo $N_0=7$:
+  \[
+    x_0(0..6)=\{0,1,2,-1,0,3,2\}, \qquad z_0(0..6)=\{2,-1,-1,0,2,2,3\},
+  \]
+  con coeficientes reales $(b(m),c(m))$ y $(d(m),f(m))$ respectivamente ($a(0)=d(0)=1$), determine todas las muestras de un periodo de
+  \[
+    y_0(n) = a(0)-d(0) + 2\sum_{m=1}^{3}\left\{d(m)\cos\!\left(\frac{2\pi m n}{7}\right) + \bigl(f(m)-c(m)\bigr)\sin\!\left(\frac{2\pi m n}{7}\right)\right\}.
+  \]
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item[(a)--(d)] La forma en senos y cosenos está demostrada en el Ejercicio~\ref{ej:tema09-22}. Sustituyendo $b(m)=A(m)\cos\theta(m)$ y $c(m)=A(m)\sin\theta(m)$ se obtiene $b(m)\cos(m\Omega_0 n)-c(m)\sin(m\Omega_0 n)=A(m)\cos\bigl(m\Omega_0 n+\theta(m)\bigr)$, dando la forma módulo--fase para ambos casos ($N_0$ impar con límite $(N_0-1)/2$ y $N_0$ par añadiendo $a(N_0/2)(-1)^n$ con límite $N_0/2-1$).
+  \item[(e)] Identificamos cada sumando de $y_0(n)$ sin calcular ningún coeficiente explícito:
+  \begin{itemize}
+    \item $z_0(-n) = d(0) + 2\sum_{m=1}^{3}\bigl[d(m)\cos(\frac{2\pi mn}{7}) + f(m)\sin(\frac{2\pi mn}{7})\bigr]$.
+    \item La parte impar de $x_0(n)$ es $x_{0,o}(n)=\frac{x_0(n)-x_0(-n)}{2} = -2\sum_{m=1}^{3} c(m)\sin(\frac{2\pi mn}{7})$.
+  \end{itemize}
+  Por tanto, $y_0(n) = a(0) - 2d(0) + z_0(-n) + \frac{x_0(n)-x_0(-n)}{2}$. Como $a(0)=\frac{7}{7}=1$ y $d(0)=\frac{7}{7}=1$, resulta $y_0(n) = z_0(-n) + \frac{x_0(n)-x_0(-n)}{2} - 1$. Evaluando en $n=0,\dots,6$ (con $-n\bmod 7$):
+  \[
+    \boxed{y_0(0..6) = \left\{1,\; \tfrac{3}{2},\; \tfrac{1}{2},\; \tfrac{1}{2},\; -\tfrac{1}{2},\; -\tfrac{3}{2},\; -\tfrac{3}{2}\right\}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 24: Opp 3.10 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.10)}
+\label{ej:tema09-24}
+Sea $x_0(n)$ real e impar con periodo $N_0=7$ y coeficientes $a(15)=j$, $a(16)=2j$, $a(17)=3j$. Halle $a(0)$, $a(-1)$, $a(-2)$ y $a(-3)$.
+\end{ejercicio}
+\begin{solucion}
+Por periodicidad de periodo $7$: $a(1)=a(15)=j$, $a(2)=a(16)=2j$ y $a(3)=a(17)=3j$. Al ser $x_0(n)$ real e impar, $a(m)$ es imaginario puro e impar ($a(-m)=-a(m)$ y $a(0)=0$). Por tanto:
+\[
+  \boxed{a(0)=0,\qquad a(-1)=-j,\qquad a(-2)=-2j,\qquad a(-3)=-3j.}
+\]
+\end{solucion}
+
+% --- Ej. 25: Opp 3.11 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.11)}
+\label{ej:tema09-25}
+Se sabe que $x_0(n)$ es real, par, periódica de periodo $N_0=10$, con $a(11)=5$ y potencia media $\frac{1}{10}\sum_{n=0}^{9}\abs{x_0(n)}^2=50$. Demuestre que $x_0(n)=A\cos(Bn+C)$ y determine $A$, $B$ y $C$.
+\end{ejercicio}
+\begin{solucion}
+Por periodicidad ($N_0=10$), $a(1)=a(11)=5$. Como $x_0(n)$ es real y par, $a(m)$ es real y par, luego $a(9)=a(-1)=a(1)=5$. Aplicando la identidad de Parseval:
+\[
+  \sum_{m=0}^{9}\abs{a(m)}^2 = \frac{1}{10}\sum_{n=0}^{9}\abs{x_0(n)}^2 = 50.
+\]
+Pero los dos coeficientes ya conocidos aportan $\abs{a(1)}^2+\abs{a(9)}^2 = 5^2+5^2 = 50$, lo que obliga a que \textbf{todos los demás coeficientes del periodo sean nulos}: $a(m)=0$ para $m\in\{0,2,3,4,5,6,7,8\}$. Sintetizando:
+\[
+  x_0(n) = 5e^{j\frac{2\pi}{10}n} + 5e^{-j\frac{2\pi}{10}n} = \boxed{10\cos\!\left(\frac{\pi}{5}n\right)}
+  \implies A=10,\quad B=\frac{\pi}{5},\quad C=0.
+\]
+\end{solucion}
+
+% --- Ej. 26: Hsu 6.9 ---
+\begin{ejercicio}[Básico]{Hsu, 6.9}
+\label{ej:tema09-26}
+Sean $x_1(n)\leftrightarrow a(m)$ y $x_2(n)\leftrightarrow b(m)$ dos secuencias periódicas de periodo $N_0$. Demuestre la relación de Parseval generalizada
+\[
+  \frac{1}{N_0}\sum_{n=0}^{N_0-1} x_1(n)\,x_2(n) = \sum_{m=0}^{N_0-1} a(m)\,b(-m).
+\]
+\end{ejercicio}
+\begin{solucion}
+Por la propiedad de multiplicación (Ejercicio~\ref{ej:tema09-36}), los coeficientes $c(m)$ de $x_1(n)x_2(n)$ satisfacen $c(m)=\frac{1}{N_0}\sum_{n=0}^{N_0-1}x_1(n)x_2(n)e^{-jm\Omega_0 n}=\sum_{k=0}^{N_0-1} a(k)b(m-k)$. Evaluando ambos extremos en $m=0$ se obtiene de inmediato
+\[
+  \frac{1}{N_0}\sum_{n=0}^{N_0-1} x_1(n)\,x_2(n) = \sum_{k=0}^{N_0-1} a(k)\,b(-k) = \sum_{m=0}^{N_0-1} a(m)\,b(-m).
+\]
+\end{solucion}
+
+% --- Ej. 27: Hsu 6.10 ---
+\begin{ejercicio}[Básico]{Hsu, 6.10}
+\label{ej:tema09-27}
+(a) Deduzca la identidad de Parseval $\frac{1}{N_0}\sum_{n=0}^{N_0-1}\abs{x_0(n)}^2=\sum_{m=0}^{N_0-1}\abs{a(m)}^2$ a partir del Ejercicio~\ref{ej:tema09-26}.
+(b) Verifíquela numéricamente con $x_0(0..3)=\{0,1,2,3\}$ ($N_0=4$, Ejercicio~\ref{ej:tema09-06}).
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Tomando $x_1(n)=x_0(n)$ (con coeficientes $a(m)$) y $x_2(n)=x_0^*(n)$ (con coeficientes $b(m)=a^*(-m)\implies b(-m)=a^*(m)$) en el Ejercicio~\ref{ej:tema09-26}:
+  \[
+    \frac{1}{N_0}\sum_{n=0}^{N_0-1}\abs{x_0(n)}^2 = \sum_{m=0}^{N_0-1} a(m)\,a^*(m) = \sum_{m=0}^{N_0-1}\abs{a(m)}^2.
+  \]
+  \item Para $x_0(0..3)=\{0,1,2,3\}$ y $a(0..3)=\bigl\{\frac{3}{2},-\frac{1}{2}+\frac{j}{2},-\frac{1}{2},-\frac{1}{2}-\frac{j}{2}\bigr\}$:
+  \[
+    \frac{1}{4}(0^2+1^2+2^2+3^2) = \frac{14}{4} = \frac{7}{2}, \qquad
+    \frac{9}{4} + \frac{1}{2} + \frac{1}{4} + \frac{1}{2} = \frac{14}{4} = \frac{7}{2}.
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 28: Opp 3.56 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.56)}
+\label{ej:tema09-28}
+Sea $x_0(n)\in\Desp(N_0)$ con coeficientes del DSF $a(m)$.
+(a) Exprese los coeficientes $b(m)$ de $\abs{x_0(n)}^2$ en términos de $a(m)$.
+(b) Si todos los $a(m)$ son reales, ¿están garantizados a ser reales los $b(m)$?
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $\abs{x_0(n)}^2 = x_0(n)\,x_0^*(n)$ y $x_0^*(n)\leftrightarrow a^*(-m)$, aplicando la propiedad de multiplicación:
+  \[
+    \boxed{b(m) = \sum_{l=\per{N_0}} a(l)\,a^*\bigl(-(m-l)\bigr) = \sum_{l=\per{N_0}} a(l)\,a^*(l-m)}
+  \]
+  (autocorrelación periódica de los coeficientes $a(m)$).
+  \item \textbf{Sí:} si $a(l)\in\R$ para todo $l$, entonces $b(m)=\sum_{l=\per{N_0}} a(l)\,a(l-m)$ es una suma finita de productos de números reales, por lo que $b(m)\in\R$ para todo $m\in\Z$ (equivalentemente, si $a(m)$ es real, $x_0(n)$ es hermítica $x_0(-n)=x_0^*(n)$, luego $\abs{x_0(n)}^2$ es real y par, y sus coeficientes $b(m)$ son reales y pares).
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque III: Propiedades operacionales, multiplicación, convolución periódica y puente VC-VD (18 ejs.)
+% =====================================================================
+\subsection*{Bloque III: Propiedades operacionales, multiplicación, convolución periódica y puente VC--VD}
+
+% --- Ej. 29: Opp 3.48 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.48)}
+\label{ej:tema09-29}
+Sea $x_0(n)\in\Desp(N_0)$ con coeficientes $a(m)$. Deduzca los coeficientes del DSF en términos de $a(m)$ para:
+(a) $x_0(n-n_0)$;
+(b) $x_0(n)-x_0(n-1)$;
+(c) $x_0(n)-x_0(n-N_0/2)$ ($N_0$ par);
+(d) $x_0(n)+x_0(n+N_0/2)$ ($N_0$ par, periodo $N_0/2$);
+(e) $x_0^*(-n)$;
+(f) $(-1)^n x_0(n)$ ($N_0$ par);
+(g) $(-1)^n x_0(n)$ ($N_0$ impar, periodo $2N_0$);
+(h) $y_0(n)=x_0(n)$ si $n$ es par y $0$ si $n$ es impar (distinguiendo $N_0$ par e impar).
+\end{ejercicio}
+\begin{solucion}
+Con $\Omega_0=\frac{2\pi}{N_0}$:
+\begin{enumerate}[label=(\alph*)]
+  \item Cambio $r=n-n_0$ en análisis: $\boxed{b(m)=a(m)\,e^{-jm\Omega_0 n_0}}$.
+  \item Por linealidad y (a): $\boxed{b(m)=\bigl(1-e^{-jm\Omega_0}\bigr)a(m)}$.
+  \item $e^{-jm\Omega_0(N_0/2)}=e^{-j\pi m}=(-1)^m$, luego $\boxed{b(m)=\bigl[1-(-1)^m\bigr]a(m)}$ (vale $2a(m)$ si $m$ es impar y $0$ si $m$ es par).
+  \item Como $y_0(n)$ tiene periodo $N_0'=N_0/2$ ($\Omega_0'=2\Omega_0$):
+  \[
+    b(m) = \frac{2}{N_0}\sum_{n=0}^{N_0/2-1}\bigl[x_0(n)+x_0(n+N_0/2)\bigr]e^{-jm(2\Omega_0)n}
+         = \frac{2}{N_0}\sum_{n=0}^{N_0-1} x_0(n)\,e^{-j(2m)\Omega_0 n} = \boxed{2\,a(2m).}
+  \]
+  \item $x_0^*(-n)\leftrightarrow \bigl(a^*(-(-m))\bigr)=\boxed{a^*(m)}$.
+  \item Para $N_0$ par, $(-1)^n=e^{j\pi n}=e^{j(N_0/2)\Omega_0 n}\implies \boxed{b(m)=a(m-N_0/2)}$ (periodo $N_0$).
+  \item Para $N_0$ impar, $y_0(n)=(-1)^n x_0(n)$ tiene periodo $2N_0$ ($\Omega_0'=\frac{\pi}{N_0}$). Escribiendo $x_0(n)=\sum_{r=0}^{N_0-1} a(r)e^{j(2r)\Omega_0' n}$ y multiplicando por $(-1)^n=e^{jN_0\Omega_0' n}$ resulta $y_0(n)=\sum_{r=0}^{N_0-1} a(r)e^{j(2r+N_0)\Omega_0' n}$. Como $2r+N_0$ recorre exactamente todos los índices \emph{impares} módulo $2N_0$:
+  \[
+    \boxed{b(m) = \begin{cases} a\!\left(\frac{m-N_0}{2}\right), & m\text{ impar},\\ 0, & m\text{ par} \end{cases}} \qquad (\text{periodo } 2N_0).
+  \]
+  \item Escribimos $y_0(n)=\frac{1}{2}[x_0(n)+(-1)^n x_0(n)]$:
+  \begin{itemize}
+    \item Si $N_0$ es par (periodo $N_0$): $\boxed{b(m)=\frac{1}{2}\bigl[a(m)+a(m-N_0/2)\bigr]}$.
+    \item Si $N_0$ es impar (periodo $2N_0$): los armónicos pares provienen de $\frac{1}{2}x_0(n)$ y los impares de (g):
+    \[
+      \boxed{b(m) = \begin{cases} \frac{1}{2}\,a(m/2), & m\text{ par},\\ \frac{1}{2}\,a\!\left(\frac{m-N_0}{2}\right), & m\text{ impar.} \end{cases}}
+    \]
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 30: Soliman 7.3 ---
+\begin{ejercicio}[Medio]{Soliman, 7.3}
+\label{ej:tema09-30}
+Exprese los coeficientes del DSF en función de $a(m)$ (para $x_0(n)\in\Desp(N_0)$) de:
+(a) $x_0(n-n_0)$; (b) $x_0(-n)$; (c) $(-1)^n x_0(n)$;
+(d) $x_0(n)$ para $n$ par y $0$ para $n$ impar;
+(e) $x_0(n)$ para $n$ impar y $0$ para $n$ par;
+(f) parte par $x_{0,e}(n)$; (g) parte impar $x_{0,o}(n)$.
+\end{ejercicio}
+\begin{solucion}
+(En (c)--(e) asumimos $N_0$ par para conservar el periodo $N_0$; para $N_0$ impar véase el Ejercicio~\ref{ej:tema09-29}(g)--(h).)
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{a(m)e^{-jm\Omega_0 n_0}}$. \qquad (b) $\boxed{a(-m)}$. \qquad (c) $\boxed{a(m-N_0/2)}$.
+  \item[(d)] Con $y_0(n)=\frac{1}{2}[x_0(n)+(-1)^n x_0(n)]$: $\boxed{\frac{1}{2}\bigl[a(m)+a(m-N_0/2)\bigr]}$.
+  \item[(e)] Con $y_0(n)=\frac{1}{2}[x_0(n)-(-1)^n x_0(n)]$: $\boxed{\frac{1}{2}\bigl[a(m)-a(m-N_0/2)\bigr]}$ (y si $N_0$ es impar, con periodo $2N_0$: $b(m)=\frac{1}{2}a(m/2)$ si $m$ es par y $-\frac{1}{2}a(\frac{m-N_0}{2})$ si $m$ es impar).
+  \item[(f)] $x_{0,e}(n)=\frac{1}{2}[x_0(n)+x_0(-n)]\longleftrightarrow \boxed{\frac{1}{2}\bigl[a(m)+a(-m)\bigr]}$ (que equivale a $\Re\{a(m)\}$ si $x_0$ es real).
+  \item[(g)] $x_{0,o}(n)=\frac{1}{2}[x_0(n)-x_0(-n)]\longleftrightarrow \boxed{\frac{1}{2}\bigl[a(m)-a(-m)\bigr]}$ (que equivale a $j\Im\{a(m)\}$ si $x_0$ es real).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 31: Opp 3.49 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.49)}
+\label{ej:tema09-31}
+Sea $x_0(n)\in\Desp(N_0)$ con coeficientes $a(m)$. Demuestre que:
+(a) si $N_0$ es par y $x_0(n)=-x_0(n+N_0/2)$, entonces $a(m)=0$ para todo $m$ par;
+(b) si $4\mid N_0$ y $x_0(n)=-x_0(n+N_0/4)$, entonces $a(m)=0$ para todo $m$ múltiplo de $4$;
+(c) si $M\mid N_0$ y $\sum_{r=0}^{M-1} x_0(n+rN_0/M)=0$ para todo $n$ \textit{(e igualmente bajo la versión impresa con límite $(N_0/M)-1$)}, entonces $a(m)=0$ para todo $m$ múltiplo de $M$.
+\end{ejercicio}
+\begin{solucion}
+Tomando DSF a ambos miembros en cada condición (propiedad de desplazamiento $x_0(n+d)\leftrightarrow e^{jm\frac{2\pi}{N_0}d}a(m)$):
+\begin{enumerate}[label=(\alph*)]
+  \item $a(m)=-e^{j\pi m}a(m)=-(-1)^m a(m)$. Si $m$ es par, $a(m)=-a(m)\implies \boxed{a(m)=0}$.
+  \item $a(m)=-e^{j\frac{\pi}{2}m}a(m)$. Si $m=4q$, $e^{j2\pi q}=1\implies a(4q)=-a(4q)\implies \boxed{a(4q)=0}$.
+  \item Tomando DSF de $\sum_{r=0}^{L-1} x_0(n+rN_0/M)=0$ (tanto para $L=M$ como para la errata impresa $L=N_0/M$):
+  \[
+    \left(\sum_{r=0}^{L-1} e^{jm\frac{2\pi}{N_0}\cdot r\frac{N_0}{M}}\right) a(m)
+    = \left(\sum_{r=0}^{L-1} e^{j2\pi r\frac{m}{M}}\right) a(m) = 0.
+  \]
+  Cuando $m=qM$ ($q\in\Z$), cada exponencial vale $e^{j2\pi rq}=1$, luego la suma vale $L\neq 0$ y necesariamente $\boxed{a(qM)=0}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 32: Opp 3.50 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.50)}
+\label{ej:tema09-32}
+Una señal periódica $x_0(n)$ de periodo $N_0=8$ cumple: (1) $a(m)=-a(m-4)$ para todo $m$, y (2) $x_0(2n+1)=(-1)^n$. Determine y describa un periodo completo de $x_0(n)$.
+\end{ejercicio}
+\begin{solucion}
+Aplicamos la síntesis a $x_0(n)$ usando $a(m+4)=-a(m)$:
+\[
+  x_0(n) = \sum_{m=0}^{3} a(m)e^{jm\frac{\pi}{4}n} + \sum_{m=0}^{3} a(m+4)e^{j(m+4)\frac{\pi}{4}n}
+         = \bigl[1-(-1)^n\bigr]\sum_{m=0}^{3} a(m)e^{jm\frac{\pi}{4}n}.
+\]
+Si $n$ es par, $1-(-1)^n=0$, luego $x_0(n)=0$ para todo $n$ par. Para los índices impares, la condición (2) fija $x_0(1)=1$, $x_0(3)=-1$, $x_0(5)=1$, $x_0(7)=-1$. En consecuencia, un periodo completo es
+\[
+  \boxed{x_0(0..7) = \{0,\; 1,\; 0,\; -1,\; 0,\; 1,\; 0,\; -1\} = \sin\!\left(\frac{\pi}{2}n\right).}
+\]
+\end{solucion}
+
+% --- Ej. 33: Opp 3.51 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.51)}
+\label{ej:tema09-33}
+Sea $x_0(n)$ periódica de periodo $N_0=8$ con $a(m)=-a(m-4)$, y defina $y_0(n)=\frac{1+(-1)^n}{2}\,x_0(n-1)$ ($N_0=8$, coeficientes $b(m)$). Encuentre $f(m)$ tal que $b(m)=f(m)a(m)$.
+\end{ejercicio}
+\begin{solucion}
+Sea $w_0(n)=x_0(n-1)$, cuyos coeficientes son $W(m)=e^{-j\frac{\pi}{4}m}a(m)$. Por el Ejercicio~\ref{ej:tema09-29}(h) ($N_0=8$ par):
+\[
+  b(m) = \frac{1}{2}\bigl[W(m)+W(m-4)\bigr] = \frac{1}{2}\left[e^{-j\frac{\pi}{4}m}a(m) + e^{-j\frac{\pi}{4}(m-4)}a(m-4)\right].
+\]
+Como $e^{j\pi}=-1$ y $a(m-4)=-a(m)$, el segundo término es $(-e^{-j\frac{\pi}{4}m})(-a(m))=e^{-j\frac{\pi}{4}m}a(m)$, luego
+\[
+  b(m) = e^{-j\frac{\pi}{4}m}\,a(m) \implies \boxed{f(m) = e^{-j\frac{\pi}{4}m}.}
+\]
+(Nótese la intuición directa: al ser $x_0(n)=0$ en $n$ par, $x_0(n-1)$ solo es no nula en $n$ par, por lo que multiplicar por $\frac{1+(-1)^n}{2}$ no altera en absoluto a $x_0(n-1)$: $y_0(n)=x_0(n-1)$!)
+\end{solucion}
+
+% --- Ej. 34: Opp 3.31 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.31)}
+\label{ej:tema09-34}
+Sea $x_0(n)$ periódica de periodo $N_0=10$ con $x_0(n)=1$ en $0\le n\le 7$ y $x_0(n)=0$ en $n=8,9$, y defina $g_0(n)=x_0(n)-x_0(n-1)$.
+(a) Demuestre que $g_0(n)$ tiene periodo fundamental $10$.
+(b) Halle los coeficientes $b(m)$ de $g_0(n)$.
+(c) Deduzca $a(m)$ para $m\not\equiv 0\pmod{10}$ usando la propiedad de primera diferencia.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item En $0\le n\le 9$: $g_0(0)=x_0(0)-x_0(9)=1$, $g_0(8)=x_0(8)-x_0(7)=-1$ y $g_0(n)=0$ en el resto, es decir, $g_0(n)=\delta(n)-\delta(n-8)$ en $[0,9]$. La distancia entre impulsos positivos es exactamente $10$, luego su periodo fundamental es $N_0=10$.
+  \item Por análisis directo ($\Omega_0=\frac{\pi}{5}$):
+  \[
+    \boxed{b(m) = \frac{1}{10}\bigl(1 - e^{-jm\frac{8\pi}{5}}\bigr).}
+  \]
+  \item Por la propiedad de primera diferencia, $b(m)=(1-e^{-jm\pi/5})a(m)$. Despejando para $m\not\equiv 0\pmod{10}$:
+  \[
+    \boxed{a(m) = \frac{1-e^{-jm\frac{8\pi}{5}}}{10\bigl(1-e^{-jm\frac{\pi}{5}}\bigr)}
+                = \frac{1}{10}\,e^{-jm\frac{7\pi}{10}}\,\frac{\sin(4\pi m/5)}{\sin(\pi m/10)}}
+    \qquad \left(\text{y } a(10k)=\frac{8}{10}=\frac{4}{5}\right).
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 35: Opp 3.55 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.55)}
+\label{ej:tema09-35}
+Sea $x_0(n)\in\Desp(N_0)$ con coeficientes $a(m)$, y sea $x_{(M)}(n)=x_0(n/M)$ si $M\mid n$ y $0$ en otro caso ($M\in\Z^+$).
+(a) Demuestre que $x_{(M)}(n)$ tiene periodo $MN_0$.
+(b) Verifique la linealidad $(v+w)_{(M)}=v_{(M)}+w_{(M)}$.
+(c) Para $x_0(n)=e^{j2\pi m_0 n/N_0}$, demuestre que $x_{(M)}(n)=\frac{1}{M}\sum_{l=0}^{M-1} e^{j2\pi(m_0+lN_0)n/(MN_0)}$.
+(d) Deduzca que los coeficientes de $x_{(M)}(n)$ (periodo $MN_0$) son $\frac{1}{M}a(m)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $M\mid (n+MN_0)\iff M\mid n$, y cuando $n=rM$ se cumple $x_{(M)}(n+MN_0)=x_0(r+N_0)=x_0(r)=x_{(M)}(n)$, luego es periódica de periodo $MN_0$.
+  \item Inmediato punto a punto: si $M\mid n$, $v(n/M)+w(n/M)$; si $M\nmid n$, $0+0=0$.
+  \item Factorizando $e^{j2\pi m_0 n/(MN_0)}$:
+  \[
+    \frac{1}{M}\sum_{l=0}^{M-1} e^{j2\pi(m_0+lN_0)n/(MN_0)}
+    = e^{j\frac{2\pi m_0}{MN_0}n}\cdot\underbrace{\frac{1}{M}\sum_{l=0}^{M-1} e^{j\frac{2\pi n}{M}l}}_{1\text{ si } M\mid n,\ 0\text{ si } M\nmid n}
+    = x_{(M)}(n).
+  \]
+  \item Aplicando (b) y (c) a la síntesis $x_0(n)=\sum_{m_0=0}^{N_0-1} a(m_0)e^{j2\pi m_0 n/N_0}$:
+  \[
+    x_{(M)}(n) = \sum_{m_0=0}^{N_0-1}\sum_{l=0}^{M-1} \frac{1}{M}\,a(m_0)\,e^{j\frac{2\pi}{MN_0}(m_0+lN_0)n}.
+  \]
+  Al recorrer $m_0\in[0,N_0-1]$ y $l\in[0,M-1]$, el índice $m=m_0+lN_0$ recorre exactamente $[0,MN_0-1]$, y por periodicidad $a(m_0)=a(m_0+lN_0)=a(m)$. Por unicidad del DSF resulta $\boxed{a_{(M)}(m) = \frac{1}{M}\,a(m)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 36: Hsu 6.8 ---
+\begin{ejercicio}[Básico]{Hsu, 6.8}
+\label{ej:tema09-36}
+Sean $x_1(n)\leftrightarrow a(m)$ y $x_2(n)\leftrightarrow b(m)$ en $\Desp(N_0)$. Demuestre que $x(n)=x_1(n)x_2(n)$ tiene periodo $N_0$ (no necesariamente fundamental) y coeficientes $c(m)=\sum_{k=0}^{N_0-1} a(k)\,b(m-k)$.
+\end{ejercicio}
+\begin{solucion}
+Claramente $x(n+N_0)=x_1(n+N_0)x_2(n+N_0)=x(n)$. Sustituyendo $x_1(n)=\sum_{k=0}^{N_0-1} a(k)e^{jk\Omega_0 n}$ en la ecuación de análisis de $x(n)$:
+\[
+  c(m) = \frac{1}{N_0}\sum_{n=0}^{N_0-1}\left(\sum_{k=0}^{N_0-1} a(k)e^{jk\Omega_0 n}\right)x_2(n)e^{-jm\Omega_0 n}
+       = \sum_{k=0}^{N_0-1} a(k)\underbrace{\frac{1}{N_0}\sum_{n=0}^{N_0-1} x_2(n)e^{-j(m-k)\Omega_0 n}}_{b(m-k)}
+       = \boxed{\sum_{k=0}^{N_0-1} a(k)\,b(m-k).}
+\]
+\end{solucion}
+
+% --- Ej. 37: Opp 3.57 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.57)}
+\label{ej:tema09-37}
+(a)--(b) Demuestre la propiedad de multiplicación $x_0(n)y_0(n)\leftrightarrow c(m)=\sum_{l=\per{N_0}} a(l)b(m-l)$.
+(c) Aplíquela para hallar los coeficientes de:
+(i) $x_0(n)\cos(6\pi n/N_0)$;
+(ii) $x_0(n)\sum_{r=-\infty}^{\infty}\delta(n-rN_0)$;
+(iii) $x_0(n)\sum_{r=-\infty}^{\infty}\delta(n-rN_0/3)$ ($3\mid N_0$).
+(d) Halle los coeficientes de $x_0(n)y_0(n)$ ($N_0=12$) donde $x_0(n)=\cos(\pi n/3)$ e $y_0(n)=1$ en $\abs{n}\le 3$ ($0$ en $4\le\abs{n}\le 6$).
+(e) Deduzca $\sum_{n=\per{N_0}} x_0(n)y_0(n)=N_0\sum_{l=\per{N_0}} a(l)b(-l)$ y la identidad de Parseval.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item[(a)--(b)] Demostrado en el Ejercicio~\ref{ej:tema09-36}; al ser $a(l)b(m-l)$ periódica de periodo $N_0$ en $l$, el sumatorio puede tomarse sobre cualquier $\per{N_0}$ y es conmutativo.
+  \item[(c)]
+  \begin{enumerate}[label=(\roman*)]
+    \item $\cos(\frac{6\pi}{N_0}n)=\cos(3\Omega_0 n)$ tiene $b(3)=b(-3)=\frac{1}{2}\implies \boxed{c(m)=\frac{1}{2}\bigl[a(m-3)+a(m+3)\bigr]}$.
+    \item $\sum_r\delta(n-rN_0)$ tiene $b(m)=\frac{1}{N_0}\ \forall m\implies \boxed{c(m)=\frac{1}{N_0}\sum_{l=\per{N_0}} a(l) = \frac{1}{N_0}\,x_0(0)}$ (constante en $m$, pues el producto es $x_0(0)\sum_r\delta(n-rN_0)$).
+    \item $\sum_r\delta(n-rN_0/3)$ tiene periodo $N_0/3$; visto como señal de periodo $N_0$, sus coeficientes son $b(m)=\frac{3}{N_0}$ si $3\mid m$ y $0$ en otro caso. Convolucionando:
+    \[
+      \boxed{c(m) = \frac{3}{N_0}\sum_{q=0}^{N_0/3-1} a(m-3q)} \qquad \bigl(\text{periódica de periodo } 3\bigr).
+    \]
+  \end{enumerate}
+  \item[(d)] En $N_0=12$ ($\Omega_0=\frac{\pi}{6}$), $x_0(n)=\cos(2\Omega_0 n)$ tiene $a(2)=a(-2)=\frac{1}{2}$, e $y_0(n)=\rect_{0,7}(n)$ tiene $b(12k)=\frac{7}{12}$ y $b(m)=\frac{1}{12}\frac{\sin(7\pi m/12)}{\sin(\pi m/12)}$ ($12\nmid m$). Por convolución periódica:
+  \[
+    \boxed{c(m) = \frac{1}{2}\bigl[b(m-2) + b(m+2)\bigr].}
+  \]
+  \item[(e)] Evaluando $c(0)$ igual que en los Ejercicios~\ref{ej:tema09-26} y~\ref{ej:tema09-27} se obtiene $\sum_{n=\per{N_0}} x_0(n)y_0(n)=N_0\sum_{l=\per{N_0}} a(l)b(-l)$, y tomando $y_0=x_0^*$ resulta Parseval: $\frac{1}{N_0}\sum_{n=\per{N_0}}\abs{x_0(n)}^2=\sum_{l=\per{N_0}}\abs{a(l)}^2$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 38: Opp 3.12 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.12)}
+\label{ej:tema09-38}
+Dos secuencias de periodo $N_0=4$ tienen coeficientes $a(0..3)=\{1,2,2,1\}$ y $b(0..3)=\{1,1,1,1\}$. Usando la propiedad de multiplicación \textit{(Tabla 3.2 de Oppenheim, corrigiendo la referencia errónea a Tabla 3.1)}, halle los coeficientes $c(m)$ de $g_0(n)=x_1(n)x_2(n)$.
+\end{ejercicio}
+\begin{solucion}
+Como $b(m)=1$ para todo $m$, la convolución periódica da un valor constante para todo $m\in\{0,1,2,3\}$:
+\[
+  c(m) = \sum_{l=0}^{3} a(l)\,b(m-l) = \sum_{l=0}^{3} a(l) = 1+2+2+1 = \boxed{6, \qquad \forall m\in\Z.}
+\]
+\end{solucion}
+
+% --- Ej. 39: Opp 3.30 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.30)}
+\label{ej:tema09-39}
+Considere en $\Desp(6)$ las señales $x_0(n)=1-\cos\bigl(\frac{\pi}{3}n\bigr)$, $y_0(n)=\sin\bigl(\frac{\pi}{3}n+\frac{\pi}{4}\bigr)$ y $z_0(n)=x_0(n)y_0(n)$.
+(a) Halle los coeficientes $a(m)$ de $x_0(n)$.
+(b) Halle los coeficientes $b(m)$ de $y_0(n)$.
+(c) Calcule los coeficientes $c(m)$ de $z_0(n)$ mediante convolución periódica de $a(m)$ y $b(m)$.
+(d) Verifique el resultado expandiendo directamente $z_0(n)$.
+\end{ejercicio}
+\begin{solucion}
+Con $N_0=6$ y $\Omega_0=\frac{\pi}{3}$:
+\begin{enumerate}[label=(\alph*)]
+  \item $a(0)=1$, $a(1)=a(5)=-\frac{1}{2}$, $a(2)=a(3)=a(4)=0$.
+  \item $y_0(n)=\frac{e^{j\pi/4}}{2j}e^{j\Omega_0 n}-\frac{e^{-j\pi/4}}{2j}e^{-j\Omega_0 n}$: $b(1)=\frac{1-j}{2\sqrt{2}}$, $b(5)=\frac{1+j}{2\sqrt{2}}$, y $0$ en el resto.
+  \item Con $c(m)=a(0)b(m)+a(1)b(m-1)+a(5)b(m+1) = b(m)-\frac{1}{2}[b(m-1)+b(m+1)]$:
+  \begin{align*}
+    c(0) &= -\frac{1}{2}[b(5)+b(1)] = -\frac{\sqrt{2}}{4}, &
+    c(1) &= b(1) = \frac{\sqrt{2}}{4}(1-j), &
+    c(2) &= -\frac{1}{2}b(1) = -\frac{\sqrt{2}}{8}(1-j), \\
+    c(3) &= 0, &
+    c(4) &= c^*(2) = -\frac{\sqrt{2}}{8}(1+j), &
+    c(5) &= c^*(1) = \frac{\sqrt{2}}{4}(1+j).
+  \end{align*}
+  \item Directamente, $z_0(n)=\sin(\Omega_0 n+\frac{\pi}{4})-\frac{1}{2}[\sin(2\Omega_0 n+\frac{\pi}{4})+\sin(\frac{\pi}{4})]$, cuyos coeficientes de Euler en $m=0,1,2,3,4,5$ coinciden término a término con (c). \textit{(Nota: el cuaderno externo \texttt{EJERCICIOS TEMA 9.pdf} transcribió con errata $1+\cos(\frac{\pi}{3}n)$ en lugar del original $1-\cos(\frac{\pi}{3}n)$ de Oppenheim; con signo $+$ sería $a(1)=a(5)=+\frac{1}{2}$, invirtiendo el signo de $c(0), c(2)$ y $c(4)$.)}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 40: Soliman 7.7 ---
+\begin{ejercicio}[Básico]{Soliman, 7.7}
+\label{ej:tema09-40}
+Sean $x_0(n)\leftrightarrow a(m)$ y $h_0(n)\leftrightarrow b(m)$ en $\Desp(N_0)$. Demuestre:
+(a) $x_0(n)h_0(n)\leftrightarrow a(m)\convc b(m)$;
+(b) $x_0(n)\convc h_0(n)\leftrightarrow N_0\,a(m)b(m)$.
+\end{ejercicio}
+\begin{solucion}
+El apartado (a) coincide con el Ejercicio~\ref{ej:tema09-36}. Para (b), sustituyendo $y_0(n)=\sum_{r=\per{N_0}} x_0(r)h_0(n-r)$ en la ecuación de análisis y cambiando $q=n-r$:
+\begin{align*}
+  c(m) &= \frac{1}{N_0}\sum_{n=\per{N_0}}\sum_{r=\per{N_0}} x_0(r)\,h_0(n-r)\,e^{-jm\Omega_0 r}e^{-jm\Omega_0(n-r)} \\
+       &= N_0\left(\frac{1}{N_0}\sum_{r=\per{N_0}} x_0(r)e^{-jm\Omega_0 r}\right)\left(\frac{1}{N_0}\sum_{q=\per{N_0}} h_0(q)e^{-jm\Omega_0 q}\right)
+        = \boxed{N_0\,a(m)\,b(m).}
+\end{align*}
+\end{solucion}
+
+% --- Ej. 41: Opp 3.58 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.58)}
+\label{ej:tema09-41}
+(a)--(b) Demuestre que la convolución periódica $z_0(n)=x_0(n)\convc y_0(n)$ tiene periodo $N_0$ y coeficientes $c(m)=N_0\,a(m)b(m)$.
+(c) Halle el DSF de $x_0\convc y_0$ ($N_0=8$) con $x_0(n)=\sin\bigl(\frac{3\pi}{4}n\bigr)$ e $y_0(n)=1$ en $0\le n\le 3$ ($0$ en $4\le n\le 7$).
+(d) Repita (c) ($N_0=8$) con $x_0(n)=\sin\bigl(\frac{3\pi}{4}n\bigr)$ en $0\le n\le 3$ ($0$ en $4\le n\le 7$) e $y_0(n)=\bigl(\frac{1}{2}\bigr)^n$ en $0\le n\le 7$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item[(a)--(b)] Periodicidad demostrada en el Ejercicio~\ref{ej:tema08-25} y $c(m)=N_0 a(m)b(m)$ en el Ejercicio~\ref{ej:tema09-40}(b).
+  \item[(c)] En $N_0=8$ ($\Omega_0=\frac{\pi}{4}$), $x_0(n)=\sin(3\Omega_0 n)$ tiene únicamente $a(3)=-\frac{j}{2}$ y $a(5)=\frac{j}{2}$, mientras $y_0(n)$ tiene $b(m)=\frac{1}{8}e^{-jm\frac{3\pi}{8}}\frac{\sin(m\pi/2)}{\sin(m\pi/8)}$ para $8\nmid m$ y $b(8k)=\frac{1}{2}$ (Ejercicio~\ref{ej:tema09-15}d). Evaluando en $m=3$ ($b(3)=\frac{1}{8}[1+e^{-j3\pi/4}+e^{-j3\pi/2}+e^{-j9\pi/4}]=\frac{1-j(\sqrt{2}-1)}{8}$):
+  \[
+    \boxed{c(3) = 8\left(-\frac{j}{2}\right)b(3) = -\frac{\sqrt{2}-1}{2}-\frac{j}{2},\qquad c(5) = c^*(3) = -\frac{\sqrt{2}-1}{2}+\frac{j}{2},}
+  \]
+  y $c(m)=0$ para $m\in\{0,1,2,4,6,7\}$.
+  \item[(d)] En $N_0=8$, sumando sendas series geométricas:
+  \begin{align*}
+    a(m) &= \frac{1}{8}\left(\frac{\sqrt{2}}{2}e^{-jm\frac{\pi}{4}} - e^{-jm\frac{\pi}{2}} + \frac{\sqrt{2}}{2}e^{-jm\frac{3\pi}{4}}\right)
+          = \frac{1}{8}\,e^{-jm\frac{\pi}{2}}\left(\sqrt{2}\cos\!\left(\frac{\pi m}{4}\right)-1\right), \\
+    b(m) &= \frac{1}{8}\sum_{n=0}^{7}\left(\frac{1}{2}e^{-jm\frac{\pi}{4}}\right)^n = \frac{1-(1/2)^8}{8\bigl(1-\frac{1}{2}e^{-jm\pi/4}\bigr)} = \frac{255}{2048\bigl(1-\frac{1}{2}e^{-jm\pi/4}\bigr)}.
+  \end{align*}
+  Multiplicando por $N_0=8$:
+  \[
+    \boxed{c(m) = 8\,a(m)b(m) = \frac{255\,e^{-jm\frac{\pi}{2}}\bigl(\sqrt{2}\cos(\pi m/4)-1\bigr)}{2048\bigl(1-\frac{1}{2}e^{-jm\pi/4}\bigr)} \qquad (0\le m\le 7).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 42: Soliman 7.8 ---
+\begin{ejercicio}[Medio]{Soliman, 7.8}
+\label{ej:tema09-42}
+Calcule mediante la propiedad de multiplicación los coeficientes del DSF $c(m)$ del producto $y_0(n)=x_0(n)h_0(n)$ para las cuatro parejas periódicas siguientes (donde cada secuencia entre llaves especifica sus muestras en $0\le n\le N_0-1$):
+(a) $N_0=6$: $x_0=\{1,0,1,0,0,1\}$, $h_0=\{1,-1,1,0,-1,1\}$;
+(b) $N_0=6$: $x_0(n)=\cos(\frac{\pi}{3}n)$, $h_0=\{1,-1,1,1,-1,1\}$;
+(c) $N_0=4$: $x_0(n)=2\cos(\frac{\pi}{2}n)$, $h_0=\{1,-\frac{1}{2},\frac{1}{4},-\frac{1}{8}\}$;
+(d) $N_0=8$: $x_0(n)\equiv 1$, $h_0=\{1,2,3,4,4,3,2,1\}$.
+\end{ejercicio}
+\begin{solucion}
+Verificando tanto $c(m)=a(m)\convc b(m)$ como el producto punto a punto $x_0(n)h_0(n)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_0h_0=\{1,0,1,0,0,1\}$ ($N_0=6$):
+  $\boxed{c(0..5)=\bigl\{\tfrac{1}{2},\,\tfrac{1}{6},\,j\tfrac{\sqrt{3}}{6},\,\tfrac{1}{6},\,-j\tfrac{\sqrt{3}}{6},\,\tfrac{1}{6}\bigr\}}$.
+  \item $a(1)=a(5)=\frac{1}{2}$, mientras $b(0..5)=\bigl\{\frac{1}{3},\,0,\,\frac{1}{3}+j\frac{\sqrt{3}}{6},\,0,\,\frac{1}{3}-j\frac{\sqrt{3}}{6},\,0\bigr\}$. Convolucionando $c(m)=\frac{1}{2}[b(m-1)+b(m+1)]$:
+  $\boxed{c(0..5)=\bigl\{0,\,\tfrac{1}{3}+j\tfrac{\sqrt{3}}{6},\,0,\,\tfrac{1}{3},\,0,\,\tfrac{1}{3}-j\tfrac{\sqrt{3}}{6}\bigr\}}$.
+  \item $a(1)=a(3)=1$, $b(0..3)=\bigl\{\frac{5}{32},\,\frac{3}{16}+\frac{3j}{32},\,\frac{15}{32},\,\frac{3}{16}-\frac{3j}{32}\bigr\}$. Convolucionando $c(m)=b(m-1)+b(m+1)$:
+  $\boxed{c(0..3)=\bigl\{\tfrac{3}{8},\,\tfrac{5}{8},\,\tfrac{3}{8},\,\tfrac{5}{8}\bigr\}}$.
+  \item Como $x_0(n)\equiv 1$ ($a(m)=\delta(m)$ en $0\le m\le 7$), resulta $c(m)=b(m)$:
+  \begin{align*}
+    c(0) &= \frac{5}{2}, \qquad c(2)=c(4)=c(6)=0, \\
+    c(1) &= c^*(7) = -\frac{3+2\sqrt{2}}{8}-j\frac{\sqrt{2}+1}{8}, \qquad
+    c(3) = c^*(5) = \frac{2\sqrt{2}-3}{8}-j\frac{\sqrt{2}-1}{8}.
+  \end{align*}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 43: Soliman 7.9 ---
+\begin{ejercicio}[Básico]{Soliman, 7.9}
+\label{ej:tema09-43}
+Repita el Ejercicio~\ref{ej:tema09-42} para la convolución periódica $y_0(n)=x_0(n)\convc h_0(n)$, utilizando $c(m)=N_0\,a(m)b(m)$.
+\end{ejercicio}
+\begin{solucion}
+Multiplicando $N_0 a(m)b(m)$ con los coeficientes ya calculados en el Ejercicio~\ref{ej:tema09-42}:
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{c(0..5)=\bigl\{\tfrac{1}{2},\,\tfrac{1}{6},\,-1+j\tfrac{\sqrt{3}}{6},\,\tfrac{1}{6},\,-1-j\tfrac{\sqrt{3}}{6},\,\tfrac{1}{6}\bigr\}}$.
+  \item Como los soportes espectrales de $a$ ($\{1,5\}$) y de $b$ ($\{0,2,4\}$) son disjuntos, $\boxed{c(m)=0\ \forall m}$ (i.e. $x_0\convc h_0\equiv 0$!).
+  \item $a(1)=a(3)=1$ selecciona únicamente $m=1,3$: $\boxed{c(0..3)=\bigl\{0,\,\tfrac{3}{4}+\tfrac{3}{8}j,\,0,\,\tfrac{3}{4}-\tfrac{3}{8}j\bigr\}}$.
+  \item $a(m)=\delta(m)$ en $0\le m\le 7$ selecciona únicamente $m=0$: $\boxed{c(0)=8\cdot 1\cdot\frac{5}{2}=20}$ y $c(m)=0$ para $1\le m\le 7$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 44: Soliman 6.12 ---
+\begin{ejercicio}[Básico]{Soliman, 6.12}
+\label{ej:tema09-44}
+Sean $x_1(n), x_2(n)\in\Desp(N_0)$. Demuestre que $\sum_{k=0}^{N_0-1} x_1(k)x_2(n-k)=\sum_{k=n_0}^{N_0+n_0-1} x_1(k)x_2(n-k)$ para cualquier entero $n_0\in\Z$.
+\end{ejercicio}
+\begin{solucion}
+Para cada $n\in\Z$ fijo, la secuencia $f(k)=x_1(k)x_2(n-k)$ es periódica en $k$ de periodo $N_0$ ($f(k+N_0)=x_1(k+N_0)x_2(n-k-N_0)=f(k)$). Por tanto, al sumar sobre cualquier ventana de $N_0$ enteros consecutivos $\{n_0,\dots,n_0+N_0-1\}$ se recorren los mismos $N_0$ valores (una vez cada clase módulo $N_0$) que en $\{0,\dots,N_0-1\}$, dando idéntica suma.
+\end{solucion}
+
+% --- Ej. 45: Soliman 6.13 ---
+\begin{ejercicio}[Medio]{Soliman, 6.13}
+\label{ej:tema09-45}
+Calcule la convolución periódica $y_p(n)$ de periodo $N_0=5$ (rellenando con ceros la secuencia de longitud $4$ cuando proceda) para las cuatro parejas de secuencias finitas del Ejercicio~\ref{ej:tema08-32} (Soliman~6.9), e indique la relación exacta entre $y_p(n)$ y la convolución lineal $y(n)$.
+\end{ejercicio}
+\begin{solucion}
+La convolución periódica de periodo $N_0$ coincide siempre con la \textbf{periodificación (aliasing temporal)} de la convolución lineal $y(n)$:
+\[
+  \boxed{y_p(n) = \sum_{r=-\infty}^{\infty} y(n - rN_0).}
+\]
+Como las convoluciones lineales tienen longitud $8$ ó $9$ ($>N_0=5$), se produce solapamiento en los primeros índices. Evaluando $y_p(0..4)$ directamente y verificando la suma solapada (con aliasing):
+\begin{enumerate}[label=(\alph*)]
+  \item $x_p(0..4)=\bigl\{\frac{1}{4},-\frac{1}{8},\frac{1}{16},1,-\frac{1}{2}\bigr\}$, $h_p=\{1,-1,1,-1,0\}$:
+  $\boxed{y_p(0..4)=\bigl\{\tfrac{27}{16},\,-\tfrac{15}{8},\,\tfrac{15}{16},\,\tfrac{9}{16},\,-\tfrac{21}{16}\bigr\}}$.
+  \item $x_p=\{1,2,3,0,-1\}$, $h_p=\{2,-1,3,1,-2\}$:
+  $\boxed{y_p(0..4)=\{2,\,-6,\,6,\,6,\,7\}}$ (compruébese: $y_p(1)=y(1)+y(6)=3-9=-6$, $y_p(2)=7-1=6$, $y_p(3)=4+2=6$).
+  \item $x_p=\bigl\{-\frac{1}{4},1,4,3,\frac{1}{2}\bigr\}$, $h_p=\bigl\{2,-1,\frac{1}{2},-\frac{1}{2},0\bigr\}$:
+  $\boxed{y_p(0..4)=\bigl\{-\tfrac{3}{2},\,1,\,\tfrac{53}{8},\,\tfrac{21}{8},\,-\tfrac{1}{2}\bigr\}}$.
+  \item $x_p=\bigl\{-1,\frac{1}{2},\frac{3}{4},-\frac{1}{5},1\bigr\}$, $h_p=\{1,1,1,1,1\}$: cada muestra suma las 5 muestras de $x_p$, luego $\boxed{y_p(0..4)=\bigl\{\tfrac{21}{20},\,\tfrac{21}{20},\,\tfrac{21}{20},\,\tfrac{21}{20},\,\tfrac{21}{20}\bigr\}}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 46: Opp 3.59 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.59)}
+\label{ej:tema09-46}
+Puente entre DSF de variable discreta y DSF de variable continua:
+\begin{enumerate}[label=(\alph*)]
+  \item Si $x_0(n)$ es periódica de periodo $N_0$, demuestre que los coeficientes del DSF continuo de $g_0(x)=\sum_{k=-\infty}^{\infty} x_0(k)\,\delta(x-kX_s)$ (periodo $X_0=N_0 X_s$) son periódicos en $m$ de periodo $N_0$.
+  \item Recíprocamente, si una señal periódica $f_0(x)$ de periodo $X_0$ tiene coeficientes del DSF continuo $c(m)$ periódicos de periodo $N_0$, demuestre que $f_0(x)=\sum_{k=-\infty}^{\infty} g_0(k)\,\delta(x-k X_0/N_0)$ para cierta secuencia periódica $g_0(k)$.
+  \item ¿Puede una función continua periódica $f_0(x)$ tener coeficientes de Fourier periódicos?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Con periodo continuo $X_0=N_0 X_s$ ($\xi_0=\frac{2\pi}{N_0 X_s}$), integrando sobre $[0^-, X_0^-]$:
+  \[
+    c(m) = \frac{1}{N_0 X_s}\int_{0^-}^{N_0 X_s^-} \left(\sum_{k=0}^{N_0-1} x_0(k)\delta(x-kX_s)\right)e^{-jm\frac{2\pi}{N_0 X_s}x}\dif x
+         = \frac{1}{N_0 X_s}\sum_{k=0}^{N_0-1} x_0(k)\,e^{-jm\frac{2\pi}{N_0}k} = \frac{1}{X_s}\,a(m),
+  \]
+  que es claramente periódica de periodo $N_0$ ($c(m+N_0)=c(m)$).
+  \item Escribiendo $m=rN_0+q$ ($r\in\Z$, $q=0,\dots,N_0-1$) con $c(rN_0+q)=c(q)$ y usando la suma de Poisson $\sum_{r=-\infty}^{\infty} e^{jr(2\pi N_0/X_0)x} = \frac{X_0}{N_0}\sum_{k=-\infty}^{\infty}\delta(x-k\frac{X_0}{N_0})$:
+  \begin{align*}
+    f_0(x) &= \sum_{q=0}^{N_0-1} c(q)\,e^{jq\frac{2\pi}{X_0}x}\sum_{r=-\infty}^{\infty} e^{jrN_0\frac{2\pi}{X_0}x}
+            = \frac{X_0}{N_0}\sum_{k=-\infty}^{\infty}\left(\sum_{q=0}^{N_0-1} c(q)\,e^{jq\frac{2\pi}{N_0}k}\right)\delta\!\left(x-k\frac{X_0}{N_0}\right),
+  \end{align*}
+  que tiene la forma pedida con $g_0(k)=\frac{X_0}{N_0}\sum_{q=0}^{N_0-1} c(q)e^{jq\frac{2\pi}{N_0}k}$ (periódica de periodo $N_0$).
+  \item \textbf{Solo la señal trivial $f_0(x)\equiv 0$:} por el lema de Riemann--Lebesgue, toda señal continua periódica (en $L^1(X_0)$ o $\Ldos(X_0)$) verifica $\lim_{\abs{m}\to\infty} c(m)=0$. La única secuencia periódica que tiende a cero es la secuencia idénticamente nula $c(m)\equiv 0$, es decir, $f_0(x)\equiv 0$.
+\end{enumerate}
+\end{solucion}
+
+% --- Examen Junio 2023, Ej. 3 ---
+\begin{ejercicio}[Examen]{Examen Junio 2023, Ej. 3}
+\label{ej:tema09-ex-j23-3}
+Sean las secuencias $x_0(n)=1+\cos\bigl(\frac{\pi}{3}n\bigr)$, $y_0(n)=\sin\bigl(\frac{\pi}{3}n+\frac{\pi}{4}\bigr)$ y su producto $z_0(n)=x_0(n)\,y_0(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule los coeficientes del DSF de $x_0(n)$ e indique su periodo fundamental.
+  \item Calcule los coeficientes del DSF de $y_0(n)$ e indique su periodo fundamental.
+  \item Calcule los coeficientes del DSF de $z_0(n)$ utilizando los resultados de (a) y (b).
+  \item Calcule los coeficientes del DSF de $z_0(n)$ sin utilizar los resultados de (a) y (b), y compruebe que coinciden con los de (c).
+\end{enumerate}
+(Los periodos fundamentales se discuten con detalle en el Ejercicio~\ref{ej:tema08-examen-periodo}.)
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como se vio en el Ejercicio~\ref{ej:tema08-examen-periodo}, $\boxed{N_0=6}$ y, por tanto, $\Omega_0=\frac{\pi}{3}$. Por Euler, $x_0(n)=1+\frac12e^{j\Omega_0 n}+\frac12e^{-j\Omega_0 n}$, y por inspección con la síntesis en $m\in\{-2,\dots,3\}$:
+  \[
+    \boxed{a(0)=1,\qquad a(\pm1)=\tfrac12,\qquad a(\pm2)=a(3)=0}\qquad(\text{repetidos con periodo }6).
+  \]
+  \item Mismo periodo fundamental, $\boxed{N_0=6}$. Por Euler:
+  \[
+    y_0(n)=\frac{e^{j\pi/4}}{2j}\,e^{j\Omega_0 n}-\frac{e^{-j\pi/4}}{2j}\,e^{-j\Omega_0 n}
+    \;\Longrightarrow\;
+    \boxed{b(1)=\tfrac12e^{-j\pi/4}=\tfrac{\sqrt2}{4}(1-j),\quad b(-1)=\tfrac12e^{j\pi/4}=\tfrac{\sqrt2}{4}(1+j)},
+  \]
+  y $b(0)=b(\pm2)=b(3)=0$ (se usa $\frac{1}{j}=-j$; obsérvese $b(-1)=b^*(1)$ por ser $y_0$ real).
+  \item Ambas tienen $N_0=6$, luego $z_0\in\Desp(6)$ y $c(m)=\sum_{k=\per{6}}a(k)\,b(m-k)$. Como solo $a(0),a(\pm1)$ son no nulos:
+  \[
+    c(m)=b(m)+\tfrac12\,b(m-1)+\tfrac12\,b(m+1).
+  \]
+  Evaluando en un periodo (con $b$ periódica, $b(4)=b(-2)=0$):
+  \begin{align*}
+    c(0)&=b(0)+\tfrac12 b(-1)+\tfrac12 b(1)=\tfrac12\cdot\tfrac{\sqrt2}{4}\bigl[(1+j)+(1-j)\bigr]=\tfrac{\sqrt2}{4},\\
+    c(\pm1)&=b(\pm1)+\tfrac12 b(0)+\tfrac12 b(\pm2)=b(\pm1),\\
+    c(\pm2)&=b(\pm2)+\tfrac12 b(\pm1)+\tfrac12 b(\pm3)=\tfrac12 b(\pm1),\\
+    c(3)&=b(3)+\tfrac12 b(2)+\tfrac12 b(4)=0.
+  \end{align*}
+  \[
+    \boxed{c(0)=\tfrac{\sqrt2}{4},\quad c(\pm1)=\tfrac12e^{\mp j\pi/4},\quad c(\pm2)=\tfrac14e^{\mp j\pi/4},\quad c(3)=0.}
+  \]
+  Como $c(\pm1)\neq0$, el periodo fundamental de $z_0$ sigue siendo $N_0=6$.
+  \item No hace falta repetir la linealización del producto: está hecha en el Ejercicio~\ref{ej:tema08-examen-periodo} del Tema~\ref{cap:tema08}, que da
+  \[
+    z_0(n)=\frac{\sqrt2}{4}+\sin\!\Bigl(\Omega_0 n+\frac{\pi}{4}\Bigr)+\frac12\sin\!\Bigl(2\Omega_0 n+\frac{\pi}{4}\Bigr).
+  \]
+  Por Euler, cada seno $\sin(p\Omega_0 n+\frac{\pi}{4})$ aporta $\frac{e^{j\pi/4}}{2j}=\frac12e^{-j\pi/4}$ en $m=p$ y su conjugado en $m=-p$. Leyendo por inspección:
+  \[
+    c(0)=\tfrac{\sqrt2}{4},\qquad c(\pm1)=\tfrac12e^{\mp j\pi/4},\qquad c(\pm2)=\tfrac12\cdot\tfrac12e^{\mp j\pi/4}=\tfrac14e^{\mp j\pi/4},\qquad c(3)=0,
+  \]
+  que coincide término a término con (c), como debía.
+\end{enumerate}
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: Respuesta de SLI discretos a entradas periódicas (11 ejs.)
+% =====================================================================
+\subsection*{Bloque IV: Respuesta de SLI discretos a entradas periódicas y filtrado ideal}
+
+% --- Ej. 47: Opp 3.18 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.18)}
+\label{ej:tema09-47}
+Tres sistemas discretos $S_1, S_2, S_3$ responden a la entrada $x(n)=e^{j\frac{\pi}{2}n}$ del modo siguiente:
+\[
+  S_1:\ e^{j\frac{\pi}{2}n} \longrightarrow e^{j\frac{\pi}{2}n}u(n), \qquad
+  S_2:\ e^{j\frac{\pi}{2}n} \longrightarrow e^{j\frac{3\pi}{2}n}, \qquad
+  S_3:\ e^{j\frac{\pi}{2}n} \longrightarrow 2e^{j\frac{5\pi}{2}n}.
+\]
+Para cada sistema, determine si esta información basta para asegurar que \textbf{definitivamente no es SLI}.
+\end{ejercicio}
+\begin{solucion}
+Toda exponencial $e^{j\Omega_0 n}$ es autofunción de cualquier SLI, por lo que la salida debe ser un múltiplo constante $H(\Omega_0)e^{j\Omega_0 n}$:
+\begin{itemize}
+  \item \textbf{$S_1$ definitivamente NO es SLI:} la salida está truncada por $u(n)$, luego no es un múltiplo escalar de $e^{j\frac{\pi}{2}n}$.
+  \item \textbf{$S_2$ definitivamente NO es SLI:} $e^{j\frac{3\pi}{2}n}=e^{-j\frac{\pi}{2}n}$ tiene frecuencia distinta módulo $2\pi$ (no es proporcional a $e^{j\frac{\pi}{2}n}$).
+  \item \textbf{$S_3$ SÍ podría ser SLI (no puede descartarse):} por periodicidad $2\pi$, $\frac{5\pi}{2}=\frac{\pi}{2}+2\pi$, luego $2e^{j\frac{5\pi}{2}n}=2e^{j\frac{\pi}{2}n}$ sí es un múltiplo escalar de la entrada con $H(\pi/2)=2$ (p. ej. el amplificador SLI $y(n)=2x(n)$).
+\end{itemize}
+\end{solucion}
+
+% --- Ej. 48: Opp 3.14 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.14)}
+\label{ej:tema09-48}
+Al aplicar el tren de impulsos $x_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-4k)$ a un SLI discreto con respuesta en frecuencia $H(\Omega)$, se observa la salida $y_0(n)=\cos\bigl(\frac{5\pi}{2}n+\frac{\pi}{4}\bigr)$. Determine $H(m\pi/2)$ para $m=0,1,2,3$.
+\end{ejercicio}
+\begin{solucion}
+La entrada ($N_0=4$, $\Omega_0=\frac{\pi}{2}$) tiene coeficientes $a(m)=\frac{1}{4}$ para todo $m$. En la salida, como $\frac{5\pi}{2}\equiv\frac{\pi}{2}\pmod{2\pi}$, tenemos
+\[
+  y_0(n) = \cos\!\left(\frac{\pi}{2}n+\frac{\pi}{4}\right) = \frac{1}{2}e^{j\frac{\pi}{4}}e^{j\frac{\pi}{2}n} + \frac{1}{2}e^{-j\frac{\pi}{4}}e^{j\frac{3\pi}{2}n},
+\]
+cuyos coeficientes son $b(0)=0$, $b(1)=\frac{1}{2}e^{j\pi/4}$, $b(2)=0$ y $b(3)=\frac{1}{2}e^{-j\pi/4}$. De $b(m)=a(m)H(m\pi/2)=\frac{1}{4}H(m\pi/2)$ despejamos $H(m\pi/2)=4b(m)$:
+\[
+  \boxed{H(0)=0,\qquad H\!\left(\frac{\pi}{2}\right)=2e^{j\pi/4},\qquad H(\pi)=0,\qquad H\!\left(\frac{3\pi}{2}\right)=2e^{-j\pi/4}.}
+\]
+\end{solucion}
+
+% --- Ej. 49: Opp 3.16 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.16)}
+\label{ej:tema09-49}
+Un filtro paso banda ideal discreto tiene respuesta en frecuencia $2\pi$-periódica dada en $[-\pi,\pi]$ por $H(\Omega)=1$ si $\frac{\pi}{3}\le\abs{\Omega}\le\frac{5\pi}{12}$ y $H(\Omega)=0$ en el resto. Determine la salida $y_0(n)$ ante las tres entradas periódicas:
+(a) $x_1(n)=(-1)^n$;
+(b) $x_2(n)=1+\sin\bigl(\frac{3\pi}{8}n+\frac{\pi}{4}\bigr)$;
+(c) $x_3(n)=\sum_{k=-\infty}^{\infty}\bigl(\frac{1}{2}\bigr)^{n-4k}u(n-4k)$.
+\end{ejercicio}
+\begin{solucion}
+La banda de paso en $[0,\pi]$ es $[\frac{8\pi}{24},\,\frac{10\pi}{24}]$:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=e^{j\pi n}$ tiene única frecuencia $\Omega=\pi\notin[\frac{\pi}{3},\frac{5\pi}{12}]\implies H(\pi)=0\implies \boxed{y_1(n)=0}$.
+  \item La componente continua $\Omega=0$ queda bloqueada ($H(0)=0$); la sinusoide tiene $\Omega=\frac{3\pi}{8}=\frac{9\pi}{24}\in[\frac{8\pi}{24},\frac{10\pi}{24}]$, donde $H(\pm\frac{3\pi}{8})=1$, luego pasa íntegra: $\boxed{y_2(n)=\sin\bigl(\tfrac{3\pi}{8}n+\tfrac{\pi}{4}\bigr)}$.
+  \item La señal $x_3(n)$ es periódica de periodo $N_0=4$ ($\Omega_0=\frac{\pi}{2}$), por lo que todos sus armónicos se concentran en $\Omega\in\{0,\pm\frac{\pi}{2},\pi\}$. Ninguna de estas frecuencias cae dentro de $[\frac{\pi}{3},\frac{5\pi}{12}]$ (pues $\frac{\pi}{2}=\frac{6\pi}{12}>\frac{5\pi}{12}$), luego $\boxed{y_3(n)=0}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 50: Opp 3.39 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.39)}
+\label{ej:tema09-50}
+Un filtro paso bajo ideal discreto tiene $H(\Omega)=1$ para $\abs{\Omega}\le\frac{\pi}{8}$ y $0$ para $\frac{\pi}{8}<\abs{\Omega}\le\pi$ (periódico de periodo $2\pi$). Demuestre que si la entrada $x_0(n)$ es periódica de periodo $N_0=3$, la salida $y_0(n)$ posee a lo sumo un coeficiente del DSF no nulo por periodo.
+\end{ejercicio}
+\begin{solucion}
+Para $N_0=3$, $\Omega_0=\frac{2\pi}{3}$, y los tres armónicos distintos en $(-\pi,\pi]$ se sitúan en $\Omega\in\{-\frac{2\pi}{3}, 0, +\frac{2\pi}{3}\}$. Como $\frac{2\pi}{3}>\frac{\pi}{8}$, se cumple $H(\pm\frac{2\pi}{3})=0$ y únicamente sobrevive $m=0$: $b(0)=a(0)H(0)=a(0)$, $b(1)=b(2)=0$, de modo que la salida es la constante $\boxed{y_0(n)=a(0)}$ (un único coeficiente potencialmente no nulo por periodo).
+\end{solucion}
+
+% --- Ej. 51: Hsu 6.33 ---
+\begin{ejercicio}[Básico]{Hsu, 6.33}
+\label{ej:tema09-51}
+Un SLI discreto tiene respuesta al impulso $h(n)=\frac{1}{4}\sinc\!\left(\frac{\pi}{4}n\right)$ (filtro paso bajo ideal con $H(\Omega)=1$ en $\abs{\Omega}\le\frac{\pi}{4}$ y $0$ en $\frac{\pi}{4}<\abs{\Omega}\le\pi$). Calcule la salida $y_0(n)$ ante el tren periódico de pulsos de periodo $N_0=5$ dado por $x_0(0..4)=\{1,1,1,0,0\}$.
+\end{ejercicio}
+\begin{solucion}
+Para $N_0=5$, los armónicos en $(-\pi,\pi]$ están en $\Omega\in\{0,\pm\frac{2\pi}{5},\pm\frac{4\pi}{5}\}$. Como $\frac{2\pi}{5}>\frac{\pi}{4}$, todos los armónicos no nulos caen en la banda eliminada ($H(\pm\frac{2\pi}{5})=H(\pm\frac{4\pi}{5})=0$) y solo atraviesa el filtro la componente continua:
+\[
+  y_0(n) = a(0)\,H(0) = \frac{1}{5}(1+1+1+0+0)\cdot 1 = \boxed{\frac{3}{5}, \qquad \forall n\in\Z.}
+\]
+\end{solucion}
+
+% --- Ej. 52: Opp 3.36 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.36)}
+\label{ej:tema09-52}
+Considere el SLI causal descrito por $y(n)-\frac{1}{4}y(n-1)=x(n)$. Halle la representación en serie de Fourier de la salida $y_0(n)$ para las entradas:
+(a) $x_0(n)=\sin\bigl(\frac{3\pi}{4}n\bigr)$;
+(b) $x_0(n)=\cos\bigl(\frac{\pi}{4}n\bigr)+2\cos\bigl(\frac{\pi}{2}n\bigr)$.
+\end{ejercicio}
+\begin{solucion}
+Sustituyendo $x(n)=e^{j\Omega n}$ y $y(n)=H(\Omega)e^{j\Omega n}$ en la ecuación en diferencias obtenemos la respuesta en frecuencia
+\[
+  H(\Omega) = \frac{1}{1-\frac{1}{4}e^{-j\Omega}}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item $x_0(n)=\sin(\frac{3\pi}{4}n)$ tiene $N_0=8$ ($\Omega_0=\frac{\pi}{4}$) con $a(3)=-\frac{j}{2}$ y $a(5)=\frac{j}{2}$. Evaluando $H(\frac{3\pi}{4})=\frac{1}{1-\frac{1}{4}(-\frac{\sqrt{2}}{2}-j\frac{\sqrt{2}}{2})} = \frac{1}{1+\frac{\sqrt{2}}{8}(1+j)}$:
+  \[
+    \boxed{b(3) = \frac{-j/2}{1+\frac{\sqrt{2}}{8}(1+j)},\qquad b(5) = b^*(3) = \frac{j/2}{1+\frac{\sqrt{2}}{8}(1-j)}}
+  \]
+  (y $b(m)=0$ en el resto de $0\le m\le 7$).
+  \item $N_0=8$ ($\Omega_0=\frac{\pi}{4}$), con $a(1)=a(7)=\frac{1}{2}$ y $a(2)=a(6)=1$:
+  \[
+    \boxed{b(1)=b^*(7)=\frac{1/2}{1-\frac{\sqrt{2}}{8}(1-j)},\qquad b(2)=b^*(6)=\frac{1}{1+\frac{j}{4}}=\frac{16-4j}{17}}
+  \]
+  (y $b(0)=b(3)=b(4)=b(5)=0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 53: Opp 3.37 ---
+\begin{ejercicio}[Medio]{Hoja T9 (Oppenheim, 3.37)}
+\label{ej:tema09-53}
+Un SLI discreto posee respuesta al impulso $h(n)=\bigl(\frac{1}{2}\bigr)^{\abs{n}}$. Halle los coeficientes del DSF de la salida $y_0(n)$ para las entradas:
+(a) $x_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-4k)$;
+(b) $x_0(n)$ periódica de periodo $N_0=6$ con $x_0(n)=1$ en $n\in\{-1,0,1\}$ y $0$ en $n\in\{-2,2,3\}$.
+\end{ejercicio}
+\begin{solucion}
+Calculamos primero la respuesta en frecuencia $H(\Omega)$ descomponiendo en $n\ge 0$ y $n\le -1$:
+\[
+  H(\Omega) = \sum_{n=0}^{\infty}\left(\frac{1}{2}e^{-j\Omega}\right)^n + \sum_{r=1}^{\infty}\left(\frac{1}{2}e^{j\Omega}\right)^r
+            = \frac{1}{1-\frac{1}{2}e^{-j\Omega}} + \frac{\frac{1}{2}e^{j\Omega}}{1-\frac{1}{2}e^{j\Omega}}
+            = \frac{3/4}{\frac{5}{4}-\cos\Omega} = \frac{3}{5-4\cos\Omega}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item $N_0=4$ ($\Omega_0=\frac{\pi}{2}$), $a(m)=\frac{1}{4}\ \forall m\implies b(m)=\frac{3}{4(5-4\cos(m\pi/2))}$:
+  \[
+    \boxed{b(0)=\frac{3}{4},\qquad b(1)=b(3)=\frac{3}{20},\qquad b(2)=\frac{1}{12}.}
+  \]
+  \item $N_0=6$ ($\Omega_0=\frac{\pi}{3}$), $a(m)=\frac{1}{6}(1+2\cos\frac{m\pi}{3})=\bigl\{\frac{1}{2},\frac{1}{3},0,-\frac{1}{6},0,\frac{1}{3}\bigr\}$. Multiplicando por $H(m\pi/3)=\{3,1,\frac{3}{7},\frac{1}{3},\frac{3}{7},1\}$:
+  \[
+    \boxed{b(0..5) = \left\{\tfrac{3}{2},\; \tfrac{1}{3},\; 0,\; -\tfrac{1}{18},\; 0,\; \tfrac{1}{3}\right\}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 54: Opp 3.38 ---
+\begin{ejercicio}[Básico]{Hoja T9 (Oppenheim, 3.38)}
+\label{ej:tema09-54}
+Un SLI discreto FIR tiene $h(n)=1$ para $0\le n\le 2$, $h(n)=-1$ para $-2\le n\le -1$ y $0$ fuera, y recibe $x_0(n)=\sum_{k=-\infty}^{\infty}\delta(n-4k)$. Determine los coeficientes del DSF de la salida $y_0(n)$.
+\end{ejercicio}
+\begin{solucion}
+La respuesta en frecuencia es
+\[
+  H(\Omega) = 1 + e^{-j\Omega} + e^{-j2\Omega} - e^{j\Omega} - e^{j2\Omega} = 1 - 2j\sin\Omega - 2j\sin(2\Omega).
+\]
+Con $a(m)=\frac{1}{4}$ ($N_0=4$, $\Omega_0=\frac{\pi}{2}$), evaluamos $b(m)=\frac{1}{4}H(m\pi/2)$:
+\[
+  \boxed{b(0)=\frac{1}{4},\qquad b(1)=\frac{1}{4}-j\frac{1}{2},\qquad b(2)=\frac{1}{4},\qquad b(3)=\frac{1}{4}+j\frac{1}{2}.}
+\]
+\end{solucion}
+
+% --- Ej. 55: Soliman 7.5 ---
+\begin{ejercicio}[Medio]{Soliman, 7.5}
+\label{ej:tema09-55}
+Calcule los coeficientes del DSF $b(m)=a(m)H(m\Omega_0)$ de la salida de $h(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$ cuando se aplican como entrada cada una de las seis señales periódicas del Ejercicio~\ref{ej:tema09-15} (Soliman~7.1).
+\end{ejercicio}
+\begin{solucion}
+La respuesta en frecuencia del sistema es $H(\Omega)=\frac{1}{1-\frac{1}{2}e^{-j\Omega}}$. Usando los coeficientes $a(m)$ hallados en el Ejercicio~\ref{ej:tema09-15}:
+\begin{enumerate}[label=(\alph*)]
+  \item $N_0=8$: $\boxed{b(3)=b^*(5)=\frac{1/2}{1+\frac{\sqrt{2}}{4}(1+j)}}$ (resto $0$).
+  \item $N_0=12$: $\boxed{b(1)=b^*(11)=\frac{j}{1-\frac{\sqrt{3}}{4}+\frac{j}{4}},\; b(5)=b^*(7)=\frac{j}{1+\frac{\sqrt{3}}{4}+\frac{j}{4}}}$ (resto $0$).
+  \item $N_0=5$: $\boxed{b(m)=\frac{1-e^{-j\frac{2\pi}{5}m}+e^{-j\frac{6\pi}{5}m}-e^{-j\frac{8\pi}{5}m}}{5\bigl(1-\frac{1}{2}e^{-j\frac{2\pi}{5}m}\bigr)}}$ ($0\le m\le 4$).
+  \item $N_0=8$: $\boxed{b(0)=1,\; b(m)=\frac{e^{-jm\frac{3\pi}{8}}\sin(m\pi/2)}{8\sin(m\pi/8)\bigl(1-\frac{1}{2}e^{-jm\pi/4}\bigr)}}$ ($1\le m\le 7$).
+  \item $N_0=6$: $\boxed{b(m)=\frac{a(m)}{1-\frac{1}{2}e^{-jm\pi/3}}}$ con $a(0..5)$ del Ejercicio~\ref{ej:tema09-15}(e) (en particular $b(0)=2$, $b(3)=-\frac{2}{9}$).
+  \item $N_0=6$: $\boxed{b(2)=b^*(4)=\frac{1/2}{1+\frac{1}{4}+j\frac{\sqrt{3}}{4}}=\frac{5-j\sqrt{3}}{14},\; b(3)=\frac{2}{3}}$ (resto $0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 56: Soliman 7.6 ---
+\begin{ejercicio}[Medio]{Soliman, 7.6}
+\label{ej:tema09-56}
+Repita el Ejercicio~\ref{ej:tema09-55} sustituyendo la respuesta al impulso por $h(n)=\bigl(\frac{1}{2}\bigr)^{\abs{n}}$.
+\end{ejercicio}
+\begin{solucion}
+Del Ejercicio~\ref{ej:tema09-53}, $H(\Omega)=\frac{3}{5-4\cos\Omega}$ (real y positiva para todo $\Omega$). Multiplicando $a(m)$ del Ejercicio~\ref{ej:tema09-15} por $H(m\Omega_0)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $N_0=8$: $\boxed{b(3)=b(5)=\frac{3}{2(5+2\sqrt{2})}}$ (resto $0$).
+  \item $N_0=12$: $\boxed{b(1)=-b(11)=\frac{3j}{5-2\sqrt{3}},\; b(5)=-b(7)=\frac{3j}{5+2\sqrt{3}}}$ (resto $0$).
+  \item $N_0=5$: $\boxed{b(m)=\frac{3\,a(m)}{5-4\cos(2\pi m/5)}}$ con $a(m)$ del Ejercicio~\ref{ej:tema09-15}(c).
+  \item $N_0=8$: $\boxed{b(0)=\frac{3}{2},\; b(m)=\frac{3\,e^{-jm\frac{3\pi}{8}}\sin(m\pi/2)}{8\sin(m\pi/8)(5-4\cos(m\pi/4))}}$ ($1\le m\le 7$).
+  \item $N_0=6$: $\boxed{b(0)=3,\; b(1)=b^*(5)=-\frac{7}{12}-j\frac{\sqrt{3}}{4},\; b(2)=b^*(4)=\frac{3+j\sqrt{3}}{28},\; b(3)=-\frac{1}{9}}$.
+  \item $N_0=6$: $\boxed{b(2)=b(4)=\frac{3}{14},\; b(3)=\frac{1}{3}}$ (resto $0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. 57: Opp 3.60 ---
+\begin{ejercicio}[Examen]{Hoja T9 (Oppenheim, 3.60)}
+\label{ej:tema09-57}
+Para cada uno de los nueve pares entrada--salida $(x(n),y(n))$ siguientes, determine si existe un SLI discreto que realice esa transformación, si es único y, en caso afirmativo, proporcione una respuesta en frecuencia $H(\Omega)$ válida:
+\begin{enumerate}[label=(\alph*)]
+  \item $x(n)=\bigl(\frac{1}{2}\bigr)^n$, $\;y(n)=\bigl(\frac{1}{4}\bigr)^n$;
+  \item $x(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $\;y(n)=\bigl(\frac{1}{4}\bigr)^n u(n)$;
+  \item $x(n)=\bigl(\frac{1}{2}\bigr)^n u(n)$, $\;y(n)=4^n u(-n)$;
+  \item $x(n)=e^{jn/8}$, $\;y(n)=2e^{jn/8}$;
+  \item $x(n)=e^{jn/8}u(n)$, $\;y(n)=2e^{jn/8}u(n)$;
+  \item $x(n)=j^n$, $\;y(n)=2j^n(1-j)$;
+  \item $x(n)=\cos\bigl(\frac{\pi}{3}n\bigr)$, $\;y(n)=\cos\bigl(\frac{\pi}{3}n\bigr)+\sqrt{3}\sin\bigl(\frac{\pi}{3}n\bigr)$;
+  \item $x(n)$ tren periódico ($N_0=12$) de pulsos $\rect_3$ centrados en $12k$; $y_1(n)$ tren periódico ($N_1=6$) de pulsos $\rect_3$ centrados en $6k+3$;
+  \item mismo $x(n)$ que en (h), y $y_2(n)$ tren periódico ($N_2=9$) de pulsos $\rect_3$ centrados en $9k$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{No existe:} $x(n)=(1/2)^n$ es autofunción exponencial de todo SLI, luego la salida debería ser proporcional a $(1/2)^n$, nunca $(1/4)^n$.
+  \item \textbf{Existe y es único} (entre los SLI convolucionales estables): como $\delta(n)=x(n)-\frac{1}{2}x(n-1)$, por linealidad e invarianza cualquier SLI que transforme $x$ en $y$ debe tener necesariamente la respuesta al impulso única $h(n)=y(n)-\frac{1}{2}y(n-1)=\bigl(\frac{1}{4}\bigr)^n u(n)-\frac{1}{2}\bigl(\frac{1}{4}\bigr)^{n-1}u(n-1)=\delta(n)-\frac{1}{4}\bigl(\frac{1}{4}\bigr)^{n-1}u(n-1)$ (absolutamente sumable; además $x\conv h=y$ por asociatividad). Sumando~\eqref{eq:tema09-H} se obtiene
+  \[
+    \boxed{H(\Omega) = \sum_{n=-\infty}^{\infty} h(n)\,e^{-j\Omega n} = \frac{1-\frac{1}{2}e^{-j\Omega}}{1-\frac{1}{4}e^{-j\Omega}}.}
+  \]
+  \item \textbf{Existe y es único:} de nuevo $\delta(n)=x(n)-\frac{1}{2}x(n-1)$ fuerza la única respuesta al impulso $h(n)=y(n)-\frac{1}{2}y(n-1)=4^n u(-n)-\frac{1}{2}\,4^{n-1}u(-n+1)$ (no causal, pero absolutamente sumable: $\sum_{n=-\infty}^{1}\abs{h(n)}<\infty$, con $x\conv h=y$). Sumando~\eqref{eq:tema09-H}:
+  \[
+    \boxed{H(\Omega) = \left(1-\frac{1}{2}e^{-j\Omega}\right)\sum_{n=-\infty}^{0} 4^n e^{-j\Omega n} = \frac{1-\frac{1}{2}e^{-j\Omega}}{1-\frac{1}{4}e^{j\Omega}}.}
+  \]
+  \item \textbf{Existe, NO es único:} solo fija el valor en un punto frecuencial, $H(1/8)=2$ (p.~ej. $\boxed{H(\Omega)=2}$).
+  \item \textbf{Existe y es único:} como $\delta(n)=x(n)-e^{j/8}x(n-1)$, por linealidad e invarianza cualquier SLI que transforme $x$ en $y=2x$ tiene obligatoriamente respuesta al impulso $h(n)=y(n)-e^{j/8}y(n-1)=2\delta(n)$ (FIR, que cumple $x\conv 2\delta=2x$ para toda secuencia), fijando de forma única $\boxed{H(\Omega)=2}$.
+  \item \textbf{Existe, NO es único:} como $j^n=e^{j\frac{\pi}{2}n}$, solo impone $H(\frac{\pi}{2})=2(1-j)$ (p.~ej. el amplificador complejo $\boxed{H(\Omega)=2(1-j)}$, o bien el sistema FIR real $h(n)=2\delta(n)+2\delta(n-1)$ con $\boxed{H(\Omega)=2(1+e^{-j\Omega})}$, que verifica $H(\frac{\pi}{2})=2(1-j)$).
+  \item \textbf{Existe, NO es único:} $y(n)=2\cos\bigl(\frac{\pi}{3}n-\frac{\pi}{3}\bigr)=2x(n-1)$, lo que solo fija $H(\pm\frac{\pi}{3})=2e^{\mp j\pi/3}$; una elección sencilla es $\boxed{H(\Omega)=2e^{-j\Omega}}$ ($h(n)=2\delta(n-1)$).
+  \item \textbf{Existe, NO es único:} se observa directamente que $y_1(n)=x(n-3)+x(n+3)$ (pues los pulsos centrados en $12k$ desplazados $\pm 3$ cubren todos los múltiplos impares de $3$). Así vale $\boxed{H(\Omega)=e^{-j3\Omega}+e^{j3\Omega}=2\cos(3\Omega)}$; no es único porque $x(n)$ solo muestrea $H(\Omega)$ en múltiplos de $\frac{\pi}{6}$.
+  \item \textbf{No existe:} la entrada $x(n)$ tiene periodo $12$, por lo que cualquier SLI produce una salida que también es periódica de periodo $12$ ($y(n+12)=y(n)$). Sin embargo, $y_2(n)$ tiene periodo fundamental $9$, que no divide a $12$ ($y_2(0)=1\neq y_2(12)=0$).
+\end{enumerate}
+\end{solucion}
+
+% --- Examen Junio 2024 (Datos), Ej. 4 ---
+\begin{ejercicio}[Examen]{Examen Junio 2024 (Datos), Ej. 4}
+\label{ej:tema09-ex-j24d-4}
+Un SLI discreto tiene respuesta al impulso $h(n)=\bigl(\frac13\bigr)^{\abs{n+2}}$. La entrada viene dada por la gráfica: $x(0)=5$, $x(\pm1)=-\frac32$ y $x(n)=0$ en $2\le\abs{n}\le4$. \textit{(En el original manuscrito la gráfica solo muestra $-4\le n\le4$ y no indica periodicidad; tomamos $x(n)=0$ para $\abs{n}\ge2$, y en (d) estudiamos la lectura alternativa como un periodo de una señal periódica.)}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=6.2cm, height=3.4cm,
+  xmin=-4.6, xmax=4.6, ymin=-2.2, ymax=5.8,
+  xlabel={$n$}, ylabel={$x(n)$},
+  xtick={-4,-3,-2,-1,0,1,2,3,4}, ytick={-1.5,0,5}, yticklabels={$-\frac32$,$0$,$5$}]
+  \addplot[ycomb, mark=*, mark size=1.5pt, thick, cplot]
+    coordinates {(-4,0) (-3,0) (-2,0) (-1,-1.5) (0,5) (1,-1.5) (2,0) (3,0) (4,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la salida $y(n)$ operando exclusivamente en el dominio real.
+  \item Calcule la salida operando exclusivamente en el dominio espectral.
+  \item Estudie la causalidad y la estabilidad del sistema.
+  \item Si la gráfica se interpreta como un periodo ($N_0=9$, $n=-4,\dots,4$) de la señal periódica $x_0(n)=\sum_{r\in\Z}x(n-9r)$, calcule los coeficientes $a(m)$ y $b(m)$ de entrada y salida y la salida $y_0(n)$, por las dos vías.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Escribimos $x(n)=5\,\delta(n)-\frac32\,\delta(n-1)-\frac32\,\delta(n+1)$. Por linealidad e invarianza, $\delta(n-k)\conv h(n)=h(n-k)$:
+  \[
+    y(n)=5\,h(n)-\tfrac32\,h(n-1)-\tfrac32\,h(n+1).
+  \]
+  Con $q=n+2$ y $h(n-k)=(\frac13)^{\abs{q-k}}$:
+  \[
+    y(n)=5\Bigl(\tfrac13\Bigr)^{\abs{q}}-\tfrac32\Bigl[\Bigl(\tfrac13\Bigr)^{\abs{q-1}}+\Bigl(\tfrac13\Bigr)^{\abs{q+1}}\Bigr].
+  \]
+  \begin{itemize}
+    \item $q=0$: $y=5-\frac32\bigl(\frac13+\frac13\bigr)=5-1=4$.
+    \item $q\ge1$: $\abs{q\mp1}=q\mp1$, luego $y=\bigl(\frac13\bigr)^{q}\bigl[5-\frac32\bigl(3+\frac13\bigr)\bigr]=\bigl(\frac13\bigr)^{q}\bigl[5-5\bigr]=0$.
+    \item $q\le-1$: la expresión es par en $q$, luego también $y=0$.
+  \end{itemize}
+  \[
+    \boxed{y(n)=4\,\delta(n+2).}
+  \]
+  \item Necesitamos $H(\Omega)$ y $X(\Omega)$ (TF en VD, Tema~\ref{cap:tema10}). Para $g(n)=(\frac13)^{\abs{n}}$, separando $n\ge0$ y $n\le-1$ (series geométricas de razón de módulo $\frac13$):
+  \[
+    G(\Omega)=\frac{1}{1-\frac13e^{-j\Omega}}+\frac{\frac13e^{j\Omega}}{1-\frac13e^{j\Omega}}
+    =\frac{1-\frac19}{1-\frac23\cos\Omega+\frac19}=\frac{4}{5-3\cos\Omega}.
+  \]
+  Como $h(n)=g(n+2)$, el desplazamiento da $H(\Omega)=e^{j2\Omega}G(\Omega)$; y la entrada, suma finita, da $X(\Omega)=5-\frac32\bigl(e^{-j\Omega}+e^{j\Omega}\bigr)=5-3\cos\Omega$:
+  \[
+    \boxed{H(\Omega)=\frac{4\,e^{j2\Omega}}{5-3\cos\Omega}},\qquad
+    Y(\Omega)=H(\Omega)\,X(\Omega)=4\,e^{j2\Omega}.
+  \]
+  Antitransformando, $y(n)=\frac{1}{2\pi}\int_{\per{2\pi}}4e^{j\Omega(n+2)}d\Omega=4\,\delta(n+2)$, que coincide con (a). (La entrada está diseñada para cancelar exactamente el denominador de $H$.)
+  \item \textbf{No causal}: $h(-2)=1\neq0$ (y en general $h(n)\neq0$ para todo $n<0$). \textbf{Estable BIBO}:
+  \[
+    \sum_{n\in\Z}\abs{h(n)}=\sum_{q\in\Z}\Bigl(\tfrac13\Bigr)^{\abs{q}}=1+2\cdot\frac{1/3}{1-1/3}=\boxed{2<\infty},
+  \]
+  coherente con $H(0)=\frac{4}{5-3}=2$ (para $h\ge0$, $\sum h=H(0)$).
+  \item Con $N_0=9$, $\Omega_0=\frac{2\pi}{9}$, el único periodo $n=-4,\dots,4$ contiene las tres muestras no nulas:
+  \[
+    a(m)=\frac19\sum_{n=-4}^{4}x_0(n)\,e^{-jm\Omega_0 n}=\frac19\Bigl[5-\frac32\bigl(e^{-jm\Omega_0}+e^{jm\Omega_0}\bigr)\Bigr]=\boxed{\frac{5-3\cos(m\Omega_0)}{9}.}
+  \]
+  \emph{Dominio espectral}: por~\eqref{eq:tema09-sli-salida},
+  \[
+    b(m)=a(m)\,H(m\Omega_0)=\frac{5-3\cos(m\Omega_0)}{9}\cdot\frac{4\,e^{j2m\Omega_0}}{5-3\cos(m\Omega_0)}=\boxed{\frac49\,e^{j2m\Omega_0}},
+  \]
+  y sintetizando con la ortogonalidad~\eqref{eq:tema09-ortog},
+  \[
+    y_0(n)=\frac49\sum_{m=\per{9}}e^{jm\Omega_0(n+2)}=\boxed{4\sum_{r\in\Z}\delta(n+2-9r)},
+  \]
+  es decir, un tren de impulsos de altura $4$ en $n\equiv-2\pmod 9$.
+  \emph{Dominio real}: $x_0(n)=\sum_r x(n-9r)$ y, por linealidad e invarianza, $y_0(n)=\sum_r y(n-9r)=4\sum_r\delta(n+2-9r)$ usando (a). Ambas vías coinciden (y el resultado vale para cualquier $N_0\ge3$).
+\end{enumerate}
+\end{solucion}

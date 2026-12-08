@@ -1,0 +1,357 @@
+# Mapa de libros por tema — generado con /mapear-temario (Fase 1).
+# Páginas = páginas del ARCHIVO PDF (1-based), no las impresas.
+# Offsets (PDF = impresa + offset): oppenheim +26, gago +14, hsu +11, soliman +14, soliman_sol +4.
+# Detalle de índices en build/indices/<clave>.md.
+# Los bloques de problemas de un capítulo suelen servir a varios temas: el campo
+# `seccion` indica qué problemas usar (los de la hoja del profesor están en
+# guias_temas/<tema>.md §7).
+
+tema01:
+  profesor:
+    - {archivo: "Tema1.pdf"}
+    - {archivo: "Tema 1- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "1.0 Introducción (solo motivación)", pdf_ini: 27, pdf_fin: 27, tipo: teoria}
+    - {seccion: "Problems cap. 1 (números complejos: 1.1–1.2, 1.48–1.56)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 1 Introducción", pdf_ini: 17, pdf_fin: 32, tipo: teoria}
+  hsu:
+    - {seccion: "Ap. C Repaso de números complejos", pdf_ini: 354, pdf_fin: 356, tipo: teoria}
+  soliman:
+    - {seccion: "Ap. A Números complejos", pdf_ini: 513, pdf_fin: 519, tipo: teoria}
+  excluir:
+    - "Oppenheim 1.1–1.6: señales y sistemas → Temas 2–5 y 8"
+    - "Hsu Ap. A (matrices) y Cap. 7 (espacio de estados): fuera de programa"
+
+tema02:
+  profesor:
+    - {archivo: "Tema2.pdf"}
+    - {archivo: "Tema 2- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "1.0–1.2 Señales, energía y potencia, transformaciones, periodicidad, par/impar", pdf_ini: 27, pdf_fin: 39, tipo: teoria}
+    - {seccion: "Problems cap. 1 (hoja: 1.3, 1.6, 1.10, 1.23, 1.25, 1.32, 1.34)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 2 Espacios de señales", pdf_ini: 33, pdf_fin: 72, tipo: teoria}
+    - {seccion: "Ap. A Álgebra de espacios (A.5 Hilbert y L2)", pdf_ini: 349, pdf_fin: 356, tipo: teoria}
+  hsu:
+    - {seccion: "1.1–1.2 Señales y su clasificación", pdf_ini: 12, pdf_fin: 14, tipo: teoria}
+    - {seccion: "Problemas resueltos 1.1–1.20 (señales y clasificación)", pdf_ini: 23, pdf_fin: 34, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 1 (1.46–1.61)", pdf_ini: 46, pdf_fin: 48, tipo: problemas}
+  soliman:
+    - {seccion: "1.1–1.5 Clasificación, periodicidad, energía y potencia, transformaciones", pdf_ini: 15, pdf_fin: 32, tipo: teoria}
+    - {seccion: "3.2 Representaciones ortogonales de señales (mejor aproximación)", pdf_ini: 124, pdf_fin: 128, tipo: teoria}
+    - {seccion: "1.10 Problemas cap. 1", pdf_ini: 50, pdf_fin: 56, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 1", pdf_ini: 5, pdf_fin: 25, tipo: soluciones}
+  excluir:
+    - "Oppenheim 1.3: exponenciales y sinusoides → Tema 4 (VC) / Tema 8 (VD)"
+    - "Oppenheim 1.4: impulso y escalón → Tema 5 / Tema 8"
+    - "Oppenheim 1.5–1.6: sistemas → Tema 3"
+
+tema03:
+  profesor:
+    - {archivo: "Tema3_jm.pdf"}
+    - {archivo: "Tema 3- Hoja de ejercicios.pdf"}
+    - {archivo: "Tema3ActividadesAsincronas.pdf"}
+  oppenheim:
+    - {seccion: "1.5–1.7 Sistemas, interconexiones y propiedades", pdf_ini: 64, pdf_fin: 82, tipo: teoria}
+    - {seccion: "2.1 Suma de convolución (solo la operación)", pdf_ini: 101, pdf_fin: 115, tipo: teoria}
+    - {seccion: "2.2–2.3 Integral de convolución y propiedades (solo la operación)", pdf_ini: 116, pdf_fin: 141, tipo: teoria}
+    - {seccion: "Problems cap. 1 (hoja: 1.15–1.20, 1.27, 1.30, 1.31, 1.36, 1.37, 1.40–1.46)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+    - {seccion: "Problems cap. 2 (hoja: 2.2, 2.5, 2.6, 2.9, 2.10, 2.16, 2.21, 2.26, 2.27, 2.41, 2.42, 2.50, 2.63, 2.66)", pdf_ini: 163, pdf_fin: 202, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 3 Sistemas y operadores (3.7 convolución lineal, periódica y discreta)", pdf_ini: 73, pdf_fin: 106, tipo: teoria}
+    - {seccion: "Ap. B Álgebra de operadores", pdf_ini: 357, pdf_fin: 362, tipo: teoria}
+  hsu:
+    - {seccion: "1.5 Sistemas y su clasificación", pdf_ini: 21, pdf_fin: 22, tipo: teoria}
+    - {seccion: "Problemas resueltos 1.32–1.45 (sistemas)", pdf_ini: 40, pdf_fin: 45, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 1 (1.56–1.61, sistemas)", pdf_ini: 46, pdf_fin: 48, tipo: problemas}
+    - {seccion: "Problemas resueltos 2.1–2.8 (convolución VC)", pdf_ini: 57, pdf_fin: 64, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 2 (2.46, 2.61)", pdf_ini: 85, pdf_fin: 87, tipo: problemas}
+    - {seccion: "Ap. B Propiedades de los SLI", pdf_ini: 345, pdf_fin: 353, tipo: teoria}
+  soliman:
+    - {seccion: "2.1–2.2 Clasificación de sistemas VC", pdf_ini: 57, pdf_fin: 68, tipo: teoria}
+    - {seccion: "2.3 SLI y convolución (solo la operación)", pdf_ini: 69, pdf_fin: 79, tipo: teoria}
+    - {seccion: "6.4 Convolución periódica", pdf_ini: 316, pdf_fin: 318, tipo: teoria}
+    - {seccion: "2.9 Problemas cap. 2", pdf_ini: 113, pdf_fin: 122, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 2", pdf_ini: 26, pdf_fin: 53, tipo: soluciones}
+  excluir:
+    - "Soliman 2.6 (variables de estado, pp. PDF 92–109): fuera de programa"
+    - "Respuesta al impulso h(x) como caracterización de SLI (Oppenheim 2.2.2, 2.3.4–2.3.8; Hsu 2.3–2.4) → Tema 5"
+    - "Ecuaciones diferenciales y en diferencias (Oppenheim 2.4) → Temas 7, 8 y 10"
+    - "Gago no trata la correlación: se cubre con Oppenheim 1.37, 1.45, 2.66 y Soliman"
+
+tema04:
+  profesor:
+    - {archivo: "Tema3ActividadesAsincronas.pdf"}
+  oppenheim:
+    - {seccion: "1.3.1 Exponenciales y sinusoides complejas VC", pdf_ini: 40, pdf_fin: 47, tipo: teoria}
+    - {seccion: "Problems cap. 1 (1.9, 1.11, 1.12 y similares sobre sinusoides VC)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+  gago:
+    - {seccion: "5.1–5.3 Señales de partida importantes", pdf_ini: 121, pdf_fin: 133, tipo: teoria}
+  hsu:
+    - {seccion: "1.3 Señales básicas VC (exponenciales y sinusoides)", pdf_ini: 15, pdf_fin: 18, tipo: teoria}
+    - {seccion: "Problemas resueltos 1.21–1.31 (señales básicas; solo las de VC)", pdf_ini: 35, pdf_fin: 39, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 1 (solo VC)", pdf_ini: 46, pdf_fin: 48, tipo: problemas}
+  soliman:
+    - {seccion: "1.6 Señales elementales (exponenciales y sinusoides)", pdf_ini: 33, pdf_fin: 46, tipo: teoria}
+    - {seccion: "1.10 Problemas cap. 1", pdf_ini: 50, pdf_fin: 56, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 1", pdf_ini: 5, pdf_fin: 25, tipo: soluciones}
+  excluir:
+    - "Gago 5.4 (señales bidimensionales, pp. PDF 134–140): fuera de programa"
+    - "Escalón, impulso y rampa (Hsu 1.3, Oppenheim 1.4.2) → Tema 5"
+
+tema05:
+  profesor:
+    - {archivo: "Tema5.pdf"}
+    - {archivo: "Tema 5- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "1.4.2 Escalón e impulso VC", pdf_ini: 58, pdf_fin: 63, tipo: teoria}
+    - {seccion: "2.2 Integral de convolución y respuesta al impulso", pdf_ini: 116, pdf_fin: 128, tipo: teoria}
+    - {seccion: "2.3 Propiedades de los SLI vía h", pdf_ini: 129, pdf_fin: 141, tipo: teoria}
+    - {seccion: "2.5 Funciones singulares", pdf_ini: 153, pdf_fin: 162, tipo: teoria}
+    - {seccion: "Problems cap. 1 (hoja: 1.13, 1.14, 1.21, 1.38)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+    - {seccion: "Problems cap. 2 (hoja: 2.8, 2.11, 2.14, 2.20, 2.29, 2.45, 2.48, 2.64, 2.67, 2.68, 2.71–2.73)", pdf_ini: 163, pdf_fin: 202, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 6 Operadores y sistemas lineales. Delta de Dirac", pdf_ini: 141, pdf_fin: 156, tipo: teoria}
+    - {seccion: "Cap. 7 Distribuciones", pdf_ini: 157, pdf_fin: 176, tipo: teoria}
+    - {seccion: "Ap. C y D Distribuciones mediante sucesiones y propiedades", pdf_ini: 363, pdf_fin: 378, tipo: teoria}
+  hsu:
+    - {seccion: "1.3 Señales básicas VC (escalón, impulso)", pdf_ini: 15, pdf_fin: 18, tipo: teoria}
+    - {seccion: "2.2–2.4 Respuesta al impulso, convolución, propiedades y funciones propias VC", pdf_ini: 49, pdf_fin: 52, tipo: teoria}
+    - {seccion: "Problemas resueltos 1.21–1.31 (señales básicas)", pdf_ini: 35, pdf_fin: 39, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 1 (distribuciones/impulsos)", pdf_ini: 46, pdf_fin: 48, tipo: problemas}
+    - {seccion: "Problemas resueltos 2.1–2.17 y 2.23–2.25 (SLI VC, h(x) y funciones propias)", pdf_ini: 57, pdf_fin: 73, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 2 (2.48–2.49, 2.52–2.54)", pdf_ini: 85, pdf_fin: 87, tipo: problemas}
+  soliman:
+    - {seccion: "1.6–1.7 Señales elementales: escalón, rampa, impulso y derivadas", pdf_ini: 33, pdf_fin: 47, tipo: teoria}
+    - {seccion: "2.3–2.4 SLI, respuesta al impulso y propiedades", pdf_ini: 69, pdf_fin: 82, tipo: teoria}
+    - {seccion: "Problemas caps. 1 y 2", pdf_ini: 50, pdf_fin: 56, tipo: problemas}
+    - {seccion: "Problemas cap. 2", pdf_ini: 113, pdf_fin: 122, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones caps. 1 y 2", pdf_ini: 5, pdf_fin: 53, tipo: soluciones}
+  excluir:
+    - "Teoría avanzada de distribuciones (topologías, soporte, orden): fuera de programa"
+
+tema06:
+  profesor:
+    - {archivo: "Tema6_jm.pdf"}
+    - {archivo: "Tema 6- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "3.0–3.5 Series de Fourier VC", pdf_ini: 203, pdf_fin: 236, tipo: teoria}
+    - {seccion: "3.8 Series de Fourier y SLI", pdf_ini: 252, pdf_fin: 256, tipo: teoria}
+    - {seccion: "Problems cap. 3 (hoja: 3.1, 3.3–3.9, 3.13, 3.17, 3.19, 3.24, 3.25, 3.46, 3.65; solo VC)", pdf_ini: 276, pdf_fin: 309, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 4 Transformadas y dominios transformados (introducción)", pdf_ini: 107, pdf_fin: 120, tipo: teoria}
+    - {seccion: "Cap. 8 Desarrollos en serie de Fourier", pdf_ini: 177, pdf_fin: 214, tipo: teoria}
+  hsu:
+    - {seccion: "5.2 Serie de Fourier de señales periódicas", pdf_ini: 163, pdf_fin: 165, tipo: teoria}
+    - {seccion: "Problemas resueltos 5.1–5.15, 5.46, 5.53 (serie de Fourier VC y SLI)", pdf_ini: 179, pdf_fin: 189, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 5 (5.61–5.65, DSF VC)", pdf_ini: 217, pdf_fin: 219, tipo: problemas}
+  soliman:
+    - {seccion: "3.1–3.8 Series de Fourier, Dirichlet, propiedades, entradas periódicas, Gibbs", pdf_ini: 123, pdf_fin: 165, tipo: teoria}
+    - {seccion: "3.10 Problemas cap. 3", pdf_ini: 166, pdf_fin: 181, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 3", pdf_ini: 54, pdf_fin: 90, tipo: soluciones}
+  excluir:
+    - "Oppenheim 3.6–3.7 (DSF VD) → Tema 9"
+    - "Oppenheim 3.10 (filtros RC, pp. PDF 265–269): circuitos, fuera de programa"
+
+tema07:
+  profesor:
+    - {archivo: "Tema7_jm.pdf"}
+    - {archivo: "Tema 7- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "4.0–4.7 Transformada de Fourier VC", pdf_ini: 310, pdf_fin: 358, tipo: teoria}
+    - {seccion: "2.4.1 Ecuaciones diferenciales lineales", pdf_ini: 143, pdf_fin: 146, tipo: teoria}
+    - {seccion: "3.9 Filtrado", pdf_ini: 257, pdf_fin: 264, tipo: teoria}
+    - {seccion: "6.0–6.4 Módulo y fase, filtros ideales y no ideales", pdf_ini: 449, pdf_fin: 473, tipo: teoria}
+    - {seccion: "Problems cap. 4 (hoja: 4.1, 4.5, 4.6, 4.9–4.11, 4.18, 4.19, 4.21, 4.38, 4.45, 4.51 y resto de la hoja)", pdf_ini: 360, pdf_fin: 383, tipo: problemas}
+    - {seccion: "Problems cap. 6 (parte VC, sin Bode ni Butterworth)", pdf_ini: 509, pdf_fin: 539, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 9 Transformada de Fourier", pdf_ini: 215, pdf_fin: 278, tipo: teoria}
+    - {seccion: "10.1 Producto de señales en el dominio real", pdf_ini: 279, pdf_fin: 280, tipo: teoria}
+    - {seccion: "10.3–10.5 Ventaneado ideal y producto en el dominio espectral", pdf_ini: 286, pdf_fin: 299, tipo: teoria}
+    - {seccion: "10.7 Ventaneados reales", pdf_ini: 309, pdf_fin: 312, tipo: teoria}
+  hsu:
+    - {seccion: "5.3–5.7 TF, propiedades, respuesta en frecuencia, filtrado, ancho de banda", pdf_ini: 166, pdf_fin: 178, tipo: teoria}
+    - {seccion: "2.5 Sistemas descritos por ecuaciones diferenciales", pdf_ini: 52, pdf_fin: 52, tipo: teoria}
+    - {seccion: "Problemas resueltos 5.16–5.57 (TF, respuesta en frecuencia, filtrado, ancho de banda)", pdf_ini: 190, pdf_fin: 213, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 5 (5.66–5.76, TF VC y ancho de banda)", pdf_ini: 217, pdf_fin: 219, tipo: problemas}
+    - {seccion: "Problemas resueltos 2.18–2.25 (ecuaciones diferenciales)", pdf_ini: 69, pdf_fin: 73, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 2 (2.58–2.60, EDOs)", pdf_ini: 85, pdf_fin: 87, tipo: problemas}
+  soliman:
+    - {seccion: "4.1–4.3 TF VC y propiedades", pdf_ini: 182, pdf_fin: 208, tipo: teoria}
+    - {seccion: "4.4 Aplicaciones (filtrado; la modulación se excluye)", pdf_ini: 209, pdf_fin: 222, tipo: teoria}
+    - {seccion: "4.5 Duración y ancho de banda", pdf_ini: 223, pdf_fin: 229, tipo: teoria}
+    - {seccion: "2.5 Sistemas descritos por ecuaciones diferenciales", pdf_ini: 83, pdf_fin: 91, tipo: teoria}
+    - {seccion: "4.8 Problemas cap. 4", pdf_ini: 232, pdf_fin: 243, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 4", pdf_ini: 91, pdf_fin: 114, tipo: soluciones}
+  excluir:
+    - "Soliman 4.4: la parte de modulación y multiplexación → fuera de programa (solo filtrado)"
+    - "Gago 10.2 (modulación AM, pp. PDF 281–285) y Oppenheim cap. 8: comunicaciones, fuera de programa"
+    - "Oppenheim 6.5–6.7 (Bode, sistemas de 2.º orden, suspensión; pp. PDF 474–508): fuera de programa"
+    - "Gago no trata la DEE ni el ancho de banda: se cubren con Oppenheim 4.3.7, Hsu 5.7 y Soliman"
+
+tema08:
+  profesor:
+    - {archivo: "Tema8_jm.pdf"}
+    - {archivo: "Tema 8- Hoja de ejercicios.pdf"}
+  oppenheim:
+    - {seccion: "1.3.2–1.3.3 Exponenciales y sinusoides VD, periodicidad", pdf_ini: 47, pdf_fin: 55, tipo: teoria}
+    - {seccion: "1.4.1 Impulso y escalón VD", pdf_ini: 56, pdf_fin: 57, tipo: teoria}
+    - {seccion: "2.1 Suma de convolución", pdf_ini: 101, pdf_fin: 115, tipo: teoria}
+    - {seccion: "2.3 Propiedades de los SLI (parte VD)", pdf_ini: 129, pdf_fin: 141, tipo: teoria}
+    - {seccion: "2.4.2–2.4.3 Ecuaciones en diferencias y diagramas de bloques", pdf_ini: 147, pdf_fin: 152, tipo: teoria}
+    - {seccion: "Problems cap. 1 (VD)", pdf_ini: 83, pdf_fin: 99, tipo: problemas}
+    - {seccion: "Problems cap. 2 (hoja: 2.7, 2.13, 2.15, 2.18, 2.19, 2.24, 2.28, 2.30, 2.32, 2.36, 2.49, 2.51, 2.52, 2.70)", pdf_ini: 163, pdf_fin: 202, tipo: problemas}
+  hsu:
+    - {seccion: "1.4 Señales básicas VD", pdf_ini: 19, pdf_fin: 20, tipo: teoria}
+    - {seccion: "2.6–2.9 SLI VD: convolución, propiedades, ecuaciones en diferencias", pdf_ini: 53, pdf_fin: 56, tipo: teoria}
+    - {seccion: "Problemas resueltos y complementarios cap. 1 (parte VD)", pdf_ini: 23, pdf_fin: 48, tipo: problemas}
+    - {seccion: "Problemas resueltos 2.26–2.45 (SLI VD y ecuaciones en diferencias)", pdf_ini: 74, pdf_fin: 84, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 2 (2.47, 2.50–2.51, 2.55–2.57, 2.62–2.65, VD)", pdf_ini: 85, pdf_fin: 87, tipo: problemas}
+  soliman:
+    - {seccion: "6.1–6.3 Señales y sistemas en tiempo discreto, convolución", pdf_ini: 299, pdf_fin: 315, tipo: teoria}
+    - {seccion: "6.5–6.6 Ecuaciones en diferencias y diagramas de simulación", pdf_ini: 319, pdf_fin: 331, tipo: teoria}
+    - {seccion: "6.8 Estabilidad de sistemas discretos", pdf_ini: 338, pdf_fin: 340, tipo: teoria}
+    - {seccion: "6.11 Problemas cap. 6", pdf_ini: 343, pdf_fin: 352, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 6", pdf_ini: 142, pdf_fin: 174, tipo: soluciones}
+  excluir:
+    - "Soliman 6.7 (variables de estado VD, pp. PDF 332–337): fuera de programa"
+    - "Transformada Z y H(z) → Anexo 2"
+    - "Gago (Vol. ST-I) no tiene parte de variable discreta"
+
+tema09:
+  profesor:
+    - {archivo: "Tema9_jm.pdf"}
+    - {archivo: "Tema 9- Hoja de ejercicios.pdf"}
+    - {archivo: "EJERCICIOS TEMA 9.pdf"}
+  oppenheim:
+    - {seccion: "3.6–3.7 Series de Fourier VD y propiedades", pdf_ini: 237, pdf_fin: 251, tipo: teoria}
+    - {seccion: "3.8 Series de Fourier y SLI", pdf_ini: 252, pdf_fin: 256, tipo: teoria}
+    - {seccion: "3.11 Filtros discretos recursivos y no recursivos", pdf_ini: 270, pdf_fin: 274, tipo: teoria}
+    - {seccion: "Problems cap. 3 (los de VD de la hoja y del cuaderno EJERCICIOS TEMA 9)", pdf_ini: 276, pdf_fin: 309, tipo: problemas}
+  hsu:
+    - {seccion: "6.2 Serie de Fourier discreta", pdf_ini: 220, pdf_fin: 221, tipo: teoria}
+    - {seccion: "Problemas resueltos 6.1–6.10, 6.33 (serie de Fourier discreta)", pdf_ini: 235, pdf_fin: 240, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 6 (6.62–6.64, DSF VD)", pdf_ini: 274, pdf_fin: 277, tipo: problemas}
+  soliman:
+    - {seccion: "7.1–7.2 Serie de Fourier en tiempo discreto", pdf_ini: 353, pdf_fin: 364, tipo: teoria}
+    - {seccion: "6.4 Convolución periódica", pdf_ini: 316, pdf_fin: 318, tipo: teoria}
+    - {seccion: "7.8 Problemas cap. 7 (los de serie discreta)", pdf_ini: 395, pdf_fin: 400, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 7", pdf_ini: 175, pdf_fin: 195, tipo: soluciones}
+  excluir:
+    - "DFT → Tema 10"
+
+tema10:
+  profesor:
+    - {archivo: "Tema10_jm.pdf"}
+    - {archivo: "Tema 10- Hoja de ejercicios.pdf"}
+    - {archivo: "EJERCICIOS TEMA 10.pdf"}
+  oppenheim:
+    - {seccion: "5.0–5.8 Transformada de Fourier VD", pdf_ini: 384, pdf_fin: 424, tipo: teoria}
+    - {seccion: "Problems cap. 5 (hoja y cuaderno EJERCICIOS TEMA 10)", pdf_ini: 426, pdf_fin: 448, tipo: problemas}
+    - {seccion: "Problems cap. 6 (parte VD, sin Butterworth)", pdf_ini: 509, pdf_fin: 539, tipo: problemas}
+  hsu:
+    - {seccion: "6.3–6.5 TF VD y respuesta en frecuencia", pdf_ini: 222, pdf_fin: 230, tipo: teoria}
+    - {seccion: "6.8 Transformada de Fourier discreta (DFT)", pdf_ini: 233, pdf_fin: 234, tipo: teoria}
+    - {seccion: "Problemas resueltos 6.11–6.42 (DTFT y respuesta en frecuencia)", pdf_ini: 241, pdf_fin: 256, tipo: problemas}
+    - {seccion: "Problemas resueltos 6.49–6.61 (DFT y FFT)", pdf_ini: 262, pdf_fin: 273, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 6 (6.65–6.74, 6.79–6.82, DTFT/DFT)", pdf_ini: 274, pdf_fin: 277, tipo: problemas}
+  soliman:
+    - {seccion: "7.3–7.4 Transformada de Fourier en tiempo discreto y propiedades", pdf_ini: 365, pdf_fin: 376, tipo: teoria}
+    - {seccion: "9.1–9.5 DFT, propiedades, convolución lineal mediante DFT, FFT", pdf_ini: 447, pdf_fin: 463, tipo: teoria}
+    - {seccion: "9.6 Estimación espectral (zero padding, resolución)", pdf_ini: 464, pdf_fin: 472, tipo: teoria}
+    - {seccion: "7.8 Problemas cap. 7 (TF VD)", pdf_ini: 395, pdf_fin: 400, tipo: problemas}
+    - {seccion: "9.9 Problemas cap. 9", pdf_ini: 476, pdf_fin: 479, tipo: problemas}
+    - {seccion: "10.7 Problemas cap. 10 (solo 10.12 y 10.13a: fase lineal y diferenciador ideal)", pdf_ini: 512, pdf_fin: 512, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones caps. 7 y 9", pdf_ini: 175, pdf_fin: 195, tipo: soluciones}
+    - {seccion: "Soluciones cap. 9", pdf_ini: 223, pdf_fin: 234, tipo: soluciones}
+  excluir:
+    - "Algoritmos FFT en detalle más allá de la idea de radix-2 y diseño de filtros FIR/IIR: fuera de programa"
+    - "Transformada Z → Anexo 2"
+
+tema11:
+  profesor:
+    - {archivo: "Tema11_jm.pdf"}
+    - {archivo: "EJERCICIOS TEMA 11.pdf"}
+  oppenheim:
+    - {seccion: "7.0–7.4 Muestreo, reconstrucción, aliasing y procesado discreto", pdf_ini: 540, pdf_fin: 570, tipo: teoria}
+    - {seccion: "7.5 Muestreo de señales VD (para los problemas 7.15–7.18)", pdf_ini: 571, pdf_fin: 580, tipo: teoria}
+    - {seccion: "Problems cap. 7 (cuaderno EJERCICIOS TEMA 11)", pdf_ini: 582, pdf_fin: 607, tipo: problemas}
+  gago:
+    - {seccion: "10.6 Problema de recuperación de una señal (ventaneado espectral)", pdf_ini: 300, pdf_fin: 308, tipo: teoria}
+  hsu:
+    - {seccion: "6.6–6.7 Sinusoides muestreadas y simulación de sistemas VC", pdf_ini: 231, pdf_fin: 232, tipo: teoria}
+    - {seccion: "Problemas resueltos 5.58–5.60 y complementario 5.77 (teorema de muestreo)", pdf_ini: 214, pdf_fin: 219, tipo: problemas}
+    - {seccion: "Problemas resueltos 6.43–6.44 y complementarios 6.75–6.76 (simulación por invarianza)", pdf_ini: 257, pdf_fin: 277, tipo: problemas}
+  soliman:
+    - {seccion: "7.5 TF de señales VC muestreadas (muestreo, reconstrucción)", pdf_ini: 377, pdf_fin: 392, tipo: teoria}
+    - {seccion: "7.8 Problemas cap. 7 (muestreo: 7.23–7.26)", pdf_ini: 395, pdf_fin: 400, tipo: problemas}
+    - {seccion: "4.8 Problemas cap. 4 (muestreo ideal, natural, flat-top y Whittaker-Shannon: 4.29–4.31, 4.35)", pdf_ini: 240, pdf_fin: 242, tipo: problemas}
+    - {seccion: "8.11 Problemas cap. 8 (muestreo, aliasing y FOH: 8.19–8.21)", pdf_ini: 444, pdf_fin: 445, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 7", pdf_ini: 175, pdf_fin: 195, tipo: soluciones}
+  excluir:
+    - "Cuantificación, conversores ADC/DAC reales: fuera de programa"
+
+anexo01:
+  profesor:
+    - {archivo: "EJERCICIOS LAPLACE.pdf"}
+  oppenheim:
+    - {seccion: "9.0–9.8 Transformada de Laplace bilateral", pdf_ini: 680, pdf_fin: 739, tipo: teoria}
+    - {seccion: "Problems cap. 9 (cuaderno EJERCICIOS LAPLACE)", pdf_ini: 747, pdf_fin: 766, tipo: problemas}
+  gago:
+    - {seccion: "Cap. 11 Transformada de Laplace", pdf_ini: 313, pdf_fin: 348, tipo: teoria}
+  hsu:
+    - {seccion: "3.1–3.6 Transformada de Laplace", pdf_ini: 88, pdf_fin: 98, tipo: teoria}
+    - {seccion: "Problemas resueltos 3.1–3.31 (bilateral)", pdf_ini: 101, pdf_fin: 116, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 3 (3.43–3.55, bilateral)", pdf_ini: 125, pdf_fin: 127, tipo: problemas}
+  soliman:
+    - {seccion: "5.1–5.2 Introducción y transformada bilateral", pdf_ini: 245, pdf_fin: 248, tipo: teoria}
+    - {seccion: "5.4–5.8 Bilaterales vía unilaterales, propiedades, inversa, aplicaciones", pdf_ini: 251, pdf_fin: 282, tipo: teoria}
+    - {seccion: "5.10 Estabilidad en el dominio s", pdf_ini: 287, pdf_fin: 289, tipo: teoria}
+    - {seccion: "5.13 Problemas cap. 5", pdf_ini: 291, pdf_fin: 298, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 5", pdf_ini: 115, pdf_fin: 141, tipo: soluciones}
+  excluir:
+    - "Soliman 5.3 y 5.5 (unilateral) solo como apoyo de propiedades; 5.9 (estado, pp. PDF 283–286): fuera de programa"
+    - "Oppenheim 9.9 (pp. PDF 740–745), Hsu 3.7 y problemas 3.32– (pp. PDF 99–100, 117–124): Laplace unilateral, fuera de programa"
+    - "Oppenheim 9.7.5 Butterworth: filtros analógicos, fuera de programa"
+    - "Inversa por Bromwich o residuos; circuitos RLC; Routh-Hurwitz: fuera de programa"
+
+anexo02:
+  profesor: []
+  oppenheim:
+    - {seccion: "10.0–10.8 Transformada Z bilateral", pdf_ini: 767, pdf_fin: 814, tipo: teoria}
+    - {seccion: "Problems cap. 10", pdf_ini: 823, pdf_fin: 841, tipo: problemas}
+  hsu:
+    - {seccion: "4.1–4.6 Transformada Z y sistemas LIT discretos", pdf_ini: 128, pdf_fin: 136, tipo: teoria}
+    - {seccion: "Problemas resueltos 4.1–4.34, 4.39–4.40 (bilateral)", pdf_ini: 138, pdf_fin: 160, tipo: problemas}
+    - {seccion: "Problemas complementarios cap. 4 (4.41–4.58, 4.60, bilateral)", pdf_ini: 160, pdf_fin: 162, tipo: problemas}
+  soliman:
+    - {seccion: "8.1–8.8 Transformada Z", pdf_ini: 401, pdf_fin: 440, tipo: teoria}
+    - {seccion: "8.11 Problemas cap. 8", pdf_ini: 441, pdf_fin: 446, tipo: problemas}
+  soliman_sol:
+    - {seccion: "Soluciones cap. 8", pdf_ini: 196, pdf_fin: 222, tipo: soluciones}
+  excluir:
+    - "Oppenheim 10.9 (pp. PDF 815–821), Hsu 4.7 y problemas 4.35– (pp. PDF 137, 157–159): Z unilateral, fuera de programa"
+
+apendice:
+  gago:
+    - {seccion: "Ap. E Demostraciones y desarrollos matemáticos", pdf_ini: 379, pdf_fin: 402, tipo: teoria}
+    - {seccion: "Ap. F Señales y funciones de referencia", pdf_ini: 403, pdf_fin: 424, tipo: teoria}
+  oppenheim:
+    - {seccion: "4.6 Tablas TF VC", pdf_ini: 354, pdf_fin: 356, tipo: teoria}
+    - {seccion: "5.6 Tablas TF VD", pdf_ini: 416, pdf_fin: 418, tipo: teoria}
+  excluir:
+    - "Soliman cap. 10 (diseño de filtros analógicos y digitales, pp. PDF 479–512) y manual cap. 10 (pp. PDF 235–244): fuera de programa"
+    - "Oppenheim cap. 8 (comunicaciones, pp. PDF 608–679) y cap. 11 (realimentación, pp. PDF 842–): fuera de programa"
+    - "Hsu cap. 7 (espacio de estados, pp. PDF 278–) y Ap. A (matrices): fuera de programa"

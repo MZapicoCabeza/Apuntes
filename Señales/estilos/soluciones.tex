@@ -1,0 +1,174 @@
+% =====================================================================
+% ESTILO 5b — MINIMALISTA MODERNO CON COLOR POR FAMILIA
+% Igual que el 5 (sans-serif, mucho blanco, etiquetas en mayúsculas
+% espaciadas), con 3 colores + gris por familias de bloques; las gráficas
+% alternan color y trazo (continuo, discontinuo, punteado).
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\newcommand{\despuesdeams}{\usepackage[italic,defaultmathsizes]{mathastext}}
+\usepackage[letterspace=120]{microtype}
+\linespread{1.05}
+\usepackage[a4paper,top=2cm,bottom=2.2cm,inner=2cm,outer=2cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\definecolor{tinta}{RGB}{17,24,39}
+\definecolor{indigo}{RGB}{79,70,229}
+\definecolor{gris}{RGB}{107,114,128}
+\definecolor{fondo}{RGB}{244,245,248}
+% Jerarquía por importancia
+\definecolor{crosa}{RGB}{225,29,72}    % Nivel 1: resultados clave (teorema, propiedad)
+\definecolor{cazul}{RGB}{37,99,235}    % Nivel 2: conceptos (definición) + estructura
+\definecolor{cgris}{RGB}{100,116,139}  % Demostración (gris discreto)
+\definecolor{cambar}{RGB}{217,119,6}   % Avisos (nota)
+\definecolor{cverde}{RGB}{5,150,105}   % Ejemplo, gráficas (3.ª serie) y dificultad «Básico»
+\definecolor{cejer}{RGB}{99,83,168}    % Ejercicios y soluciones — violeta apagado
+\color{tinta}
+% Gráficas: serie 1 azul continua, 2 rosa discontinua, 3 esmeralda punteada, 4 gris
+\colorlet{cplot}{cazul}
+\colorlet{cplotb}{crosa}
+\colorlet{cplotc}{cverde}
+\colorlet{cplotd}{cgris}
+\colorlet{cacento}{cazul}
+\input{comun_paquetes}
+% Texto a 10 pt, pero las gráficas conservan tamaño y rótulos de la versión a 11 pt
+\pgfplotsset{every axis/.append style={font=\fontsize{10.95}{13.6}\selectfont},
+  tick label style={font=\fontsize{8}{9.5}\selectfont}, legend style={font=\fontsize{8}{9.5}\selectfont}}
+\hypersetup{colorlinks, linkcolor=cazul, citecolor=cazul, urlcolor=cazul}
+\newcommand{\etiqueta}[1]{{\footnotesize\bfseries\textls{\MakeUppercase{#1}}}}
+
+% --- Títulos ---------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\raggedright}
+  {\color{black!12}\fontsize{90}{80}\selectfont\bfseries\ifnum\value{chapter}<10 0\fi\thechapter}{-14pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titleformat{name=\chapter,numberless}[display]{\raggedright}{}{0pt}
+  {\color{tinta}\fontsize{26}{30}\selectfont\bfseries}[{\vspace{10pt}\color{cazul}\rule{2.5cm}{3pt}}]
+\titlespacing*{\chapter}{0pt}{0pt}{27pt}
+\titleformat{\section}{\Large\bfseries\color{tinta}}{\textcolor{cazul}{\thesection}}{0.8em}{}
+\titlespacing*{\section}{0pt}{19.5pt}{7.5pt}
+\titleformat{\subsection}{\large\bfseries\color{tinta}}{\textcolor{gris}{\thesubsection}}{0.8em}{}
+
+% --- Cabeceras -------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[LE]{\footnotesize\bfseries\color{cazul}\thepage\quad\mdseries\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[RO]{\footnotesize\color{gris}\nouppercase{\rightmark}\quad\bfseries\color{cazul}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[RO,LE]{\footnotesize\bfseries\color{cazul}\thepage}}
+
+% --- Cajas -----------------------------------------------------------
+% Base: «tarjeta con contorno» (variante B del muestrario)
+\tcbset{
+  base/.style={enhanced, breakable, before skip=10pt, after skip=10pt,
+    fonttitle=\footnotesize\bfseries, separator sign={\quad}, description font=\mdseries,
+    description delimiters={}{}, terminator sign={}},
+  tarjeta/.style={colframe=#1!45, colback=white, boxrule=0.6pt, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+    colbacktitle=white, coltitle=#1, titlerule=0.4pt, titlerule style={#1!30}, toptitle=4pt, bottomtitle=3pt,
+    description color=gris},
+  % Nivel 1 (teorema, propiedad): borde rosa más grueso y fondo apenas teñido
+  tarjetaclave/.style={tarjeta=crosa, colframe=crosa, boxrule=1.1pt, colback=crosa!3, colbacktitle=crosa!3,
+    description font=\bfseries},
+  % Nota: título sobre el borde (variante E)
+  sobreborde/.style={colframe=#1, colback=white, boxrule=0.6pt, arc=4pt, left=10pt, right=10pt, top=10pt, bottom=7pt,
+    attach boxed title to top left={xshift=10pt, yshift=-\tcboxedtitleheight/2},
+    boxed title style={frame hidden, colback=white, left=4pt, right=4pt, top=0pt, bottom=0pt},
+    colbacktitle=white, coltitle=#1, description color=gris},
+  % Solución: barra lateral + fondo (variante A)
+  barra/.style={frame hidden, sharp corners, arc=4pt, colback=#1!6, borderline west={2pt}{0pt}{#1},
+    left=12pt, right=12pt, top=7pt, bottom=7pt, coltitle=#1, detach title, before upper={\tcbtitle\par\smallskip}},
+  % Fórmula clave en mitad del texto
+  highlight math style={enhanced, frame hidden, colback=crosa!5, borderline={0.8pt}{0pt}{crosa!70}, arc=3pt,
+    left=8pt, right=8pt, top=4pt, bottom=4pt}}
+
+\newtcbtheorem[number within=chapter, crefname={definición}{definiciones}]{definicion}{\textls{DEFINICIÓN}}{base, tarjeta=cazul}{def}
+\newtcbtheorem[use counter from=definicion, crefname={teorema}{teoremas}]{teorema}{\textls{TEOREMA}}{base, tarjetaclave}{teo}
+\newtcbtheorem[use counter from=definicion, crefname={propiedad}{propiedades}]{propiedad}{\textls{PROPIEDAD}}{base, tarjetaclave}{prop}
+\newtcbtheorem[use counter from=definicion, crefname={ejemplo}{ejemplos}]{ejemplo}{\textls{EJEMPLO}}{base, tarjeta=cverde}{ex}
+\newtcolorbox{demostracion}{base, tarjeta=cgris, frame hidden, borderline={0.4pt}{0pt}{cgris!35, dashed},
+  title={\textls{DEMOSTRACIÓN}}, after upper={\par\hfill{\color{crosa}\rule{5pt}{5pt}}}}
+\NewDocumentEnvironment{nota}{o}{\begin{tcolorbox}[base, sobreborde=cambar, fontupper=\small,
+  title={\textls{NOTA}\IfValueT{#1}{\quad\mdseries #1}}]}{\end{tcolorbox}}
+
+\newcommand{\fuente}[1]{{\footnotesize\mdseries\color{gris}#1}}
+\tikzset{dif/.style={rounded corners=6pt, line width=0.6pt, inner xsep=5pt, inner ysep=1.5pt, font=\scriptsize\bfseries},
+  difB/.style={dif, draw=cverde, fill=cverde!10, text=cverde!80!black},
+  difM/.style={dif, draw=cambar, fill=cambar!12, text=cambar!80!black},
+  difE/.style={dif, draw=crosa, fill=crosa, text=white}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\def\dsty{difB}\else\ifx\tmpA\tmpM\def\dsty{difM}\else\def\dsty{difE}\fi\fi
+  \tikz[baseline=(b.base)]\node[\dsty](b){#1};}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{\refstepcounter{ejercicio}%
+  \begin{tcolorbox}[base, tarjeta=cejer, title={\textls{EJERCICIO}\enspace\theejercicio\quad\dificultad{#1}\hfill\quad\fuente{#2}}]}{\end{tcolorbox}}
+\NewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, barra=cejer, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+
+\usepackage{caption}
+\captionsetup{font={small,color=gris}, labelfont={bf,color=tinta}, labelsep=quad}
+\renewcommand{\labelitemi}{\textcolor{cazul}{\rule[0.25ex]{0.8ex}{0.8ex}}}
+\setlength{\parskip}{4.5pt}\setlength{\parindent}{0pt}
+\raggedbottom
+
+\usepackage{needspace}
+\newcommand{\opcion}[2]{\par\Needspace{17\baselineskip}\bigskip\noindent{\large\bfseries\color{cazul}#1}\par\nopagebreak{\color{gris}\small #2\par}\nopagebreak\smallskip}
+\newcommand{\pareja}{%
+\begin{ejercicio}[Medio]{Oppenheim, 4.21}
+Usa el teorema de Parseval para calcular $\displaystyle\int_{-\infty}^{\infty}\frac{\sin^2x}{x^2}\dif x$.
+\end{ejercicio}
+\begin{solucion}
+Por dualidad con el pulso ($\Delta=2$): $\sinc(x)\leftrightarrow\pi\,\rect(\xi/2)$. Aplicando Parseval,
+\[ \int_{-\infty}^{\infty}\sinc^2(x)\dif x=\frac{1}{2\pi}\int_{-1}^{1}\pi^2\dif\xi=\pi . \]
+\end{solucion}}
+
+\begin{document}
+\setcounter{chapter}{6}
+\chapter*{Muestrario de soluciones}
+El ejercicio es siempre el mismo (tarjeta violeta); solo cambia cómo se presenta la solución.
+
+% 1 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, barra=cejer, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{1 · Barra lateral + fondo violeta (la actual)}{Para comparar.}
+\pareja
+
+% 2 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, enhanced, breakable, colframe=cejer!45, colback=cejer!4, boxrule=0.6pt,
+  arc=5pt, sharp corners=north, before skip=-10.6pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+  borderline north={0.6pt}{0pt}{cejer!30, dashed}, coltitle=cejer, detach title, before upper={\tcbtitle\par\smallskip},
+  title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{2 · Pegada al ejercicio}{La solución continúa la misma tarjeta del enunciado, separada por una línea discontinua y con un fondo violeta muy suave. Enunciado y solución se leen como un solo bloque.}
+\pareja
+
+% 3 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=4pt, bottom=4pt, before skip=4pt,
+  coltitle=cejer, detach title, before upper={\tcbtitle\par\smallskip}, title={\textls{SOLUCIÓN}},
+  after upper={\par\hfill{\color{cejer!60}\rule{5pt}{5pt}}}]}{\end{tcolorbox}}
+\opcion{3 · Sin caja}{Solo la etiqueta en violeta y el texto, con un cuadradito final. Lo más limpio; la caja del enunciado ya marca dónde empieza el ejercicio.}
+\pareja
+
+% 4 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, blanker, breakable, left=12pt, right=6pt, top=2pt, bottom=2pt, before skip=6pt,
+  borderline west={1pt}{2pt}{cejer!60}, coltitle=cejer, detach title, before upper={\tcbtitle\par\smallskip}, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{4 · Filete fino, sin fondo}{Una raya violeta fina a la izquierda, sin fondo ni borde. Estilo «comentario» discreto.}
+\pareja
+
+% 5 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, frame hidden, colback=fondo, arc=5pt, left=10pt, right=10pt, top=6pt, bottom=7pt,
+  coltitle=cejer, detach title, before upper={\tcbtitle\par\smallskip}, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{5 · Fondo gris neutro}{Caja sin borde con fondo gris muy claro y solo la etiqueta en violeta. Separa bien sin añadir color.}
+\pareja
+
+% 6 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, sobreborde=cejer, colframe=cejer!45, borderline={0.6pt}{0pt}{cejer!45, dashed}, frame hidden,
+  title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{6 · Título sobre el borde, contorno discontinuo}{Como la nota, pero en violeta y con contorno discontinuo, para diferenciarla del enunciado.}
+\pareja
+
+% 7 ------------------------------------------------------------------
+\RenewDocumentEnvironment{solucion}{}{\begin{tcolorbox}[base, tarjeta=cejer, colframe=cejer!30, colbacktitle=cejer!10, colback=white,
+  titlerule=0pt, title={\textls{SOLUCIÓN}}]}{\end{tcolorbox}}
+\opcion{7 · Tarjeta con cabecera suave}{Misma forma que el ejercicio, pero con la franja del título en violeta muy claro.}
+\pareja
+\end{document}

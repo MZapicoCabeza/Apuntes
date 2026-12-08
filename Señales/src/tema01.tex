@@ -1,0 +1,793 @@
+% =====================================================================
+% Tema 1: Introducción
+% Fuentes: profesor/Tema1.pdf, profesor/Tema 1- Hoja de ejercicios.pdf,
+%          guias_temas/tema01.md, recortes de Gago-Ribas (cap. 1), Oppenheim (1.0, problemas 1.48-1.56).
+% Verificación: scripts/verificacion/tema01.py
+% Licencia: CC BY-SA 4.0
+% =====================================================================
+\chapter{Introducción}
+\label{cap:tema01}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Entender qué es una señal y qué es un sistema, y reconocerlos en problemas físicos y de tratamiento de datos.
+  \item Distinguir entre señales de variable continua (VC) y de variable discreta (VD), y entre el dominio real y el dominio
+        espectral.
+  \item Conocer la estructura del curso: señales, sistemas, transformadas y muestreo, y cómo se encadenan.
+  \item Repasar con soltura los números complejos y las exponenciales complejas, que son la herramienta de trabajo de todo el libro:
+        formas cartesiana, polar y exponencial, fórmulas de Euler y De Moivre, raíces de la unidad, sumas geométricas e integrales
+        de exponenciales complejas.
+\end{itemize}
+
+% =====================================================================
+\section{Qué estudia la teoría de señales y sistemas}
+\label{sec:tema01-contexto}
+
+Casi cualquier problema de ingeniería puede describirse como una magnitud que varía y un dispositivo que la transforma. Un
+micrófono convierte la presión del aire en una tensión eléctrica; un amplificador multiplica esa tensión; un filtro elimina el
+ruido; un convertidor analógico-digital la reduce a una lista de números; un programa calcula la media de esos números para
+detectar un pico. En todos los casos aparecen los mismos dos ingredientes:
+\begin{itemize}
+  \item una \emph{señal}: la función que describe cómo varía la magnitud (tensión, presión, temperatura, cotización bursátil,
+        brillo de un píxel\ldots) con respecto a una variable independiente (tiempo, posición, índice de una muestra);
+  \item un \emph{sistema}: la regla que, a partir de una señal de entrada, produce una señal de salida.
+\end{itemize}
+La teoría de señales y sistemas es el lenguaje matemático común a todos estos problemas. Su potencia está en que la misma
+herramienta (por ejemplo, la transformada de Fourier) sirve igual para un circuito, una antena, un sismógrafo o una imagen.
+
+El enfoque de este libro, siguiendo el de la asignatura, es el del \emph{análisis funcional}: las señales se tratan como
+vectores de un espacio de funciones (Tema~\ref{cap:tema02}) y los sistemas como \emph{operadores} entre esos espacios
+(Tema~\ref{cap:tema03}). Esta visión geométrica explica de manera unificada por qué funcionan las series y transformadas de Fourier:
+son simplemente el cambio a una base de exponenciales complejas, que resulta ser la base en la que los sistemas lineales e invariantes
+actúan de la forma más sencilla posible.
+
+\subsection{Problemas directos e inversos}
+Dados una entrada $f$ y un sistema $\mathcal T$, la salida es $g=\mathcal T\{f\}$. Según qué se conozca, aparecen tres tipos de
+problemas:
+\begin{itemize}
+  \item \textbf{Análisis (problema directo)}: se conocen $f$ y $\mathcal T$; se busca $g$. Es el problema que domina el curso.
+  \item \textbf{Identificación (problema inverso de sistema)}: se conocen $f$ y $g$; se busca $\mathcal T$, por ejemplo midiendo la
+        respuesta a entradas de prueba.
+  \item \textbf{Reconstrucción o deconvolución (problema inverso de señal)}: se conocen $g$ y $\mathcal T$; se busca la $f$ que la
+        produjo. Ejemplos: eliminar el eco de una grabación o el desenfoque de una fotografía.
+\end{itemize}
+Los problemas inversos suelen ser más difíciles: puede que la solución no exista, no sea única o sea muy sensible al ruido.
+
+% =====================================================================
+\section{Señales y sistemas: visión general}
+\label{sec:tema01-vision}
+
+\subsection{El sistema como caja negra}
+Desde fuera, un sistema es una caja con una entrada y una salida (\cref{fig:tema01-caja}). No interesa, en principio, cómo está
+construido por dentro, sino la relación matemática entre ambas señales.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  \node[draw, thick, minimum width=2.8cm, minimum height=1.1cm, fill=cdef!6] (S) {Sistema $\mathcal T$};
+  \draw[->, thick] ($(S.west)+(-2.2,0)$) -- node[above] {$f(x)$ o $x(n)$} (S.west);
+  \draw[->, thick] (S.east) -- node[above] {$g(x)$ o $y(n)$} ($(S.east)+(2.2,0)$);
+  \node[below=1mm of S, font=\footnotesize, text=black!60] {$g=\mathcal T\{f\}$};
+\end{tikzpicture}
+\caption{Modelo entrada--salida de un sistema.}
+\label{fig:tema01-caja}
+\end{figure}
+
+Según la naturaleza de la variable independiente distinguimos:
+\begin{itemize}
+  \item \textbf{Señales de variable continua (VC)}: la variable $x$ recorre $\R$. Las escribimos $f(x)$, $g(x)$, $h(x)$.
+        Si la variable es el tiempo en un ejemplo físico, a veces usaremos $t$.
+  \item \textbf{Señales de variable discreta (VD)}: la variable $n$ recorre $\Z$. Las escribimos $x(n)$, $y(n)$, $h(n)$,
+        siempre con paréntesis. Una señal VD es una sucesión de números, que puede proceder del muestreo de una señal VC
+        (Tema~\ref{cap:tema11}) o ser discreta por naturaleza (datos diarios, píxeles, registros de un programa).
+\end{itemize}
+Cuando hablemos de forma genérica, sin especificar si la variable es continua o discreta, usaremos $\tau$ y escribiremos
+$a(\tau)$, $b(\tau)$.
+
+\begin{ejemplo}{Una resistencia como sistema de variable continua}{resistencia}
+En una resistencia ideal de valor $R$, la ley de Ohm relaciona la corriente $i(t)$ que la atraviesa con la tensión $v(t)$
+entre sus bornes: $v(t)=R\,i(t)$. Si tomamos la corriente como entrada y la tensión como salida, el sistema es
+\[
+  g(x)=\mathcal T\{f(x)\}=R\,f(x),\qquad f(x)=i(x),\ g(x)=v(x).
+\]
+Es el sistema más sencillo posible: un amplificador de ganancia $R$. En el Tema~\ref{cap:tema03} veremos que es lineal, invariante,
+causal, estable, invertible (si $R\ne0$) y sin memoria. Si cambiásemos la resistencia por un condensador, la relación
+$i=C\,\dif v/\dif t$ introduciría una derivada y el sistema pasaría a tener memoria.
+\end{ejemplo}
+
+\begin{ejemplo}{Una suma móvil como sistema de variable discreta}{suma-movil}
+Dado un vector de datos $x(n)$, el sistema
+\[
+  y(n)=x(n-1)+x(n)+x(n+1)
+\]
+sustituye cada dato por la suma de él mismo y sus dos vecinos. Dividido entre $3$, es la \emph{media móvil} de tres puntos que
+se usa para suavizar series de datos ruidosas. Con $x(0)=1$, $x(1)=4$, $x(2)=2$, $x(3)=0$, $x(4)=3$ y $x(n)=0$ fuera de esos índices:
+\begin{align*}
+  y(-1)&=0+0+1=1, & y(0)&=0+1+4=5, & y(1)&=1+4+2=7, & y(2)&=4+2+0=6,\\
+  y(3)&=2+0+3=5, & y(4)&=0+3+0=3, & y(5)&=3+0+0=3,
+\end{align*}
+y $y(n)=0$ para el resto de $n$. Observe que la salida en $n$ usa el dato «futuro» $x(n+1)$: si $n$ fuera el tiempo,
+el sistema no podría funcionar en tiempo real (no es causal, Tema~\ref{cap:tema03}); si $n$ es un índice espacial o el
+procesado se hace sobre datos ya almacenados, no hay ningún problema.
+\end{ejemplo}
+
+\subsection{Dominio real y dominio espectral}
+Una misma señal se puede describir de dos formas equivalentes:
+\begin{itemize}
+  \item en el \emph{dominio real} (u original), como función de la variable $x$ o $n$;
+  \item en el \emph{dominio espectral} (o transformado), como combinación de exponenciales complejas $e^{j\xi x}$ o
+        $e^{j\Omega n}$, dando el «peso» de cada frecuencia $\xi$ u $\Omega$.
+\end{itemize}
+Las series y transformadas de Fourier son las reglas de traducción entre ambos dominios. Su utilidad práctica procede de que,
+para un sistema lineal e invariante, una exponencial compleja de entrada produce a la salida la misma exponencial multiplicada por
+un número complejo. En el dominio espectral, la acción del sistema se reduce a una multiplicación.
+
+% =====================================================================
+\section{Estructura del curso}
+\label{sec:tema01-temario}
+
+El libro se organiza en cuatro bloques (\cref{fig:tema01-bloques}).
+\begin{enumerate}
+  \item \textbf{Fundamentos} (Temas~\ref{cap:tema01}--\ref{cap:tema05}). Espacios de señales con su geometría (producto escalar,
+        norma, bases), sistemas como operadores (propiedades, convolución, correlación), señales elementales en VC
+        (sinusoides y exponenciales) y distribuciones (delta de Dirac, escalón y caracterización de los sistemas lineales e invariantes
+        por su respuesta al impulso).
+  \item \textbf{Análisis de Fourier en variable continua} (Temas~\ref{cap:tema06} y~\ref{cap:tema07}). Desarrollo en serie de Fourier
+        de señales periódicas y transformada de Fourier de señales aperiódicas, con sus propiedades y su aplicación a los sistemas.
+  \item \textbf{Análisis de Fourier en variable discreta} (Temas~\ref{cap:tema08}--\ref{cap:tema10}). Señales y sistemas VD, serie
+        de Fourier discreta, transformada de Fourier de secuencias y transformada discreta de Fourier (DFT/FFT), que es la que se
+        calcula realmente en un ordenador.
+  \item \textbf{Puente entre ambos mundos} (Tema~\ref{cap:tema11}). Muestreo, teorema de Nyquist, \emph{aliasing} y reconstrucción.
+\end{enumerate}
+Los anexos generalizan la transformada de Fourier: la transformada de Laplace (VC, \cref{cap:anexo01}) y la transformada $\mathcal Z$
+(VD, \cref{cap:anexo02}) sustituyen $j\xi$ por un número complejo cualquiera $s$, o $e^{j\Omega}$ por un $z$ cualquiera, y permiten
+estudiar señales y sistemas que no tienen transformada de Fourier.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\small,
+  bloque/.style={draw, thick, rounded corners=2pt, align=center, minimum height=1.25cm, text width=3.2cm, fill=#1!7},
+  bloque/.default=cdef]
+  \node[bloque=cprop] (F) {\textbf{Fundamentos}\\ espacios, operadores,\\ señales, distribuciones};
+  \node[bloque, right=1.1cm of F, yshift=1.1cm] (VC) {\textbf{Fourier VC}\\ DSF y TF\\ (Temas 6--7)};
+  \node[bloque, right=1.1cm of F, yshift=-1.1cm] (VD) {\textbf{Fourier VD}\\ DSF, TF y DFT\\ (Temas 8--10)};
+  \node[bloque=cteo, right=1.1cm of VC, yshift=-1.1cm] (M) {\textbf{Muestreo}\\ VC $\leftrightarrow$ VD\\ (Tema 11)};
+  \node[bloque=cej, below=0.6cm of M] (A) {\textbf{Anexos}\\ Laplace y $\mathcal Z$};
+  \draw[->, thick] (F) -- (VC);
+  \draw[->, thick] (F) -- (VD);
+  \draw[->, thick] (VC) -- (M);
+  \draw[->, thick] (VD) -- (M);
+  \draw[->, dashed] (VC.east) to[out=-10, in=150] (A.north west);
+  \draw[->, dashed] (VD.east) to[out=-20, in=180] (A.west);
+\end{tikzpicture}}
+\caption{Bloques del curso y dependencias entre ellos. Las flechas discontinuas indican generalizaciones.}
+\label{fig:tema01-bloques}
+\end{figure}
+
+% =====================================================================
+\section{Repaso de números complejos}
+\label{sec:tema01-complejos}
+
+Las exponenciales complejas son la base de todo el análisis de Fourier, así que conviene tener el cálculo con números complejos
+completamente automatizado. En este libro la unidad imaginaria se escribe $j$, con $j^2=-1$ (la letra $i$ se reserva en ingeniería
+eléctrica para la corriente).
+
+\subsection{Forma cartesiana}
+\begin{definicion}{Número complejo}{complejo}
+Un número complejo es una expresión $z=a+jb$ con $a,b\in\R$. Se llaman \emph{parte real} $a=\Re\{z\}$ y \emph{parte imaginaria}
+$b=\Im\{z\}$ (la parte imaginaria es el número real $b$, no $jb$). El conjunto de los números complejos se denota $\C$ y se
+representa como el plano $\R^2$, el \emph{plano complejo}, identificando $z$ con el punto $(a,b)$.
+\end{definicion}
+
+Suma y producto se definen operando como con polinomios en $j$ y usando $j^2=-1$:
+\[
+  (a+jb)+(c+jd)=(a+c)+j(b+d),\qquad (a+jb)(c+jd)=(ac-bd)+j(ad+bc).
+\]
+Las potencias de $j$ se repiten con periodo $4$: $j^0=1$, $j^1=j$, $j^2=-1$, $j^3=-j$, $j^4=1$, y en general $j^k=j^{k\bmod 4}$.
+
+\begin{definicion}{Conjugado y módulo}{conjugado}
+El \emph{conjugado} de $z=a+jb$ es $z^*=a-jb$ (reflexión respecto del eje real). El \emph{módulo} es
+$\abs{z}=\sqrt{a^2+b^2}$, la distancia del punto $(a,b)$ al origen.
+\end{definicion}
+
+\begin{propiedad}{Propiedades del conjugado}{prop-conjugado}
+Para $z,z_1,z_2\in\C$:
+\begin{enumerate}
+  \item $z\,z^*=\abs{z}^2$.
+  \item $z+z^*=2\Re\{z\}$ y $z-z^*=2j\Im\{z\}$. En particular, $z$ es real si y solo si $z=z^*$.
+  \item $(z_1+z_2)^*=z_1^*+z_2^*$, $(z_1z_2)^*=z_1^*z_2^*$ y $(z_1/z_2)^*=z_1^*/z_2^*$ si $z_2\neq0$.
+  \item $\abs{z_1z_2}=\abs{z_1}\abs{z_2}$ y $\abs{z^*}=\abs{z}$.
+  \item $\abs{z_1+z_2}^2=\abs{z_1}^2+\abs{z_2}^2+2\Re\{z_1z_2^*\}$.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+Sea $z=a+jb$, $z_k=a_k+jb_k$.
+(1) $(a+jb)(a-jb)=a^2-j^2b^2=a^2+b^2$.
+(2) Basta sumar y restar $a+jb$ y $a-jb$.
+(3) La suma es inmediata. Para el producto,
+$z_1z_2=(a_1a_2-b_1b_2)+j(a_1b_2+a_2b_1)$, cuyo conjugado es $(a_1a_2-b_1b_2)-j(a_1b_2+a_2b_1)$; por otro lado
+$z_1^*z_2^*=(a_1-jb_1)(a_2-jb_2)=(a_1a_2-b_1b_2)-j(a_1b_2+a_2b_1)$, que coincide. El cociente se obtiene aplicando el producto a
+$z_1=(z_1/z_2)\,z_2$.
+(4) Por (1) y (3), $\abs{z_1z_2}^2=z_1z_2(z_1z_2)^*=(z_1z_1^*)(z_2z_2^*)=\abs{z_1}^2\abs{z_2}^2$, y se toma la raíz positiva.
+(5) Usando (1) y (3),
+\[
+  \abs{z_1+z_2}^2=(z_1+z_2)(z_1^*+z_2^*)=z_1z_1^*+z_2z_2^*+z_1z_2^*+(z_1z_2^*)^*,
+\]
+y por (2) los dos últimos sumandos dan $2\Re\{z_1z_2^*\}$.
+\end{demostracion}
+
+\paragraph{Cociente: racionalizar con el conjugado.}
+Para escribir $z_1/z_2$ en forma cartesiana se multiplican numerador y denominador por $z_2^*$, con lo que el denominador
+$z_2z_2^*=\abs{z_2}^2$ pasa a ser real:
+\[
+  \frac{a+jb}{c+jd}=\frac{(a+jb)(c-jd)}{c^2+d^2}=\frac{ac+bd}{c^2+d^2}+j\,\frac{bc-ad}{c^2+d^2}.
+\]
+No hace falta memorizar esta fórmula: basta recordar el procedimiento.
+
+\subsection{Forma polar y forma exponencial. Fórmula de Euler}
+Todo punto del plano distinto del origen queda determinado por su distancia al origen $r=\abs z$ y el ángulo $\theta$ que forma con el
+semieje real positivo (\cref{fig:tema01-plano}). Como $a=r\cos\theta$ y $b=r\sin\theta$,
+\[
+  z=r(\cos\theta+j\sin\theta).
+\]
+El ángulo $\theta$ se llama \emph{argumento} o \emph{fase} de $z$, $\theta=\arg z$. Solo está definido salvo múltiplos de $2\pi$; el
+\emph{argumento principal} es el que cae en $(-\pi,\pi]$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=1.05, font=\small]
+  \draw[->] (-1.6,0) -- (3.3,0) node[right] {$\Re$};
+  \draw[->] (0,-1.9) -- (0,2.4) node[above] {$\Im$};
+  \coordinate (Z) at (2.4,1.6);
+  \coordinate (Zc) at (2.4,-1.6);
+  \draw[->, very thick, cdef] (0,0) -- (Z) node[above right] {$z=a+jb=re^{j\theta}$};
+  \draw[->, thick, cdef!50] (0,0) -- (Zc) node[below right] {$z^*=a-jb=re^{-j\theta}$};
+  \draw[dashed] (Z) -- (2.4,0) node[below right] {$a$};
+  \draw[dashed] (Z) -- (0,1.6) node[left] {$b$};
+  \draw[->] (0.8,0) arc (0:33.7:0.8);
+  \node at (1.05,0.3) {$\theta$};
+  \node[rotate=33.7, above] at (1.15,0.78) {$r$};
+\end{tikzpicture}
+\caption{Representación de un número complejo y de su conjugado en el plano complejo.}
+\label{fig:tema01-plano}
+\end{figure}
+
+\begin{teorema}{Fórmula de Euler}{euler}
+Para todo $\theta\in\R$,
+\[
+  \destacar{e^{j\theta}=\cos\theta+j\sin\theta .}
+\]
+En consecuencia, todo complejo no nulo admite la \emph{forma exponencial} $z=r\,e^{j\theta}$ con $r=\abs z$ y $\theta=\arg z$.
+\end{teorema}
+\begin{demostracion}
+La exponencial de un número complejo se define mediante la serie $e^w=\sum_{k=0}^\infty w^k/k!$, que converge para todo $w\in\C$
+y extiende la exponencial real. Tomando $w=j\theta$ y separando los términos pares ($k=2p$, con $j^{2p}=(-1)^p$) e impares
+($k=2p+1$, con $j^{2p+1}=j(-1)^p$), lo que está permitido porque la serie converge absolutamente:
+\[
+  e^{j\theta}=\sum_{p=0}^\infty\frac{(-1)^p\theta^{2p}}{(2p)!}+j\sum_{p=0}^\infty\frac{(-1)^p\theta^{2p+1}}{(2p+1)!}
+  =\cos\theta+j\sin\theta,
+\]
+pues las dos series son los desarrollos de Taylor del coseno y del seno.
+\end{demostracion}
+
+Algunas consecuencias inmediatas, que se usarán constantemente:
+\begin{itemize}
+  \item $\abs{e^{j\theta}}=\sqrt{\cos^2\theta+\sin^2\theta}=1$: la exponencial imaginaria recorre la circunferencia unidad.
+  \item $(e^{j\theta})^*=e^{-j\theta}$.
+  \item $e^{j\pi/2}=j$, $e^{j\pi}=-1$, $e^{-j\pi/2}=-j$, $e^{j2\pi}=1$, y en general $e^{j\pi n}=(-1)^n$ y $e^{j2\pi n}=1$ para
+        todo $n\in\Z$.
+  \item Despejando de $e^{\pm j\theta}=\cos\theta\pm j\sin\theta$ se obtienen las \emph{fórmulas inversas de Euler}
+\[
+  \cos\theta=\frac{e^{j\theta}+e^{-j\theta}}{2},\qquad \sin\theta=\frac{e^{j\theta}-e^{-j\theta}}{2j}.
+\]
+\end{itemize}
+
+\paragraph{Producto y cociente en forma exponencial.}
+Como $e^{j\alpha}e^{j\beta}=e^{j(\alpha+\beta)}$ (propiedad de la exponencial, que se hereda de la serie), si $z_1=r_1e^{j\theta_1}$
+y $z_2=r_2e^{j\theta_2}$:
+\[
+  z_1z_2=r_1r_2\,e^{j(\theta_1+\theta_2)},\qquad \frac{z_1}{z_2}=\frac{r_1}{r_2}\,e^{j(\theta_1-\theta_2)},\qquad
+  z^*=r\,e^{-j\theta}.
+\]
+Los módulos se multiplican y las fases se suman. Por eso la forma cartesiana es cómoda para sumar y la exponencial lo es para
+multiplicar, dividir y elevar a potencias.
+
+\paragraph{El argumento en el cuadrante correcto.}
+Si $z=a+jb$, el ángulo $\arctan(b/a)$ solo da el argumento cuando $a>0$, ya que la función $\arctan$ toma valores en
+$(-\pi/2,\pi/2)$. En general:
+\[
+  \arg z=\begin{cases}
+    \arctan(b/a), & a>0,\\
+    \arctan(b/a)+\pi, & a<0,\ b\ge0,\\
+    \arctan(b/a)-\pi, & a<0,\ b<0,\\
+    \pm\pi/2, & a=0,\ b\gtrless0.
+  \end{cases}
+\]
+Antes de calcular, dibuje el punto: el cuadrante se ve de inmediato. Por ejemplo, $-1-j$ y $1+j$ tienen el mismo cociente
+$b/a=1$, pero sus argumentos son $-3\pi/4$ y $\pi/4$.
+
+\subsection{Potencias y raíces. Fórmula de De Moivre}
+\begin{teorema}{Fórmula de De Moivre}{demoivre}
+Para todo $\theta\in\R$ y todo $n\in\Z$,
+\[
+  (\cos\theta+j\sin\theta)^n=\cos(n\theta)+j\sin(n\theta).
+\]
+En consecuencia, $\big(re^{j\theta}\big)^n=r^n e^{jn\theta}$.
+\end{teorema}
+\begin{demostracion}
+Por la fórmula de Euler, $(\cos\theta+j\sin\theta)^n=(e^{j\theta})^n$. Para $n\ge 0$ se aplica $n$ veces la regla del producto,
+$e^{j\alpha}e^{j\beta}=e^{j(\alpha+\beta)}$, y resulta $e^{jn\theta}$; para $n<0$, $(e^{j\theta})^{n}=1/(e^{j\theta})^{\abs n}
+=1/e^{j\abs n\theta}=e^{-j\abs n\theta}=e^{jn\theta}$. Aplicando de nuevo Euler, $e^{jn\theta}=\cos(n\theta)+j\sin(n\theta)$.
+\end{demostracion}
+
+\begin{propiedad}{Raíces $n$-ésimas}{raices}
+Sea $w=\rho e^{j\varphi}\neq0$ y $n\ge1$. La ecuación $z^n=w$ tiene exactamente $n$ soluciones distintas,
+\[
+  z_k=\rho^{1/n}\,e^{j(\varphi+2\pi k)/n},\qquad k=0,1,\ldots,n-1,
+\]
+situadas en los vértices de un polígono regular de $n$ lados inscrito en la circunferencia de radio $\rho^{1/n}$.
+En particular, las \emph{raíces $n$-ésimas de la unidad} son $e^{j2\pi k/n}$, $k=0,\ldots,n-1$, y su suma vale $0$ si $n\ge2$.
+\end{propiedad}
+\begin{demostracion}
+Buscamos $z=re^{j\theta}$. Por De Moivre, $z^n=r^ne^{jn\theta}=\rho e^{j\varphi}$. Dos complejos en forma exponencial son iguales si
+y solo si sus módulos coinciden y sus argumentos difieren en un múltiplo de $2\pi$: $r^n=\rho$ y $n\theta=\varphi+2\pi k$, $k\in\Z$.
+Por tanto $r=\rho^{1/n}$ (raíz real positiva) y $\theta=(\varphi+2\pi k)/n$. Los valores $k$ y $k+n$ dan el mismo $z$, porque sus
+argumentos difieren en $2\pi$, y los $n$ valores $k=0,\ldots,n-1$ dan argumentos distintos en un intervalo de longitud $2\pi$: hay
+exactamente $n$ raíces, separadas un ángulo $2\pi/n$.
+La suma de las raíces de la unidad es una suma geométrica de razón $q=e^{j2\pi/n}\ne1$ (véase la Propiedad~\ref{prop:geometrica}):
+$\sum_{k=0}^{n-1}q^k=(1-q^n)/(1-q)=0$, pues $q^n=e^{j2\pi}=1$.
+\end{demostracion}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=1.3, font=\small]
+  \draw[->] (-1.4,0) -- (1.5,0) node[right] {$\Re$};
+  \draw[->] (0,-1.3) -- (0,1.4) node[above] {$\Im$};
+  \draw[black!40] (0,0) circle (1);
+  \draw[cdef, thick] (0:1) -- (72:1) -- (144:1) -- (216:1) -- (288:1) -- cycle;
+  \foreach \k in {0,...,4} {
+    \fill[cteo] ({72*\k}:1) circle (1.6pt);
+    \node at ({72*\k}:1.28) {$e^{j2\pi\cdot\k/5}$};
+  }
+\end{tikzpicture}
+\caption{Las cinco raíces quintas de la unidad forman un pentágono regular. Su suma es cero.}
+\label{fig:tema01-raices}
+\end{figure}
+
+\subsection{Identidades trigonométricas a partir de Euler}
+Las fórmulas inversas de Euler convierten cualquier identidad trigonométrica en un cálculo algebraico con exponenciales. Por ejemplo:
+\begin{align*}
+  \cos\theta\cos\varphi&=\frac{(e^{j\theta}+e^{-j\theta})(e^{j\varphi}+e^{-j\varphi})}{4}
+  =\frac12\,\frac{e^{j(\theta+\varphi)}+e^{-j(\theta+\varphi)}}{2}+\frac12\,\frac{e^{j(\theta-\varphi)}+e^{-j(\theta-\varphi)}}{2}\\
+  &=\tfrac12\cos(\theta+\varphi)+\tfrac12\cos(\theta-\varphi).
+\end{align*}
+De la misma forma se obtienen:
+\begin{gather*}
+  \sin\theta\sin\varphi=\tfrac12\cos(\theta-\varphi)-\tfrac12\cos(\theta+\varphi),\qquad
+  \sin\theta\cos\varphi=\tfrac12\sin(\theta+\varphi)+\tfrac12\sin(\theta-\varphi),\\
+  \cos^2\theta=\tfrac12\big(1+\cos2\theta\big),\qquad \sin^2\theta=\tfrac12\big(1-\cos2\theta\big).
+\end{gather*}
+Las fórmulas de suma salen de identificar partes real e imaginaria en $e^{j(\theta+\varphi)}=e^{j\theta}e^{j\varphi}$:
+\[
+  \cos(\theta+\varphi)+j\sin(\theta+\varphi)=(\cos\theta\cos\varphi-\sin\theta\sin\varphi)+j(\sin\theta\cos\varphi+\cos\theta\sin\varphi).
+\]
+Estas «linealizaciones», que transforman productos de sinusoides en sumas de sinusoides, son el primer paso para calcular series de
+Fourier (Tema~\ref{cap:tema06}).
+
+\subsection{Sumas geométricas}
+\begin{propiedad}{Suma geométrica}{geometrica}
+Sea $q\in\C$. Para $N\ge1$,
+\[
+  \sum_{n=0}^{N-1}q^n=\begin{cases}\dfrac{1-q^N}{1-q}, & q\ne1,\\[2mm] N, & q=1.\end{cases}
+\]
+Si $\abs q<1$, la serie infinita converge y $\sum_{n=0}^{\infty}q^n=\dfrac{1}{1-q}$. Si $\abs q\ge1$, la serie infinita no converge.
+\end{propiedad}
+\begin{demostracion}
+Sea $S_N=1+q+\cdots+q^{N-1}$. Entonces $qS_N=q+q^2+\cdots+q^N$, y restando, $(1-q)S_N=1-q^N$. Si $q\ne1$ se divide; si $q=1$
+todos los sumandos valen $1$. Para la serie infinita, si $\abs q<1$ entonces $\abs{q^N}=\abs q^N\to0$, luego
+$S_N\to1/(1-q)$. Si $\abs q\ge1$, el término general $q^n$ no tiende a cero ($\abs{q^n}\ge1$), condición necesaria para la convergencia.
+\end{demostracion}
+
+Un caso que aparecerá una y otra vez en el análisis de Fourier discreto es el de las raíces de la unidad.
+\begin{propiedad}{Ortogonalidad discreta}{ortog-discreta}
+Para $N\ge1$ y $m\in\Z$,
+\[
+  \sum_{n=0}^{N-1}e^{j2\pi mn/N}=\begin{cases}N, & \text{si } m \text{ es múltiplo de } N,\\ 0, & \text{en otro caso.}\end{cases}
+\]
+\end{propiedad}
+\begin{demostracion}
+Es la suma geométrica de razón $q=e^{j2\pi m/N}$. Si $m=kN$, $q=e^{j2\pi k}=1$ y la suma vale $N$. Si no, $q\ne1$ y
+$q^N=e^{j2\pi m}=1$, de modo que la suma vale $(1-1)/(1-q)=0$.
+\end{demostracion}
+
+\subsection{Integrales de exponenciales complejas}
+Si $f(x)=u(x)+jv(x)$ es una función compleja de variable real, su integral se define parte a parte:
+$\int f=\int u+j\int v$. Con esta definición la integral es lineal y se cumple la regla de Barrow con primitivas complejas. Como
+$\frac{\dif}{\dif x}e^{sx}=s\,e^{sx}$ para todo $s\in\C$ (derive $e^{\sigma x}\cos\xi x+je^{\sigma x}\sin\xi x$ con
+$s=\sigma+j\xi$ y compare), se tiene
+\[
+  \int_a^b e^{sx}\dif x=\frac{e^{sb}-e^{sa}}{s},\qquad s\ne0.
+\]
+
+\begin{teorema}{Ortogonalidad de las exponenciales armónicas}{ortog-continua}
+Sea $X_0>0$, $\xi_0=2\pi/X_0$ y $\phi_m(x)=e^{jm\xi_0x}$, $m\in\Z$. Para todo $x_1\in\R$,
+\[
+  \int_{x_1}^{x_1+X_0}\phi_m(x)\,\phi_n^*(x)\dif x=X_0\,\delta_{mn}=
+  \begin{cases}X_0, & m=n,\\ 0, & m\ne n.\end{cases}
+\]
+\end{teorema}
+\begin{demostracion}
+El integrando es $e^{jm\xi_0x}e^{-jn\xi_0x}=e^{j(m-n)\xi_0x}$. Si $m=n$, vale $1$ y la integral es la longitud del intervalo,
+$X_0$. Si $m\ne n$, con $s=j(m-n)\xi_0\neq0$:
+\[
+  \int_{x_1}^{x_1+X_0}e^{j(m-n)\xi_0x}\dif x=\frac{e^{j(m-n)\xi_0x_1}\big(e^{j(m-n)\xi_0X_0}-1\big)}{j(m-n)\xi_0}=0,
+\]
+porque $\xi_0X_0=2\pi$ y $e^{j2\pi(m-n)}=1$ al ser $m-n$ entero.
+\end{demostracion}
+Escrito con un solo índice $k=m-n\in\Z$, y usando la delta discreta $\delta(k)$ ($=1$ si $k=0$ y $0$ si $k\ne0$), el
+resultado que se usará en todos los temas de Fourier es
+\[
+  \destacar{\int_{\per{X_0}}e^{jk\xi_0x}\dif x=X_0\,\delta(k)}
+\]
+
+\begin{nota}[Clave de examen: el caso $k=0$]
+La integral de una exponencial armónica en un periodo \emph{no} es siempre cero: vale $X_0$ cuando $k=0$, porque entonces el
+integrando es la constante $1$ y la fórmula $\frac{e^{sb}-e^{sa}}{s}$ no se puede aplicar ($s=0$). Olvidar este caso, o
+escribir que «las exponenciales son ortogonales para todo $m,n$», es un error que el profesor penaliza: este resultado, con sus
+dos casos, es la base de \emph{todas} las demostraciones de la DSF y de Parseval (Temas~\ref{cap:tema02} y~\ref{cap:tema06}), y en
+examen hay que justificarlo explícitamente cuando se use.
+\end{nota}
+
+En el lenguaje del Tema~\ref{cap:tema02}, las funciones $\phi_m$ son ortogonales respecto del producto escalar
+$\prodesc{f}{g}=\int_{\per{X_0}}f\,g^*$. Este resultado es la base del desarrollo en serie de Fourier (Tema~\ref{cap:tema06}).
+
+\paragraph{Integrales con exponencial real y sinusoide.}
+Las integrales de la forma $\int e^{-ax}\cos(bx)\dif x$, que por partes requieren dos integraciones y despejar, se resuelven de
+inmediato escribiendo el coseno como parte real de una exponencial compleja. Por ejemplo, con $a>0$,
+\[
+  \int_0^\infty e^{-ax}\cos(bx)\dif x=\Re\left\{\int_0^\infty e^{(-a+jb)x}\dif x\right\}=\Re\left\{\frac{1}{a-jb}\right\}
+  =\frac{a}{a^2+b^2},
+\]
+donde se ha usado que $\abs{e^{(-a+jb)x}}=e^{-ax}\to0$ cuando $x\to\infty$, y que la parte real conmuta con la integral porque la
+integral se define parte a parte.
+
+% =====================================================================
+\section{Resumen de fórmulas}
+\label{sec:tema01-resumen}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Concepto & Fórmula \\ \midrule
+Forma exponencial & $z=a+jb=re^{j\theta}$, $r=\sqrt{a^2+b^2}$, $\theta=\arg z$ \\
+Conjugado y módulo & $z^*=a-jb=re^{-j\theta}$, $zz^*=\abs z^2$ \\
+Euler & $e^{j\theta}=\cos\theta+j\sin\theta$ \\
+Euler inversas & $\cos\theta=\frac{e^{j\theta}+e^{-j\theta}}2$, $\sin\theta=\frac{e^{j\theta}-e^{-j\theta}}{2j}$ \\
+Valores notables & $e^{j\pi n}=(-1)^n$, $e^{j2\pi n}=1$, $e^{\pm j\pi/2}=\pm j$ \\
+De Moivre & $(re^{j\theta})^n=r^ne^{jn\theta}$ \\
+Raíces & $z^n=\rho e^{j\varphi}\Rightarrow z_k=\rho^{1/n}e^{j(\varphi+2\pi k)/n}$, $k=0,\ldots,n-1$ \\
+Suma geométrica & $\sum_{n=0}^{N-1}q^n=\frac{1-q^N}{1-q}$; \ $\sum_{n\ge0}q^n=\frac1{1-q}$ si $\abs q<1$ \\
+Ortogonalidad VD & $\sum_{n=0}^{N-1}e^{j2\pi mn/N}=N$ si $N\mid m$, y $0$ en otro caso \\
+Ortogonalidad VC & $\int_{\per{X_0}}e^{jm\xi_0x}e^{-jn\xi_0x}\dif x=X_0\,\delta_{mn}$ \\
+Integral básica & $\int_a^be^{sx}\dif x=(e^{sb}-e^{sa})/s$, $s\neq0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Errores frecuentes}
+\label{sec:tema01-errores}
+\begin{itemize}
+  \item \textbf{Argumento en el cuadrante equivocado.} $\arctan(b/a)$ no distingue $z$ de $-z$. Dibuje siempre el punto.
+  \item \textbf{Confundir $\Im\{z\}$ con $j\Im\{z\}$.} La parte imaginaria de $3-7j$ es $-7$, no $-7j$.
+  \item \textbf{Sumar en forma exponencial.} $r_1e^{j\theta_1}+r_2e^{j\theta_2}\ne(r_1+r_2)e^{j(\theta_1+\theta_2)}$. Para sumar,
+        pase a forma cartesiana.
+  \item \textbf{Olvidar el caso $q=1$ en la suma geométrica}, o aplicar la fórmula de la serie infinita con $\abs q\ge1$.
+  \item \textbf{Escribir $e^{j\pi n}+1=1$ para $n$ par.} Para $n$ par, $e^{j\pi n}=1$ y la suma vale $2$.
+  \item \textbf{Usar $i$ en lugar de $j$} o corchetes $x[n]$ en lugar de paréntesis $x(n)$: no es un error matemático, pero no es la
+        notación del curso.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema01-ejercicios}
+
+% ---------------------------------------------------------------- Básicos
+\begin{ejercicio}[Básico]{Original}
+\label{ej:tema01-01}
+Para cada situación, identifique la variable independiente (continua o discreta), la señal de entrada, la de salida y una relación
+entrada--salida plausible: (a) un termómetro digital que registra la temperatura de una sala cada minuto y muestra la media de las
+últimas cinco lecturas; (b) un altavoz ideal cuya presión acústica es proporcional a la tensión aplicada; (c) un programa que
+convierte una imagen en escala de grises a su negativo.
+\end{ejercicio}
+\begin{solucion}
+(a) VD, con $n$ el número de minuto; entrada $x(n)$ = lectura en el minuto $n$; salida
+$y(n)=\frac15\sum_{k=0}^{4}x(n-k)$ (media móvil causal de cinco puntos).
+(b) VC, variable tiempo $x$; entrada $f(x)$ = tensión, salida $g(x)=K f(x)$ con $K$ constante: es el mismo tipo de sistema que la
+resistencia del Ejemplo~\ref{ex:resistencia}.
+(c) VD bidimensional: la variable es el par de índices de píxel $(n_1,n_2)$. Si los niveles van de $0$ a $255$,
+$y(n_1,n_2)=255-x(n_1,n_2)$. En este curso solo trataremos señales unidimensionales, pero las ideas se extienden.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T1, Ej. 1.2}
+\label{ej:tema01-02}
+Sea el sistema $y(n)=x(n-1)+x(n)+x(n+1)$ y la entrada $x(n)$ que vale $2,-1,3$ en $n=0,1,2$ y cero en el resto. Calcule $y(n)$ para
+todo $n$. ¿Qué longitud tiene el soporte de la salida en función de la de la entrada?
+\end{ejercicio}
+\begin{solucion}
+Solo pueden ser no nulos $y(-1),\ldots,y(3)$, porque para $n\le-2$ o $n\ge4$ los tres índices $n-1,n,n+1$ caen fuera de $\{0,1,2\}$:
+\begin{gather*}
+  y(-1)=x(0)=2,\qquad y(0)=x(0)+x(1)=1,\qquad y(1)=x(0)+x(1)+x(2)=4,\\
+  y(2)=x(1)+x(2)=2,\qquad y(3)=x(2)=3.
+\end{gather*}
+Si la entrada ocupa $L$ muestras consecutivas, la salida ocupa $L+2$: el sistema «ensancha» el soporte una muestra por cada lado.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T1, Ej. 1}
+\label{ej:tema01-03}
+Obtenga la parte real y la parte imaginaria de $z=\dfrac{j-4}{2j-3}$.
+\end{ejercicio}
+\begin{solucion}
+Multiplicamos por el conjugado del denominador, $-3-2j$:
+\[
+  z=\frac{(-4+j)(-3-2j)}{(-3)^2+2^2}=\frac{12+8j-3j-2j^2}{13}=\frac{14+5j}{13}.
+\]
+Luego $\Re\{z\}=14/13$ e $\Im\{z\}=5/13$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T1, Ej. 2}
+\label{ej:tema01-04}
+Calcule el módulo y el conjugado de $z=(1+j)^6$ y de $w=j^{17}$.
+\end{ejercicio}
+\begin{solucion}
+$1+j=\sqrt2\,e^{j\pi/4}$, así que por De Moivre $z=(\sqrt2)^6e^{j6\pi/4}=8e^{j3\pi/2}=-8j$. Por tanto $\abs z=8$ y $z^*=8j$.
+Para $w$, como las potencias de $j$ tienen periodo $4$ y $17=4\cdot4+1$, $w=j^{1}=j$: $\abs w=1$, $w^*=-j$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T1, Ej. 3}
+\label{ej:tema01-05}
+Calcule el módulo y la fase de $z=\dfrac{1}{1+j}$.
+\end{ejercicio}
+\begin{solucion}
+En forma exponencial, $z=\dfrac{1}{\sqrt2\,e^{j\pi/4}}=\dfrac{1}{\sqrt2}e^{-j\pi/4}$. Luego $\abs z=1/\sqrt2$ y
+$\arg z=-\pi/4$. Comprobación en cartesiana: $z=(1-j)/2$, que está en el cuarto cuadrante con $\abs{\Re}=\abs{\Im}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T1, Ej. 6}
+\label{ej:tema01-06}
+Demuestre que, para $n\in\Z$,
+$e^{j\pi n}+1=\begin{cases}0,& n\text{ impar},\\ 2, & n\text{ par}.\end{cases}$
+\end{ejercicio}
+\begin{solucion}
+Por De Moivre, $e^{j\pi n}=(e^{j\pi})^n=(-1)^n$. Si $n$ es impar, $(-1)^n=-1$ y la suma es $0$; si $n$ es par, $(-1)^n=1$ y la suma
+es $2$. Este resultado aparece a menudo en los coeficientes de Fourier, en forma de factores $1-(-1)^m$ que anulan los armónicos
+pares.
+\begin{nota}[errata de la hoja]
+La hoja de ejercicios indica que el resultado para $n$ par es $1$. El valor correcto es $2$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.49}
+\label{ej:tema01-07}
+Exprese en forma exponencial $re^{j\theta}$, con $\theta\in(-\pi,\pi]$, los números:
+(a) $-2+2j$; (b) $-3$; (c) $(1-j\sqrt3)^3$; (d) $(\sqrt3+j)(1-j)$; (e) $\dfrac{1+j}{\sqrt3+j}$.
+Represente los cinco en el plano complejo.
+\end{ejercicio}
+\begin{solucion}
+(a) $r=\sqrt{8}=2\sqrt2$; el punto está en el segundo cuadrante con $\abs a=\abs b$: $\theta=3\pi/4$. Así, $-2+2j=2\sqrt2\,e^{j3\pi/4}$.
+
+(b) $-3=3e^{j\pi}$.
+
+(c) $1-j\sqrt3=2e^{-j\pi/3}$, luego $(1-j\sqrt3)^3=8e^{-j\pi}=-8=8e^{j\pi}$ (el argumento principal es $\pi$, no $-\pi$).
+
+(d) $\sqrt3+j=2e^{j\pi/6}$ y $1-j=\sqrt2e^{-j\pi/4}$; el producto es $2\sqrt2\,e^{j(\pi/6-\pi/4)}=2\sqrt2\,e^{-j\pi/12}$.
+
+(e) $\dfrac{\sqrt2e^{j\pi/4}}{2e^{j\pi/6}}=\dfrac{\sqrt2}{2}e^{j\pi/12}$.
+
+En el plano: (a) en el segundo cuadrante a distancia $2.83$; (b) y (c) sobre el semieje real negativo, a distancias $3$ y $8$;
+(d) y (e) muy cerca del semieje real positivo, ligeramente por debajo y por encima de él, a distancias $2.83$ y $0.71$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.56}
+\label{ej:tema01-08}
+Calcule: (a) $\int_0^4e^{j\pi x/2}\dif x$; (b) $\int_0^6e^{j\pi x/2}\dif x$; (c) $\int_2^8e^{j\pi x/2}\dif x$;
+(d) $\int_0^\infty e^{-(1+j)x}\dif x$; (e) $\int_0^\infty e^{-x}\cos x\dif x$.
+\end{ejercicio}
+\begin{solucion}
+Para (a)--(c), con $s=j\pi/2$ la primitiva es $e^{j\pi x/2}/(j\pi/2)=\frac{2}{j\pi}e^{j\pi x/2}=-\frac{2j}{\pi}e^{j\pi x/2}$.
+\begin{enumerate}[label=(\alph*)]
+  \item $-\frac{2j}{\pi}\big(e^{j2\pi}-1\big)=0$: se integra un número entero de periodos ($X_0=4$).
+  \item $-\frac{2j}{\pi}\big(e^{j3\pi}-1\big)=-\frac{2j}{\pi}(-2)=\frac{4j}{\pi}$: un periodo completo (que no aporta nada) y medio periodo.
+  \item $-\frac{2j}{\pi}\big(e^{j4\pi}-e^{j\pi}\big)=-\frac{2j}{\pi}(1+1)=-\frac{4j}{\pi}$.
+  \item $\Big[\frac{e^{-(1+j)x}}{-(1+j)}\Big]_0^\infty=\frac{1}{1+j}=\frac{1-j}{2}$, porque $\abs{e^{-(1+j)x}}=e^{-x}\to0$.
+  \item Es la parte real de $\int_0^\infty e^{(-1+j)x}\dif x=\frac{1}{1-j}=\frac{1+j}{2}$, es decir, $\frac12$.
+\end{enumerate}
+\end{solucion}
+
+% ---------------------------------------------------------------- Medios
+\begin{ejercicio}[Medio]{Hoja T1, Ej. 4}
+\label{ej:tema01-09}
+Simplifique:
+\[
+  \text{(a) } \frac{1+j}{1-j}-(1+2j)(2+2j)+\frac{3-j}{1+j};\qquad
+  \text{(b) } 2j(j-1)+\big[(\sqrt3+j)^*\big]^3+(1+j)(1+j)^* .
+\]
+\end{ejercicio}
+\begin{solucion}
+(a) Término a término:
+\[
+  \frac{1+j}{1-j}=\frac{(1+j)^2}{2}=\frac{2j}{2}=j,\qquad (1+2j)(2+2j)=2+2j+4j+4j^2=-2+6j,
+\]
+\[
+  \frac{3-j}{1+j}=\frac{(3-j)(1-j)}{2}=\frac{3-3j-j+j^2}{2}=\frac{2-4j}{2}=1-2j.
+\]
+Sumando, $j-(-2+6j)+(1-2j)=3-7j$.
+
+(b) $2j(j-1)=2j^2-2j=-2-2j$. Para el segundo término, $(\sqrt3+j)^*=\sqrt3-j=2e^{-j\pi/6}$ y su cubo es
+$8e^{-j\pi/2}=-8j$. El tercero es $\abs{1+j}^2=2$. Total: $-2-2j-8j+2=-10j$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T1, Ej. 5}
+\label{ej:tema01-10}
+Demuestre, a partir de la fórmula de Euler, que para $n\in\N$
+\[
+  \big[\cos(\xi_0x)+j\sin(\xi_0x)\big]^n=\cos(n\xi_0x)+j\sin(n\xi_0x).
+\]
+Como aplicación, obtenga $\cos(3\theta)$ y $\sin(3\theta)$ en función de $\cos\theta$ y $\sin\theta$.
+\end{ejercicio}
+\begin{solucion}
+Con $\theta=\xi_0x$, la base es $e^{j\theta}$ y, por la regla del producto de exponenciales aplicada $n$ veces,
+$(e^{j\theta})^n=e^{jn\theta}=\cos(n\theta)+j\sin(n\theta)$ (es el Teorema~\ref{teo:demoivre}). Una demostración alternativa, por inducción:
+para $n=1$ es trivial y, si se cumple para $n$,
+\begin{align*}
+  (\cos\theta+j\sin\theta)^{n+1}&=\big(\cos n\theta+j\sin n\theta\big)(\cos\theta+j\sin\theta)\\
+  &=(\cos n\theta\cos\theta-\sin n\theta\sin\theta)+j(\sin n\theta\cos\theta+\cos n\theta\sin\theta)\\
+  &=\cos\big((n+1)\theta\big)+j\sin\big((n+1)\theta\big),
+\end{align*}
+usando las fórmulas del coseno y el seno de una suma.
+
+Aplicación ($n=3$, con $c=\cos\theta$, $s=\sin\theta$): desarrollando el binomio,
+$(c+js)^3=c^3+3c^2(js)+3c(js)^2+(js)^3=(c^3-3cs^2)+j(3c^2s-s^3)$. Igualando partes real e imaginaria:
+\[
+  \cos3\theta=\cos^3\theta-3\cos\theta\sin^2\theta,\qquad \sin3\theta=3\cos^2\theta\sin\theta-\sin^3\theta .
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T1, Ej. 7}
+\label{ej:tema01-11}
+(a) Compruebe que $e^{j2\pi n}=1$ para todo $n\in\Z$.
+(b) Sea $X_0>0$, $\xi_0=2\pi/X_0$ y $\phi_m(x)=e^{jm\xi_0x}$. Calcule $\int_0^{X_0}\phi_m(x)\phi_n^*(x)\dif x$ para $m,n\in\Z$.
+(c) ¿Cambia el resultado si se integra en $[-X_0/2,X_0/2]$?
+\end{ejercicio}
+\begin{solucion}
+(a) $e^{j2\pi n}=\cos(2\pi n)+j\sin(2\pi n)=1+0j$.
+
+(b) El integrando es $e^{j(m-n)\xi_0x}$. Si $m=n$ vale $1$ y la integral es $X_0$. Si $m\ne n$,
+\[
+  \int_0^{X_0}e^{j(m-n)\xi_0x}\dif x=\frac{e^{j(m-n)\xi_0X_0}-1}{j(m-n)\xi_0}=\frac{e^{j2\pi(m-n)}-1}{j(m-n)\xi_0}=0
+\]
+por el apartado (a). Por tanto la integral vale $X_0\,\delta_{mn}$.
+
+(c) No: el Teorema~\ref{teo:ortog-continua} demuestra que el resultado es el mismo en cualquier intervalo de longitud $X_0$, porque el
+integrando es periódico de periodo $X_0$ (o constante si $m=n$).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T1, Ej. 8}
+\label{ej:tema01-12}
+Demuestre, usando exponenciales complejas, que $\cos^2x=\frac{1+\cos(2x)}{2}$. Obtenga del mismo modo $\sin^3x$ como combinación
+lineal de $\sin x$ y $\sin(3x)$.
+\end{ejercicio}
+\begin{solucion}
+\[
+  \cos^2x=\left(\frac{e^{jx}+e^{-jx}}{2}\right)^2=\frac{e^{j2x}+2+e^{-j2x}}{4}=\frac12+\frac12\cdot\frac{e^{j2x}+e^{-j2x}}{2}
+  =\frac{1+\cos2x}{2}.
+\]
+Para el cubo del seno, usando el binomio $(a-b)^3=a^3-3a^2b+3ab^2-b^3$ con $a=e^{jx}$, $b=e^{-jx}$:
+\[
+  \sin^3x=\frac{(e^{jx}-e^{-jx})^3}{(2j)^3}=\frac{e^{j3x}-3e^{jx}+3e^{-jx}-e^{-j3x}}{-8j}.
+\]
+Agrupando, el numerador es $2j\sin3x-3\cdot2j\sin x$, de modo que
+\[
+  \sin^3x=\frac{2j\sin3x-6j\sin x}{-8j}=\frac{3\sin x-\sin3x}{4}.
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.51}
+\label{ej:tema01-13}
+Usando la fórmula de Euler, demuestre:
+(a) $\sin\theta\sin\varphi=\frac12\cos(\theta-\varphi)-\frac12\cos(\theta+\varphi)$;
+(b) $\sin(\theta+\varphi)=\sin\theta\cos\varphi+\cos\theta\sin\varphi$.
+\end{ejercicio}
+\begin{solucion}
+(a) Con las fórmulas inversas,
+\[
+  \sin\theta\sin\varphi=\frac{(e^{j\theta}-e^{-j\theta})(e^{j\varphi}-e^{-j\varphi})}{(2j)^2}
+  =-\frac14\Big(e^{j(\theta+\varphi)}+e^{-j(\theta+\varphi)}-e^{j(\theta-\varphi)}-e^{-j(\theta-\varphi)}\Big).
+\]
+Cada pareja de exponenciales conjugadas es el doble de un coseno: $-\frac14\big(2\cos(\theta+\varphi)-2\cos(\theta-\varphi)\big)$,
+que es la expresión pedida.
+
+(b) Es la parte imaginaria de la igualdad $e^{j(\theta+\varphi)}=e^{j\theta}e^{j\varphi}$:
+$\Im\{(\cos\theta+j\sin\theta)(\cos\varphi+j\sin\varphi)\}=\sin\theta\cos\varphi+\cos\theta\sin\varphi$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.52--1.53}
+\label{ej:tema01-14}
+Sean $z_1,z_2\in\C$. Demuestre que $\abs{z_1+z_2}^2=\abs{z_1}^2+\abs{z_2}^2+2\Re\{z_1z_2^*\}$ y deduzca la desigualdad triangular
+$\abs{z_1+z_2}\le\abs{z_1}+\abs{z_2}$. ¿Cuándo se da la igualdad?
+\end{ejercicio}
+\begin{solucion}
+La identidad es el apartado (5) de la Propiedad~\ref{prop:prop-conjugado}. Como la parte real de un complejo no supera su módulo,
+$\Re\{z_1z_2^*\}\le\abs{z_1z_2^*}=\abs{z_1}\abs{z_2}$, y entonces
+\[
+  \abs{z_1+z_2}^2\le\abs{z_1}^2+\abs{z_2}^2+2\abs{z_1}\abs{z_2}=\big(\abs{z_1}+\abs{z_2}\big)^2 .
+\]
+Tomando raíces (ambos lados son no negativos) se obtiene la desigualdad triangular. La igualdad exige
+$\Re\{z_1z_2^*\}=\abs{z_1z_2^*}$, es decir, que $z_1z_2^*$ sea real no negativo: los dos números tienen el mismo argumento
+(apuntan en la misma dirección) o alguno es nulo. Es la versión en $\C$ de lo que en el Tema~\ref{cap:tema02} será la desigualdad
+triangular de una norma.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 1.54--1.55}
+\label{ej:tema01-15}
+Calcule: (a) $\sum_{n=0}^{9}e^{j\pi n/2}$; (b) $\sum_{n=0}^{\infty}\left(\tfrac12\right)^ne^{j\pi n/2}$;
+(c) $\sum_{n=0}^{\infty}n\,a^n$ con $\abs a<1$ (sugerencia: derive la serie geométrica respecto de $a$).
+\end{ejercicio}
+\begin{solucion}
+(a) Razón $q=e^{j\pi/2}=j\ne1$:
+$\dfrac{1-j^{10}}{1-j}=\dfrac{1-(-1)}{1-j}=\dfrac{2}{1-j}=\dfrac{2(1+j)}{2}=1+j$.
+Comprobación directa: las potencias de $j$ se repiten como $1,j,-1,-j$; dos ciclos completos suman cero y quedan $j^8+j^9=1+j$.
+
+(b) Razón $q=j/2$, con $\abs q=1/2<1$: $\dfrac{1}{1-j/2}=\dfrac{2}{2-j}=\dfrac{2(2+j)}{5}=\dfrac45+j\,\dfrac25$.
+
+(c) Para $\abs a<1$, $\sum_{n\ge0}a^n=\frac1{1-a}$; la serie de potencias puede derivarse término a término dentro de su disco de
+convergencia, de modo que $\sum_{n\ge1}na^{n-1}=\frac{1}{(1-a)^2}$. Multiplicando por $a$,
+$\sum_{n\ge0}na^n=\dfrac{a}{(1-a)^2}$. Por ejemplo, con $a=1/2$ vale $2$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema01-16}
+(a) Calcule las tres raíces cúbicas de $8j$ y exprese en forma cartesiana la de argumento principal más pequeño en valor absoluto.
+(b) Calcule $\sum_{n=0}^{5}e^{j2\pi mn/6}$ para $m=0,1,\ldots,8$ e interprete el resultado.
+\end{ejercicio}
+\begin{solucion}
+(a) $8j=8e^{j\pi/2}$. Por la Propiedad~\ref{prop:raices}, $z_k=2e^{j(\pi/2+2\pi k)/3}$, $k=0,1,2$:
+\[
+  z_0=2e^{j\pi/6}=\sqrt3+j,\qquad z_1=2e^{j5\pi/6}=-\sqrt3+j,\qquad z_2=2e^{j3\pi/2}=-2j .
+\]
+La de argumento principal más pequeño en valor absoluto es $z_0=\sqrt3+j$ (argumento $\pi/6$; el de $z_2$ es $-\pi/2$).
+Comprobación: $(\sqrt3+j)^3=8e^{j\pi/2}=8j$.
+
+(b) Por la Propiedad~\ref{prop:ortog-discreta} con $N=6$: la suma vale $6$ para $m=0$ y $m=6$, y $0$ para los demás valores. Las seis
+exponenciales $e^{j2\pi mn/6}$, $n=0,\ldots,5$, son las raíces sextas de la unidad (o un subconjunto recorrido varias veces), que se
+compensan entre sí salvo cuando todas valen $1$.
+\end{solucion}
+
+% ---------------------------------------------------------------- Examen
+\begin{ejercicio}[Examen]{Original}
+\label{ej:tema01-17}
+Sea $q=re^{j\theta}$ con $0<r<1$.
+(a) Demuestre que $\displaystyle\sum_{n=0}^{\infty}r^n\cos(n\theta)=\frac{1-r\cos\theta}{1-2r\cos\theta+r^2}$.
+(b) Deduzca el valor de $\sum_{n=0}^\infty \left(\tfrac12\right)^n\cos\!\left(\tfrac{\pi n}{2}\right)$ y compruébelo sumando
+directamente la serie.
+(c) Calcule $\displaystyle\int_0^{\infty}e^{-2x}\sin(3x)\dif x$ con la misma técnica.
+\end{ejercicio}
+\begin{solucion}
+(a) Como $r^n\cos(n\theta)=\Re\{q^n\}$ y la parte real se puede sacar de una serie convergente,
+\[
+  \sum_{n\ge0}r^n\cos n\theta=\Re\left\{\frac{1}{1-re^{j\theta}}\right\}
+  =\Re\left\{\frac{1-re^{-j\theta}}{\abs{1-re^{j\theta}}^2}\right\}.
+\]
+El denominador es $(1-r\cos\theta)^2+r^2\sin^2\theta=1-2r\cos\theta+r^2$ y la parte real del numerador es $1-r\cos\theta$.
+
+(b) Con $r=1/2$, $\theta=\pi/2$: $\dfrac{1-0}{1-0+1/4}=\dfrac45$, que coincide con la parte real de la suma del
+Ejercicio~\ref{ej:tema01-15}(b). Directamente, $\cos(\pi n/2)$ vale $1,0,-1,0,\ldots$, así que la serie es
+$1-\frac14+\frac1{16}-\cdots=\frac{1}{1+1/4}=\frac45$.
+
+(c) $\sin(3x)=\Im\{e^{j3x}\}$, luego
+\[
+  \int_0^\infty e^{-2x}\sin3x\dif x=\Im\left\{\int_0^\infty e^{(-2+3j)x}\dif x\right\}=\Im\left\{\frac{1}{2-3j}\right\}
+  =\Im\left\{\frac{2+3j}{13}\right\}=\frac{3}{13}.
+\]
+\end{solucion}

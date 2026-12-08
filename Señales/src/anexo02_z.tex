@@ -1,0 +1,631 @@
+% =====================================================================
+% anexo02_z.tex — Anexo 2: Transformada Z bilateral
+% Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% =====================================================================
+\chapter{Transformada Z bilateral}
+\label{cap:anexo02}
+
+\begin{quote}\itshape
+\textbf{Objetivos del anexo.} Al terminar este anexo el estudiante será capaz de:
+(i) calcular la Transformada Z bilateral $X(z)$ y su \emph{Región de Convergencia} (ROC en anillos concéntricos), y relacionarla con la TF en variable discreta sobre la circunferencia unidad $\abs{z}=1$;
+(ii) invertir cualquier función racional mediante fracciones simples de $X(z)/z$ (o en $z^{-1}$) y mediante series de potencias, aplicando con rigor la regla de signos de la ROC;
+(iii) manejar las propiedades operacionales (desplazamiento, escalado exponencial, inversión, derivación en $z$ y convolución en $\operatorname{ROC}_H\cap\operatorname{ROC}_X\neq\emptyset$);
+y (iv) caracterizar SLI discretos descritos por ecuaciones en diferencias o diagramas de bloques con retardadores $z^{-1}$: determinar $H(z)$, causalidad, estabilidad BIBO respecto a $\abs{z}=1$, compatibilidad de ROC con entradas no acotadas o anticausales, y verificar la salida en ambos dominios.
+\end{quote}
+
+% =====================================================================
+\section{Definición bilateral y relación con la TF en variable discreta}
+\label{sec:anexo02-def}
+
+Así como la Transformada de Laplace generaliza la TF continua (Anexo~\ref{cap:anexo01}), la \textbf{Transformada Z bilateral} generaliza la TF en variable discreta (Tema~\ref{cap:tema10}) sustituyendo $e^{j\Omega}$ por una variable compleja general $z=r e^{j\Omega}\in\C$ ($r=\abs{z}>0$, $\Omega=\arg z$), permitiendo analizar secuencias crecientes (como $2^n u(n)$) y sistemas inestables que carecen de TF en VD.
+
+\begin{definicion}{Transformada Z bilateral}{z-bilateral}
+Dada una secuencia discreta $x(n)\in\Desp(\Z)$, su \textbf{Transformada Z bilateral} se define mediante la serie de Laurent
+\begin{equation}
+  \destacar{
+    X(z) = \mathcal{Z}\{x(n)\} = \sum_{n=-\infty}^{\infty} x(n)\,z^{-n}, \qquad z = r e^{j\Omega} \in \operatorname{ROC}(X),
+  }
+  \label{eq:a2-def}
+\end{equation}
+donde la \textbf{Región de Convergencia} ($\operatorname{ROC}$) es el conjunto de $z\in\C$ para los que la serie converge absolutamente: $\sum_{n=-\infty}^{\infty}\abs{x(n)}r^{-n}<\infty$.
+\end{definicion}
+
+Sustituyendo $z=re^{j\Omega}$ en~\eqref{eq:a2-def} se observa que
+\[
+  X(r e^{j\Omega}) = \sum_{n=-\infty}^{\infty} \bigl[x(n)\,r^{-n}\bigr]\,e^{-j\Omega n} = \TF\bigl\{x(n)\,r^{-n}\bigr\}(\Omega).
+\]
+Por tanto:
+\begin{itemize}
+  \item La convergencia absoluta depende \textbf{únicamente del módulo $r=\abs{z}$}, nunca del ángulo $\Omega$.
+  \item La TF en variable discreta (DTFT) $X(\Omega)$ existe en el sentido $\ell^1$ si y solo si la \textbf{circunferencia unidad $\abs{z}=1$} está contenida en la ROC, en cuyo caso $X(\Omega)=\left.X(z)\right|_{z=e^{j\Omega}}$.
+\end{itemize}
+
+% =====================================================================
+\section{Región de Convergencia (anillos) y polos y ceros}
+\label{sec:anexo02-roc}
+
+\begin{propiedad}{Propiedades de la ROC en el plano $z$}{roc-z}
+\begin{enumerate}
+  \item La ROC es un \textbf{anillo o disco concéntrico} centrado en el origen $r_1<\abs{z}<r_2$ y \textbf{no contiene ningún polo} de $X(z)$.
+  \item Si $x(n)$ tiene \textbf{duración finita}, su ROC es todo el plano complejo $\C$ salvo eventualmente $z=0$ (si $x(n)\neq 0$ para algún $n>0$) y/o $z=\infty$ (si $x(n)\neq 0$ para algún $n<0$).
+  \item Si $x(n)$ es \textbf{a derechas} ($x(n)=0$ para $n<n_0$), su ROC es el exterior del polo de mayor módulo: $\abs{z}>r_{\max}$ (incluye $z=\infty$ si y solo si $x(n)=0$ para todo $n<0$, es decir, si es causal).
+  \item Si $x(n)$ es \textbf{a izquierdas} ($x(n)=0$ para $n>n_0$), su ROC es el interior del polo de menor módulo: $\abs{z}<r_{\min}$ (incluye $z=0$ si y solo si $x(n)=0$ para todo $n>0$).
+  \item Si $x(n)$ es \textbf{bilateral}, su ROC es un anillo $r_1<\abs{z}<r_2$ delimitado por los módulos de dos polos consecutivos.
+\end{enumerate}
+\end{propiedad}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8, >=Latex, font=\footnotesize]
+  % Exterior
+  \begin{scope}
+    \fill[cdef!14] (-1.8,-1.6) rectangle (1.8,1.6);
+    \fill[white] (0,0) circle (1.2);
+    \draw[dashed, cdef] (0,0) circle (1.2);
+    \draw[dotted, black!60] (0,0) circle (0.85);
+    \draw[->, black!70] (-1.9,0) -- (2.0,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (0.5,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (1.2,0) {$\times$};
+    \node[above] at (0,1.85) {\textbf{Exterior ($\abs{z}>r_2$, causal)}};
+  \end{scope}
+  % Anillo estable
+  \begin{scope}[xshift=5.6cm]
+    \fill[cprop!14] (0,0) circle (1.2);
+    \fill[white] (0,0) circle (0.5);
+    \draw[dashed, cprop] (0,0) circle (0.5);
+    \draw[dashed, cprop] (0,0) circle (1.2);
+    \draw[thick, cdef] (0,0) circle (0.85);
+    \draw[->, black!70] (-1.9,0) -- (2.0,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (0.5,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (1.2,0) {$\times$};
+    \node[above] at (0,1.85) {\textbf{Anillo ($r_1<\abs{z}<r_2$, estable)}};
+  \end{scope}
+  % Interior
+  \begin{scope}[xshift=11.2cm]
+    \fill[cnota!14] (0,0) circle (0.5);
+    \draw[dashed, cnota] (0,0) circle (0.5);
+    \draw[dotted, black!60] (0,0) circle (0.85);
+    \draw[->, black!70] (-1.9,0) -- (2.0,0) node[right]{$\Re$};
+    \draw[->, black!70] (0,-1.7) -- (0,1.8) node[above]{$\Im$};
+    \node[cteo, font=\normalsize\bfseries] at (0.5,0) {$\times$};
+    \node[cteo, font=\normalsize\bfseries] at (1.2,0) {$\times$};
+    \node[above] at (0,1.85) {\textbf{Interior ($\abs{z}<r_1$, anticausal)}};
+  \end{scope}
+\end{tikzpicture}
+\captionof{figure}{Las tres ROC posibles para dos polos de módulos $r_1<1<r_2$. Solo el anillo intermedio contiene la circunferencia unidad $\abs{z}=1$ (trazo azul).}
+\label{fig:a2-rocs}
+\end{center}
+
+% =====================================================================
+\section{Transformada Z inversa, propiedades y pares}
+\label{sec:anexo02-inversa}
+
+Existen dos métodos elementales para invertir una Transformada Z bilateral:
+\begin{enumerate}
+  \item \textbf{Fracciones simples de $\frac{X(z)}{z}$ (o directamente en $z^{-1}$):} se descompone $\frac{X(z)}{z}=\sum_i \frac{A_i}{z-p_i}$ (dividiendo antes si es impropia), se multiplica por $z$ obteniendo $X(z)=\sum_i \frac{A_i}{1-p_i z^{-1}}$, y se aplica la \textbf{regla de signos según la ROC}:
+  \begin{equation}
+    \destacar{
+      \frac{A}{1 - p z^{-1}} = \frac{Az}{z-p} \;\longleftrightarrow\;
+      \begin{cases}
+        +A\,p^n\,u(n), & \text{si }\abs{z}>\abs{p}\text{ (ROC exterior al polo)},\\[4pt]
+        -A\,p^n\,u(-n-1), & \text{si }\abs{z}<\abs{p}\text{ (ROC interior al polo)}.
+      \end{cases}
+    }
+    \label{eq:a2-regla-signos}
+  \end{equation}
+  Para polos dobles: $\frac{p z^{-1}}{(1-p z^{-1})^2}\leftrightarrow +n p^n u(n)$ ($\abs{z}>\abs{p}$) y $-n p^n u(-n-1)$ ($\abs{z}<\abs{p}$).
+  \item \textbf{Desarrollo en serie de potencias (Laurent):} útil para funciones no racionales (como $\log(1-az^{-1})$ o $e^{z^{-1}}$) o para leer muestras directamente por división polinómica en potencias negativas de $z$ (si $\abs{z}>r_{\max}$) o positivas de $z$ (si $\abs{z}<r_{\min}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.26}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Señal / Propiedad} & \textbf{Transformada Z $X(z)$} & \textbf{ROC} \\
+\midrule
+$\delta(n)$ & $1$ & Todo $\C$ \\
+$\delta(n-n_0)$ & $z^{-n_0}$ & $\C\setminus\{0\}$ ($n_0>0$), $\C\setminus\{\infty\}$ ($n_0<0$) \\
+$u(n)$ \ /\ $-u(-n-1)$ & $\dfrac{1}{1-z^{-1}}=\dfrac{z}{z-1}$ & $\abs{z}>1$ \ /\ $\abs{z}<1$ \\
+$a^n u(n)$ \ /\ $-a^n u(-n-1)$ & $\dfrac{1}{1-az^{-1}}=\dfrac{z}{z-a}$ & $\abs{z}>\abs{a}$ \ /\ $\abs{z}<\abs{a}$ \\
+$n a^n u(n)$ \ /\ $-n a^n u(-n-1)$ & $\dfrac{a z^{-1}}{(1-az^{-1})^2}=\dfrac{az}{(z-a)^2}$ & $\abs{z}>\abs{a}$ \ /\ $\abs{z}<\abs{a}$ \\
+$r^n\cos(\Omega_0 n)u(n)$ & $\dfrac{1-r\cos\Omega_0\,z^{-1}}{1-2r\cos\Omega_0\,z^{-1}+r^2 z^{-2}}$ & $\abs{z}>r$ \\
+$r^n\sin(\Omega_0 n)u(n)$ & $\dfrac{r\sin\Omega_0\,z^{-1}}{1-2r\cos\Omega_0\,z^{-1}+r^2 z^{-2}}$ & $\abs{z}>r$ \\
+\midrule
+Linealidad: $\alpha x_1+\beta x_2$ & $\alpha X_1(z)+\beta X_2(z)$ & Contiene $R_1\cap R_2$ \\
+Desplazamiento: $x(n-n_0)$ & $z^{-n_0}X(z)$ & $R$ (salvo $0,\infty$) \\
+Escalado en $z$: $z_0^n x(n)$ & $X(z/z_0)$ & $\abs{z_0}R$ \\
+Inversión temporal: $x(-n)$ & $X(z^{-1})$ & $1/R$ \\
+Derivación en $z$: $n\,x(n)$ & $-z\dfrac{\dif X(z)}{\dif z}$ & $R$ \\
+Convolución: $(x\conv h)(n)$ & $X(z)\,H(z)$ & Contiene $R_x\cap R_h$ \\
+Valor inicial ($x$ causal) & $x(0)=\displaystyle\lim_{z\to\infty} X(z)$ & — \\
+\bottomrule
+\end{tabular}
+\caption{Pares elementales y propiedades de la Transformada Z bilateral.}
+\label{tab:a2-pares-prop}
+\end{table}
+
+% =====================================================================
+\section{SLI discretos, causalidad, estabilidad y compatibilidad de ROC}
+\label{sec:anexo02-sli}
+
+Para un SLI discreto dado por $\sum_{k=0}^{N} a_k y(n-k)=\sum_{m=0}^{M} b_m x(n-m)$, su función del sistema es
+\[
+  H(z) = \frac{Y(z)}{X(z)} = \frac{\sum_{m=0}^{M} b_m z^{-m}}{\sum_{k=0}^{N} a_k z^{-k}}.
+\]
+
+\begin{teorema}{Causalidad y estabilidad BIBO en el plano $z$}{a2-caus-est}
+Sea $H(z)$ racional:
+\begin{enumerate}
+  \item \textbf{Causalidad:} el SLI es causal si y solo si su ROC es $\abs{z}>r_{\max}$ e \textbf{incluye $z=\infty$} (lo que exige $\deg(\text{num en }z)\le\deg(\text{den en }z)$).
+  \item \textbf{Estabilidad BIBO:} el SLI es estable BIBO si y solo si la \textbf{circunferencia unidad} pertenece a la ROC:
+  \begin{equation}
+    \destacar{\text{Estable BIBO} \;\Longleftrightarrow\; \abs{z} = 1 \subset \operatorname{ROC}(H).}
+    \label{eq:a2-estable}
+  \end{equation}
+  \item \textbf{Causal y estable simultáneamente:} todos los polos de $H(z)$ están \textbf{estrictamente dentro} de la circunferencia unidad ($\abs{p_i}<1\ \forall i$) y la ROC es $\abs{z}>r_{\max}$.
+\end{enumerate}
+\end{teorema}
+
+\begin{nota}[Clave de examen: compatibilidad de ROC en $Y(z)=H(z)X(z)$]
+La propiedad de convolución $Y(z)=H(z)X(z)$ solo es válida si $\operatorname{ROC}_Y \supseteq \operatorname{ROC}_H \cap \operatorname{ROC}_X \neq \emptyset$:
+\begin{itemize}
+  \item Si el enunciado dice que el sistema es \textbf{no causal} (Examen Mayo 2025 Datos, Práctica~2) y la entrada es $x(n)=2^n u(n)$ ($\abs{z}>2$, sin DTFT), hay que descartar toda ROC de $H$ que no intersecte $\{\abs{z}>2\}$!
+  \item Si el enunciado no especifica causalidad y la entrada es \textbf{anticausal} como $x(n)=3^n u(-n+1)$ ($\abs{z}<3$, Examen Mayo 2023 Datos, E3), \textbf{varias ROC de $H$ pueden ser compatibles} (p.\,ej.\ $2<\abs{z}<3$ y $\abs{z}<2$): deben indicarse todas las soluciones posibles o justificar la elección.
+\end{itemize}
+\end{nota}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:anexo02-ejercicios}
+
+% =====================================================================
+% Bloque I: Definición, ROC en anillos y polos/ceros
+% =====================================================================
+\subsection*{Bloque I: Definición bilateral, ROC y diagramas de polos y ceros}
+
+% --- Ej. B.1: Opp 10.1-10.3; Hsu 4.1-4.4 ---
+\begin{ejercicio}[Básico]{Oppenheim, 10.1--10.3; Hsu, 4.1--4.4}
+\label{ej:a2-01}
+Calcule $X(z)$, su ROC y sus polos y ceros para:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=\bigl(\frac12\bigr)^n u(n) + \bigl(-\frac13\bigr)^n u(n)$;
+  \item $x_2(n)=\bigl(-\frac13\bigr)^n u(n) - \bigl(\frac12\bigr)^n u(-n-1)$;
+  \item $x_3(n)=\bigl(\frac12\bigr)^n u(n) - \bigl(\frac13\bigr)^n u(-n-1)$;
+  \item $x_4(n)=\bigl(\frac12\bigr)^{\abs{n}}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(z)=\frac{1}{1-\frac12 z^{-1}}+\frac{1}{1+\frac13 z^{-1}}=\boxed{\dfrac{2-\frac16 z^{-1}}{(1-\frac12 z^{-1})(1+\frac13 z^{-1})}}$, ROC $\abs{z}>\max(\frac12,\frac13)=\boxed{\abs{z}>\frac12}$ (polos $\frac12,-\frac13$; ceros $0,\frac{1}{12}$).
+  \item $X_2(z)=\frac{1}{1+\frac13 z^{-1}}+\frac{1}{1-\frac12 z^{-1}}$ (misma expresión algebraica), ROC $\{\abs{z}>\frac13\}\cap\{\abs{z}<\frac12\}=\boxed{\frac13<\abs{z}<\frac12}$.
+  \item $X_3(z)$ exigiría $\{\abs{z}>\frac12\}\cap\{\abs{z}<\frac13\}=\boxed{\emptyset}$: \textbf{no existe Transformada Z}.
+  \item $X_4(z)=\frac{1}{1-\frac12 z^{-1}}+\frac{\frac12 z}{1-\frac12 z}=\boxed{\dfrac{\frac34}{(1-\frac12 z^{-1})(1-\frac12 z)}}$, ROC $\boxed{\frac12<\abs{z}<2}$ (contiene $\abs{z}=1$, luego existe DTFT).
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.2: Opp 10.4-10.6; Hsu 4.5-4.7; Soliman 8.1-8.3 ---
+\begin{ejercicio}[Básico]{Oppenheim, 10.4--10.6; Hsu, 4.5--4.7; Soliman, 8.1--8.3}
+\label{ej:a2-02}
+Calcule $X(z)$ y su ROC para:
+\begin{enumerate}[label=(\alph*)]
+  \item $x_1(n)=\delta(n+2)+2\delta(n)-3\delta(n-1)+\delta(n-3)$;
+  \item $x_2(n)=a^n\bigl[u(n)-u(n-N)\bigr]$ ($N\in\Z^+$);
+  \item $x_3(n)=r^n\cos(\Omega_0 n)u(n)$ ($r>0$);
+  \item $x_4(n)=n\bigl(\frac13\bigr)^n u(n-1)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{X_1(z)=z^2+2-3z^{-1}+z^{-3}}$, ROC $\boxed{0<\abs{z}<\infty}$ (excluye $0$ y $\infty$).
+  \item Suma geométrica finita: $\boxed{X_2(z)=\dfrac{1-a^N z^{-N}}{1-az^{-1}}}$, ROC $\boxed{\abs{z}>0}$ (el polo en $z=a$ se cancela con un cero del numerador).
+  \item Por Euler: $X_3(z)=\frac12\bigl(\frac{1}{1-re^{j\Omega_0}z^{-1}}+\frac{1}{1-re^{-j\Omega_0}z^{-1}}\bigr)=\boxed{\dfrac{1-r\cos\Omega_0\,z^{-1}}{1-2r\cos\Omega_0\,z^{-1}+r^2 z^{-2}}}$, ROC $\boxed{\abs{z}>r}$.
+  \item Como $n=0$ aporta $0$, coincide con $n(\frac13)^n u(n)$: $\boxed{X_4(z)=\dfrac{\frac13 z^{-1}}{(1-\frac13 z^{-1})^2}}$, ROC $\boxed{\abs{z}>\frac13}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.3: Opp 10.7-10.8; Hsu 4.8 ---
+\begin{ejercicio}[Básico]{Oppenheim, 10.7 y 10.8; Hsu, 4.8}
+\label{ej:a2-03}
+Una secuencia $x(n)$ tiene polos únicamente en $z=\frac12$, $z=-1$ y $z=2$.
+(a) ¿Cuántas ROC posibles existen y cuál corresponde a una secuencia absolutamente sumable ($\ell^1$)?
+(b) Si además se sabe que $x(n)=0$ para $n<0$, ¿cuál es su ROC y existe su DTFT?
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Los módulos distintos de los polos son $r=\frac12, 1, 2$ ($3$ circunferencias), que dividen el plano $z$ en $\boxed{4\text{ ROC posibles}}$: $\abs{z}<\frac12$, $\frac12<\abs{z}<1$, $1<\abs{z}<2$ y $\abs{z}>2$. Ninguna de las cuatro contiene la circunferencia unidad $\abs{z}=1$ (porque hay un polo justo en $z=-1$), luego \textbf{ninguna corresponde a una secuencia absolutamente sumable}.
+  \item Si $x(n)=0$ para $n<0$ (causal), la ROC es $\boxed{\abs{z}>2}$ y \textbf{no existe su DTFT}.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.4: Soliman 8.4 ---
+\begin{ejercicio}[Medio]{Soliman, 8.4}
+\label{ej:a2-04}
+Demuestre que para cualquier secuencia de duración finita $x(n)$ soportada en $N_1\le n\le N_2$, la ROC es al menos $0<\abs{z}<\infty$, e indique exactamente cuándo incluye $z=0$ y cuándo incluye $z=\infty$.
+\end{ejercicio}
+\begin{solucion}
+La suma $X(z)=\sum_{n=N_1}^{N_2} x(n)z^{-n}$ es finita, luego converge absolutamente para todo $z\in\C\setminus\{0,\infty\}$. Si $N_2\le 0$ no hay potencias negativas de $z$, luego la ROC incluye $z=0$; si $N_1\ge 0$ no hay potencias positivas de $z$, luego la ROC incluye $z=\infty$. Si $N_1=N_2=0$ ($c\delta(n)$), la ROC es todo $\C$.
+\end{solucion}
+
+% --- Ej. B.5: Opp 10.62 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.62}
+\label{ej:a2-05}
+Para una secuencia real $x(n)$ con transformada $X(z)$ (ROC $r_1<\abs{z}<r_2$, con $r_1<1<r_2$), halle la Transformada Z y la ROC de su secuencia de autocorrelación $R_x(n)=\sum_{k=-\infty}^{\infty} x(k+n)x(k)$.
+\end{ejercicio}
+\begin{solucion}
+Como $R_x(n)=x(n)\conv x(-n)$ y $x(-n)\leftrightarrow X(z^{-1})$ con ROC $\frac{1}{r_2}<\abs{z}<\frac{1}{r_1}$, por la propiedad de convolución:
+\[
+  \boxed{\mathcal{Z}\{R_x(n)\} = X(z)\,X(z^{-1}), \qquad \operatorname{ROC}:\ \max\!\left(r_1,\frac{1}{r_2}\right) < \abs{z} < \min\!\left(r_2,\frac{1}{r_1}\right)}
+\]
+(no vacía porque $r_1<1<r_2$ asegura que $\abs{z}=1$ pertenece al anillo).
+\end{solucion}
+
+% =====================================================================
+% Bloque II: Transformada Z inversa y propiedades
+% =====================================================================
+\subsection*{Bloque II: Transformada Z inversa (fracciones simples y series de potencias) y propiedades}
+
+% --- Ej. B.6: Opp 10.9; Hsu 4.14-4.16 ---
+\begin{ejercicio}[Básico]{Oppenheim, 10.9; Hsu, 4.14--4.16}
+\label{ej:a2-06}
+Calcule la Transformada Z inversa de $X(z)=\dfrac{1}{(1-\frac13 z^{-1})(1-2z^{-1})}$ para sus tres ROC posibles: (a) $\abs{z}>2$; (b) $\frac13<\abs{z}<2$; (c) $\abs{z}<\frac13$.
+\end{ejercicio}
+\begin{solucion}
+Descomponiendo en fracciones simples en $z^{-1}$:
+\[
+  X(z) = \frac{-1/5}{1-\frac13 z^{-1}} + \frac{6/5}{1-2z^{-1}}.
+\]
+Aplicando la regla de signos~\eqref{eq:a2-regla-signos}:
+\begin{enumerate}[label=(\alph*)]
+  \item $\abs{z}>2$: $\boxed{x(n)=\left[-\frac15\left(\frac13\right)^n + \frac65\,2^n\right]u(n)}$.
+  \item $\frac13<\abs{z}<2$: $\boxed{x(n)=-\frac15\left(\frac13\right)^n u(n) - \frac65\,2^n u(-n-1)}$.
+  \item $\abs{z}<\frac13$: $\boxed{x(n)=\left[\frac15\left(\frac13\right)^n - \frac65\,2^n\right]u(-n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.7: Opp 10.22; Hsu 4.17-4.19; Soliman 8.7 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.22; Hsu, 4.17--4.19; Soliman, 8.7}
+\label{ej:a2-07}
+Invierta mediante fracciones simples de $X(z)/z$:
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(z)=\dfrac{1+2z^{-1}+z^{-2}}{1-\frac32 z^{-1}+\frac12 z^{-2}}$, \ $\abs{z}>1$;
+  \item $X_2(z)=\dfrac{1}{(1-\frac12 z^{-1})^2(1-z^{-1})}$, \ $\abs{z}>1$;
+  \item $X_3(z)=\dfrac{z(z-1)}{z^2-z+\frac12}$, \ $\abs{z}>\frac{1}{\sqrt{2}}$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item División previa en $z^{-1}$: $\frac{1+2z^{-1}+z^{-2}}{(1-z^{-1})(1-\frac12 z^{-1})}=2+\frac{8}{1-z^{-1}}-\frac{9}{1-\frac12 z^{-1}}\implies\boxed{x_1(n)=2\delta(n)+\bigl[8-9\bigl(\frac12\bigr)^n\bigr]u(n)}$.
+  \item $\frac{1}{(1-\frac12 w)^2(1-w)}=\frac{4}{1-w}-\frac{2}{1-\frac12 w}-\frac{1}{(1-\frac12 w)^2}$: usando $\frac{1}{(1-aw)^2}\leftrightarrow (n+1)a^n u(n)$,
+  \[
+    \boxed{x_2(n) = \left[4 - (n+3)\left(\frac12\right)^n\right]u(n).}
+  \]
+  \item Polos complejos conjugados en $z=\frac12\pm\frac12 j=\frac{1}{\sqrt{2}}e^{\pm j\pi/4}$ ($r=\frac{1}{\sqrt{2}}$, $\Omega_0=\frac{\pi}{4}$):
+  \[
+    X_3(z) = \frac{1-z^{-1}}{1-z^{-1}+\frac12 z^{-2}}
+    = \frac{1-\frac12 z^{-1}}{1-z^{-1}+\frac12 z^{-2}} - \frac{\frac12 z^{-1}}{1-z^{-1}+\frac12 z^{-2}}
+    \implies \boxed{x_3(n) = \left(\frac{1}{\sqrt{2}}\right)^n\left[\cos\!\left(\frac{\pi}{4}n\right)-\sin\!\left(\frac{\pi}{4}n\right)\right]u(n).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.8: Opp 10.63 y 10.64; Hsu 4.20-4.21 ---
+\begin{ejercicio}[Examen]{Oppenheim, 10.63 y 10.64; Hsu, 4.20 y 4.21}
+\label{ej:a2-08}
+Determine la Transformada Z inversa mediante desarrollo en serie de potencias y compruebe el resultado mediante derivación en $z$ ($nx(n)\leftrightarrow -z\frac{\dif X}{\dif z}$):
+\begin{enumerate}[label=(\alph*)]
+  \item $X_1(z)=\ln(1-az^{-1})$, \ $\abs{z}>\abs{a}$;
+  \item $X_2(z)=\ln(1-2z)$, \ $\abs{z}<\frac12$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Usamos la serie de Taylor $\ln(1-u)=-\sum_{k=1}^{\infty}\frac{u^k}{k}$ ($\abs{u}<1$):
+\begin{enumerate}[label=(\alph*)]
+  \item Con $u=az^{-1}$ ($\abs{u}<1\iff\abs{z}>\abs{a}$): $X_1(z)=-\sum_{n=1}^{\infty}\frac{a^n}{n}z^{-n}\implies\boxed{x_1(n)=-\dfrac{a^n}{n}\,u(n-1)}$.
+  \emph{Comprobación por derivación:} $-z X'_1(z)=-z\frac{az^{-2}}{1-az^{-1}}=\frac{-az^{-1}}{1-az^{-1}}\leftrightarrow -a^n u(n-1)=nx_1(n)$.
+  \item Con $u=2z$ ($\abs{u}<1\iff\abs{z}<\frac12$): $X_2(z)=-\sum_{k=1}^{\infty}\frac{2^k}{k}z^{k}=\sum_{n=-\infty}^{-1}\frac{2^{-n}}{n}z^{-n}\implies\boxed{x_2(n)=\dfrac{2^{-n}}{n}\,u(-n-1)}$.
+  \emph{Comprobación:} $-zX'_2(z)=\frac{2z}{1-2z}=\frac{-1}{1-\frac12 z^{-1}}\leftrightarrow 2^{-n}u(-n-1)=nx_2(n)$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.9: Hsu 4.9-4.13; Soliman 8.5-8.6 ---
+\begin{ejercicio}[Básico]{Hsu, 4.9--4.13; Soliman, 8.5 y 8.6}
+\label{ej:a2-09}
+Demuestre las propiedades siguientes de la Transformada Z bilateral:
+(a) $x(n-n_0)\leftrightarrow z^{-n_0}X(z)$;
+(b) $z_0^n x(n)\leftrightarrow X(z/z_0)$ (ROC $\abs{z_0}R$);
+(c) $nx(n)\leftrightarrow -z\frac{\dif X(z)}{\dif z}$;
+(d) $(x_1\conv x_2)(n)\leftrightarrow X_1(z)X_2(z)$ en $R_1\cap R_2$.
+\end{ejercicio}
+\begin{solucion}
+(a) Con $m=n-n_0$: $\sum_n x(n-n_0)z^{-n}=\sum_m x(m)z^{-(m+n_0)}=z^{-n_0}X(z)$.
+(b) $\sum_n z_0^n x(n)z^{-n}=\sum_n x(n)(z/z_0)^{-n}=X(z/z_0)$, convergente si $z/z_0\in R\iff z\in\abs{z_0}R$.
+(c) Derivando $X(z)=\sum_n x(n)z^{-n}$ respecto a $z$: $X'(z)=\sum_n (-n)x(n)z^{-n-1}=-z^{-1}\mathcal{Z}\{nx(n)\}\implies -zX'(z)=\mathcal{Z}\{nx(n)\}$.
+(d) Intercambiando sumas con $r=n-k$: $\sum_n\sum_k x_1(k)x_2(n-k)z^{-n}=\sum_k x_1(k)z^{-k}\sum_r x_2(r)z^{-r}=X_1(z)X_2(z)$ en $R_1\cap R_2$.
+\end{solucion}
+
+% --- Ej. B.10: Opp 10.25-10.26; Hsu 4.22 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.25 y 10.26; Hsu, 4.22}
+\label{ej:a2-10}
+Calcule mediante la Transformada Z la convolución $y(n)=x_1(n)\conv x_2(n)$ donde:
+(a) $x_1(n)=(\frac13)^n u(n)$ y $x_2(n)=(\frac12)^n u(n)$;
+(b) $x_1(n)=(\frac12)^n u(n)$ y $x_2(n)=2^n u(-n-1)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $Y(z)=\frac{1}{(1-\frac13 z^{-1})(1-\frac12 z^{-1})}=\frac{-2}{1-\frac13 z^{-1}}+\frac{3}{1-\frac12 z^{-1}}$, ROC $\abs{z}>\frac12\implies\boxed{y(n)=\bigl[3(\frac12)^n-2(\frac13)^n\bigr]u(n)}$.
+  \item $X_1(z)=\frac{1}{1-\frac12 z^{-1}}$ ($\abs{z}>\frac12$) y $X_2(z)=\frac{-1}{1-2z^{-1}}$ ($\abs{z}<2$). La intersección es $\frac12<\abs{z}<2$:
+  \[
+    Y(z) = \frac{-1}{(1-\frac12 z^{-1})(1-2z^{-1})} = \frac{\frac13}{1-\frac12 z^{-1}} - \frac{\frac43}{1-2z^{-1}}, \qquad \frac12<\abs{z}<2,
+  \]
+  luego $\boxed{y(n)=\frac13\bigl(\frac12\bigr)^n u(n) + \frac43\,2^n u(-n-1)}$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.11: Opp 10.14-10.16 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.14--10.16}
+\label{ej:a2-11}
+Se conocen tres datos de una secuencia real $x(n)$: (1) $X(z)$ es racional con exactamente dos polos en $z=\frac12$ y $z=2$; (2) $x(n)=0$ para $n<0$; (3) $x(0)=1$ y $x(1)=\frac52$. Si $X(z)$ tiene un único cero en $z=0$, determine $X(z)$ y $x(n)$.
+\end{ejercicio}
+\begin{solucion}
+Un cero en $z=0$ y polos en $\frac12, 2$ fijan $X(z)=\frac{Kz}{(z-\frac12)(z-2)}=\frac{Kz^{-1}}{(1-\frac12 z^{-1})(1-2z^{-1})}$? No: $x(0)=\lim_{z\to\infty} X(z)=1$ exige que $\deg\text{num}=\deg\text{den}=2$, luego además del cero en $z=0$ existe un segundo cero en $z=z_0$: $X(z)=\frac{z(z-z_0)}{(z-\frac12)(z-2)}=\frac{1-z_0 z^{-1}}{1-\frac52 z^{-1}+z^{-2}}$. Expandiendo $X(z)=1+(\frac52-z_0)z^{-1}+\dots$, el dato $x(1)=\frac52$ obliga a $z_0=0$ (cero doble en $z=0$!). Así:
+\[
+  X(z) = \frac{1}{(1-\frac12 z^{-1})(1-2z^{-1})} = \frac{-1/3}{1-\frac12 z^{-1}} + \frac{4/3}{1-2z^{-1}}, \qquad \abs{z}>2,
+\]
+luego $\boxed{x(n)=\left[\frac43\,2^n - \frac13\left(\frac12\right)^n\right]u(n)}$ (en efecto, $x(0)=1$, $x(1)=\frac83-\frac16=\frac52$).
+\end{solucion}
+
+% --- Ej. B.12: Soliman 8.9-8.10 ---
+\begin{ejercicio}[Básico]{Soliman, 8.9 y 8.10}
+\label{ej:a2-12}
+Aplique el teorema del valor inicial ($x(0)=\lim_{z\to\infty}X(z)$) y obtenga las tres primeras muestras $x(0),x(1),x(2)$ de la señal causal con $X(z)=\dfrac{2+z^{-1}}{1-\frac12 z^{-1}-\frac12 z^{-2}}$ por división larga en $z^{-1}$.
+\end{ejercicio}
+\begin{solucion}
+$x(0)=\lim_{z\to\infty}X(z)=\boxed{2}$. Dividiendo $2+z^{-1}$ entre $1-\frac12 z^{-1}-\frac12 z^{-2}$:
+\[
+  X(z) = 2 + 2z^{-1} + 2z^{-2} + 2z^{-3} + \dots
+  \implies \boxed{x(0)=2,\quad x(1)=2,\quad x(2)=2}
+\]
+(en efecto, $X(z)=\frac{2+z^{-1}}{(1-z^{-1})(1+\frac12 z^{-1})}=\frac{2}{1-z^{-1}}$, ya que $2+z^{-1}=2(1+\frac12 z^{-1})$ se cancela!).
+\end{solucion}
+
+% =====================================================================
+% Bloque III: SLI discretos, estabilidad, inverso y diagramas con z^{-1}
+% =====================================================================
+\subsection*{Bloque III: SLI discretos, ecuaciones en diferencias, estabilidad y diagramas con $z^{-1}$}
+
+% --- Ej. B.13: Opp 10.17-10.18; Hsu 4.23-4.26 ---
+\begin{ejercicio}[Básico]{Oppenheim, 10.17 y 10.18; Hsu, 4.23--4.26}
+\label{ej:a2-13}
+Un SLI discreto cumple $y(n)-\frac56 y(n-1)+\frac16 y(n-2)=x(n)$.
+(a) Halle $H(z)$ y sus polos.
+(b) Determine $h(n)$ para las tres posibles ROC e indique cuál es causal, cuál es estable BIBO y cuál es causal y estable a la vez.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H(z)=\dfrac{1}{(1-\frac12 z^{-1})(1-\frac13 z^{-1})}=\dfrac{3}{1-\frac12 z^{-1}}-\dfrac{2}{1-\frac13 z^{-1}}$, polos en $z=\frac12$ y $z=\frac13$ (ambos dentro de $\abs{z}=1$).
+  \item \begin{itemize}
+    \item $\abs{z}>\frac12$: $\boxed{h(n)=\bigl[3(\frac12)^n-2(\frac13)^n\bigr]u(n)}$ (\textbf{causal y estable BIBO}, contiene $\abs{z}=1$ y $\infty$).
+    \item $\frac13<\abs{z}<\frac12$: $h(n)=-2(\frac13)^n u(n)-3(\frac12)^n u(-n-1)$ (ni causal ni estable).
+    \item $\abs{z}<\frac13$: $h(n)=\bigl[-3(\frac12)^n+2(\frac13)^n\bigr]u(-n-1)$ (anticausal e inestable).
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.14: Opp 10.19-10.20; Hsu 4.27-4.29 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.19 y 10.20; Hsu, 4.27--4.29}
+\label{ej:a2-14}
+Un SLI discreto causal transforma $x(n)=\bigl(\frac12\bigr)^n u(n)$ en $y(n)=\bigl[2(\frac12)^n-(\frac14)^n\bigr]u(n)$. Determine $H(z)$, su ROC, la ecuación en diferencias y si el sistema es estable e invertible con inverso causal y estable.
+\end{ejercicio}
+\begin{solucion}
+$X(z)=\frac{1}{1-\frac12 z^{-1}}$ e $Y(z)=\frac{2}{1-\frac12 z^{-1}}-\frac{1}{1-\frac14 z^{-1}}=\frac{1}{(1-\frac12 z^{-1})(1-\frac14 z^{-1})}$. Dividiendo:
+\[
+  \boxed{H(z) = \frac{1}{1-\frac14 z^{-1}}, \qquad \abs{z}>\frac14 \;\Longleftrightarrow\; y(n)-\frac14 y(n-1)=x(n).}
+\]
+Es \textbf{causal y estable} ($\abs{\frac14}<1$). Su inverso es $H^{-1}(z)=1-\frac14 z^{-1}$ (ROC $\abs{z}>0$), FIR \textbf{causal y estable} ($h^{-1}(n)=\delta(n)-\frac14\delta(n-1)$).
+\end{solucion}
+
+% --- Ej. B.15: Opp 10.31-10.34; Soliman 8.15 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.31--10.34; Soliman, 8.15}
+\label{ej:a2-15}
+Considere el SLI causal de función del sistema $H(z)=\dfrac{1-\frac12 z^{-1}}{1-\frac34 z^{-1}+\frac18 z^{-2}}$.
+(a) Halle la ecuación en diferencias y $h(n)$.
+(b) Dibuje su realización en \textbf{forma directa II (canónica)} usando dos retardadores $z^{-1}$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Ecuación en diferencias: $\boxed{y(n)-\frac34 y(n-1)+\frac18 y(n-2)=x(n)-\frac12 x(n-1)}$. Como el denominador factoriza en $(1-\frac12 z^{-1})(1-\frac14 z^{-1})$, el factor $(1-\frac12 z^{-1})$ se cancela! Queda $H(z)=\frac{1}{1-\frac14 z^{-1}}$ ($\abs{z}>\frac14$), luego $\boxed{h(n)=\bigl(\frac14\bigr)^n u(n)}$.
+  \item En forma directa II (sin cancelar, usando la ecuación de orden $2$): señal intermedia $w(n)=x(n)+\frac34 w(n-1)-\frac18 w(n-2)$ (realimentaciones $+\frac34$ y $-\frac18$ desde los retardadores $z^{-1}$) y salida $y(n)=w(n)-\frac12 w(n-1)$. (La realización mínima tras la cancelación solo necesita un retardador $z^{-1}$ con realimentación $+\frac14$.)
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.16: Opp 10.59 ---
+\begin{ejercicio}[Medio]{Oppenheim, 10.59}
+\label{ej:a2-16}
+Un filtro digital causal depende de un parámetro real $k$: $y(n)-ky(n-1)+\frac14 y(n-2)=x(n)$. Determine el rango de $k\in\R$ para el cual el sistema es estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+El polinomio característico es $z^2-kz+\frac14=0$, cuyas raíces cumplen $p_1 p_2=\frac14$ y $p_1+p_2=k$:
+\begin{itemize}
+  \item Si $\abs{k}\le 1$: raíces complejas conjugadas de módulo $\abs{p_{1,2}}=\sqrt{\frac14}=\frac12<1$ (siempre estable).
+  \item Si $\abs{k}>1$: raíces reales $p_{1,2}=\frac{k\pm\sqrt{k^2-1}}{2}$. Se requiere $\abs{p_{\max}}<1\iff \abs{k}+\sqrt{k^2-1}<2 \iff \sqrt{k^2-1}<2-\abs{k} \iff k^2-1<4-4\abs{k}+k^2 \iff 4\abs{k}<5\iff \abs{k}<\frac54$.
+\end{itemize}
+Reuniendo ambos casos, el sistema causal es estable BIBO si y solo si $\boxed{-\frac54 < k < \frac54}$.
+\end{solucion}
+
+% --- Ej. B.17: Hsu 4.30-4.32 ---
+\begin{ejercicio}[Medio]{Hsu, 4.30--4.32}
+\label{ej:a2-17}
+Un SLI causal y estable tiene $H(z)=\dfrac{1-2z^{-1}}{1-\frac12 z^{-1}}$.
+(a) ¿Es su sistema inverso causal y estable?
+(b) Factorice $H(z)=H_{\text{min}}(z)\,H_{\text{ap}}(z)$ como producto de un sistema de \textbf{fase mínima} (polos y ceros dentro de $\abs{z}=1$) y un filtro \textbf{paso-todo}.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $H^{-1}(z)=\frac{1-\frac12 z^{-1}}{1-2z^{-1}}$ tiene su polo en $z=2$ ($\abs{z}>1$), luego su inverso causal ($\abs{z}>2$) es inestable y su inverso estable ($\abs{z}<2$) es anticausal: \textbf{no existe inverso causal y estable}.
+  \item Reflejando el cero $z=2$ al interior de la circunferencia unidad ($z=\frac12$) mediante el factor paso-todo $\frac{z^{-1}-\frac12}{1-\frac12 z^{-1}}$:
+  \[
+    \boxed{H(z) = \underbrace{-2\,\frac{1-\frac12 z^{-1}}{1-\frac12 z^{-1}}}_{H_{\text{min}}(z)=-2} \cdot \underbrace{\frac{z^{-1}-\frac12}{1-\frac12 z^{-1}}}_{H_{\text{ap}}(z)} \quad\text{(aquí $H(z)=-2\frac{z^{-1}-\frac12}{1-\frac12 z^{-1}}$ es ya un paso-todo escalado)}.}
+  \]
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.18: Soliman 8.16-8.18 ---
+\begin{ejercicio}[Básico]{Soliman, 8.16--8.18}
+\label{ej:a2-18}
+Para el sistema causal $y(n)-\frac12 y(n-1)=x(n)+x(n-1)$, calcule la respuesta al escalón $s(n)$ mediante la Transformada Z.
+\end{ejercicio}
+\begin{solucion}
+$H(z)=\frac{1+z^{-1}}{1-\frac12 z^{-1}}$ ($\abs{z}>\frac12$) y $U(z)=\frac{1}{1-z^{-1}}$ ($\abs{z}>1$). En $\abs{z}>1$:
+\[
+  S(z) = \frac{1+z^{-1}}{(1-\frac12 z^{-1})(1-z^{-1})} = \frac{-3}{1-\frac12 z^{-1}} + \frac{4}{1-z^{-1}}
+  \implies \boxed{s(n) = \left[4 - 3\left(\frac12\right)^n\right]u(n).}
+\]
+\end{solucion}
+
+% =====================================================================
+% Bloque IV: Ejercicios de Examen (2022--2025)
+% =====================================================================
+\subsection*{Bloque IV: Ejercicios de examen (convocatorias 2022--2025)}
+
+% --- Ej. B.19: EXAMEN JULIO 2022, EJ. 1 ---
+\begin{ejercicio}[Examen]{Examen Julio 2022, Ej.\ 1}
+\label{ej:a2-ex-jul22-1}
+Un SLI discreto tiene respuesta al impulso $h(n)=\bigl(\frac12\bigr)^n u(n) + \frac12\bigl(\frac14\bigr)^n u(n)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga $H(z)$ y la ecuación en diferencias que describe al sistema.
+  \item Compruebe si el sistema es estable BIBO de \textbf{dos formas} (en el dominio real y en el plano $z$).
+  \item ¿Pueden obtenerse otras respuestas al impulso a partir de la ecuación en diferencias de (a)? Calcúlelas indicando sus ROC.
+  \item Para la entrada $x(n)=2\delta(n)+\delta(n-1)$, calcule la salida $y(n)$ de \textbf{dos formas} (en el dominio real y mediante Transformada Z) y compruebe que coinciden.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando cada exponencial causal ($\abs{z}>\frac12$ y $\abs{z}>\frac14$, intersección $\abs{z}>\frac12$):
+  \[
+    H(z) = \frac{1}{1-\frac12 z^{-1}} + \frac{1/2}{1-\frac14 z^{-1}}
+    = \boxed{\frac{\frac32 - \frac12 z^{-1}}{1 - \frac34 z^{-1} + \frac18 z^{-2}}, \qquad \abs{z}>\frac12.}
+  \]
+  De $Y(z)(1-\frac34 z^{-1}+\frac18 z^{-2})=X(z)(\frac32-\frac12 z^{-1})$ resulta la ecuación en diferencias:
+  \[
+    \boxed{y(n) - \frac34 y(n-1) + \frac18 y(n-2) = \frac32 x(n) - \frac12 x(n-1).}
+  \]
+  \item \emph{En el dominio real:} $\sum_{n=-\infty}^{\infty}\abs{h(n)}=\sum_{n=0}^{\infty}(\frac12)^n+\frac12\sum_{n=0}^{\infty}(\frac14)^n=\frac{1}{1-1/2}+\frac{1/2}{1-1/4}=2+\frac23=\boxed{\frac83<\infty}\implies$ \textbf{estable BIBO}.
+  \emph{En el plano $z$:} la circunferencia unidad $\abs{z}=1$ está incluida en la ROC $\abs{z}>\frac12\implies$ \textbf{estable BIBO}.
+  \item Sí: los polos están en $z=\frac14$ y $z=\frac12$, por lo que existen otras \textbf{dos} ROC posibles:
+  \begin{itemize}
+    \item $\frac14<\abs{z}<\frac12$ (bilateral, inestable): $\boxed{h_2(n) = \frac12\left(\frac14\right)^n u(n) - \left(\frac12\right)^n u(-n-1)}$.
+    \item $\abs{z}<\frac14$ (anticausal, inestable): $\boxed{h_3(n) = -\left[\left(\frac12\right)^n + \frac12\left(\frac14\right)^n\right]u(-n-1)}$.
+  \end{itemize}
+  \item \emph{En el dominio real:} por linealidad e invarianza, $y(n)=2h(n)+h(n-1)$:
+  \[
+    y(n) = 2\left[\left(\frac12\right)^n+\frac12\left(\frac14\right)^n\right]u(n) + \left[\left(\frac12\right)^{n-1}+\frac12\left(\frac14\right)^{n-1}\right]u(n-1).
+  \]
+  En $n=0$ vale $y(0)=2(1+\frac12)=3$, y para $n\ge 1$ vale $\bigl[2(\frac12)^n+2(\frac12)^n\bigr]+\bigl[(\frac14)^n+2(\frac14)^n\bigr]=4(\frac12)^n+3(\frac14)^n$, que se escribe de forma compacta como:
+  \[
+    \boxed{y(n) = -4\delta(n) + \left[4\left(\frac12\right)^n + 3\left(\frac14\right)^n\right]u(n)}
+    \qquad\bigl(y(0)=3,\ y(1)=\tfrac{11}{4},\ y(2)=\tfrac{19}{16},\dots\bigr).
+  \]
+  \emph{En el plano $z$:} con $X(z)=2+z^{-1}$ ($\abs{z}>0$):
+  \[
+    Y(z) = (2+z^{-1})\left[\frac{1}{1-\frac12 z^{-1}}+\frac{1/2}{1-\frac14 z^{-1}}\right]
+    = -4 + \frac{4}{1-\frac12 z^{-1}} + \frac{3}{1-\frac14 z^{-1}}, \qquad \abs{z}>\frac12,
+  \]
+  cuya antitransformada devuelve exactamente $y(n)=-4\delta(n)+\bigl[4(\frac12)^n+3(\frac14)^n\bigr]u(n)$.
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.20: EXAMEN MAYO 2023 (DATOS), E3 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2023 (Datos), E3}
+\label{ej:a2-ex-m23d-3}
+Un SLI discreto viene descrito por la ecuación en diferencias $y(n)-2y(n-1)=x(n)+3x(n-1)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la función de transferencia $H(z)$.
+  \item Determine la respuesta al impulso $h(n)$ (el enunciado no especifica causalidad: dé las dos opciones posibles).
+  \item Calcule la señal de salida $y(n)$ cuando la entrada es la secuencia anticausal $x(n)=3^n u(-n+1)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{H(z) = \dfrac{1+3z^{-1}}{1-2z^{-1}} = \dfrac{z+3}{z-2}}$ (polo único en $z=2$, cero en $z=-3$).
+  \item Escribiendo $H(z)=-\frac32+\frac{5/2}{1-2z^{-1}}$ (o $H(z)=\frac{1}{1-2z^{-1}}+\frac{3z^{-1}}{1-2z^{-1}}$):
+  \begin{itemize}
+    \item \emph{Causal ($\abs{z}>2$, inestable):} $\boxed{h_c(n) = 2^n u(n) + 3\cdot 2^{n-1}u(n-1) = -\frac32\delta(n)+\frac52\,2^n u(n)}$.
+    \item \emph{Anticausal ($\abs{z}<2$, estable BIBO):} $\boxed{h_a(n) = -2^n u(-n-1) - 3\cdot 2^{n-1}u(-n) = -\frac32\delta(n)-\frac52\,2^n u(-n-1)}$.
+  \end{itemize}
+  \item Para $x(n)=3^n u(-n+1)$, aplicamos directamente la definición con el cambio $m=1-n\ge 0$ ($n=1-m$):
+  \[
+    X(z) = \sum_{n=-\infty}^{1} 3^n z^{-n} = \sum_{m=0}^{\infty} 3^{1-m} z^{m-1}
+    = 3z^{-1}\sum_{m=0}^{\infty}\left(\frac{z}{3}\right)^m = \frac{3z^{-1}}{1-\frac{z}{3}}
+    = \boxed{\frac{-9z^{-2}}{1-3z^{-1}} = \frac{-9}{z(z-3)}, \qquad \abs{z}<3.}
+  \]
+  Como $\operatorname{ROC}_X=\{\abs{z}<3\}$, \textbf{ambas} ROC de $H(z)$ tienen intersección no vacía con $\operatorname{ROC}_X$. Multiplicando y descomponiendo $Y(z)=H(z)X(z)$ en fracciones simples en $z$:
+  \[
+    Y(z) = \frac{-9(z+3)}{z(z-2)(z-3)} = \frac{-9/2}{z} + \frac{45/2}{z-2} - \frac{18}{z-3}
+    = -\frac{9}{2}z^{-1} + \frac{\frac{45}{2}z^{-1}}{1-2z^{-1}} - \frac{18 z^{-1}}{1-3z^{-1}}.
+  \]
+  \begin{itemize}
+    \item \textbf{Caso 1 (sistema causal, $\operatorname{ROC}_Y=\{2<\abs{z}<3\}$):} polo $2$ a derechas, polo $3$ a izquierdas:
+    \[
+      \boxed{y_1(n) = -\frac{9}{2}\delta(n-1) + \frac{45}{2}\,2^{n-1}u(n-1) + 18\cdot 3^{n-1}u(-n).}
+    \]
+    \item \textbf{Caso 2 (sistema estable/anticausal, $\operatorname{ROC}_Y=\{\abs{z}<2\}$):} ambos polos a izquierdas:
+    \[
+      \boxed{y_2(n) = -\frac{9}{2}\delta(n-1) + \left(18\cdot 3^{n-1} - \frac{45}{2}\,2^{n-1}\right)u(-n).}
+    \]
+  \end{itemize}
+\end{enumerate}
+\end{solucion}
+
+% --- Ej. B.21: EXAMEN MAYO 2025 (DATOS), PRÁCTICA 2 ---
+\begin{ejercicio}[Examen]{Examen Mayo 2025 (Datos), Práctica 2}
+\label{ej:a2-ex-m25d-2}
+Considere el SLI discreto \textbf{no causal} dado por $y(n)+2y(n-1)-3y(n-2)=x(n)+2x(n-1)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Halle $H(z)$, sus polos y las posibles respuestas al impulso $h(n)$ no causales.
+  \item Calcule la salida $y(n)$ ante la entrada $x(n)=2^n u(n)$ en el dominio espectral (Transformada Z), justificando qué ROC de $H(z)$ debe elegirse.
+  \item Calcule $y(n)$ en el dominio real (suma de convolución) y compruebe que coincide con (b).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Transformando la ecuación en diferencias y factorizando $1+2z^{-1}-3z^{-2}=(1-z^{-1})(1+3z^{-1})$:
+  \[
+    H(z) = \frac{1+2z^{-1}}{(1-z^{-1})(1+3z^{-1})} = \frac{z(z+2)}{(z-1)(z+3)}
+    = \frac{3/4}{1-z^{-1}} + \frac{1/4}{1+3z^{-1}}.
+  \]
+  Polos en $z=1$ y $z=-3$ (módulos $1$ y $3$). Como el sistema es \textbf{no causal}, se descarta $\abs{z}>3$; quedan dos ROC no causales:
+  \begin{itemize}
+    \item $1<\abs{z}<3$ (bilateral): $\boxed{h_1(n) = \frac34 u(n) - \frac14(-3)^n u(-n-1)}$.
+    \item $\abs{z}<1$ (anticausal): $h_2(n) = -\bigl[\frac34+\frac14(-3)^n\bigr]u(-n-1)$.
+  \end{itemize}
+  \item La entrada $x(n)=2^n u(n)$ carece de DTFT; su Transformada Z es $X(z)=\frac{1}{1-2z^{-1}}$ con $\operatorname{ROC}_X=\{\abs{z}>2\}$.
+  Para que $\operatorname{ROC}_H\cap\operatorname{ROC}_X\neq\emptyset$, la ROC $\abs{z}<1$ queda descartada ($\emptyset$); la \textbf{única ROC no causal compatible} es $\boxed{1<\abs{z}<3}$, dando $\operatorname{ROC}_Y=\boxed{2<\abs{z}<3}$!
+  Descomponiendo $Y(z)=H(z)X(z)$ en fracciones simples en $z^{-1}$:
+  \[
+    Y(z) = \frac{1+2z^{-1}}{(1-z^{-1})(1+3z^{-1})(1-2z^{-1})}
+    = \frac{-3/4}{1-z^{-1}} + \frac{8/5}{1-2z^{-1}} + \frac{3/20}{1+3z^{-1}}, \qquad 2<\abs{z}<3.
+  \]
+  En el anillo $2<\abs{z}<3$, los polos $1$ y $2$ quedan \emph{dentro} (términos a derechas) y el polo $-3$ queda \emph{fuera} (término a izquierdas):
+  \[
+    \boxed{y(n) = \left[-\frac{3}{4} + \frac{8}{5}\,2^n\right]u(n) - \frac{3}{20}(-3)^n u(-n-1).}
+  \]
+  \item \emph{Verificación en el dominio real:} con $h_1(n)=\frac34 u(n)-\frac14(-3)^n u(-n-1)$ y $x(n)=2^n u(n)$, $y(n)=\sum_{k=0}^{\infty} 2^k h_1(n-k)$:
+  \begin{itemize}
+    \item Para $n<0$: siempre es $n-k\le -1$, luego solo actúa la rama anticausal de $h_1$:
+    \[
+      y(n) = -\frac14\sum_{k=0}^{\infty} 2^k(-3)^{n-k} = -\frac14(-3)^n\sum_{k=0}^{\infty}\left(-\frac23\right)^k
+      = -\frac14(-3)^n\frac{1}{1+\frac23} = -\frac{3}{20}(-3)^n.
+    \]
+    \item Para $n\ge 0$: para $0\le k\le n$ actúa $u(n-k)$ y para $k\ge n+1$ actúa $u(k-n-1)$:
+    \[
+      y(n) = \frac34\sum_{k=0}^{n} 2^k - \frac14\sum_{k=n+1}^{\infty} 2^k(-3)^{n-k}
+      = \frac34(2^{n+1}-1) - \frac14(-3)^n\frac{(-2/3)^{n+1}}{5/3}
+      = \frac32\,2^n - \frac34 + \frac{1}{10}\,2^n = -\frac34 + \frac85\,2^n.
+    \]
+  \end{itemize}
+  Ambos dominios coinciden exactamente para todo $n\in\Z$.
+\end{enumerate}
+\end{solucion}

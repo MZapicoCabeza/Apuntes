@@ -1,0 +1,39 @@
+nombre: "Señales y Sistemas"
+codigo: "GCINGD01-2-004"
+titulacion: "Grado en Ciencia e Ingeniería de Datos"
+universidad: "Universidad de Oviedo"
+licencia: "CC BY-SA 4.0"
+idioma: "es"
+
+# Módulos pedagógicos activos en esta asignatura:
+# Opciones disponibles en la plataforma: stem | teorico | test | casos
+modulos:
+  - stem
+
+evaluacion:
+  examenes_reales: true
+  directorio_examenes: "Examenes"
+  guia_examenes: "INDISPENSABLES_EXAMEN.md"
+  modo_dual_soluciones: false   # Regla del usuario en Señales: compilar siempre con soluciones
+
+fuentes:
+  apuntes_profesor: "profesor"
+  bibliografia: "libros"
+  mapa_paginas: "scripts/mapa_libros.yaml"
+  catalogo_ejercicios: "scripts/catalogo_ejercicios.yaml"
+
+compilacion:
+  principal:
+    archivo: "main.tex"
+    jobname: "SyS_con_soluciones"
+    outdir: "build"
+  tomos:
+    - archivo: "tomo1.tex"
+      jobname: "SyS-Tomo1"
+    - archivo: "tomo2.tex"
+      jobname: "SyS-Tomo2"
+
+verificacion:
+  tipo: "sympy"
+  directorio_tests: "scripts/verificacion"
+  helpers: "scripts/sys_helpers.py"

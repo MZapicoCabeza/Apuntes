@@ -1,0 +1,951 @@
+% =====================================================================
+% Tema 4: Señales de partida importantes en variable continua (tema asíncrono)
+% Fuentes: guias_temas/tema04.md, profesor/Tema3ActividadesAsincronas.pdf,
+%          recortes de Gago-Ribas (5.1-5.3; se excluye 5.4), Oppenheim (1.3.1, problemas del cap. 1),
+%          Hsu (cap. 1) y Soliman (cap. 1).
+% Verificación: scripts/verificacion/tema04.py
+% Licencia: CC BY-SA 4.0
+% =====================================================================
+\chapter{Señales de partida importantes en variable continua}
+\label{cap:tema04}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Relacionar amplitud, pulsación, frecuencia, periodo, fase inicial y desplazamiento de una sinusoide.
+  \item Representar sinusoides y exponenciales (reales, imaginarias y complejas) tanto en parte real e imaginaria como en módulo
+        y fase, sin olvidar los saltos de $\pi$ en la fase de las señales reales que cambian de signo.
+  \item Calcular valor medio, potencia instantánea, energía por periodo y potencia media de sinusoides, exponenciales imaginarias y
+        sumas de armónicos.
+  \item Sumar sinusoides de igual frecuencia mediante fasores.
+  \item Decidir si una suma de exponenciales imaginarias o de sinusoides es periódica y hallar su periodo fundamental.
+  \item Describir el comportamiento de $F\,e^{s_0x}$ según la posición de $s_0$ en el plano complejo.
+\end{itemize}
+
+\begin{nota}[tema asíncrono]
+Este tema no tiene diapositivas ni hoja de ejercicios propias: el curso lo plantea como trabajo autónomo sobre las
+secciones 5.1--5.3 del libro de Gago-Ribas. La sección 5.4 de ese libro (ondas bidimensionales) queda fuera del programa.
+Los ejercicios del final sustituyen a los propuestos en el cuaderno de ejercicios resueltos de la asignatura.
+\end{nota}
+
+% =====================================================================
+\section{Introducción}
+\label{sec:tema04-intro}
+
+Hay un pequeño grupo de señales que aparecen en cualquier problema de señales y sistemas: las sinusoides, las exponenciales
+imaginarias y las exponenciales reales y complejas. Hay tres razones para dedicarles un tema completo:
+\begin{enumerate}
+  \item \textbf{Son las soluciones naturales de los sistemas físicos.} Las ecuaciones diferenciales lineales de coeficientes
+        constantes que modelan circuitos, muelles o péndulos tienen soluciones de la forma $e^{s_0x}$: oscilaciones (sinusoides),
+        cargas y descargas (exponenciales reales) u oscilaciones amortiguadas (exponenciales complejas).
+  \item \textbf{Son las «funciones propias» de los sistemas lineales e invariantes.} Si la entrada de uno de estos sistemas es
+        $e^{s_0x}$, la salida es la misma exponencial multiplicada por una constante (Tema~\ref{cap:tema05}). Ninguna otra
+        familia de señales tiene esta propiedad.
+  \item \textbf{Son los ladrillos del análisis de Fourier.} Las series y transformadas de Fourier (Temas~\ref{cap:tema06}
+        y~\ref{cap:tema07}) descomponen señales arbitrarias en sumas o integrales de exponenciales imaginarias $e^{j\xi x}$.
+\end{enumerate}
+El tema se divide en dos partes: las señales periódicas (sinusoides y exponenciales imaginarias) y las aperiódicas (exponenciales
+reales y complejas). Todas son casos particulares de $F\,e^{s_0x}$ con $F,s_0\in\C$, que estudiaremos al final.
+
+Usaremos la variable genérica $x$. Cuando $x$ sea el tiempo $t$, la pulsación y el periodo se suelen escribir $\omega_0$ y $T_0$;
+cuando sea una coordenada espacial $z$, se usan el número de onda $\beta_0$ (o $k_0$) y la longitud de onda $\lambda_0$. Las
+fórmulas son las mismas con el cambio de nombre $\xi_0\to\omega_0,\beta_0$ y $X_0\to T_0,\lambda_0$.
+
+% =====================================================================
+\section{Señales periódicas}
+\label{sec:tema04-periodicas}
+
+\subsection{Sinusoides}
+\begin{definicion}{Sinusoide}{sinusoide}
+Una \emph{sinusoide} (o señal sinusoidal) es una señal real de la forma
+\[
+  f_0(x)=A\cos(\xi_0x+\phi_0),\qquad x\in\R,
+\]
+con \emph{amplitud} $A>0$, \emph{pulsación} (o frecuencia angular) $\xi_0>0$ y \emph{fase inicial} $\phi_0\in\R$. Su periodo fundamental
+es $X_0=2\pi/\xi_0$, y su \emph{frecuencia} es $1/X_0=\xi_0/2\pi$.
+\end{definicion}
+
+Las unidades de $\xi_0$ son radianes por unidad de $x$ (rad/s si $x$ es el tiempo, rad/m si es una distancia); la frecuencia se mide
+en ciclos por unidad de $x$ (hercios si $x$ es el tiempo). La fase inicial $\phi_0$ es un ángulo en radianes, definido salvo múltiplos
+de $2\pi$.
+
+\paragraph{Periodo.}
+$f_0(x+X_0)=A\cos(\xi_0x+\xi_0X_0+\phi_0)=A\cos(\xi_0x+\phi_0+2\pi)=f_0(x)$. Que $X_0$ es el periodo \emph{fundamental} se debe a que
+el coseno solo repite valores y pendiente con un desplazamiento del argumento múltiplo de $2\pi$: si $T>0$ fuera un periodo,
+$\xi_0T$ tendría que ser múltiplo de $2\pi$, y el menor positivo es $\xi_0T=2\pi$.
+
+\paragraph{Fase inicial y desplazamiento.}
+Sacando factor común,
+\[
+  A\cos(\xi_0x+\phi_0)=A\cos\!\big(\xi_0(x-x_0)\big),\qquad x_0=-\frac{\phi_0}{\xi_0}.
+\]
+La fase inicial equivale a desplazar la sinusoide $A\cos(\xi_0x)$ una distancia $x_0$: hacia la derecha si $\phi_0<0$ (retardo) y
+hacia la izquierda si $\phi_0>0$ (adelanto). Una fase de $2\pi$ desplaza exactamente un periodo, por lo que no cambia la señal. El
+seno es un coseno desfasado: $\sin(\xi_0x)=\cos(\xi_0x-\pi/2)$, retrasado un cuarto de periodo.
+
+\begin{ejemplo}{Lectura de parámetros}{param}
+La señal $f_0(x)=2\cos\!\left(\frac{\pi}{2}x+\frac{\pi}{3}\right)$ tiene amplitud $A=2$, pulsación $\xi_0=\pi/2$, periodo
+$X_0=2\pi/(\pi/2)=4$, frecuencia $1/4$ y fase inicial $\pi/3$. Como $x_0=-\frac{\pi/3}{\pi/2}=-\frac23$, es la sinusoide
+$2\cos(\pi x/2)$ adelantada $2/3$: su máximo, que estaba en $x=0$, pasa a $x=-2/3$ (\cref{fig:tema04-sinusoide}).
+\end{ejemplo}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=11cm, height=4.6cm, xmin=-4.5, xmax=6.8, ymin=-2.7, ymax=2.9, xlabel={$x$},
+  xtick={-4,-2,0,2,4,6}, ytick={-2,2}, legend style={font=\scriptsize, at={(1,1)}, anchor=north east, fill=white}]
+  \addplot[domain=-4.5:6.5, samples=200, black!40, dashed] {2*cos(deg(pi*x/2))}; \addlegendentry{$2\cos(\pi x/2)$}
+  \addplot[domain=-4.5:6.5, samples=200] {2*cos(deg(pi*x/2+pi/3))}; \addlegendentry{$2\cos(\pi x/2+\pi/3)$}
+  \draw[->, cteo, thick] (axis cs:0,2.4) -- (axis cs:-0.667,2.4) node[left, font=\scriptsize] {$x_0=-2/3$};
+  \draw[<->, black!70] (axis cs:-0.667,-2.35) -- node[below, font=\scriptsize] {$X_0=4$} (axis cs:3.333,-2.35);
+\end{axis}
+\end{tikzpicture}
+\caption{Una fase inicial positiva adelanta la sinusoide: el máximo se desplaza de $x=0$ a $x_0=-\phi_0/\xi_0$.}
+\label{fig:tema04-sinusoide}
+\end{figure}
+
+\paragraph{Representación en módulo y fase.}
+Una sinusoide es real: su parte real es ella misma y su parte imaginaria es nula. Si en cambio se representa en módulo y fase,
+\[
+  \abs{f_0(x)}=A\abs{\cos(\xi_0x+\phi_0)},\qquad
+  \arg f_0(x)=\begin{cases}0, & \cos(\xi_0x+\phi_0)>0,\\ \pi, & \cos(\xi_0x+\phi_0)<0,\end{cases}
+\]
+porque un número real negativo $-r$ se escribe $re^{j\pi}$. La fase es constante a trozos y salta $\pi$ cada vez que la señal pasa
+por cero (\cref{fig:tema04-modfase}); en los ceros no está definida. Este comportamiento, que aparece en cualquier señal real
+que cambie de signo, reaparecerá en el espectro de fase de los pulsos (función $\sinc$) en el Tema~\ref{cap:tema07}.
+
+\pgfplotsset{mini4/.style={senal, width=5.6cm, height=3.4cm, xlabel={$x$}, xmin=-2.2, xmax=2.4}}
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[mini4, ymin=-1.3, ymax=1.4, ytick={-1,1}, xtick={-1.5,-0.5,0.5,1.5},
+  xticklabels={$-\frac32$,$-\frac12$,$\frac12$,$\frac32$}, title={\small $f_0(x)=\cos(\pi x)$}]
+  \addplot[domain=-2:2, samples=150] {cos(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[mini4, ymin=-0.2, ymax=1.4, ytick={1}, xtick={-1.5,-0.5,0.5,1.5},
+  xticklabels={$-\frac32$,$-\frac12$,$\frac12$,$\frac32$}, title={\small $\abs{f_0(x)}$}]
+  \addplot[domain=-2:2, samples=150] {abs(cos(deg(pi*x)))};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[mini4, ymin=-0.5, ymax=3.9, ytick={3.1416}, yticklabels={$\pi$}, xtick={-1.5,-0.5,0.5,1.5},
+  xticklabels={$-\frac32$,$-\frac12$,$\frac12$,$\frac32$}, title={\small $\arg f_0(x)$}]
+  \addplot[very thick] coordinates {(-2,0)(-1.5,0)}; \addplot[very thick] coordinates {(-1.5,3.1416)(-0.5,3.1416)};
+  \addplot[very thick] coordinates {(-0.5,0)(0.5,0)}; \addplot[very thick] coordinates {(0.5,3.1416)(1.5,3.1416)};
+  \addplot[very thick] coordinates {(1.5,0)(2,0)};
+\end{axis}
+\end{tikzpicture}}
+\caption{Una sinusoide real representada en módulo y fase: la fase vale $0$ o $\pi$ y salta en cada cero.}
+\label{fig:tema04-modfase}
+\end{figure}
+
+\paragraph{Simetrías.}
+$A\cos(\xi_0x)$ es par y $A\sin(\xi_0x)$ es impar. Con una fase inicial cualquiera, la sinusoide no tiene ninguna de las dos
+simetrías, pero desarrollando el coseno de la suma se descompone en sus partes par e impar:
+\[
+  A\cos(\xi_0x+\phi_0)=\underbrace{A\cos\phi_0\cos(\xi_0x)}_{\text{par}}\ \underbrace{-\ A\sin\phi_0\sin(\xi_0x)}_{\text{impar}} .
+\]
+
+\begin{propiedad}{Forma $a\cos+b\sin$ y forma amplitud--fase}{amp-fase}
+Para $a,b\in\R$ no ambos nulos,
+\[
+  a\cos(\xi_0x)+b\sin(\xi_0x)=A\cos(\xi_0x+\phi_0)\quad\text{con}\quad A\,e^{j\phi_0}=a-jb,
+\]
+es decir, $A=\sqrt{a^2+b^2}$ y $\phi_0=\arg(a-jb)$.
+\end{propiedad}
+\begin{demostracion}
+Por la fórmula del coseno de una suma, $A\cos(\xi_0x+\phi_0)=A\cos\phi_0\cos(\xi_0x)-A\sin\phi_0\sin(\xi_0x)$. Las funciones
+$\cos(\xi_0x)$ y $\sin(\xi_0x)$ son linealmente independientes (en $x=0$ la primera vale $1$ y la segunda $0$; en
+$x=\pi/(2\xi_0)$ al revés), así que la igualdad se cumple si y solo si $a=A\cos\phi_0$ y $b=-A\sin\phi_0$, es decir,
+$a-jb=A(\cos\phi_0+j\sin\phi_0)=Ae^{j\phi_0}$.
+\end{demostracion}
+
+\paragraph{Parámetros de una sinusoide.}
+Recordemos del Tema~\ref{cap:tema02} las definiciones para una señal periódica: valor medio
+$\media{f_0}=\frac1{X_0}\int_{\per{X_0}}f_0$, potencia instantánea $P(x)=\abs{f_0(x)}^2$, energía por periodo
+$E_0=\int_{\per{X_0}}\abs{f_0}^2$ y potencia media $\media{P}=E_0/X_0$.
+
+\begin{propiedad}{Parámetros de una sinusoide}{param-sinusoide}
+Para $f_0(x)=A\cos(\xi_0x+\phi_0)$ con periodo $X_0=2\pi/\xi_0$:
+\[
+  \media{f_0}=0,\qquad P(x)=\frac{A^2}{2}\big[1+\cos(2\xi_0x+2\phi_0)\big],\qquad E_0=\frac{A^2X_0}{2},\qquad \media{P}=\frac{A^2}{2}.
+\]
+La energía total en $\R$ es infinita: $f_0\notin\Ldos(-\infty,\infty)$, pero $f_0\in\Ldos(X_0)$.
+\end{propiedad}
+\begin{demostracion}
+Valor medio: una primitiva es $\frac{A}{\xi_0}\sin(\xi_0x+\phi_0)$, que toma el mismo valor en los extremos de cualquier intervalo de
+longitud $X_0$, luego la integral sobre un periodo es nula.
+
+Potencia instantánea: por la identidad $\cos^2\theta=\frac12(1+\cos2\theta)$ (Tema~\ref{cap:tema01}) con $\theta=\xi_0x+\phi_0$.
+
+Energía por periodo: se integra $P(x)$ en un periodo. El término $\cos(2\xi_0x+2\phi_0)$ es una sinusoide de periodo $X_0/2$; en un
+intervalo de longitud $X_0$ completa dos periodos y su integral es nula por el apartado anterior. Queda
+$E_0=\frac{A^2}{2}X_0$, y $\media P=E_0/X_0=A^2/2$.
+
+Energía total: la energía en $[-kX_0,kX_0]$ es $2kE_0\to\infty$ cuando $k\to\infty$.
+\end{demostracion}
+La potencia instantánea oscila entre $0$ y $A^2$ al doble de frecuencia que la señal, y su media es $A^2/2$. En ingeniería eléctrica
+se define el \emph{valor eficaz} $A_{\mathrm{ef}}=\sqrt{\media P}=A/\sqrt2$: los $230$~V de la red doméstica son eficaces, y la amplitud
+de la tensión es $230\sqrt2\approx325$~V.
+
+\subsection{Exponenciales imaginarias}
+\begin{definicion}{Exponencial imaginaria y fasor}{exp-imag}
+Una \emph{exponencial imaginaria} de pulsación $\xi_0\in\R$, $\xi_0\neq0$, es
+\[
+  f_0(x)=A\,e^{j(\xi_0x+\phi_0)}=\tilde F\,e^{j\xi_0x},\qquad \tilde F=A\,e^{j\phi_0},
+\]
+con $A>0$. El número complejo $\tilde F$, que reúne amplitud y fase inicial, es el \emph{fasor} de la señal.
+\end{definicion}
+
+\paragraph{Representaciones.}
+Por la fórmula de Euler,
+\[
+  \Re\{f_0(x)\}=A\cos(\xi_0x+\phi_0),\qquad \Im\{f_0(x)\}=A\sin(\xi_0x+\phi_0),
+\]
+dos sinusoides desfasadas un cuarto de periodo. En módulo y fase,
+\[
+  \abs{f_0(x)}=A,\qquad \arg f_0(x)=\xi_0x+\phi_0\pmod{2\pi}.
+\]
+El módulo es constante y la fase crece linealmente; si se reduce al intervalo $(-\pi,\pi]$, aparece como un diente de sierra que salta
+$-2\pi$ cada periodo (\cref{fig:tema04-expimag}). Geométricamente, $f_0(x)$ es un punto que gira sobre la circunferencia de radio
+$A$ con velocidad angular $\xi_0$: en sentido antihorario si $\xi_0>0$ y horario si $\xi_0<0$. Esa es la interpretación de las
+\emph{frecuencias negativas}: no son un artificio, sino el sentido de giro. Si se dibuja el punto $(x,\Re f_0,\Im f_0)$ en el
+espacio, la exponencial imaginaria es una hélice.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.4cm, xlabel={$x$}, xmin=-1.2, xmax=3.5, ymin=-1.4, ymax=1.5, ytick={-1,1}, xtick={1,2,3},
+  title={\small $\Re$ (azul) e $\Im$ (gris)}]
+  \addplot[domain=-1:3.2, samples=150] {cos(deg(pi*x))};
+  \addplot[domain=-1:3.2, samples=150, black!45] {sin(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.4cm, xlabel={$x$}, xmin=-1.2, xmax=3.5, ymin=-0.3, ymax=1.5, ytick={1}, xtick={1,2,3},
+  title={\small $\abs{f_0(x)}$}]
+  \addplot[domain=-1:3.2] {1};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.4cm, xlabel={$x$}, xmin=-1.2, xmax=3.5, ymin=-4, ymax=4.3,
+  ytick={-3.1416,3.1416}, yticklabels={$-\pi$,$\pi$}, xtick={1,2,3}, title={\small $\arg f_0(x)$}]
+  \addplot coordinates {(-1,-3.1416)(1,3.1416)};
+  \addplot coordinates {(1,-3.1416)(3,3.1416)};
+  \addplot coordinates {(3,-3.1416)(3.2,-2.513)};
+\end{axis}
+\end{tikzpicture}}
+\caption{La exponencial imaginaria $f_0(x)=e^{j\pi x}$ ($X_0=2$): partes real e imaginaria, módulo constante y fase lineal reducida a
+$(-\pi,\pi]$.}
+\label{fig:tema04-expimag}
+\end{figure}
+
+\begin{teorema}{Periodo de una exponencial imaginaria}{periodo-exp}
+Sea $\xi_0\ne0$. La señal $e^{j\xi_0x}$ es periódica, y $T>0$ es un periodo suyo si y solo si $T$ es múltiplo entero de
+$X_0=2\pi/\abs{\xi_0}$. En particular, su periodo fundamental es $X_0$. Si $\xi_0=0$, la señal es constante.
+\end{teorema}
+\begin{demostracion}
+$T$ es un periodo si y solo si $e^{j\xi_0(x+T)}=e^{j\xi_0x}$ para todo $x$; dividiendo por $e^{j\xi_0x}\ne0$, si y solo si
+$e^{j\xi_0T}=1$, es decir, $\cos(\xi_0T)=1$ y $\sin(\xi_0T)=0$, lo que equivale a $\xi_0T=2\pi k$ con $k\in\Z$. Como $T>0$, esto es
+$T=k\cdot2\pi/\abs{\xi_0}$ con $k\ge1$, y el menor es $X_0=2\pi/\abs{\xi_0}$.
+\end{demostracion}
+
+\paragraph{Relación con las sinusoides.}
+Una sinusoide es la parte real de una exponencial imaginaria, y también la semisuma de dos exponenciales imaginarias de frecuencias
+opuestas y fasores conjugados:
+\[
+  A\cos(\xi_0x+\phi_0)=\Re\big\{\tilde Fe^{j\xi_0x}\big\}=\frac{\tilde F}{2}e^{j\xi_0x}+\frac{\tilde F^*}{2}e^{-j\xi_0x},\qquad
+  \tilde F=Ae^{j\phi_0}.
+\]
+La segunda igualdad es $\Re\{z\}=\frac12(z+z^*)$ con $z=\tilde Fe^{j\xi_0x}$. Esta descomposición en dos «líneas espectrales» en
+$\pm\xi_0$ es el punto de partida del análisis de Fourier: una señal real siempre tiene un espectro con simetría hermítica.
+
+\paragraph{Simetrías.}
+La exponencial $e^{j\xi_0x}$ no es par ni impar, pero es \emph{hermítica}: $f(-x)=e^{-j\xi_0x}=f^*(x)$. Su parte real es par y su
+parte imaginaria es impar, como corresponde a toda señal hermítica (Tema~\ref{cap:tema02}).
+
+\begin{propiedad}{Parámetros de una exponencial imaginaria}{param-exp}
+Para $f_0(x)=Ae^{j(\xi_0x+\phi_0)}$ con periodo $X_0=2\pi/\abs{\xi_0}$:
+\[
+  \media{f_0}=0,\qquad P(x)=A^2,\qquad E_0=A^2X_0,\qquad \media{P}=A^2 .
+\]
+\end{propiedad}
+\begin{demostracion}
+$\int_{\per{X_0}}e^{j\xi_0x}\dif x=0$ por el mismo cálculo del Teorema~\ref{teo:ortog-continua} (con $m=1$, $n=0$). La potencia
+instantánea es $\abs{f_0(x)}^2=A^2\abs{e^{j(\xi_0x+\phi_0)}}^2=A^2$, constante; integrando en un periodo, $E_0=A^2X_0$.
+\end{demostracion}
+Comparando con la sinusoide de la misma amplitud: la exponencial imaginaria tiene el doble de potencia media ($A^2$ frente a
+$A^2/2$), porque la sinusoide es la suma de dos exponenciales de amplitud $A/2$, cada una con potencia $A^2/4$. Que las potencias
+se sumen es consecuencia de la ortogonalidad de las dos exponenciales, como veremos enseguida.
+
+\subsection{Suma de sinusoides de la misma frecuencia: fasores}
+\begin{teorema}{Suma fasorial}{suma-fasorial}
+Sean $A_k\cos(\xi_0x+\phi_k)$, $k=1,\ldots,K$, sinusoides de la misma pulsación $\xi_0$ y fasores $\tilde F_k=A_ke^{j\phi_k}$. Entonces
+\[
+  \sum_{k=1}^KA_k\cos(\xi_0x+\phi_k)=A\cos(\xi_0x+\phi),\qquad Ae^{j\phi}=\tilde F=\sum_{k=1}^K\tilde F_k,
+\]
+siempre que $\tilde F\ne0$ (si $\tilde F=0$, la suma es idénticamente nula). La suma de sinusoides de igual frecuencia es otra
+sinusoide de esa frecuencia, cuyo fasor es la suma de los fasores.
+\end{teorema}
+\begin{demostracion}
+La parte real es lineal (para coeficientes reales) y aditiva, así que
+\[
+  \sum_kA_k\cos(\xi_0x+\phi_k)=\sum_k\Re\big\{\tilde F_ke^{j\xi_0x}\big\}=\Re\Big\{\Big(\sum_k\tilde F_k\Big)e^{j\xi_0x}\Big\}
+  =\Re\big\{Ae^{j\phi}e^{j\xi_0x}\big\}=A\cos(\xi_0x+\phi).
+\]
+\end{demostracion}
+En la práctica, la suma de fasores se hace en forma cartesiana (o gráficamente, sumando vectores en el plano complejo,
+\cref{fig:tema04-fasores}). La Propiedad~\ref{prop:amp-fase} es el caso particular de dos fasores, $a$ (el de $a\cos$) y $-jb$ (el de
+$b\sin=b\cos(\cdot-\pi/2)$).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=1.1, font=\small]
+  \draw[->] (-0.4,0) -- (3.4,0) node[right] {$\Re$};
+  \draw[->] (0,-1.3) -- (0,1.6) node[above] {$\Im$};
+  \draw[->, very thick, cdef] (0,0) -- (1.732,1) node[midway, above left] {$\tilde F_1$};
+  \draw[->, very thick, cprop] (1.732,1) -- (2.232,0.134) node[midway, right] {$\tilde F_2$};
+  \draw[->, dashed, cprop!50] (0,0) -- (0.5,-0.866) node[below] {$\tilde F_2$};
+  \draw[->, very thick, cteo] (0,0) -- (2.232,0.134) node[right] {$\tilde F=\tilde F_1+\tilde F_2$};
+\end{tikzpicture}
+\caption{Suma gráfica de los fasores $\tilde F_1=2e^{j\pi/6}$ y $\tilde F_2=e^{-j\pi/3}$ (Ejercicio~\ref{ej:tema04-07}).}
+\label{fig:tema04-fasores}
+\end{figure}
+
+\subsection{Armónicos y periodicidad de sumas}
+\begin{definicion}{Familia armónica}{armonicos}
+Dada una pulsación fundamental $\xi_0>0$ ($X_0=2\pi/\xi_0$), los \emph{armónicos} son las exponenciales imaginarias
+$\phi_m(x)=e^{jm\xi_0x}$, $m\in\Z$. El armónico $m$ tiene pulsación $m\xi_0$ y periodo fundamental $X_0/\abs m$ ($m\ne0$); todos son
+periódicos de periodo $X_0$, y el de orden $0$ es la constante $1$.
+\end{definicion}
+
+Por el Teorema~\ref{teo:ortog-continua}, los armónicos son ortogonales en cualquier intervalo de longitud $X_0$. De ahí se obtiene el
+cálculo de potencia de cualquier combinación de ellos.
+
+\begin{teorema}{Potencia media de una suma de armónicos}{potencia-armonicos}
+Sea $f_0(x)=\sum_{m=-M}^{M}c_m\,e^{jm\xi_0x}$ con $c_m\in\C$. Entonces
+\[
+  \media{f_0}=c_0,\qquad \media{P}=\frac1{X_0}\int_{\per{X_0}}\abs{f_0(x)}^2\dif x=\sum_{m=-M}^{M}\abs{c_m}^2 .
+\]
+\end{teorema}
+\begin{demostracion}
+Valor medio: integrando término a término, todos los armónicos con $m\ne0$ tienen integral nula sobre un periodo y queda
+$\frac1{X_0}c_0X_0=c_0$.
+Potencia: $\abs{f_0}^2=f_0f_0^*=\sum_m\sum_n c_mc_n^*e^{jm\xi_0x}e^{-jn\xi_0x}$. Integrando sobre un periodo, por el
+Teorema~\ref{teo:ortog-continua} solo sobreviven los términos con $m=n$, cada uno con integral $X_0$:
+$\int_{\per{X_0}}\abs{f_0}^2=X_0\sum_m\abs{c_m}^2$.
+\end{demostracion}
+Es la primera versión de la igualdad de Parseval (Tema~\ref{cap:tema06}). Escrito con sinusoides reales: si
+$f_0(x)=C+\sum_{k=1}^K A_k\cos(k\xi_0x+\phi_k)$, cada sinusoide aporta dos coeficientes de módulo $A_k/2$, luego
+\[
+  \media{P}=C^2+\sum_{k=1}^K\frac{A_k^2}{2}.
+\]
+La potencia de una suma de armónicos de frecuencias \emph{distintas} es la suma de las potencias: no hay términos cruzados. Esto no es
+cierto para dos sinusoides de la \emph{misma} frecuencia, cuya suma tiene una amplitud que depende del desfase.
+
+\paragraph{¿Cuándo es periódica una suma de exponenciales?}
+La familia armónica está formada por exponenciales cuyas pulsaciones son múltiplos enteros de una común. El resultado siguiente
+muestra que esa es exactamente la condición de periodicidad.
+
+\begin{teorema}{Periodicidad de una suma de dos exponenciales imaginarias}{periodicidad-suma}
+Sean $\xi_1,\xi_2\in\R$ distintas y no nulas, y $f(x)=c_1e^{j\xi_1x}+c_2e^{j\xi_2x}$ con $c_1,c_2\neq0$. Entonces $f$ es periódica si
+y solo si $\xi_1/\xi_2\in\Q$. En ese caso, si $\xi_1/\xi_2=p/q$ con $p,q$ enteros primos entre sí, $\xi_0=\xi_1/p=\xi_2/q$ es la mayor
+pulsación de la que ambas son múltiplos, y el periodo fundamental es $X_0=2\pi/\abs{\xi_0}$.
+\end{teorema}
+\begin{demostracion}
+\emph{Independencia lineal.} Si $a\,e^{j\xi_1x}+b\,e^{j\xi_2x}=0$ para todo $x$, multiplicando por $e^{-j\xi_2x}$ queda
+$a\,e^{j(\xi_1-\xi_2)x}=-b$ para todo $x$. El lado izquierdo, si $a\ne0$, es una función no constante (gira con pulsación
+$\xi_1-\xi_2\ne0$), mientras que el derecho es constante; luego $a=0$, y entonces $b=0$.
+
+\emph{Condición necesaria.} Si $T>0$ es un periodo, $f(x+T)-f(x)=c_1(e^{j\xi_1T}-1)e^{j\xi_1x}+c_2(e^{j\xi_2T}-1)e^{j\xi_2x}=0$
+para todo $x$. Por la independencia lineal, $c_1(e^{j\xi_1T}-1)=0$ y $c_2(e^{j\xi_2T}-1)=0$; como $c_1,c_2\ne0$, $\xi_1T=2\pi k$ y
+$\xi_2T=2\pi l$ con $k,l\in\Z\setminus\{0\}$. Dividiendo, $\xi_1/\xi_2=k/l\in\Q$.
+
+\emph{Condición suficiente y periodo fundamental.} Si $\xi_1/\xi_2=p/q$ irreducible, $\xi_0:=\xi_1/p=\xi_2/q$ y ambas exponenciales
+son armónicos de $\xi_0$, luego $X_0=2\pi/\abs{\xi_0}$ es un periodo. Por la parte anterior, cualquier periodo $T$ cumple
+$\xi_1T=2\pi k$, $\xi_2T=2\pi l$, es decir $p\xi_0T=2\pi k$ y $q\xi_0T=2\pi l$. Llamando $r=\abs{\xi_0}T/2\pi>0$, tenemos que $pr$ y
+$qr$ son enteros. Como $\operatorname{mcd}(p,q)=1$, existen enteros $\alpha,\beta$ con $\alpha p+\beta q=1$ (identidad de Bézout),
+de modo que $r=\alpha(pr)+\beta(qr)$ es entero, $r\ge1$ y $T\ge X_0$.
+\end{demostracion}
+El mismo razonamiento se extiende a sumas de más exponenciales y a sinusoides (que son sumas de dos exponenciales): la suma es
+periódica si y solo si todas las pulsaciones son múltiplos enteros de una común $\xi_0$, y el periodo fundamental es $2\pi/\xi_0$ con la
+mayor $\xi_0$ posible. Cuando las pulsaciones son enteras, $\xi_0$ es su máximo común divisor. Si los periodos son racionales, el
+periodo fundamental es habitualmente su mínimo común múltiplo.
+
+\begin{ejemplo}{Periodicidad de sumas}{periodicidad}
+\begin{itemize}
+  \item $\cos(2x)+\sin(3x)$: pulsaciones $2$ y $3$, $\xi_0=\operatorname{mcd}(2,3)=1$, periodo $2\pi$ (el mcm de los periodos $\pi$ y
+        $2\pi/3$).
+  \item $e^{j3x}+e^{j5x}$: $\xi_0=1$, periodo $2\pi$, aunque cada sumando tenga un periodo menor.
+  \item $\cos(x)+\sin(\sqrt2\,x)$: $1/\sqrt2\notin\Q$, no es periódica. Es un ejemplo de señal \emph{casi periódica}: se parece
+        mucho a sí misma tras ciertos desplazamientos, pero nunca se repite exactamente.
+\end{itemize}
+\end{ejemplo}
+
+% =====================================================================
+\section{Señales aperiódicas: exponenciales reales y complejas}
+\label{sec:tema04-aperiodicas}
+
+\subsection{Exponenciales reales}
+\begin{definicion}{Exponencial real}{exp-real}
+Una \emph{exponencial real} es $f(x)=A\,e^{ax}$ con $A,a\in\R$, $A\ne0$. Si $a\ne0$, su \emph{constante de tiempo} (o de espacio) es
+$\tau=1/\abs a$.
+\end{definicion}
+
+\begin{itemize}
+  \item $a>0$: \textbf{creciente}. Modela fenómenos explosivos (crecimiento de una población, interés compuesto, un sistema
+        inestable).
+  \item $a<0$: \textbf{decreciente}. Modela la descarga de un condensador, el decaimiento radiactivo o la atenuación de una onda
+        al penetrar en un medio con pérdidas.
+  \item $a=0$: la constante $A$.
+\end{itemize}
+
+\paragraph{Constante de tiempo.}
+En un intervalo de longitud $\tau$ la exponencial se multiplica (si $a>0$) o se divide (si $a<0$) por $e\approx2.72$:
+$f(x+\tau)=f(x)e^{\pm1}$. Por ejemplo, una exponencial decreciente cae al $36.8$\,\% de su valor inicial en $x=\tau$ y por debajo
+del $1$\,\% a partir de $x=\tau\ln100\approx4.6\tau$; por eso, en la práctica, se considera extinguida tras unas $5\tau$. Además, la
+tangente en $x=0$ corta al eje horizontal exactamente en $x=\tau$ (\cref{fig:tema04-expreal}): $f'(0)=-A/\tau$, y la recta
+$A-Ax/\tau$ se anula en $x=\tau$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=9cm, height=4.6cm, xmin=-2.6, xmax=6.5, ymin=-0.2, ymax=3.4, xlabel={$x$},
+  xtick={2,4}, xticklabels={$\tau$,$2\tau$}, ytick={1,0.3679}, yticklabels={$A$,$A/e$},
+  legend style={font=\scriptsize, at={(1,1)}, anchor=north east}]
+  \addplot[domain=-2.4:2.3, samples=80, cteo] {exp(x/2)}; \addlegendentry{$Ae^{x/\tau}$}
+  \addplot[domain=-2.4:6.2, samples=80] {exp(-x/2)}; \addlegendentry{$Ae^{-x/\tau}$}
+  \addplot[domain=-0.3:2.3, black!50, dashed, thin] {1-x/2};
+  \addplot[black!40, dotted, thin] coordinates {(2,0)(2,0.3679)(0,0.3679)};
+\end{axis}
+\end{tikzpicture}
+\caption{Exponenciales reales creciente y decreciente con la misma constante de tiempo ($\tau=2$). La tangente en el origen de la
+decreciente corta el eje en $x=\tau$.}
+\label{fig:tema04-expreal}
+\end{figure}
+
+\paragraph{Módulo y fase.}
+Si $A>0$, la señal es positiva: módulo $Ae^{ax}$ y fase $0$. Si $A<0$, módulo $\abs Ae^{ax}$ y fase constante $\pi$.
+
+\begin{propiedad}{Parámetros de una exponencial real}{param-real}
+Si $a\ne0$, la exponencial $Ae^{ax}$ tiene valor medio, energía y potencia media infinitos en $\R$. Si $a<0$, su energía en el
+semieje $[0,\infty)$ es finita:
+\[
+  \int_0^\infty A^2e^{2ax}\dif x=\frac{A^2}{2\abs a}=\frac{A^2\tau}{2}.
+\]
+\end{propiedad}
+\begin{demostracion}
+Sea $a>0$ y $A>0$ (los demás casos son análogos por simetría $x\to-x$ y cambio de signo). El valor medio en $[-b,b]$ es
+\[
+  \frac1{2b}\int_{-b}^bAe^{ax}\dif x=\frac{A(e^{ab}-e^{-ab})}{2ab}\xrightarrow[b\to\infty]{}\infty,
+\]
+porque la exponencial domina sobre el denominador lineal. La energía en $[-b,b]$ es $\frac{A^2}{2a}(e^{2ab}-e^{-2ab})\to\infty$, y la
+potencia media, que es esa energía dividida por $2b$, también diverge por la misma razón. Para el semieje con $a<0$:
+$\int_0^\infty A^2e^{2ax}\dif x=A^2\big[\frac{e^{2ax}}{2a}\big]_0^\infty=\frac{A^2}{-2a}$.
+\end{demostracion}
+Las exponenciales reales no tienen, por tanto, transformada de Fourier (ni siquiera en sentido de distribuciones, Tema~\ref{cap:tema07}).
+Sí la tienen sus versiones «truncadas» $Ae^{ax}u(x)$ con $a<0$, que estudiaremos en los Temas~\ref{cap:tema05} y~\ref{cap:tema07}.
+La transformada de Laplace (\cref{cap:anexo01}) permite tratar incluso las crecientes.
+
+\subsection{Exponenciales complejas}
+\begin{definicion}{Exponencial compleja}{exp-compleja}
+Una \emph{exponencial compleja} es
+\[
+  f(x)=F\,e^{s_0x},\qquad F=\abs F e^{j\phi_F}\in\C\setminus\{0\},\qquad s_0=\sigma_0+j\xi_0\in\C .
+\]
+Usando $e^{s_0x}=e^{\sigma_0x}e^{j\xi_0x}$,
+\[
+  f(x)=\abs F\,e^{\sigma_0x}\,e^{j(\xi_0x+\phi_F)} .
+\]
+\end{definicion}
+(En el libro de Gago-Ribas se escribe $s_0=s_0'+js_0''$; usamos $\sigma_0+j\xi_0$ por coherencia con la notación de Laplace del
+\cref{cap:anexo01}, donde $s=\sigma+j\xi$.)
+
+Todas las señales anteriores son casos particulares:
+\begin{itemize}
+  \item $s_0=j\xi_0$ ($\sigma_0=0$): exponencial imaginaria, con fasor $F$. Su parte real es una sinusoide.
+  \item $s_0=\sigma_0$ ($\xi_0=0$) y $F$ real: exponencial real.
+  \item $s_0=0$: constante.
+\end{itemize}
+
+\paragraph{Representaciones.}
+\[
+  \Re\{f(x)\}=\abs Fe^{\sigma_0x}\cos(\xi_0x+\phi_F),\qquad \Im\{f(x)\}=\abs Fe^{\sigma_0x}\sin(\xi_0x+\phi_F),
+\]
+\[
+  \abs{f(x)}=\abs Fe^{\sigma_0x},\qquad \arg f(x)=\xi_0x+\phi_F\pmod{2\pi}.
+\]
+Las partes real e imaginaria son sinusoides cuya amplitud varía exponencialmente: oscilan entre las \emph{envolventes}
+$\pm\abs Fe^{\sigma_0x}$ y las tocan donde el coseno (o el seno) vale $\pm1$. El módulo es la envolvente misma y la fase es lineal,
+como en la exponencial imaginaria. La señal no es periódica salvo que $\sigma_0=0$, pero sus ceros (los de la parte real) siguen
+estando separados exactamente $\pi/\abs{\xi_0}$: se habla de \emph{pseudoperiodo} $2\pi/\abs{\xi_0}$.
+
+El comportamiento cualitativo lo decide la parte real del exponente, $\sigma_0$ (\cref{fig:tema04-expcompleja}):
+\begin{itemize}
+  \item $\sigma_0>0$: oscilación \textbf{creciente}, cuya amplitud se multiplica por $e$ cada $1/\sigma_0$.
+  \item $\sigma_0=0$: oscilación \textbf{sostenida} (periódica).
+  \item $\sigma_0<0$: oscilación \textbf{amortiguada}, que se extingue en unas $5/\abs{\sigma_0}$ unidades. Es la respuesta de un
+        circuito RLC o de un sistema masa--muelle con rozamiento pequeño.
+\end{itemize}
+La parte imaginaria $\xi_0$ fija la rapidez de la oscilación y su signo el sentido de giro en el plano complejo. Si $\xi_0=0$, no hay
+oscilación.
+
+\begin{figure}[ht]
+\centering
+\pgfplotsset{env/.style={senal, width=5.6cm, height=3.8cm, xlabel={$x$}, xmin=0, xmax=6.4, ymin=-3.5, ymax=3.5, ytick={-1,1},
+  xtick={2,4,6}}}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[env, title={\small $\sigma_0=0.2>0$}]
+  \addplot[domain=0:6, samples=60, black!45, dashed] {exp(0.2*x)};
+  \addplot[domain=0:6, samples=60, black!45, dashed] {-exp(0.2*x)};
+  \addplot[domain=0:6, samples=300] {exp(0.2*x)*cos(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[env, title={\small $\sigma_0=0$}]
+  \addplot[domain=0:6, black!45, dashed] {1};
+  \addplot[domain=0:6, black!45, dashed] {-1};
+  \addplot[domain=0:6, samples=300] {cos(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[env, title={\small $\sigma_0=-0.5<0$}]
+  \addplot[domain=0:6, samples=60, black!45, dashed] {exp(-0.5*x)};
+  \addplot[domain=0:6, samples=60, black!45, dashed] {-exp(-0.5*x)};
+  \addplot[domain=0:6, samples=300] {exp(-0.5*x)*cos(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}}
+\caption{Parte real de $e^{s_0x}$ con $s_0=\sigma_0+j\pi$ para $x\ge0$, y sus envolventes $\pm e^{\sigma_0x}$ (trazo discontinuo).}
+\label{fig:tema04-expcompleja}
+\end{figure}
+
+\paragraph{El plano $s_0$.}
+Se puede resumir todo lo anterior situando $s_0$ en el plano complejo (\cref{fig:tema04-planos}): el semiplano izquierdo contiene las
+exponenciales amortiguadas, el derecho las crecientes, el eje imaginario las oscilaciones sostenidas y el eje real las exponenciales
+sin oscilación. Esta lectura del plano complejo es la que se usará para estudiar la estabilidad de los sistemas mediante la posición
+de los polos de la transformada de Laplace (\cref{cap:anexo01}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\scriptsize, scale=0.95]
+  \fill[cprop!10] (-3.4,-2.2) rectangle (0,2.2);
+  \fill[cteo!10] (0,-2.2) rectangle (3.4,2.2);
+  \draw[->] (-3.5,0) -- (3.7,0) node[right] {\small$\sigma_0=\Re\{s_0\}$};
+  \draw[->] (0,-2.3) -- (0,2.5) node[above] {\small$\xi_0=\Im\{s_0\}$};
+  \node[align=center] at (-2.1,1.6) {oscilación\\ amortiguada};
+  \node[align=center] at (2.1,1.6) {oscilación\\ creciente};
+  \node[align=center] at (-2.1,-1.6) {amortiguada\\ (giro horario)};
+  \node[align=center] at (2.1,-1.6) {creciente\\ (giro horario)};
+  \fill[cdef] (0,0.8) circle (1.6pt) node[right] {sostenida};
+  \fill[cdef] (0,-0.8) circle (1.6pt) node[right] {sostenida};
+  \fill[black] (-2,0) circle (1.6pt) node[below=1pt] {exp. decreciente};
+  \fill[black] (2,0) circle (1.6pt) node[below=1pt] {exp. creciente};
+  \fill[black] (0,0) circle (1.6pt) node[below right] {cte.};
+\end{tikzpicture}
+\caption{Comportamiento de $Fe^{s_0x}$ según la posición de $s_0$ en el plano complejo.}
+\label{fig:tema04-planos}
+\end{figure}
+
+\begin{propiedad}{Energía de una exponencial compleja amortiguada en un semieje}{energia-compleja}
+Si $\sigma_0<0$, $\displaystyle\int_0^\infty\abs{Fe^{s_0x}}^2\dif x=\frac{\abs F^2}{2\abs{\sigma_0}}$, independiente de $\xi_0$.
+\end{propiedad}
+\begin{demostracion}
+$\abs{Fe^{s_0x}}^2=\abs F^2e^{2\sigma_0x}$ y se aplica la Propiedad~\ref{prop:param-real} con $a=\sigma_0$, $A=\abs F$.
+\end{demostracion}
+Observe que la energía de la \emph{parte real} sí depende de $\xi_0$ y de $\phi_F$ (Ejercicio~\ref{ej:tema04-15}): es la mitad de la
+anterior más un término de interferencia que se hace pequeño cuando la oscilación es rápida frente al decaimiento
+($\abs{\xi_0}\gg\abs{\sigma_0}$).
+
+\subsection{Una sinusoide amortiguada por $1/x$: la función $\sinc$}
+\label{sec:tema04-sinc}
+Dividiendo una sinusoide por la variable se obtiene una señal aperiódica que aparecerá en todos los temas de Fourier y de muestreo,
+porque es la TF de un pulso rectangular (Tema~\ref{cap:tema07}). Conviene fijar desde ahora la convención del curso.
+
+\begin{definicion}{Función $\sinc$ (no normalizada)}{sinc-curso}
+\[
+  \destacar{\sinc(u)=\frac{\sin u}{u},\quad u\ne0,\qquad \sinc(0)=1}
+\]
+Es la convención \emph{no normalizada} del curso (la de Gago-Ribas y la del profesor). Algunos libros (por ejemplo, Oppenheim) usan la
+sinc \emph{normalizada} $\frac{\sin(\pi u)}{\pi u}$, que en nuestra notación es $\sinc(\pi u)$.
+\end{definicion}
+
+\begin{propiedad}{Propiedades de $\sinc$}{sinc-prop}
+\begin{enumerate}[label=(\arabic*)]
+  \item $\sinc$ es continua en $u=0$, real y par: $\sinc(-u)=\sinc(u)$.
+  \item Sus ceros son $u=k\pi$, $k\in\Z\setminus\{0\}$; en particular, $\sinc(Wx)$ ($W>0$) se anula en $x=k\pi/W$, $k\ne0$, y su
+        lóbulo principal ocupa $\abs x<\pi/W$.
+  \item $\abs{\sinc(u)}\le1$ y $\abs{\sinc(u)}\le1/\abs u$: oscila con pseudoperiodo $2\pi$ entre las envolventes $\pm1/\abs u$.
+\end{enumerate}
+\end{propiedad}
+\begin{demostracion}
+(1) Por el desarrollo de Taylor $\sin u=u-\frac{u^3}{6}+\cdots$, para $u\ne0$ es $\sinc(u)=1-\frac{u^2}{6}+\cdots\to1=\sinc(0)$
+cuando $u\to0$. Es cociente de dos funciones impares, luego par, y real porque lo son $\sin u$ y $u$.
+(2) Para $u\ne0$, $\sinc(u)=0\iff\sin u=0\iff u=k\pi$ con $k\ne0$ (en $u=0$ vale $1$). Con $u=Wx$, $x=k\pi/W$.
+(3) $\abs{\sin u}\le1$ da $\abs{\sinc(u)}\le1/\abs u$; y $\abs{\sin u}\le\abs u$ (la función $u-\sin u$ es nula en $0$ y tiene
+derivada $1-\cos u\ge0$, así que es $\ge0$ para $u\ge0$; para $u<0$ se usa la imparidad) da $\abs{\sinc(u)}\le1$.
+\end{demostracion}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=10cm, height=4.4cm, xmin=-13, xmax=13, ymin=-0.35, ymax=1.15, xlabel={$u$},
+  xtick={-12.566,-9.425,-6.283,-3.1416,3.1416,6.283,9.425,12.566},
+  xticklabels={$-4\pi$,$-3\pi$,$-2\pi$,$-\pi$,$\pi$,$2\pi$,$3\pi$,$4\pi$}, ytick={1}]
+  \addplot[domain=-13:13, samples=300, black!40, dashed, thin, restrict y to domain=-1.2:1.2] {1/abs(x)};
+  \addplot[domain=-13:13, samples=300, black!40, dashed, thin, restrict y to domain=-1.2:1.2] {-1/abs(x)};
+  \addplot[domain=-13:13, samples=300] {sin(deg(x))/x};
+\end{axis}
+\end{tikzpicture}
+\caption{$\sinc(u)=\sin u/u$ y sus envolventes $\pm1/\abs u$. Los ceros están en $u=k\pi$, $k\ne0$.}
+\label{fig:tema04-sinc}
+\end{figure}
+
+\begin{nota}[Clave de examen: leer $\sinc(Wx)$ como un paso bajo]
+El profesor escribe $\sinc(\pi x)$, $\sinc(6\pi x)$ o $\sinc(x)$ siempre con la convención $\sin u/u$: usar la normalizada
+desplaza todos los ceros y cortes y se penaliza. Además, al ver $\sinc(Wx)$ hay que reconocer al instante el filtro paso bajo
+ideal de corte $W$:
+\[
+  \sinc(Wx)\ \longleftrightarrow\ \frac{\pi}{W}\,\rect\Big(\frac{\xi}{2W}\Big)\qquad(W>0).
+\]
+Se comprueba directamente con la ecuación de síntesis del Tema~\ref{cap:tema07}:
+\[
+  \frac1{2\pi}\int_{-W}^{W}\frac{\pi}{W}e^{j\xi x}\dif\xi=\frac{1}{2W}\cdot\frac{e^{jWx}-e^{-jWx}}{jx}=\frac{\sin(Wx)}{Wx}=\sinc(Wx)
+\]
+(y en $x=0$ la integral vale $1$). Así, $h(x)=2\sinc(\pi x)$ es un paso bajo de corte $\pi$ y ganancia $2$, y
+$X_s\sinc(\pi x/X_s)$ es el reconstructor ideal de corte $\pi/X_s$ y ganancia $X_s$.
+\end{nota}
+
+% =====================================================================
+\section{Resumen de fórmulas}
+\label{sec:tema04-resumen}
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Señal & Periodo & $\media f$ & $P(x)$ & $\media P$ \\ \midrule
+$A\cos(\xi_0x+\phi_0)$ & $2\pi/\xi_0$ & $0$ & $\frac{A^2}2[1+\cos(2\xi_0x+2\phi_0)]$ & $A^2/2$ \\
+$Ae^{j(\xi_0x+\phi_0)}$ & $2\pi/\abs{\xi_0}$ & $0$ & $A^2$ & $A^2$ \\
+$\sum_m c_me^{jm\xi_0x}$ & $2\pi/\xi_0$ & $c_0$ & --- & $\sum_m\abs{c_m}^2$ \\
+$Ae^{ax}$, $a\ne0$ & --- & $\infty$ & $A^2e^{2ax}$ & $\infty$ \\
+$Fe^{(\sigma_0+j\xi_0)x}$ & solo si $\sigma_0=0$ & --- & $\abs F^2e^{2\sigma_0x}$ & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+Otras relaciones útiles:
+\begin{itemize}
+  \item Desplazamiento: $A\cos(\xi_0x+\phi_0)=A\cos(\xi_0(x-x_0))$ con $x_0=-\phi_0/\xi_0$.
+  \item Amplitud--fase: $a\cos(\xi_0x)+b\sin(\xi_0x)=A\cos(\xi_0x+\phi_0)$ con $Ae^{j\phi_0}=a-jb$.
+  \item Fasores: $A\cos(\xi_0x+\phi_0)=\Re\{\tilde Fe^{j\xi_0x}\}=\frac{\tilde F}{2}e^{j\xi_0x}+\frac{\tilde F^*}2e^{-j\xi_0x}$,
+        $\tilde F=Ae^{j\phi_0}$; la suma de sinusoides de igual frecuencia tiene por fasor la suma de los fasores.
+  \item Periodicidad de una suma: es periódica si y solo si todas las pulsaciones son múltiplos enteros de una común $\xi_0$;
+        entonces $X_0=2\pi/\xi_0$, con la mayor $\xi_0$ posible.
+  \item Exponencial real: constante de tiempo $\tau=1/\abs a$; extinción práctica en $5\tau$.
+  \item $\sinc(u)=\sin u/u$ (no normalizada), $\sinc(0)=1$, ceros en $u=k\pi$ ($k\ne0$);
+        $\sinc(Wx)\leftrightarrow\frac\pi W\rect(\frac{\xi}{2W})$.
+\end{itemize}
+
+% =====================================================================
+\section{Errores frecuentes}
+\label{sec:tema04-errores}
+\begin{itemize}
+  \item \textbf{Signo del desplazamiento.} $\cos(\xi_0x+\phi_0)$ con $\phi_0>0$ está adelantada (desplazada a la izquierda), no
+        retrasada. El desplazamiento es $x_0=-\phi_0/\xi_0$.
+  \item \textbf{Olvidar dividir la fase por la pulsación.} En $\cos(4\pi x-\pi/3)$ el retardo es $\frac{\pi/3}{4\pi}=\frac1{12}$, no
+        $\pi/3$.
+  \item \textbf{Potencia de la sinusoide.} La potencia media de $A\cos(\cdot)$ es $A^2/2$, no $A^2$; la de $Ae^{j(\cdot)}$ sí es $A^2$.
+  \item \textbf{Sumar potencias de sinusoides de la misma frecuencia.} Solo se suman las potencias de armónicos de frecuencias
+        distintas. Para la misma frecuencia, se suman los fasores y después se calcula la potencia.
+  \item \textbf{Periodo de una suma.} El periodo de $e^{j3x}+e^{j5x}$ no es el menor de los periodos ($2\pi/5$) sino $2\pi$.
+        Si el cociente de pulsaciones es irracional, la suma no es periódica.
+  \item \textbf{Fase de una señal real que cambia de signo.} No es $0$ en todas partes: vale $\pi$ donde la señal es negativa.
+  \item \textbf{Confundir la envolvente con la señal.} En $e^{\sigma_0x}\cos(\xi_0x)$ los máximos no están exactamente donde
+        $\cos=1$ (la envolvente también varía); la envolvente se toca en esos puntos, pero no es el máximo local.
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios}
+\label{sec:tema04-ejercicios}
+
+% ---------------------------------------------------------------- Básicos
+\begin{ejercicio}[Básico]{Original}
+\label{ej:tema04-01}
+Para $f_0(x)=3\cos(4\pi x-\pi/3)$, determine amplitud, pulsación, frecuencia, periodo, fase inicial y desplazamiento respecto de
+$3\cos(4\pi x)$. Calcule su valor medio, su energía por periodo y su potencia media.
+\end{ejercicio}
+\begin{solucion}
+$A=3$, $\xi_0=4\pi$, frecuencia $\xi_0/2\pi=2$, periodo $X_0=1/2$, fase inicial $\phi_0=-\pi/3$. El desplazamiento es
+$x_0=-\phi_0/\xi_0=\frac{\pi/3}{4\pi}=\frac1{12}$: $f_0(x)=3\cos\big(4\pi(x-\frac1{12})\big)$, retrasada $1/12$ respecto de
+$3\cos(4\pi x)$.
+Por la Propiedad~\ref{prop:param-sinusoide}: $\media{f_0}=0$, $E_0=\frac{A^2X_0}{2}=\frac{9\cdot\frac12}{2}=\frac94$ y $\media P=\frac92$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.25; Soliman, 1.1}
+\label{ej:tema04-02}
+Determine si son periódicas y, en su caso, el periodo fundamental: (a) $2\cos(3x+\pi/4)$; (b) $e^{j(2\pi x-1)}$;
+(c) $\cos^2(x-\pi/6)$; (d) $\cos(\pi x/5)$; (e) $\sin^2 x$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\xi_0=3$: periodo $2\pi/3$. La fase no influye.
+
+(b) $e^{j(2\pi x-1)}=e^{-j}e^{j2\pi x}$: exponencial imaginaria de pulsación $2\pi$ con fasor $e^{-j}$; periodo $1$.
+
+(c) $\cos^2(x-\pi/6)=\frac12+\frac12\cos(2x-\pi/3)$: constante más sinusoide de pulsación $2$; periodo $\pi$, la mitad del de
+$\cos(x-\pi/6)$.
+
+(d) $\xi_0=\pi/5$: periodo $10$.
+
+(e) $\sin^2x=\frac12-\frac12\cos2x$: periodo $\pi$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.9--1.10; Soliman, 1.5}
+\label{ej:tema04-03}
+Demuestre, usando la fórmula de Euler, que $e^{j\xi_0x}$ con $\xi_0\ne0$ es periódica de periodo fundamental $2\pi/\abs{\xi_0}$, y
+que $A\cos(\xi_0x+\phi_0)$ tiene el mismo periodo fundamental.
+\end{ejercicio}
+\begin{solucion}
+Para la exponencial, es el Teorema~\ref{teo:periodo-exp}: $T$ es periodo si y solo si $e^{j\xi_0T}=\cos(\xi_0T)+j\sin(\xi_0T)=1$, es decir
+$\xi_0T\in2\pi\Z$, y el menor $T>0$ es $2\pi/\abs{\xi_0}$.
+
+Para la sinusoide, $A\cos(\xi_0x+\phi_0)=\frac A2\big(e^{j\phi_0}e^{j\xi_0x}+e^{-j\phi_0}e^{-j\xi_0x}\big)$. Si $T$ es un periodo,
+$\frac A2e^{j\phi_0}(e^{j\xi_0T}-1)e^{j\xi_0x}+\frac A2e^{-j\phi_0}(e^{-j\xi_0T}-1)e^{-j\xi_0x}=0$ para todo $x$; como las dos
+exponenciales son linealmente independientes (demostración del Teorema~\ref{teo:periodicidad-suma}, con $\xi_1=\xi_0$, $\xi_2=-\xi_0$),
+$e^{j\xi_0T}=1$ y se concluye igual. Recíprocamente, $2\pi/\abs{\xi_0}$ es periodo de ambas exponenciales y por tanto de la suma.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.8}
+\label{ej:tema04-04}
+Exprese la parte real de cada señal en la forma $Ae^{-ax}\cos(\xi x+\phi)$ con $A>0$, $a,\xi\in\R$ y $-\pi<\phi\le\pi$:
+(a) $2j\,e^{j\pi/3}\cos(2x)$; (b) $e^{-x}\sin(3x+\pi)$; (c) $j\,e^{(-2+j50)x}$; (d) $-3$.
+\end{ejercicio}
+\begin{solucion}
+(a) $2je^{j\pi/3}=2e^{j\pi/2}e^{j\pi/3}=2e^{j5\pi/6}$, cuya parte real es $2\cos(5\pi/6)=-\sqrt3$. Como $\cos(2x)$ es real,
+$\Re\{\cdot\}=-\sqrt3\cos2x=\sqrt3\cos(2x+\pi)$: $A=\sqrt3$, $a=0$, $\xi=2$, $\phi=\pi$.
+
+(b) La señal ya es real. Con $\sin\theta=\cos(\theta-\pi/2)$: $e^{-x}\cos(3x+\pi/2)$; $A=1$, $a=1$, $\xi=3$, $\phi=\pi/2$.
+
+(c) $je^{(-2+j50)x}=e^{-2x}e^{j(50x+\pi/2)}$, de parte real $e^{-2x}\cos(50x+\pi/2)$; $A=1$, $a=2$, $\xi=50$, $\phi=\pi/2$.
+
+(d) $-3=3\cos(\pi)$: $A=3$, $a=0$, $\xi=0$, $\phi=\pi$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Oppenheim, 1.9}
+\label{ej:tema04-05}
+¿Son periódicas? En caso afirmativo, dé el periodo fundamental: (a) $2j\,e^{j8x}$; (b) $e^{(-1+j)x}$; (c) $e^{j3x}+e^{j5x}$.
+\end{ejercicio}
+\begin{solucion}
+(a) Exponencial imaginaria de pulsación $8$ (el factor $2j$ es el fasor): periodo $2\pi/8=\pi/4$.
+
+(b) Exponencial compleja con $\sigma_0=-1\ne0$: el módulo $e^{-x}$ es estrictamente decreciente, así que $\abs{f(x+T)}\ne\abs{f(x)}$
+para todo $T>0$. No es periódica.
+
+(c) Pulsaciones $3$ y $5$, cociente racional, $\xi_0=\operatorname{mcd}(3,5)=1$: periodo $2\pi$. Por ejemplo, $\pi$ no es periodo,
+porque $e^{j3\pi}=e^{j5\pi}=-1$ cambia el signo de la suma.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Original}
+\label{ej:tema04-06}
+Escriba $f_0(x)=3\cos x+4\sin x$ en la forma $A\cos(x+\phi_0)$. ¿Dónde alcanza su máximo?
+\end{ejercicio}
+\begin{solucion}
+Por la Propiedad~\ref{prop:amp-fase}, $Ae^{j\phi_0}=3-4j$: $A=5$ y $\phi_0=-\arctan(4/3)\approx-0.927$ (cuarto cuadrante, así que el
+arcotangente da directamente el ángulo). Luego $f_0(x)=5\cos\big(x-\arctan\frac43\big)$. Los máximos, de valor $5$, están en
+$x=\arctan\frac43+2\pi k\approx0.927+2\pi k$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Original}
+\label{ej:tema04-07}
+Exprese $f_0(x)=2\cos(x+\pi/6)+\cos(x-\pi/3)$ como una sola sinusoide.
+\end{ejercicio}
+\begin{solucion}
+Fasores: $\tilde F_1=2e^{j\pi/6}$ y $\tilde F_2=e^{-j\pi/3}$. Sus argumentos difieren en $\pi/6-(-\pi/3)=\pi/2$: son perpendiculares
+(\cref{fig:tema04-fasores}). Por Pitágoras, $\abs{\tilde F}=\sqrt{4+1}=\sqrt5$, y el fasor suma forma con $\tilde F_1$ un ángulo
+$\arctan(1/2)$ hacia $\tilde F_2$, es decir, hacia abajo. Por tanto
+\[
+  f_0(x)=\sqrt5\cos\!\big(x+\tfrac{\pi}{6}-\arctan\tfrac12\big)\approx2.236\cos(x+0.060).
+\]
+En cartesiana: $\tilde F_1=\sqrt3+j$, $\tilde F_2=\frac12-j\frac{\sqrt3}2$, $\tilde F=(\sqrt3+\frac12)+j(1-\frac{\sqrt3}2)\approx2.232+0.134j$,
+de módulo $\sqrt5$ y argumento $\approx0.060$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Original}
+\label{ej:tema04-08}
+Una señal $f(x)=5e^{-x/2}$, $x\ge0$, modela la tensión en la descarga de un condensador. Calcule (a) la constante de tiempo; (b) el
+valor en $x=\tau$; (c) el instante a partir del cual la tensión es inferior al $1$\,\% de la inicial; (d) el valor medio en
+$[0,\tau]$.
+\end{ejercicio}
+\begin{solucion}
+(a) $a=-1/2$, $\tau=2$. (b) $f(2)=5e^{-1}=5/e\approx1.84$. (c) $e^{-x/2}<0.01\iff x>2\ln100\approx9.21$, es decir, unas $4.6\tau$.
+(d) $\frac12\int_0^25e^{-x/2}\dif x=\frac12\cdot5\cdot2\,(1-e^{-1})=5(1-e^{-1})\approx3.16$.
+\end{solucion}
+
+% ---------------------------------------------------------------- Medios
+\begin{ejercicio}[Medio]{Hsu, 1.16 y 1.51}
+\label{ej:tema04-09}
+Determine si son periódicas y, en su caso, el periodo fundamental:
+(a) $\cos(2x)+\sin(3x)$; (b) $\cos x+\sin(\sqrt2\,x)$; (c) $e^{jx/3}\cos(x/2)$; (d) $\cos(\pi x/3)+\sin(\pi x/4)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Pulsaciones $2$ y $3$: $\xi_0=1$, periodo $2\pi$.
+
+(b) Cociente $1/\sqrt2$ irracional: no es periódica (Teorema~\ref{teo:periodicidad-suma}, aplicado a las cuatro exponenciales).
+
+(c) Por Euler, $e^{jx/3}\cos(x/2)=\frac12\big(e^{j5x/6}+e^{-jx/6}\big)$. Pulsaciones $5/6$ y $-1/6$, ambas múltiplos de $1/6$ y con
+cociente $-5$ (enteros primos entre sí): $\xi_0=1/6$, periodo $12\pi$. Comprobación: $6\pi$ no es periodo, porque
+$e^{j5\pi}=e^{-j\pi}=-1$ cambia el signo de los dos sumandos.
+
+(d) Periodos $6$ y $8$; pulsaciones $\pi/3=4\cdot\frac{\pi}{12}$ y $\pi/4=3\cdot\frac{\pi}{12}$: $\xi_0=\pi/12$ y periodo
+$24=\operatorname{mcm}(6,8)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema04-10}
+Sea $f_0(x)=2\cos(\xi_0x+\phi_1)+\cos(2\xi_0x+\phi_2)$, con $\phi_1,\phi_2$ arbitrarias.
+(a) Calcule su potencia media. (b) Repita para $g_0(x)=1+f_0(x)$ y calcule también $\media{g_0}$.
+(c) ¿Depende el resultado de las fases? ¿Y la potencia instantánea?
+\end{ejercicio}
+\begin{solucion}
+(a) Son armónicos distintos (pulsaciones $\xi_0$ y $2\xi_0$), así que por el Teorema~\ref{teo:potencia-armonicos}
+$\media P=\frac{2^2}2+\frac{1^2}2=\frac52$.
+
+(b) La componente continua $C=1$ es el armónico de orden $0$: $\media{g_0}=1$ y $\media P=1+\frac52=\frac72$.
+
+(c) La potencia media no depende de las fases. La instantánea sí: $\abs{f_0(x)}^2$ contiene términos cruzados
+$4\cos(\xi_0x+\phi_1)\cos(2\xi_0x+\phi_2)$, cuya forma depende de $\phi_1$ y $\phi_2$, aunque su media sea nula.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema04-11}
+Sea $f_0(x)=e^{j2x}+3e^{j5x}$. (a) Obtenga su periodo. (b) Calcule la potencia instantánea y su media. (c) ¿Entre qué valores
+oscila $\abs{f_0(x)}$?
+\end{ejercicio}
+\begin{solucion}
+(a) $\xi_0=\operatorname{mcd}(2,5)=1$, periodo $2\pi$.
+
+(b) Con la propiedad (5) del conjugado (Tema~\ref{cap:tema01}),
+\[
+  \abs{f_0}^2=1+9+2\Re\{e^{j2x}\cdot3e^{-j5x}\}=10+6\cos(3x).
+\]
+Su media es $10=1^2+3^2$, de acuerdo con el Teorema~\ref{teo:potencia-armonicos}.
+
+(c) $\abs{f_0}^2$ varía entre $4$ y $16$, luego $\abs{f_0}$ oscila entre $2$ y $4$: es la diferencia y la suma de los módulos de los dos
+fasores giratorios, que se alinean cuando $\cos3x=1$ y se oponen cuando $\cos3x=-1$. El módulo tiene periodo $2\pi/3$, más corto que
+el de la señal.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema04-12}
+Sea $f(x)=2e^{(-1+j4)x}$. Obtenga su parte real, su parte imaginaria, su módulo y su fase, dibuje la parte real con su envolvente para
+$x\ge0$ y localice los ceros de la parte real.
+\end{ejercicio}
+\begin{solucion}
+$F=2$, $\sigma_0=-1$, $\xi_0=4$. Entonces
+$\Re\{f\}=2e^{-x}\cos4x$, $\Im\{f\}=2e^{-x}\sin4x$, $\abs f=2e^{-x}$ y $\arg f=4x\pmod{2\pi}$.
+La parte real es una oscilación amortiguada entre las envolventes $\pm2e^{-x}$, de pseudoperiodo $2\pi/4=\pi/2$, que toca la
+envolvente en $x=k\pi/4$ y prácticamente se ha extinguido en $x\approx5$. Sus ceros son los del coseno: $4x=\frac\pi2+k\pi$, es decir
+$x=\frac\pi8+\frac{k\pi}4$, separados $\pi/4$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema04-13}
+Describa, sin hacer cálculos, el aspecto de la parte real de $Fe^{s_0x}$ en cada caso, indicando si es creciente, sostenida o
+amortiguada, si oscila y, si lo hace, su pseudoperiodo:
+(a) $s_0=-1$, $F=-2$; (b) $s_0=j2$, $F=1$; (c) $s_0=0.5+j\pi$, $F=j$; (d) $s_0=-0.2-j3$, $F=1+j$.
+\end{ejercicio}
+\begin{solucion}
+(a) Exponencial real decreciente, sin oscilación, negativa: $-2e^{-x}$ (módulo $2e^{-x}$, fase $\pi$). Constante de tiempo $1$.
+
+(b) Oscilación sostenida $\cos2x$, periódica de periodo $\pi$.
+
+(c) Oscilación creciente: $\Re\{je^{s_0x}\}=e^{0.5x}\cos(\pi x+\pi/2)=-e^{0.5x}\sin(\pi x)$; pseudoperiodo $2$, la amplitud se
+multiplica por $e$ cada $2$ unidades.
+
+(d) Oscilación amortiguada: $\sqrt2e^{-0.2x}\cos(-3x+\pi/4)=\sqrt2e^{-0.2x}\cos(3x-\pi/4)$; pseudoperiodo $2\pi/3$, extinción
+práctica en $5/0.2=25$ unidades. El signo de $\xi_0$ cambia el sentido de giro del fasor en el plano complejo, pero la parte real
+sigue siendo una sinusoide amortiguada.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Original}
+\label{ej:tema04-14}
+Demuestre que, si $\xi_0>0$ y $X_0=2\pi/\xi_0$, el producto de dos sinusoides $\cos(m\xi_0x)\cos(n\xi_0x)$ con $m,n\in\N$, $m\ne n$,
+tiene integral nula en un periodo $X_0$. ¿Qué vale la integral si $m=n\ge1$? Relacione el resultado con el Teorema~\ref{teo:potencia-armonicos}.
+\end{ejercicio}
+\begin{solucion}
+Por la identidad del producto de cosenos,
+$\cos(m\xi_0x)\cos(n\xi_0x)=\frac12\cos((m-n)\xi_0x)+\frac12\cos((m+n)\xi_0x)$. Si $m\ne n$, ambos sumandos son sinusoides de pulsación
+múltiplo no nulo de $\xi_0$, y su integral en un periodo $X_0$ es nula (completan un número entero de periodos). Si $m=n\ge1$, el primer
+sumando es la constante $\frac12$ y el segundo integra cero: la integral vale $X_0/2$. Es la versión real de la ortogonalidad de los
+armónicos, y explica por qué la potencia media de $\sum_kA_k\cos(k\xi_0x+\phi_k)$ es $\sum_kA_k^2/2$: al desarrollar el cuadrado, los
+productos cruzados de armónicos distintos tienen media nula.
+\end{solucion}
+
+% ---------------------------------------------------------------- Examen
+\begin{ejercicio}[Examen]{Original}
+\label{ej:tema04-15}
+Sea $g(x)=\Re\big\{(1+j)\,e^{(-\frac12+j\pi)x}\big\}$ para $x\ge0$.
+(a) Escriba $g$ en la forma $Ae^{-ax}\cos(\xi x+\phi)$.
+(b) Localice sus ceros.
+(c) Calcule su energía en $[0,\infty)$ y compárela con la de $(1+j)e^{(-\frac12+j\pi)x}$.
+\end{ejercicio}
+\begin{solucion}
+(a) $1+j=\sqrt2e^{j\pi/4}$, luego $(1+j)e^{(-\frac12+j\pi)x}=\sqrt2e^{-x/2}e^{j(\pi x+\pi/4)}$ y
+$g(x)=\sqrt2e^{-x/2}\cos(\pi x+\pi/4)$.
+
+(b) $\pi x+\pi/4=\pi/2+k\pi\iff x=\frac14+k$, $k=0,1,2,\ldots$
+
+(c) Usando $\cos^2\theta=\frac12(1+\cos2\theta)$ y $\cos(2\pi x+\pi/2)=-\sin(2\pi x)$:
+\[
+  E_g=\int_0^\infty2e^{-x}\cos^2(\pi x+\tfrac\pi4)\dif x=\int_0^\infty e^{-x}\dif x-\int_0^\infty e^{-x}\sin(2\pi x)\dif x .
+\]
+La primera integral vale $1$. La segunda, como en el Tema~\ref{cap:tema01}, es
+$\Im\big\{\int_0^\infty e^{(-1+j2\pi)x}\dif x\big\}=\Im\big\{\frac1{1-j2\pi}\big\}=\frac{2\pi}{1+4\pi^2}$. Por tanto
+\[
+  E_g=1-\frac{2\pi}{1+4\pi^2}\approx0.845 .
+\]
+La exponencial compleja tiene energía $\frac{\abs F^2}{2\abs{\sigma_0}}=\frac{2}{1}=2$ (Propiedad~\ref{prop:energia-compleja}). La parte real se
+lleva aproximadamente la mitad, $1$, corregida por el término de interferencia $-\frac{2\pi}{1+4\pi^2}\approx-0.155$, que se debe a que
+la oscilación no es mucho más rápida que el decaimiento ($\xi_0/\abs{\sigma_0}=2\pi$).
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Original}
+\label{ej:tema04-16}
+Sea $f_0(x)=e^{jx/3}\cos(x/2)$.
+(a) Exprésela como combinación de exponenciales imaginarias y obtenga su periodo fundamental.
+(b) Calcule su potencia media.
+(c) ¿Es periódica $\abs{f_0(x)}$? ¿Con qué periodo?
+\end{ejercicio}
+\begin{solucion}
+(a) Como en el Ejercicio~\ref{ej:tema04-09}(c), $f_0(x)=\frac12e^{j5x/6}+\frac12e^{-jx/6}$, de periodo fundamental $12\pi$
+($\xi_0=1/6$; los coeficientes son $c_5=c_{-1}=\frac12$).
+
+(b) $\media P=\abs{c_5}^2+\abs{c_{-1}}^2=\frac14+\frac14=\frac12$. Comprobación directa: $\abs{f_0}^2=\cos^2(x/2)$, de media $\frac12$.
+
+(c) $\abs{f_0(x)}=\abs{\cos(x/2)}$, que es periódica de periodo $2\pi$, seis veces menor que el de $f_0$: el factor $e^{jx/3}$ solo
+afecta a la fase.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Original}
+\label{ej:tema04-17}
+Sea $f_0(x)=(1-j)e^{-j2x}+\frac12+2j\,e^{jx}-e^{j3x}$.
+(a) Justifique que es periódica y dé su periodo. (b) Calcule su valor medio y su potencia media.
+(c) ¿Es real? Si no lo es, escriba la señal más sencilla que habría que sumarle para que $f_0+g$ sea real con el mismo valor medio.
+\end{ejercicio}
+\begin{solucion}
+(a) Pulsaciones $-2,0,1,3$, todas múltiplos de $\xi_0=1$: periodo $2\pi$.
+
+(b) $\media{f_0}=c_0=\frac12$. Por el Teorema~\ref{teo:potencia-armonicos},
+$\media P=\abs{1-j}^2+\frac14+\abs{2j}^2+\abs{-1}^2=2+\frac14+4+1=\frac{29}4=7.25$.
+
+(c) Una suma de armónicos es real si y solo si $c_{-m}=c_m^*$ para todo $m$ (hermiticidad de los coeficientes): así cada pareja
+$c_me^{jm\xi_0x}+c_m^*e^{-jm\xi_0x}=2\Re\{c_me^{jm\xi_0x}\}$ es real, y la condición es necesaria por la independencia lineal de los
+armónicos. Aquí $c_{-2}=1-j$ pero $c_2=0$, $c_1=2j$ pero $c_{-1}=0$, $c_3=-1$ pero $c_{-3}=0$: no es real. Basta añadir
+\[
+  g(x)=(1+j)e^{j2x}-2j\,e^{-jx}-e^{-j3x},
+\]
+que no cambia el valor medio, y entonces
+$f_0+g=\frac12+2\Re\{(1-j)e^{-j2x}\}+2\Re\{2je^{jx}\}-2\cos3x=\frac12+2\cos2x-2\sin2x-4\sin x-2\cos3x$.
+\end{solucion}

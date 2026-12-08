@@ -1,0 +1,219 @@
+% =====================================================================
+% contenido.tex — Capítulo de MUESTRA, idéntico en los 5 estilos.
+% Solo sirve para comparar la estética; no forma parte del libro.
+% =====================================================================
+\chapter{Transformada de Fourier en variable continua}
+\label{cap:muestra}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Pasar de la serie de Fourier de una señal periódica a la transformada de Fourier de una señal aperiódica.
+  \item Calcular transformadas de las señales básicas ($\rect$, $\tri$, exponenciales) y manejar sus propiedades.
+  \item Interpretar la energía de una señal en el dominio de la frecuencia mediante el teorema de Parseval.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{De la serie a la transformada}
+\label{sec:muestra-intro}
+
+Una señal periódica $f_0(x)\in\mathcal P(X_0)$ se descompone en armónicos separados $\xi_0=2\pi/X_0$. Si hacemos crecer el periodo, $X_0\to\infty$, los armónicos se juntan, el espectro discreto $a(m)$ se convierte en una función continua de la frecuencia y la suma de la síntesis pasa a ser una integral. Ese límite motiva la siguiente definición.
+
+\begin{definicion}{Transformada de Fourier en VC}{tf}
+Dada $f\in\Ldos(-\infty,\infty)$, su \emph{transformada de Fourier} es
+\begin{equation}
+  F(\xi)=\TF\{f(x)\}=\int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x ,
+  \label{eq:muestra-analisis}
+\end{equation}
+y la señal se recupera con la \emph{ecuación de síntesis}
+\begin{equation}
+  f(x)=\ITF\{F(\xi)\}=\frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)\,e^{j\xi x}\dif\xi .
+  \label{eq:muestra-sintesis}
+\end{equation}
+\end{definicion}
+
+\begin{nota}[Convenio del curso]
+El factor $1/2\pi$ va en la síntesis~\eqref{eq:muestra-sintesis} y la función sinc \textbf{no está normalizada}: $\sinc(u)=\sin u/u$. Si un libro usa $\sin(\pi u)/(\pi u)$, hay que reescribir el resultado.
+\end{nota}
+
+\begin{ejemplo}{Pulso rectangular}{pulso}
+Sea $f(x)=\rect(x/\Delta)$, de anchura $\Delta$ y altura unidad. Aplicando~\eqref{eq:muestra-analisis},
+\[
+  F(\xi)=\int_{-\Delta/2}^{\Delta/2} e^{-j\xi x}\dif x
+        =\frac{e^{j\xi\Delta/2}-e^{-j\xi\Delta/2}}{j\xi}
+        =\frac{2\sin(\xi\Delta/2)}{\xi}
+        =\Delta\,\sinc\!\left(\frac{\xi\Delta}{2}\right).
+\]
+Los ceros del espectro están en $\xi=2\pi k/\Delta$, $k\neq0$: cuanto más estrecho es el pulso, más ancho es su espectro (\cref{fig:muestra-pulso}).
+\end{ejemplo}
+
+Es uno de los pares que más se usan en el resto del curso:
+\[
+  \destacar{\rect\!\left(\frac{x}{\Delta}\right)\;\longleftrightarrow\;\Delta\,\sinc\!\left(\frac{\xi\Delta}{2}\right)}
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, xmin=-1.6, xmax=1.6, ymin=-0.25, ymax=1.35,
+  xlabel={$x$}, ylabel={$\rect(x/\Delta)$}, xtick={-0.5,0.5}, xticklabels={$-\frac{\Delta}{2}$,$\frac{\Delta}{2}$}, ytick={1}]
+  \addplot+[const plot, very thick] coordinates {(-1.5,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (1.5,0)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[senal, width=7cm, xmin=-22, xmax=22, ymin=-0.35, ymax=1.3,
+  xlabel={$\xi$}, ylabel={$F(\xi)$}, xtick={-12.566,-6.283,6.283,12.566},
+  xticklabels={$-\frac{4\pi}{\Delta}$,$-\frac{2\pi}{\Delta}$,$\frac{2\pi}{\Delta}$,$\frac{4\pi}{\Delta}$}, ytick={1}, yticklabels={$\Delta$}]
+  \addplot+[domain=-21:21, samples=301, very thick] {(abs(x)<1e-6) ? 1 : sin(deg(x/2))/(x/2)};
+  \addplot+[domain=-21:21, samples=301] {abs((abs(x)<1e-6) ? 1 : sin(deg(x/2))/(x/2))};
+\end{axis}
+\end{tikzpicture}
+\caption{Pulso rectangular ($\Delta=1$) y su transformada $\Delta\sinc(\xi\Delta/2)$; en trazo discontinuo, el módulo $\abs{F(\xi)}$.}
+\label{fig:muestra-pulso}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Propiedades y teorema de Parseval}
+
+\begin{propiedad}{Desplazamiento en $x$}{desp}
+Si $f(x)\leftrightarrow F(\xi)$, entonces $f(x-x_0)\leftrightarrow e^{-j\xi x_0}F(\xi)$ para todo $x_0\in\R$.
+\end{propiedad}
+
+\begin{demostracion}
+Con el cambio $u=x-x_0$, $\dif x=\dif u$:
+\[
+  \int_{-\infty}^{\infty} f(x-x_0)\,e^{-j\xi x}\dif x
+  =\int_{-\infty}^{\infty} f(u)\,e^{-j\xi (u+x_0)}\dif u
+  =e^{-j\xi x_0}\,F(\xi).
+\]
+\end{demostracion}
+
+\begin{teorema}{Parseval}{parseval}
+Si $f\in\Ldos(-\infty,\infty)$ y $F(\xi)=\TF\{f(x)\}$, su energía se puede calcular en cualquiera de los dos dominios:
+\[
+  E_f=\int_{-\infty}^{\infty}\abs{f(x)}^2\dif x=\frac{1}{2\pi}\int_{-\infty}^{\infty}\abs{F(\xi)}^2\dif\xi .
+\]
+\end{teorema}
+
+\begin{demostracion}
+Escribimos $\abs{f}^2=f\,f^*$ y sustituimos $f^*$ por el conjugado de la síntesis~\eqref{eq:muestra-sintesis}:
+\[
+  \int f(x)\left[\frac{1}{2\pi}\int F^*(\xi)e^{-j\xi x}\dif\xi\right]\dif x
+  =\frac{1}{2\pi}\int F^*(\xi)\underbrace{\left[\int f(x)e^{-j\xi x}\dif x\right]}_{F(\xi)}\dif\xi
+  =\frac{1}{2\pi}\int\abs{F(\xi)}^2\dif\xi ,
+\]
+donde el intercambio del orden de integración está justificado para $f\in\Ldos$.
+\end{demostracion}
+
+La \cref{fig:muestra-exp} compara el módulo del espectro de $e^{-ax}u(x)$, que es $\abs{F(\xi)}=1/\sqrt{a^2+\xi^2}$, para tres valores de $a$: cuanto más rápido decae la señal, más plano y extendido es su espectro.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=6cm, xmin=-0.3, xmax=3.3, ymin=-0.1, ymax=1.25, xlabel={$x$}, ylabel={$e^{-ax}u(x)$}, ytick={1}]
+  \addplot+[domain=0:3.2, samples=100] {exp(-x)};
+  \addplot+[domain=0:3.2, samples=100] {exp(-2*x)};
+  \addplot+[domain=0:3.2, samples=100] {exp(-4*x)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.6cm, xmin=-10.5, xmax=10.5, ymin=-0.1, ymax=1.25, xlabel={$\xi$}, ylabel={$\abs{F(\xi)}$}, ytick={1}, legend pos=north east]
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(1+x^2)};
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(4+x^2)};
+  \addplot+[domain=-10:10, samples=200] {1/sqrt(16+x^2)};
+  \legend{$a=1$, $a=2$, $a=4$}
+\end{axis}
+\end{tikzpicture}
+\caption{Exponenciales causales para $a=1,2,4$ y el módulo de sus transformadas.}
+\label{fig:muestra-exp}
+\end{figure}
+
+Un sistema lineal e invariante (SLI) actúa en frecuencia como un simple producto, lo que resume el diagrama de bloques de la \cref{fig:muestra-bloques}:
+\[
+  \destacar{g(x)=f(x)\conv h(x)\quad\longleftrightarrow\quad G(\xi)=H(\xi)\,F(\xi)}
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex, node distance=2.2cm,
+  bloque/.style={draw=cacento, very thick, fill=cacento!8, rounded corners=2pt, minimum width=2.2cm, minimum height=1cm}]
+  \node (in) {$f(x)$};
+  \node[bloque, right=of in] (h) {$h(x)\;\leftrightarrow\;H(\xi)$};
+  \node[right=of h] (out) {$g(x)=f\conv h$};
+  \draw[->, thick] (in) -- (h);
+  \draw[->, thick] (h) -- (out);
+  \node[below=0.15cm of in, font=\footnotesize, black!60] {$F(\xi)$};
+  \node[below=0.15cm of out, font=\footnotesize, black!60] {$G(\xi)=H(\xi)F(\xi)$};
+\end{tikzpicture}
+\caption{Un SLI: convolución en $x$, producto en $\xi$.}
+\label{fig:muestra-bloques}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Pares de transformadas básicas ($a>0$, $\Delta>0$).}
+\label{tab:muestra-pares}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Señal} $f(x)$ & \textbf{Transformada} $F(\xi)$ & \textbf{Observaciones} \\
+\midrule
+$\delta(x)$ & $1$ & Espectro plano \\
+$e^{-ax}u(x)$ & $\dfrac{1}{a+j\xi}$ & Causal \\
+$e^{-a\abs{x}}$ & $\dfrac{2a}{a^2+\xi^2}$ & Real y par \\
+$\rect(x/\Delta)$ & $\Delta\sinc(\xi\Delta/2)$ & \cref{ex:pulso} \\
+$\tri(x/\Delta)$ & $\tfrac{\Delta}{2}\sinc^2(\xi\Delta/4)$ & $\tri=\rect\conv\rect$ \\
+$e^{j\xi_0x}$ & $2\pi\,\delta(\xi-\xi_0)$ & Distribución \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{ejemplo}{Un vistazo a variable discreta}{vd}
+La secuencia $x(n)=(1/2)^n u(n)$ decae más deprisa que $(0.8)^n u(n)$ (desplazada ligeramente en la figura para distinguirlas) y tiene $X(\Omega)=\sum_{n\ge0}(\tfrac12e^{-j\Omega})^n=\dfrac{1}{1-\tfrac12e^{-j\Omega}}\in\mathcal P(2\pi)$.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[discreta, width=7.5cm, height=3.8cm, legend pos=north east, xmin=-3.5, xmax=8.5, ymin=-0.15, ymax=1.25,
+  xlabel={$n$}, ylabel={$x(n)$}, xtick={-3,...,8}, ytick={0.5,1}]
+  \addplot coordinates {(-3,0) (-2,0) (-1,0) (0,1) (1,0.5) (2,0.25) (3,0.125) (4,0.0625) (5,0.03125) (6,0.015625) (7,0.0078) (8,0.0039)};
+  \addplot coordinates {(-2.8,0) (-1.8,0) (-0.8,0) (0.2,1) (1.2,0.8) (2.2,0.64) (3.2,0.512) (4.2,0.41) (5.2,0.328) (6.2,0.262) (7.2,0.21) (8.2,0.168)};
+  \legend{$(1/2)^n u(n)$, $(0.8)^n u(n)$}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejemplo}
+
+% ---------------------------------------------------------------------
+\section{Ejercicios}
+
+\begin{ejercicio}[Básico]{Hsu, 5.10}
+Calcula la transformada de Fourier de $f(x)=e^{-3x}u(x-1)$.
+\end{ejercicio}
+\begin{solucion}
+Reescribimos $f(x)=e^{-3}\,e^{-3(x-1)}u(x-1)$, que es $e^{-3}$ veces la señal $e^{-3x}u(x)$ desplazada una unidad. Por la tabla y la \cref{prop:desp},
+\[
+  F(\xi)=e^{-3}\,\frac{e^{-j\xi}}{3+j\xi}.
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Oppenheim, 4.21}
+Usa el teorema de Parseval para calcular $\displaystyle\int_{-\infty}^{\infty}\frac{\sin^2x}{x^2}\dif x$.
+\end{ejercicio}
+\begin{solucion}
+Por dualidad con el \cref{ex:pulso} ($\Delta=2$): $\sinc(x)\leftrightarrow\pi\,\rect(\xi/2)$. Aplicando el \cref{teo:parseval},
+\[
+  \int_{-\infty}^{\infty}\sinc^2(x)\dif x=\frac{1}{2\pi}\int_{-1}^{1}\pi^2\dif\xi=\frac{2\pi^2}{2\pi}=\pi .
+\]
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T6, Ej. 7}
+Sea $g(x)=\rect(x)\conv\rect(x)$.
+\begin{enumerate}[label=\alph*)]
+  \item Obtén $g(x)$ en el dominio de $x$ y dibújala.
+  \item Calcula $G(\xi)$ de dos formas: directamente y por la propiedad de convolución.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\textbf{a)} El solapamiento de dos pulsos de anchura $1$ crece linealmente de $0$ a $1$ y decrece de forma simétrica, luego $g(x)=\tri(x/2)$ (base $2$, altura $1$).
+
+\textbf{b)} Por la propiedad de convolución, $G(\xi)=\left[\sinc(\xi/2)\right]^2=\sinc^2(\xi/2)$, que coincide con la fila de $\tri$ de la \cref{tab:muestra-pares} para $\Delta=2$.
+\end{solucion}

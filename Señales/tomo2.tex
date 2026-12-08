@@ -1,0 +1,69 @@
+% =====================================================================
+% tomo2.tex — Libro Maestro de Señales y Sistemas (Tomo II de II)
+% Contenido: Formulario + Partes III–IV (Temas 8–11) + Anexos A, B y C
+% Licencia: Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)
+%
+% Compilación:
+%   latexmk -pdf -interaction=nonstopmode -outdir=build -jobname=SyS-Tomo2 tomo2.tex
+% =====================================================================
+\documentclass[10pt,a4paper,twoside,openright]{book}
+
+\usepackage{xr-hyper}
+\input{preambulo}
+\input{src/portada}
+
+\IfFileExists{build/SyS-Tomo1.aux}{%
+  \externaldocument{build/SyS-Tomo1}[SyS-Tomo1.pdf]%
+}{}
+
+\hypersetup{
+  pdftitle={Señales y Sistemas — Tomo II: Variable Discreta, Muestreo, Anexos y Exámenes},
+  pdfauthor={Grado en Ciencia e Ingeniería de Datos}
+}
+
+\begin{document}
+\frontmatter
+\portadatomoII
+
+% Página de créditos y licencia
+\thispagestyle{empty}
+\vspace*{\fill}
+\noindent\small
+\textbf{Señales y Sistemas — Tomo II de II}\\
+\emph{Variable discreta, muestreo y conversores, transformadas de Laplace y~Z y exámenes resueltos paso a paso.}\\[0.6em]
+El Tomo~I (\texttt{SyS-Tomo1.pdf}) contiene el formulario oficial, la Parte~I (Temas~1--3) y la Parte~II completa
+(Variable continua, Temas~4--7). La numeración de partes y capítulos continúa de forma correlativa; las
+referencias cruzadas a los Temas~1--7 remiten a la numeración y paginación del Tomo~I.
+
+\medskip\noindent
+Este documento se distribuye bajo la licencia
+\emph{Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional} (CC BY-SA 4.0).
+Puede copiarse, redistribuirse y adaptarse para cualquier fin, siempre que se reconozca la autoría
+y las obras derivadas se compartan con la misma licencia.
+
+\medskip\noindent
+La teoría y las soluciones son de redacción propia. Los ejercicios basados en libros de texto
+están reformulados e indican su procedencia entre corchetes; las figuras se generan con código.
+\clearpage
+
+\tableofcontents
+\input{src/formulario}
+
+\mainmatter
+\setcounter{part}{2}
+\part{Variable discreta}
+\setcounter{chapter}{7}
+\input{src/tema08}
+\input{src/tema09}
+\input{src/tema10}
+
+\part{Relación entre variable continua y discreta}
+\input{src/tema11}
+
+\appendix
+\input{src/anexo01_laplace}
+\input{src/anexo02_z}
+\input{src/apendice_examenes}
+
+\contraportadatomoII
+\end{document}

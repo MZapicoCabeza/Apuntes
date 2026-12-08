@@ -1,0 +1,1067 @@
+% =====================================================================
+% Seguridad/src/tema01.tex — Capítulo 1
+% Fundamentos de Seguridad, SGSI, Estándares ISO 27000 y Políticas
+% Fuentes: apuntes/Tema1-1.pdf, Tema1-2.pdf, Tema1-3.pdf
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Fundamentos de Seguridad, SGSI, Normativa ISO 27000 y Políticas}
+\label{cap:tema01}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Analizar las tres dimensiones esenciales de la seguridad de la información (\textbf{Confidencialidad, Integridad y Disponibilidad}, \CIA) y clasificar amenazas según su efecto sobre el sistema (revelación, engaño, interrupción y usurpación).
+  \item Comprender la arquitectura integral de un \textbf{Sistema de Gestión de la Seguridad de la Información (\SGSI)}: sus cuatro pilares, los trece servicios de seguridad que articula, el principio de \textbf{defensa en profundidad} y la escala de \textbf{cuatro niveles de madurez}.
+  \item Distinguir entre gestión técnica (\SGSI) y \textbf{gobernanza de la seguridad}, situando correctamente el papel de la familia \textbf{ISO/IEC 27000} frente a marcos complementarios como \textbf{COBIT} e \textbf{ITIL} bajo el ciclo de mejora continua \textbf{PDCA}.
+  \item Diseñar y auditar documentos normativos diferenciando sin ambigüedad entre \textbf{política, norma (estándar), directriz (pauta) y procedimiento}, aplicando la estructura formal de ocho cláusulas de \textbf{ISO/IEC 27003}.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=7mm and 9mm]
+  \node[nodoclave, text width=42mm] (cia) {1. Núcleo \CIA{} y Amenazas\\{\scriptsize\mdseries Confidencialidad · Integridad · Disponibilidad}};
+  \node[nodoconcepto, text width=42mm, right=of cia] (sgsi) {2. Arquitectura del \SGSI\\{\scriptsize\mdseries Servicios · Defensa en profundidad · Madurez}};
+  \node[nodoconcepto, text width=42mm, below=of cia] (iso) {3. Gobernanza y Estándares\\{\scriptsize\mdseries ISO 27001 (PDCA) · COBIT · ITIL}};
+  \node[nodoclave, text width=42mm, below=of sgsi] (pol) {4. Marco de Políticas\\{\scriptsize\mdseries Política $\to$ Norma $\to$ Directriz $\to$ Proced.}};
+  \draw[flechaconcepto] (cia) -- (sgsi);
+  \draw[flechaconcepto] (sgsi) -- (iso);
+  \draw[flechaconcepto] (iso) -- (pol);
+  \draw[flechaconcepto, dashed] (pol.north) -- node[right, font=\scriptsize\color{gris}]{aplica controles} (sgsi.south);
+\end{tikzpicture}
+\caption{Recorrido conceptual del Capítulo~1: desde las propiedades que deseamos preservar en la información hasta la arquitectura documental y organizativa que las hace exigibles y auditables.}
+\label{fig:t01-mapa}
+\end{figure}
+
+% =====================================================================
+\section{Seguridad de la Información, Dimensiones CIA y Amenazas}
+\label{sec:t01-cia}
+
+Proteger un sistema de información no consiste únicamente en desplegar cortafuegos o cifrar discos; implica articular barreras técnicas, organizativas y legales que impidan ejecutar acciones no autorizadas sobre los recursos de una entidad. Desde un punto de vista operativo, una acción hostil o indebida sobre un sistema informático persigue habitualmente tres efectos dañinos: \textbf{extraer o leer datos sin permiso}, \textbf{degradar las prestaciones del sistema} o \textbf{bloquear el trabajo de los usuarios legítimos}. Junto a esta defensa frente a intrusiones, cualquier planteamiento profesional de la seguridad debe integrar cinco exigencias transversales: la adecuación estricta al marco jurídico del sector, la regulación del acceso a servicios y datos, la custodia especial de activos amparados por ley (como obras sujetas a propiedad intelectual o ficheros con datos personales), la atribución fidedigna de autoría en mensajes o documentos y la trazabilidad mediante registros de uso.
+
+\begin{definicion}{Seguridad de la Información (enfoque ISO/IEC 27001)}{seguridad-cia}
+  La \textbf{seguridad de la información} consiste en la preservación sostenida de tres propiedades nucleares sobre los activos de información de una organización —conocidas internacionalmente por el acrónimo inglés \textbf{CIA} (\emph{Confidentiality, Integrity, Availability})—: \textbf{confidencialidad}, \textbf{integridad} y \textbf{disponibilidad}. El peso relativo asignado a cada dimensión no es universal, sino que depende de la misión y del perfil de riesgo de cada entidad.
+\end{definicion}
+
+\subsection{Análisis profundo de las tres dimensiones CIA}
+
+\begin{enumerate}
+  \item \textbf{Confidencialidad (\emph{Confidentiality} -- ocultación):} Consiste en garantizar que tanto los datos como los demás recursos del sistema permanezcan ocultos frente a cualquier sujeto, proceso o entidad que carezca de autorización expresa. Su origen histórico está ligado a dos esferas clásicas: el ámbito estatal o militar (protección de secretos estratégicos y de la privacidad ciudadana) y el tejido industrial (resguardo de patentes, fórmulas o diseños frente a competidores).
+  \begin{itemize}
+    \item \emph{Principio de necesidad de saber (\emph{Need to Know}):} Regla de mínimo acceso aplicada con rigor en administraciones civiles y cuerpos militares, según la cual un empleado autenticado solo debe poder consultar aquella fracción exacta de información imprescindible para desempeñar su función asignada, y ninguna otra.
+    \item \emph{Ocultación de la propia existencia:} La confidencialidad no protege únicamente el contenido de un fichero; en numerosos escenarios, revelar el mero hecho de que cierto conjunto de datos o cierta investigación existe resulta aún más crítico y revelador que su detalle interno.
+    \item \emph{Controles habituales:} Autenticación robusta en terminales, políticas de control de acceso lógico y cifrado criptográfico tanto en almacenamiento como en tránsito.
+  \end{itemize}
+
+  \item \textbf{Integridad (\emph{Integrity} -- confiabilidad y ausencia de alteración):} Asegura que la información no ha sufrido modificaciones, inserciones ni borrados no autorizados, fundamentando su \textbf{confiabilidad} (\emph{trustworthiness}, entendida como veracidad, fiabilidad y carácter fidedigno). Conviene desdoblar esta dimensión en dos facetas complementarias:
+  \begin{itemize}
+    \item \emph{Integridad de los datos:} Inalterabilidad del contenido intrínseco del mensaje o archivo.
+    \item \emph{Integridad del origen:} Certeza acerca de la fuente real de la que procede la información, factor determinante para otorgarle credibilidad (un dato exacto atribuido a una fuente impostora destruye la confianza del sistema).
+  \end{itemize}
+  A diferencia de la confidencialidad —que si se pierde no puede deshacerse—, la defensa de la integridad se articula combinando dos familias de mecanismos:
+  \begin{itemize}
+    \item \emph{Mecanismos de prevención:} Actúan antes o durante la operación para bloquear tanto los intentos de modificación ejecutados por sujetos no autorizados como las alteraciones realizadas \emph{de manera no autorizada} por usuarios que sí tenían acceso legítimo al sistema.
+    \item \emph{Mecanismos de detección:} No impiden el cambio en el instante en que ocurre, sino que auditan el rastro de eventos o verifican invariantes matemáticos sobre los propios datos (por ejemplo, resúmenes criptográficos) para alertar a posteriori de que el activo ha dejado de ser fiable.
+  \end{itemize}
+
+  \item \textbf{Disponibilidad (\emph{Availability} -- operatividad cuando se requiere):} Representa la probabilidad y garantía de que tanto la información como los servicios informáticos puedan ser utilizados con normalidad por sus usuarios autorizados en el momento preciso en que los necesiten. Todo sistema se dimensiona asumiendo un patrón estadístico de carga esperado; mientras la demanda permanezca dentro de esa envolvente de diseño, el servicio responde. En seguridad informática nos preocupa específicamente la pérdida deliberada de disponibilidad provocada cuando un adversario fuerza al sistema fuera de sus hipótesis de diseño, siendo el caso paradigmático el \textbf{ataque de denegación de servicio} (\emph{Denial of Service}, \textbf{DoS}, o su variante distribuida \textbf{DDoS}), que inunda el servidor con tráfico espurio hasta agotar su CPU, memoria o ancho de banda. El reto técnico fundamental de proteger la disponibilidad radica en distinguir en tiempo real un pico legítimo y extraordinario de usuarios reales frente a una avalancha maliciosa deliberada.
+\end{enumerate}
+
+\begin{trampatest}[Integridad: dos caras y dos tipos de abuso]
+  En preguntas de opción múltiple son frecuentes dos trampas sobre la \textbf{integridad}:
+  \begin{enumerate}
+    \item Reducirla solo a «que no cambien los bits del fichero» olvidando la \textbf{integridad de origen} (autenticidad de la fuente).
+    \item Olvidar que los controles preventivos de integridad deben frenar no solo a intrusos externos (\emph{sujeto no autorizado}), sino también a usuarios internos con credenciales válidas que intentan alterar datos fuera de las reglas o flujos permitidos (\emph{modificación de forma no autorizada}).
+  \end{enumerate}
+\end{trampatest}
+
+\subsection{Amenazas, ataques y taxonomía de cuatro categorías}
+
+Resulta esencial emplear con precisión el vocabulario causal de la disciplina: una \textbf{amenaza} (\emph{threat}) es cualquier circunstancia o causa \emph{potencial} capaz de desembocar en una violación o brecha de seguridad. La amenaza existe de forma latente aunque jamás llegue a materializarse. Cuando un agente —denominado \textbf{atacante} (\emph{attacker})— ejecuta acciones concretas destinadas a forzar esa brecha, hablamos de un \textbf{ataque} (\emph{attack}).
+
+\begin{conceptoclave}{Las cuatro clases fundamentales de amenazas}{taxonomia-amenazas}
+  Siguiendo la taxonomía clásica adoptada en la asignatura, toda amenaza sobre un sistema informático se encuadra en una de cuatro categorías según su impacto funcional:
+  \begin{enumerate}
+    \item \textbf{Revelación (\emph{Disclosure}):} Acceso o exposición no autorizada a información confidencial. \emph{Ejemplo arquetípico:} fisgoneo pasivo o escucha de paquetes en tránsito por una red (\emph{snooping} / \emph{sniffing}). Atenta directamente contra la \textbf{confidencialidad}.
+    \item \textbf{Engaño (\emph{Deception}):} Inducción al sistema o al receptor a dar por válidos datos falsificados o manipulados sin permiso. \emph{Ejemplo arquetípico:} ataque de intermediario (\emph{Man-in-the-Middle}, MitM) que intercepta tramas, altera su carga útil y las reenvía. Atenta contra la \textbf{integridad} (de datos y de origen).
+    \item \textbf{Perturbación o interrupción (\emph{Disruption / Interruption}):} Alteración o bloqueo de la operación correcta del sistema. \emph{Ejemplo arquetípico:} ataque distribuido de denegación de servicio (\textbf{DDoS}) coordinado desde múltiples nodos. Atenta contra la \textbf{disponibilidad}.
+    \item \textbf{Usurpación (\emph{Usurpation}):} Toma de control no autorizada sobre alguna parte o la totalidad del sistema informático. \emph{Ejemplo arquetípico:} intrusión en la que un atacante escala privilegios y gobierna remotamente un servidor, pudiendo a partir de ahí comprometer simultáneamente \textbf{C, I y A}.
+  \end{enumerate}
+\end{conceptoclave}
+
+\begin{herramienta}{Matriz de Diagnóstico CIA + Clase de Amenaza}{diagnostico-cia}
+  \textbf{Cuándo aplicarla:} Al inicio de cualquier análisis de incidente o supuesto práctico para clasificar qué propiedad primaria se ha quebrado y qué familia de amenaza actúa.\\
+  \textbf{Entradas:} Descripción del activo afectado, misión del negocio (militar/administración, banca/comercio, servicio crítico en línea) y vector técnico observado.\\
+  \textbf{Procedimiento:} (1) Evaluar si hay lectura indebida $\to$ \emph{Revelación / C}; (2) evaluar si hay alteración de datos o suplantación de fuente $\to$ \emph{Engaño / I}; (3) evaluar si hay caída o degradación severa $\to$ \emph{Perturbación / A}; (4) evaluar si el adversario ejecuta órdenes o administra el activo $\to$ \emph{Usurpación}.\\
+  \textbf{Límites:} Un único incidente real suele encadenar varias clases (por ejemplo, una \emph{usurpación} mediante robo de credenciales permite después tanto la \emph{revelación} como el \emph{engaño}); debe identificarse siempre la dimensión más crítica para la continuidad del negocio concreto.
+\end{herramienta}
+
+% =====================================================================
+\section{Sistemas de Gestión de la Seguridad de la Información (SGSI)}
+\label{sec:t01-sgsi}
+
+Cuando una organización crece, los parches técnicos aislados resultan insuficientes. Para alcanzar de forma coordinada sus cinco grandes metas de seguridad —(1) detectar amenazas y anomalías tempranamente, (2) asegurar el uso legítimo de recursos y aplicaciones, (3) gestionar y minimizar riesgos de forma continua, (4) cumplir leyes y contratos, y (5) acotar pérdidas y recuperarse con solvencia cuando ocurre un incidente—, la entidad debe instituir un \textbf{SGSI} (\emph{Information Security Management System}, \textbf{ISMS}).
+
+\subsection{Los cuatro pilares de un SGSI y catálogo de servicios}
+
+Un \SGSI{} fracasa si se concibe como un proyecto exclusivamente informático. Su arquitectura descansa simultáneamente sobre \textbf{cuatro pilares interdependientes}:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{2.9cm} X}
+  \toprule
+  Pilar del SGSI & Alcance y elementos que comprende \\
+  \midrule
+  1. Aspectos Humanos & Concienciación y capacitación continua de la plantilla; definición explícita de roles, deberes y responsabilidades de cada puesto; supervisión del desempeño y control interno del personal. \\
+  \addlinespace[3pt]
+  2. Aspectos Organizativos & Cuerpo normativo interno (políticas, normas y procedimientos); planes de contingencia, continuidad y respuesta ante incidentes; gestión segura de vínculos con terceros (proveedores, subcontratas y clientes). \\
+  \addlinespace[3pt]
+  3. Aspectos Técnicos & Ciclo de vida del hardware y software (selección, instalación, configuración robusta y parcheo); despliegue de primitivas y protocolos criptográficos; desarrollo y operación de aplicaciones seguras. \\
+  \addlinespace[3pt]
+  4. Aspectos Legislativos & Adecuación jurídica permanente: protección de datos personales (RGPD/LOPDGDD), servicios de la sociedad de la información (LSSI), regulación de firma electrónica (eIDAS), tipificación de delitos informáticos en el Código Penal y propiedad intelectual. \\
+  \bottomrule
+\end{tabularx}
+\caption{Los cuatro ámbitos que integra todo Sistema de Gestión de la Seguridad de la Información.}
+\label{tab:t01-pilares-sgsi}
+\end{table}
+
+Sobre estos cuatro cimientos, un \SGSI{} maduro proporciona hasta \textbf{trece servicios de seguridad} bien diferenciados:
+
+\begin{enumerate}
+  \item \textbf{Confidencialidad:} Asegura que mensajes y ficheros solo resulten inteligibles para su titular o destinatario autorizado.
+  \item \textbf{Autenticación:} Verifica ante el receptor o ante el sistema que la identidad declarada por el remitente o usuario es genuina.
+  \item \textbf{Integridad:} Garantiza que el contenido recibido o almacenado permanece idéntico al emitido originalmente, sin alteraciones intermedias.
+  \item \textbf{Disponibilidad:} Mantiene operativos los servicios para sus usuarios legítimos incluso frente a ataques o percances técnicos.
+  \item \textbf{No repudio (\emph{Non-repudiation}):} Imposibilita que una de las partes niegue posteriormente su participación en una comunicación, constituyendo un pilar probatorio indispensable del comercio electrónico. Comprende dos variantes:
+  \begin{itemize}
+    \item \emph{No repudio de origen:} Acredita quién redactó y envió el mensaje.
+    \item \emph{No repudio de destino:} Acredita que el destinatario efectivamente lo recibió.
+  \end{itemize}
+  \item \textbf{Autorización:} Regula qué operaciones concretas puede ejecutar cada sujeto sobre cada recurso \emph{una vez superada la fase previa de autenticación}, apoyándose habitualmente en Listas de Control de Acceso (\textbf{ACL}).
+  \item \textbf{Auditoría o trazabilidad:} Registra y vigila tanto las acciones ejecutadas por usuarios ya autenticados y autorizados como las métricas operativas del sistema (volumen de datos, tráfico de red, tasa de transacciones) para descubrir desviaciones o abusos internos.
+  \item \textbf{Reclamación de propiedad:} Aporta pruebas verificables sobre quién es el creador original de un documento o mensaje.
+  \item \textbf{Reclamación de origen:} Permite demostrar que una obra o activo digital sujeto a derechos de autor pertenece a la persona o entidad que ostenta legítimamente su titularidad (por ejemplo, mediante marcas de agua digitales).
+  \item \textbf{Anonimato:} Preserva la privacidad del usuario ocultando su identidad al consumir un recurso o servicio.
+  \item \textbf{Protección contra réplicas (\emph{Anti-replay}):} Neutraliza ataques en los que un adversario captura un mensaje válido (p.~ej., una orden de transferencia bancaria) y lo retransmite repetidamente; suele implementarse incrustando números de secuencia monótonos o marcas de tiempo.
+  \item \textbf{Confirmación de operaciones:} Emite constancia fehaciente de que una transacción se ha completado, dejando reflejados a los participantes involucrados.
+  \item \textbf{Certificación temporal y por terceros de confianza:} La \emph{certificación de fecha y hora} vincula criptográficamente un documento a un instante preciso en escala \textbf{UTC} (\emph{sellado de tiempo} o \emph{timestamping}), mientras que un \emph{tercero de confianza} (\emph{Trusted Third Party}) actúa como notario imparcial que atestigua la identidad de las partes, la celebración del acto y su contenido íntegro.
+\end{enumerate}
+
+\begin{trampatest}[Conflictos entre servicios y orden lógico de acceso]
+  Dos puntos clásicos de examen sobre los servicios del \SGSI:
+  \begin{itemize}
+    \item \textbf{Autenticación precede siempre a Autorización y Auditoría de usuario:} No tiene sentido consultar una ACL de autorización sin haber autenticado antes quién solicita el acceso.
+    \item \textbf{Tensión estructural del Anonimato:} El servicio de \textbf{anonimato} entra en colisión directa con \textbf{autenticación, control de acceso (autorización) y auditoría/trazabilidad}. Un diseño de seguridad no puede maximizar simultáneamente anonimato absoluto y trazabilidad individual completa sin mecanismos criptográficos específicos o compromisos de alcance.
+  \end{itemize}
+\end{trampatest}
+
+\subsection{Mecanismos técnicos y Principio de Defensa en Profundidad}
+
+Para materializar los servicios anteriores, el \SGSI{} despliega mecanismos concretos: respaldos (\emph{backups}) y centros alternativos de recuperación, control de identidades y accesos, funciones resumen (huellas digitales) y sellos de tiempo, cortafuegos (\emph{firewalls}) y servidores \emph{proxy}, sistemas antivirus y detectores de intrusos (IDS), cifrado de datos, firmas electrónicas y protocolos criptográficos de red.
+
+Ahora bien, confiar la protección de un activo valioso a una única barrera (por ejemplo, solo al cortafuegos perimetral) crea un punto único de fallo catastrófico. De ahí nace uno de los principios arquitectónicos más importantes de la ingeniería de seguridad:
+
+\begin{herramienta}{Arquitectura de Defensa en Profundidad (\emph{Defense in Depth})}{defensa-profundidad}
+  \textbf{Cuándo aplicarla:} Al diseñar o auditar la topología defensiva de cualquier infraestructura corporativa para evitar que la rotura de un control exponga directamente los datos críticos.\\
+  \textbf{Entradas:} Mapa de red, servidores, cuentas de usuario y repositorios de información sensible.\\
+  \textbf{Procedimiento (los 5 anillos concéntricos desde el exterior hasta el dato):}
+  \begin{enumerate}
+    \item \textbf{Anillo 1 -- Seguridad perimetral:} Filtrado de tráfico entrante/saliente mediante cortafuegos y servidores \emph{proxy}.
+    \item \textbf{Anillo 2 -- Separación de redes:} Segmentación interna mediante subredes físicas (\textbf{LAN}) o virtuales (\textbf{VLAN}) y zonas desmilitarizadas (DMZ) para impedir el movimiento lateral libre.
+    \item \textbf{Anillo 3 -- Configuración robusta de equipos (\emph{Hardening}):} Eliminación de servicios innecesarios, parcheo de vulnerabilidades, antivirus y agentes locales en servidores y puestos.
+    \item \textbf{Anillo 4 -- Gestión de usuarios:} Autenticación sólida, principio de mínimo privilegio, ACLs y control de cuentas privilegiadas.
+    \item \textbf{Anillo 5 -- Cifrado de datos:} Última línea de resistencia sobre el propio activo; aunque el atacante supere los cuatro anillos previos y extraiga el disco o la base de datos, obtendrá texto cifrado ininteligible.
+  \end{enumerate}
+  \textbf{Límites:} Incrementa la complejidad operativa y de mantenimiento; cada capa debe estar monitorizada para que no genere falsa sensación de invulnerabilidad.
+\end{herramienta}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Anillos concéntricos de afuera adentro
+  \draw[draw=cazul!45, fill=cazul!4, rounded corners=8pt, line width=0.8pt] (-6.5,-2.35) rectangle (6.5,2.35);
+  \node[anchor=north west, text=cazul!85!black, font=\scriptsize\bfseries] at (-6.3,2.25) {1. SEGURIDAD PERIMETRAL (Cortafuegos, Proxys)};
+
+  \draw[draw=cazul!60, fill=cazul!8, rounded corners=7pt, line width=0.8pt] (-5.3,-1.85) rectangle (5.3,1.75);
+  \node[anchor=north west, text=cazul!90!black, font=\scriptsize\bfseries] at (-5.1,1.65) {2. SEPARACIÓN DE REDES (LANs, VLANs, DMZ)};
+
+  \draw[draw=cteal!70, fill=cteal!8, rounded corners=6pt, line width=0.8pt] (-4.1,-1.35) rectangle (4.1,1.25);
+  \node[anchor=north west, text=cteal!85!black, font=\scriptsize\bfseries] at (-3.9,1.15) {3. CONFIGURACIÓN ROBUSTA DE EQUIPOS (Hardening)};
+
+  \draw[draw=cambar!80, fill=cambar!10, rounded corners=5pt, line width=0.8pt] (-2.9,-0.85) rectangle (2.9,0.75);
+  \node[anchor=north west, text=cambar!85!black, font=\scriptsize\bfseries] at (-2.7,0.65) {4. GESTIÓN DE USUARIOS Y ACCESOS};
+
+  \draw[draw=crosa!85, fill=crosa!12, rounded corners=4pt, line width=1pt] (-1.8,-0.4) rectangle (1.8,0.2);
+  \node[text=crosa!85!black, font=\footnotesize\bfseries] at (0,-0.1) {5. CIFRADO DE DATOS};
+
+  % Vector del atacante
+  \node[fill=tinta, text=white, rounded corners=3pt, inner sep=4pt, font=\scriptsize\bfseries] (atk) at (-7.7,-0.1) {Atacante};
+  \draw[-Latex, line width=1.1pt, color=crosa, dashed] (atk.east) -- (-1.85,-0.1);
+\end{tikzpicture}
+\caption{Principio de defensa en profundidad: cinco barreras sucesivas obligan al atacante a superar controles independientes antes de alcanzar la información.}
+\label{fig:t01-defensa-profundidad}
+\end{figure}
+
+\subsection{Implantación y Niveles de Madurez en la Gestión de la Seguridad}
+
+Poner en marcha un \SGSI{} en una organización real atraviesa cuatro hitos progresivos: (1) \textbf{formalizar} institucionalmente la gestión de la seguridad, (2) \textbf{analizar y gestionar los riesgos}, (3) \textbf{establecer los procesos operativos} siguiendo la rueda de Deming \textbf{PDCA} (\emph{Plan, Do, Check, Act}) y, opcionalmente pero con alto valor estratégico, (4) \textbf{certificar} el sistema ante una entidad acreditada.
+
+En la práctica empresarial, no todas las entidades se encuentran en el mismo estadio evolutivo. El grado de desarrollo de la seguridad se clasifica en \textbf{cuatro niveles de madurez crecientes}:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{crosa}}c >{\bfseries}p{3.1cm} X}
+  \toprule
+  Nivel & Verbo rector y estadio & Prácticas características de la organización \\
+  \midrule
+  Nivel 1 & \emph{«La organización aplica\dots»}\newline Medidas básicas & Despliega controles elementales guiados por el \textbf{sentido común}: control básico de acceso a equipos y recursos informáticos y ejecución periódica de copias de seguridad, sin un marco normativo ni jurídico sistematizado. \\
+  \addlinespace[4pt]
+  Nivel 2 & \emph{«La organización cumple\dots»}\newline Adecuación legal y contractual & Satisface reactivamente las obligaciones legales imperativas (especialmente protección de datos personales, \textbf{RGPD}) y las cláusulas de seguridad impuestas desde fuera por clientes o proveedores. \\
+  \addlinespace[4pt]
+  Nivel 3 & \emph{«La organización gestiona\dots»}\newline Gestión integral (\SGSI) & Adopta un enfoque proactivo y global: ejecuta \textbf{análisis y gestión formal de riesgos}, aprueba \textbf{políticas de seguridad}, implanta planes y procedimientos operativos y dispone de \textbf{planes de respuesta a incidentes y de continuidad de negocio}. \\
+  \addlinespace[4pt]
+  Nivel 4 & \emph{«La organización obtiene\dots»}\newline Certificación acreditable & Culmina la madurez logrando una \textbf{certificación oficial de su \SGSI{}} (p.~ej., ISO/IEC 27001), lo que le otorga reconocimiento externo objetivo y le permite \textbf{acreditar sus buenas prácticas ante terceros} (clientes, licitaciones de administraciones públicas e instituciones). \\
+  \bottomrule
+\end{tabularx}
+\caption{Escala de cuatro niveles de madurez en la gestión de la seguridad de la información.}
+\label{tab:t01-madurez}
+\end{table}
+
+% =====================================================================
+\section{Gobierno y Estándares de Seguridad: ISO/IEC 27000, COBIT e ITIL}
+\label{sec:t01-estandares}
+
+\subsection{El concepto de «Sistema» en un SGSI y la Gobernanza Corporativa}
+
+Uno de los errores conceptuales más habituales entre perfiles técnicos consiste en leer la palabra «Sistema» dentro de la sigla \SGSI{} como sinónimo de «conjunto de ordenadores, servidores y programas». En el ámbito de las normas de gestión, el significado es radicalmente distinto:
+
+\begin{conceptoclave}{Sistema como proceso auditable + Gobernanza vs. Gestión}{sistema-gobernanza}
+  \begin{itemize}
+    \item \textbf{Sistema = Proceso sistemático:} En un \SGSI, «sistema» designa un \textbf{conjunto estructurado y repetible de actividades y procesos} mediante los cuales una organización (empresa, hospital, entidad financiera, universidad) planifica, implanta, audita y mejora la protección de su información. Aunque dichos procesos se apoyen en hardware y software, el objetivo primario del estándar es dotar a la entidad de un método \textbf{auditable y certificable}.
+    \item \textbf{Gobernanza de la Seguridad de la Información (\emph{Information Security Governance}):} Se sitúa en un \textbf{estrato jerárquico superior al propio \SGSI}, vinculada directamente a la alta dirección o gobierno corporativo (\emph{Corporate Governance}). Su misión estratégica es alinear e integrar la gestión de la seguridad con el resto de procesos directivos y objetivos de negocio de la organización.
+  \end{itemize}
+\end{conceptoclave}
+
+\subsection{Comparativa de marcos internacionales: ISO/IEC 27000, COBIT e ITIL}
+
+Para no reinventar metodologías ad hoc difíciles de verificar, la industria se apoya en tres grandes referentes internacionales cuyo foco principal conviene distinguir con nitidez:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{2.7cm} p{3.1cm} X p{2.7cm}}
+  \toprule
+  Estándar / Marco & Organismo impulsor & Foco primario & Papel de la seguridad \\
+  \midrule
+  ISO/IEC 27000 (familia 27K) & \textbf{ISO / IEC} (en España traducida como \textbf{UNE-EN ISO/IEC} vía AENOR) & Dedicado \textbf{íntegramente y en exclusiva} a la Seguridad de la Información y a los requisitos del \SGSI. & Núcleo total del estándar. \textbf{Certificable} para organizaciones mediante \textbf{ISO/IEC 27001}. \\
+  \addlinespace[4pt]
+  COBIT (\emph{Control Objectives for Information and Related Technology}) & \textbf{ISACA} e \textbf{ITGI} (\emph{IT Governance Institute}) & Marco de buenas prácticas para el \textbf{gobierno, control y auditoría de la información y las TI}. & La seguridad se aborda como una faceta esencial dentro del gobierno global de la información. \\
+  \addlinespace[4pt]
+  ITIL (\emph{IT Infrastructure Library}) & Impulsado y difundido por \textbf{itSMF} (\emph{IT Service Management Forum}) & Biblioteca de buenas prácticas para la \textbf{gestión de servicios de TI} (\emph{IT Service Management}). & La gestión de la seguridad figura como uno de los procesos necesarios para entregar servicios TI de calidad. \\
+  \bottomrule
+\end{tabularx}
+\caption{Contraste entre la serie ISO/IEC 27000 y los marcos de gobierno y servicios TI (COBIT e ITIL).}
+\label{tab:t01-marcos}
+\end{table}
+
+\subsection{Enfoque basado en procesos y ciclo PDCA en ISO/IEC 27001}
+
+El estándar \textbf{ISO/IEC 27001} articula el \SGSI{} mediante un \textbf{enfoque de procesos} —entendiendo por \emph{proceso} toda actividad gestionada que transforma entradas en salidas identificando sus interacciones con otros procesos— gobernado por el ciclo iterativo \textbf{PDCA} (\emph{Plan-Do-Check-Act}). El ciclo recibe como entrada los \emph{requisitos y expectativas de seguridad de las partes interesadas} (clientes, reguladores, accionistas, empleados) y entrega como salida una \emph{seguridad de la información gestionada} que satisface a dichas partes:
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm and 7mm, font=\footnotesize]
+  \node[nododetalle, text width=26mm, align=center, fill=fondo] (in) {\textbf{Partes interesadas}\\Requisitos y expectativas de SI};
+
+  \node[nodoconcepto, text width=34mm, right=8mm of in, yshift=11mm] (plan) {\textbf{1. PLAN (Establecer)}\\Definir política, objetivos, procesos y gestión de riesgos};
+  \node[nodoconcepto, text width=34mm, right=7mm of plan] (do) {\textbf{2. DO (Implementar y operar)}\\Desplegar y ejecutar política, controles y procedimientos};
+  \node[nodoconcepto, text width=34mm, below=8mm of do] (check) {\textbf{3. CHECK (Monitorizar y revisar)}\\Medir eficacia frente a objetivos e informar a dirección};
+  \node[nodoclave, text width=34mm, left=7mm of check] (act) {\textbf{4. ACT (Mantener y mejorar)}\\Acciones correctivas y preventivas para mejora continua};
+
+  \node[nododetalle, text width=26mm, align=center, fill=cteal!8, draw=cteal!70, right=8mm of $(do.east)!0.5!(check.east)$] (out) {\textbf{Partes interesadas}\\Seguridad de la Información \textbf{GESTIONADA}};
+
+  \draw[flechaconcepto] (in.east) -- ([xshift=-3mm]plan.west |- in.east) |- (plan.west);
+  \draw[flechaconcepto] (plan) -- (do);
+  \draw[flechaconcepto] (do) -- (check);
+  \draw[flechaconcepto] (check) -- (act);
+  \draw[flechaconcepto] (act) -- (plan);
+  \draw[flechaconcepto] (check.east) -| ([xshift=-4mm]out.west) -- (out.west);
+\end{tikzpicture}%
+}
+\caption{Modelo de procesos PDCA adoptado por ISO/IEC 27001 para transformar requisitos de las partes interesadas en seguridad gestionada y auditable.}
+\label{fig:t01-pdca}
+\end{figure}
+
+\begin{trampatest}[¿Dónde va cada tarea dentro de PDCA en ISO 27001?]
+  Presta especial atención a la frontera entre \textbf{CHECK} y \textbf{ACT}:
+  \begin{itemize}
+    \item Evaluar métricas de eficacia, realizar auditorías internas y \textbf{elevar los informes de resultados a la dirección para su revisión} pertenece a \textbf{CHECK} (\emph{Monitorizar y revisar}).
+    \item Ejecutar las \textbf{acciones correctivas y preventivas} derivadas de esa auditoría y revisión por la dirección pertenece a \textbf{ACT} (\emph{Mantener y mejorar}).
+  \end{itemize}
+\end{trampatest}
+
+% =====================================================================
+\section{Políticas de Seguridad y Jerarquía Normativa (ISO/IEC 27003)}
+\label{sec:t01-politicas}
+
+\subsection{Política frente a Mecanismo: del modelo axiomático a la práctica real}
+
+Toda arquitectura de control se divide conceptualmente en dos planos estrictamente separados:
+
+\begin{definicion}{Política de Seguridad frente a Mecanismo de Seguridad}{politica-mecanismo}
+  \begin{itemize}
+    \item Una \textbf{política de seguridad} es una declaración formal de alto nivel que establece \textbf{qué está permitido y qué está prohibido} dentro de una organización o sistema respecto a sus activos y usuarios (define el \emph{qué}).
+    \item Un \textbf{mecanismo de seguridad} es el método, herramienta técnica o procedimiento humano encargado de \textbf{hacer cumplir} (\emph{enforce}) lo dictado por la política para prevenir, detectar o recuperarse de ataques (implementa el \emph{cómo}).
+  \end{itemize}
+\end{definicion}
+
+Conviene subrayar dos matices prácticos de gran relevancia:
+\begin{enumerate}
+  \item \textbf{Mecanismos no tecnológicos:} No todo mecanismo es software o hardware. Exigir en ventanilla que un empleado exhiba su documento oficial de identidad antes de restablecer su contraseña corporativa es un \emph{mecanismo procedimental} imprescindible allí donde la tecnología no puede verificar el contexto físico por sí sola.
+  \item \textbf{Representación matemática frente a lenguaje natural:} Desde la informática teórica, una política puede formularse de manera axiomática particionando el conjunto de estados posibles de una máquina en \emph{estados seguros (permitidos)} y \emph{estados inseguros (prohibidos)} (como en los modelos formales tipo Bell-LaPadula o Biba). Sin embargo, en la gestión empresarial cotidiana esa formalización matemática es rarísima: las políticas reales se redactan en \textbf{lenguaje común claro} (español, inglés) enunciando las metas de protección de la entidad y las pautas generales de conducta sobre sistemas y datos, sin descender jamás a discusiones técnicas granulares (por ejemplo, una política de control de accesos se excede y pierde su función si se pone a detallar longitudes exactas de clave o algoritmos históricos de hash).
+\end{enumerate}
+
+\subsection{Orientación de las políticas según el sector: Militar/Gubernamental vs. Comercial}
+
+Dado que cada organización pondera de modo distinto las dimensiones \CIA, existen políticas puras (\emph{política de confidencialidad} si atiende exclusivamente a C; \emph{política de integridad} si atiende solo a I) y dos grandes arquetipos sectoriales históricos:
+
+\begin{itemize}
+  \item \textbf{Política militar o gubernamental (prioridad: Confidencialidad):} Su objetivo primordial es evitar la filtración de información. En defensa nacional, que el adversario conozca planes u órdenes anula la ventaja operativa; en la administración civil, la ley obliga a blindar el secreto de los expedientes fiscales, sanitarios o personales de los ciudadanos.
+  \item \textbf{Política comercial o empresarial (prioridad: Integridad):} Aunque a una entidad bancaria o mercantil le perjudica una fuga de datos, su prioridad vital es impedir la manipulación fraudulenta de registros y transacciones: que un tercero lea el saldo de una cuenta corriente es grave, pero que logre \emph{alterar contablemente los saldos o balances} destruye de raíz la operatividad y solvencia del negocio.
+\end{itemize}
+
+\subsection{Árbol de políticas y Pirámide Documental: Política, Norma, Directriz y Procedimiento}
+
+En cualquier corporación mediana o grande resulta inviable concentrar todas las reglas en un único documento monolítico. Por ello, el estándar \textbf{ISO/IEC 27003:2017 (Anexo A)} propone desplegar un \textbf{marco jerárquico de políticas} en tres escalones:
+\begin{enumerate}
+  \item \textbf{Políticas generales de alto nivel:} p.~ej., la Política corporativa de Seguridad, de Privacidad, de Comercialización o de Desarrollo de productos.
+  \item \textbf{Políticas temáticas de alto nivel:} en particular, la \emph{Política General de Seguridad de la Información}, de la que emanan políticas sectoriales (gestión de activos, seguridad en recursos humanos, seguridad física y del entorno).
+  \item \textbf{Políticas detalladas sobre dominios concretos:} Política de control de accesos, política de escritorio y pantalla despejados (\emph{clean desk / clear screen}), política de uso de servicios de red o política de empleo de controles criptográficos.
+\end{enumerate}
+
+A su vez, para traducir las declaraciones generales de una política en reglas verificables y tareas cotidianas, el cuerpo documental se articula en cuatro piezas con distinto grado de obligatoriedad y detalle:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{2.7cm} >{\bfseries}c p{3.1cm} X}
+  \toprule
+  Tipo de documento & ¿Obligatorio? & Nivel de abstracción & Función exacta y ejemplo práctico \\
+  \midrule
+  Política (\emph{Policy}) & \textcolor{crosa}{Sí} & Alto nivel (estratégico, duradero) & Declara en lenguaje común \textbf{qué metas de seguridad persigue} la dirección y qué está permitido o prohibido, subordinada siempre a Leyes y Reglamentos.\newline \emph{Ej.: «Todo servidor expuesto a Internet deberá protegerse frente a accesos no autorizados».} \\
+  \addlinespace[4pt]
+  Norma / Estándar (\emph{Standard}) & \textcolor{crosa}{Sí} & Medio-alto (requisitos técnicos o de gestión concretos y medibles) & Fija \textbf{requisitos cuantificables y uniformes de obligado cumplimiento} que dan soporte verificable a la política (pueden ser normas internas o estándares internacionales como ISO 27001).\newline \emph{Ej.: Norma interna de robustez (\emph{hardening}) que exige deshabilitar SMBv1 y cerrar puertos no esenciales en todo servidor Windows ubicado en la DMZ.} \\
+  \addlinespace[4pt]
+  Directriz / Pauta (\emph{Guideline}) & \textcolor{cverde!85!black}{No}\newline {\scriptsize(Recomendada)} & Medio (marco orientativo flexible) & Recoge \textbf{sugerencias y mejores prácticas aconsejadas} cuando no existe una regla rígida única, sirviendo de marco orientador para redactar o aplicar procedimientos.\newline \emph{Ej.: Recomendaciones a usuarios para construir frases de paso fáciles de recordar y difíciles de adivinar.} \\
+  \addlinespace[4pt]
+  Procedimiento (\emph{Procedure}) & \textcolor{crosa}{Sí}\newline {\scriptsize(Al ejecutar la tarea)} & Bajo nivel (operativo, paso a paso) & Secuencia \textbf{detallada, ordenada y obligatoria de pasos concretos} que un operador debe seguir para ejecutar con éxito una tarea o implantar un control.\newline \emph{Ej.: Lista numerada de comandos y comprobaciones para dar de alta un servidor en la DMZ y verificar su auditoría.} \\
+  \bottomrule
+\end{tabularx}
+\caption{Diferenciación exacta entre Política, Norma, Directriz y Procedimiento en el marco documental de seguridad.}
+\label{tab:t01-jerarquia-doc}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=5mm and 10mm, font=\footnotesize]
+  \node[nododetalle, fill=fondo, draw=tinta!60, text width=44mm, align=center] (ley) {\textbf{Leyes y Reglamentos}\\{\scriptsize Marco jurídico externo imperativo}};
+  \node[nododetalle, fill=fondo, draw=cazul!60, text width=44mm, align=center, right=12mm of ley] (int) {\textbf{Normas Internacionales}\\{\scriptsize p.~ej. ISO/IEC 27001}};
+
+  \node[nodoclave, text width=52mm, below=7mm of $(ley.south)!0.5!(int.south)$] (pol) {\textbf{Política (\emph{Policy})}\\{\scriptsize Obligatoria · Metas de alto nivel («qué»)}};
+
+  \node[nodoconcepto, text width=45mm, below left=8mm and -6mm of pol] (nor) {\textbf{Normas (\emph{Standards})}\\{\scriptsize \textbf{Obligatorias} · Requisitos concretos}};
+  \node[nododetalle, draw=cverde!70, fill=cverde!5, text width=45mm, align=center, below right=8mm and -6mm of pol] (dir) {\textbf{Directrices (\emph{Guidelines})}\\{\scriptsize \textbf{Opcionales / Recomendadas} · Buenas prácticas}};
+
+  \node[nodoconcepto, fill=cvioleta!7, draw=cvioleta!70, text width=62mm, below=18mm of pol] (proc) {\textbf{Procedimientos (\emph{Procedures})}\\{\scriptsize \textbf{Obligatorios} · Instrucciones operativas paso a paso («cómo»)}};
+
+  \draw[flechaconcepto] (ley.south) -- (pol.north west);
+  \draw[flechaconcepto] (int.south) -- (pol.north east);
+  \draw[flechaconcepto] (pol.south west) -- (nor.north);
+  \draw[flechaconcepto] (pol.south east) -- (dir.north);
+  \draw[flechaconcepto] (nor.south) -- (proc.north west);
+  \draw[flechaconcepto, dashed] (dir.south) -- node[right, font=\scriptsize\color{gris}]{orientan} (proc.north east);
+\end{tikzpicture}
+\caption{Relaciones jerárquicas entre el marco legal, estándares internacionales, política corporativa, normas internas, directrices y procedimientos.}
+\label{fig:t01-relaciones-politica}
+\end{figure}
+
+\subsection{Estructura formal en 8 cláusulas (ISO/IEC 27003) y ciclo de aplicación}
+
+Cuando un consultor o responsable de seguridad redacta una política conforme al \textbf{Anexo A de ISO/IEC 27003:2017}, debe estructurar el documento en \textbf{ocho apartados canónicos}, que constituyen una herramienta directa de auditoría:
+
+\begin{herramienta}{Plantilla ISO/IEC 27003 de 8 Cláusulas + Ciclo de Aplicación en 5 Pasos}{iso27003-politica}
+  \textbf{Cuándo aplicarla:} Al redactar una nueva política de seguridad o al auditar si un documento corporativo presentado como «política» está completo y bien enfocado.\\
+  \textbf{Estructura canónica del documento (8 secciones ISO/IEC 27003):}
+  \begin{enumerate}
+    \item \textbf{Resumen de la política:} Síntesis ejecutiva en una o dos frases (a veces fusionada con la introducción).
+    \item \textbf{Introducción:} Contextualización breve de la materia tratada.
+    \item \textbf{Alcance:} Unidades organizativas, ubicaciones, sistemas o actividades sujetos a la política (y políticas derivadas, si aplica).
+    \item \textbf{Objetivos:} Propósito concreto de protección que persigue el documento.
+    \item \textbf{Principios:} Reglas rectoras de decisión y actuación para lograr los objetivos (identificando, si procede, procesos clave y normas asociadas).
+    \item \textbf{Responsabilidades:} Asignación explícita de quién responde de velar y ejecutar las acciones exigidas (órganos y roles).
+    \item \textbf{Resultados clave:} Beneficios o estados empresariales observables cuando los objetivos de la política se cumplen.
+    \item \textbf{Políticas relacionadas:} Referencias cruzadas a otras políticas del marco corporativo que complementan o detallan temas conexos.
+  \end{enumerate}
+  \textbf{Ciclo operativo de aplicación en la organización (5 pasos en orden estricto):}
+  \begin{align*}
+    &\text{1. Identificar activos} \;\longrightarrow\; \text{2. Asignar responsable por activo} \;\longrightarrow\; \text{3. Evaluar requisitos \CIA} \\
+    &\qquad\longrightarrow\; \text{4. Determinar amenazas} \;\longrightarrow\; \text{5. Seleccionar controles rentables.}
+  \end{align*}
+  \textbf{Criterio de viabilidad y límites:} Una política y sus controles solo son viables si equilibran el \textbf{beneficio de protección} frente al \textbf{coste total del mecanismo} (especificación + diseño + implantación + mantenimiento), respetando además tres restricciones externas dinámicas: \textbf{las leyes vigentes}, \textbf{la cultura y costumbres internas de la organización} y \textbf{la aceptabilidad social}. Si cualquiera de esos tres factores evoluciona, los mecanismos —y eventualmente la propia política— deben revisarse.
+\end{herramienta}
+
+\begin{nota}[Recursos institucionales de plantillas de políticas]
+  En la práctica profesional no suele partirse de una hoja en blanco: organismos como el \textbf{Instituto SANS}, \textbf{INCIBE} (kit de políticas para pymes españolas) o portales normativos universitarios públicos (como las políticas de seguridad TIC de Harvard, Princeton, Bristol o la propia Universidad de Oviedo) ofrecen catálogos de referencia que después deben adaptarse a los riesgos, cultura y legislación de cada entidad.
+\end{nota}
+
+% =====================================================================
+\section{Síntesis Global y Errores Frecuentes del Capítulo}
+\label{sec:t01-sintesis}
+
+\begin{sintesis}[Ideas nucleares para fijar antes del bloque práctico]
+  \begin{itemize}
+    \item \textbf{Tríada \CIA{} y prioridades sectoriales:} Confidencialidad (ocultación, \emph{Need to Know}, incluye ocultar la existencia misma del dato; prioritaria en políticas militares/gubernamentales), Integridad (ausencia de alteración no autorizada de \emph{datos} y de \emph{origen}; prioritaria en políticas comerciales/financieras; requiere prevención y detección) y Disponibilidad (operatividad bajo demanda frente a ataques como DoS/DDoS).
+    \item \textbf{Amenaza $\neq$ Ataque:} La amenaza es potencial (revelación, engaño, perturbación, usurpación); el ataque es la acción deliberada que intenta materializarla.
+    \item \textbf{\SGSI{} y Gobernanza:} En un \SGSI, «sistema» significa \emph{proceso sistemático auditable y certificable} apoyado en cuatro pilares (humano, organizativo, técnico y legislativo), nunca mero hardware/software. La \emph{gobernanza} opera un escalón por encima integrando la seguridad en la dirección corporativa.
+    \item \textbf{Estándares y Madurez:} ISO/IEC 27001 estructura el \SGSI{} en procesos bajo el ciclo \textbf{PDCA} y permite certificar a la organización (alcanzando el \textbf{Nivel 4 de madurez}, tras Nivel 1 básico, Nivel 2 cumplimiento legal RGPD/terceros y Nivel 3 gestión integral de riesgos y continuidad). COBIT (ISACA) gobierna/audita TI e ITIL (itSMF) gestiona servicios TI.
+    \item \textbf{Jerarquía documental sin confusiones:} \textbf{Política} (obligatoria, metas generales en lenguaje común, 8 cláusulas en ISO 27003), \textbf{Norma/Estándar} (obligatoria, requisitos concretos medibles como \emph{hardening} en DMZ), \textbf{Directriz/Pauta} (\emph{no obligatoria}, recomendaciones y buenas prácticas) y \textbf{Procedimiento} (obligatorio, receta operativa paso a paso).
+  \end{itemize}
+\end{sintesis}
+
+\subsection*{Errores frecuentes que debes evitar en el examen}
+\begin{itemize}
+  \item \textbf{Confundir Directriz con Norma:} Ambas descienden más al detalle que la política, pero la \emph{norma} (\emph{standard}) es de cumplimiento obligatorio y auditable, mientras que la \emph{directriz} (\emph{guideline}) es una recomendación encarecida pero opcional.
+  \item \textbf{Incluir parámetros técnicos cambiantes dentro de una Política:} Escribir en la Política General reglas como «las contraseñas usarán 12 caracteres y hash bcrypt con coste 12» viola el principio de abstracción; eso corresponde a una \emph{norma} o a un \emph{procedimiento}.
+  \item \textbf{Invertir los pasos de aplicación de una política:} Antes de identificar amenazas o comprar controles (pasos 4 y 5), es obligatorio inventariar el activo (paso 1), designar a su responsable (paso 2) y valorar sus necesidades \CIA{} (paso 3).
+  \item \textbf{Creer que la certificación equivale al Nivel 3 de madurez:} La gestión integral con análisis de riesgos, políticas y continuidad de negocio define el \textbf{Nivel 3}; obtener la certificación acreditable ante terceros define específicamente el \textbf{Nivel 4}.
+\end{itemize}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t01-tests}
+
+% --- Bloque 1: CIA y Amenazas (Tests 1 a 7) --------------------------
+\begin{preguntatest}[Básico]{Cap.~1 · Tríada CIA (\S1.1)}
+  En el contexto del principio \emph{Need to Know} aplicado por organismos civiles o militares, ¿qué condición determina si un empleado autenticado puede consultar un expediente clasificado?
+  \begin{opciones}
+    \item Que posea una antigüedad superior al nivel de sensibilidad asignado al departamento propietario del fichero.
+    \item Que el acceso a ese expediente concreto resulte estrictamente necesario para ejecutar las funciones de su puesto.
+    \item Que firme digitalmente un acuse de no repudio de destino antes de abrir el documento en modo lectura.
+    \item Que el fichero disponga de una copia de respaldo verificada para evitar pérdida de disponibilidad durante la consulta.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El principio de \emph{necesidad de saber} (\emph{Need to Know}), pilar de la confidencialidad (\cref{def:seguridad-cia}), restringe el acceso exclusivamente a la fracción de datos indispensable para desempeñar la tarea encomendada.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde necesidad funcional con jerarquía por antigüedad laboral.
+  \textbf{C)} El no repudio de destino acredita recepción, pero no otorga por sí mismo autorización ni justifica necesidad de acceso.
+  \textbf{D)} Las copias de respaldo protegen disponibilidad e integridad ante desastres, no el control de confidencialidad.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Confidencialidad (\S1.1)}
+  Una empresa farmacéutica guarda bajo cifrado fuerte el contenido de sus ensayos clínicos, pero publica sin restricciones un listado interno con los nombres de los compuestos que está investigando en secreto. ¿Se vulnera la confidencialidad?
+  \begin{opciones}
+    \item No, porque las fórmulas químicas y resultados clínicos permanecen cifrados e ilegibles para terceros.
+    \item No, salvo que un competidor modifique el listado publicado e introduzca compuestos falsos.
+    \item Sí, porque la confidencialidad abarca también ocultar la mera existencia de ciertos datos o actividades cuando dicha existencia es reveladora.
+    \item Solo si el listado queda temporalmente inaccesible por exceso de consultas simultáneas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} La confidencialidad no se limita al contenido interno de un archivo; revelar la propia existencia de determinados datos o proyectos puede proporcionar a un adversario o competidor una ventaja estratégica incluso mayor que leer su detalle.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Ignora la filtración de metadatos y de existencia del activo.
+  \textbf{B)} Alterar el listado constituiría un fallo de integridad (\emph{engaño}), no el problema de revelación planteado.
+  \textbf{D)} La caída por saturación afecta a la disponibilidad, no a la confidencialidad.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Integridad (\S1.1)}
+  Un periodista recibe un informe financiero cuyos números coinciden bit a bit con los redactados por un impostor que suplantó la cuenta de correo del director económico del banco. ¿Qué faceta de la seguridad falla primordialmente?
+  \begin{opciones}
+    \item La integridad del origen, lo que compromete la confiabilidad (\emph{trustworthiness}) de la información aunque el fichero no se corrompiera en tránsito.
+    \item Exclusivamente la disponibilidad del servidor de correo por permitir el envío desde fuera del horario laboral.
+    \item Únicamente la confidencialidad, dado que el informe viajó sin comprimir.
+    \item Ninguna faceta de la integridad, pues la integridad solo evalúa si se alteraron bytes durante el transporte por red.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} La integridad comprende tanto la \emph{integridad de los datos} (contenido inalterado) como la \emph{integridad del origen} (veracidad de la fuente). Si la fuente es fraudulenta, se destruye la confiabilidad (\emph{trustworthiness}) del dato.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} No existe interrupción de servicio alguno.
+  \textbf{C)} La compresión no es un control criptográfico ni el problema descrito es una lectura pasiva, sino una suplantación de fuente.
+  \textbf{D)} Cae exactamente en la trampa clásica de restringir la integridad a errores o cambios de bits olvidando la autenticidad del origen.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Mecanismos de Integridad (\S1.1)}
+  Respecto a los mecanismos destinados a proteger la integridad de la información en un sistema, señale la afirmación rigurosamente cierta:
+  \begin{opciones}
+    \item Los mecanismos de detección bloquean en tiempo real cualquier escritura en disco antes de que se altere el archivo original.
+    \item Los mecanismos de prevención solo actúan frente a intrusos externos sin cuenta en el sistema, nunca frente a usuarios autenticados.
+    \item Los mecanismos de prevención buscan impedir tanto cambios por sujetos no autorizados como modificaciones efectuadas de forma no autorizada por usuarios legítimos, mientras que los de detección advierten de que los datos han dejado de ser fiables.
+    \item Una vez que un mecanismo de detección alerta de una alteración mediante registros de eventos, restaura automáticamente el contenido original sin necesidad de copias de respaldo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Los controles preventivos bloquean las dos vías de corrupción (acceso de usuarios no autorizados y operaciones fuera de norma ejecutadas por usuarios autorizados); los controles detectivos analizan eventos o propiedades de los datos para señalar que su integridad ya no es creíble.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Atribuye a la detección la función bloqueante propia de la prevención.
+  \textbf{B)} Un usuario interno autorizado para usar una aplicación puede intentar alterar datos de un modo no autorizado (p.~ej., saltándose un flujo contable), y la prevención debe bloquearlo igualmente.
+  \textbf{D)} Detectar una corrupción (p.~ej., vía hash) informa del daño pero no reconstruye por sí solo los datos perdidos sin un mecanismo adicional de recuperación o respaldo.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~1 · Disponibilidad (\S1.1)}
+  ¿Por qué resulta técnicamente complejo defender la disponibilidad frente a ataques de denegación de servicio (DoS/DDoS) sin perjudicar a la organización?
+  \begin{opciones}
+    \item Porque el estándar ISO/IEC 27001 excluye la disponibilidad de la definición oficial de seguridad de la información.
+    \item Porque es difícil diferenciar con exactitud entre picos legítimos o eventos atípicos de carga de trabajo y avalanchas deliberadas de peticiones maliciosas.
+    \item Porque todo ataque DoS exige previamente descifrar la clave privada del servidor atacado.
+    \item Porque la disponibilidad solo depende del desgaste físico del hardware y nunca del patrón de tráfico recibido.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los sistemas se dimensionan bajo un patrón de uso esperado; al saturarse la frontera de capacidad, filtrar peticiones exige distinguir picos extraordinarios de clientes reales (p.~ej., campaña comercial o matrícula universitaria) frente a tráfico basura deliberado.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} ISO/IEC 27001 define explícitamente la seguridad como preservación de Confidencialidad, Integridad y Disponibilidad.
+  \textbf{C)} Un DoS de agotamiento de recursos no necesita romper ninguna clave criptográfica.
+  \textbf{D)} La dimensión de seguridad en la disponibilidad se centra precisamente en acciones deliberadas que sacan al sistema de sus condiciones de diseño.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Taxonomía de Amenazas (\S1.1)}
+  Un atacante despliega un nodo malicioso en una red local que intercepta mensajes entre dos departamentos, altera el número de cuenta bancaria del destinatario y reenvía el paquete sin que el receptor advierta el cambio. Según la clasificación funcional de amenazas, este ataque ejemplifica principalmente:
+  \begin{opciones}
+    \item Revelación (\emph{Disclosure}) pura mediante fisgoneo pasivo.
+    \item Engaño (\emph{Deception}) mediante un ataque \emph{Man-in-the-Middle}.
+    \item Perturbación (\emph{Disruption}) por agotamiento distribuido de ancho de banda.
+    \item Anonimato certificado por tercero de confianza.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Según \cref{conc:taxonomia-amenazas}, inducir al receptor a aceptar y operar con datos falsos fruto de una modificación no autorizada en tránsito (MitM activo) constituye la amenaza de \emph{engaño} (\emph{deception}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} La revelación (\emph{snooping}) es pasiva (solo lectura); aquí hay manipulación activa de los datos.
+  \textbf{C)} El servicio no se interrumpe; continúa funcionando pero con datos adulterados.
+  \textbf{D)} Mezcla términos de servicios del \SGSI{} ajenos a una categoría de amenaza.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~1 · Amenaza vs. Ataque (\S1.1)}
+  Señale cuál de las siguientes proposiciones expresa correctamente la relación entre \emph{amenaza}, \emph{ataque} y \emph{brecha de seguridad}:
+  \begin{opciones}
+    \item Una amenaza solo pasa a existir jurídicamente y técnicamente después de que se haya producido al menos una brecha real en el sistema.
+    \item Una amenaza es una causa potencial de brecha que existe aunque esta no llegue a ocurrir; los ataques son las acciones ejecutadas por atacantes que intentan provocar dicha brecha.
+    \item El término «usurpación» designa exclusivamente el envío masivo de paquetes ICMP para reiniciar un encaminador sin tomar su control.
+    \item Ataque y amenaza son sinónimos exactos que designan únicamente fallos eléctricos fortuitos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La amenaza es potencial y preexiste al incidente; precisamente porque la brecha \emph{puede} ocurrir se implantan defensas frente a los ataques que buscan desencadenarla.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Niega el carácter potencial de la amenaza: si esperásemos a sufrir la brecha para reconocer la amenaza, la prevención sería imposible.
+  \textbf{C)} Eso sería perturbación/interrupción; la \emph{usurpación} implica tomar control no autorizado del sistema.
+  \textbf{D)} Confunde causa potencial con acción ejecutada y restringe indebidamente el alcance a averías eléctricas.
+\end{soluciontest}
+
+% --- Bloque 2: SGSI, Servicios, Defensa en Profundidad y Madurez (Tests 8 a 15) ---
+\begin{preguntatest}[Básico]{Cap.~1 · Pilares del SGSI (\S1.2)}
+  Dentro de los cuatro grandes bloques de aspectos que articula un \SGSI, ¿en cuál se encuadran la definición de planes de contingencia y respuesta a incidentes junto con la regulación de relaciones con proveedores externos?
+  \begin{opciones}
+    \item Aspectos técnicos.
+    \item Aspectos organizativos.
+    \item Aspectos exclusivamente criptográficos.
+    \item Aspectos de reclamación de propiedad intelectual.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Tal como resume la \cref{tab:t01-pilares-sgsi}, las políticas/procedimientos, los planes de contingencia y respuesta a incidentes y la gestión de relaciones con terceros conforman el pilar de \emph{aspectos organizativos}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} El pilar técnico cubre hardware, software, configuración, criptografía y aplicaciones seguras.
+  \textbf{C)} La criptografía es un subconjunto del pilar técnico.
+  \textbf{D)} La propiedad intelectual forma parte del cumplimiento en el pilar legislativo (o servicio de reclamación de origen), no del bloque organizativo de contingencia.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Servicios de un SGSI (\S1.2)}
+  En el comercio electrónico, un cliente cursa una orden de compra firmada y días después pretende cancelar el cargo alegando falsamente que jamás envió dicho pedido. ¿Qué servicio específico del \SGSI{} proporciona el soporte probatorio para refutar su negativa?
+  \begin{opciones}
+    \item No repudio de destino.
+    \item No repudio de origen.
+    \item Protección exclusiva de anonimato del consumidor.
+    \item Disponibilidad mediante balanceo de carga.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El \emph{no repudio de origen} permite demostrar ante terceros la autoría y el envío efectivo de un mensaje por su emisor, impidiendo que este niegue haberlo remitido.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} El \emph{no repudio de destino} prueba que el receptor (la tienda) recibió el pedido, útil si el comercio negase haberlo recibido, no cuando el emisor niega haberlo enviado.
+  \textbf{C)} El anonimato ocultaría la identidad del comprador, haciendo imposible atribuirle jurídicamente la orden.
+  \textbf{D)} La disponibilidad garantiza que la tienda web responda, sin aportar prueba de autoría.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Interacción entre Servicios del SGSI (\S1.2)}
+  Al diseñar un portal corporativo de denuncias internas se exige garantizar el servicio de \textbf{anonimato} estricto del empleado informante. ¿Con qué terna de servicios clásicos del \SGSI{} entra directamente en conflicto este requisito?
+  \begin{opciones}
+    \item Disponibilidad, copias de respaldo y sellado temporal UTC.
+    \item Autenticación, control de acceso (autorización) y auditoría/trazabilidad.
+    \item Confidencialidad del canal, integridad de los paquetes y filtrado perimetral.
+    \item Protección contra réplicas, cifrado de disco y separación en VLANs.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Ocultar la identidad de quien accede al sistema choca frontalmente con verificar quién es (\emph{autenticación}), aplicarle permisos ligados a su identidad (\emph{acceso/autorización}) y registrar qué usuario realizó cada acción (\emph{auditoría}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Cifrar el canal, sellar la hora en UTC, evitar paquetes duplicados o mantener el servidor disponible son perfectamente compatibles con no conocer la identidad civil del remitente.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Servicios del SGSI: Anti-replay y Autorización (\S1.2)}
+  Un atacante captura en la red el paquete cifrado válido con el que un cliente acaba de ordenar el pago de 500\,\texteuro{} y, sin conocer la clave para descifrarlo, lo reenvía diez veces seguidas al servidor bancario para vaciar la cuenta. ¿Qué servicio del \SGSI{} y qué mecanismos asociados evitan específicamente este fraude?
+  \begin{opciones}
+    \item Reclamación de origen mediante marcas de agua y listas ACL estáticas.
+    \item Protección contra réplicas, empleando números de secuencia y/o sellos temporales en los mensajes.
+    \item Confidencialidad pura mediante aumento del tamaño de clave de cifrado del archivo en reposo.
+    \item Anonimato del canal mediante un servidor proxy inverso.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Se trata de un ataque por repetición (\emph{replay attack}); el servicio de \emph{protección contra réplicas} lo neutraliza asociando a cada operación números de secuencia irrepetibles o marcas temporales verificadas por el receptor.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} La reclamación de origen protege derechos de autor de contenidos digitales, no transacciones duplicadas.
+  \textbf{C)} El enunciado subraya que el atacante ni siquiera necesita descifrar el mensaje: aumentar la longitud de clave de confidencialidad por sí solo no detecta que el mismo criptograma válido se procesa dos veces.
+  \textbf{D)} Un proxy o el anonimato no invalidan mensajes repetidos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Reclamación de Propiedad vs. Origen (\S1.2)}
+  Dentro del catálogo de servicios proporcionados por un \SGSI, ¿qué diferencia específica existe entre \emph{reclamación de propiedad} y \emph{reclamación de origen}?
+  \begin{opciones}
+    \item La reclamación de propiedad prueba quién creó originalmente un mensaje o documento, mientras que la reclamación de origen acredita que un contenido digital protegido por derechos de autor pertenece al titular legítimo de dichos derechos.
+    \item La reclamación de propiedad solo aplica a hardware robado en oficinas y la de origen a direcciones IP públicas.
+    \item Son términos opuestos: la primera oculta al autor para darle anonimato y la segunda borra los registros de auditoría.
+    \item La reclamación de origen solo funciona antes de autenticar al usuario mediante listas ACL.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Los apuntes distinguen expresamente ambos matices: probar la autoría/creación de un mensaje o documento (\emph{reclamación de propiedad}) frente a probar la pertenencia de una obra o contenido digital amparado por derechos de autor a la persona u organización titular de esos derechos (\emph{reclamación de origen}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Ambos servicios operan sobre documentos, mensajes y contenidos digitales, no sobre inventario inmobiliario o enrutamiento IP.
+  \textbf{C)} Ninguno persigue anonimato ni borrado de trazas, sino acreditación probatoria.
+  \textbf{D)} Las ACL implementan autorización de acceso a recursos, no titularidad de propiedad intelectual.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Defensa en Profundidad (\S1.2)}
+  En el esquema clásico de cinco capas concéntricas del principio de \textbf{defensa en profundidad} (\cref{fig:t01-defensa-profundidad}), ¿cuál es la secuencia correcta que encuentra un atacante externo desde el borde hacia el activo de información?
+  \begin{opciones}
+    \item Cifrado de datos $\to$ Gestión de usuarios $\to$ Cortafuegos perimetral $\to$ VLANs $\to$ Configuración de equipos.
+    \item Seguridad perimetral (cortafuegos/proxys) $\to$ Separación de redes (LAN/VLAN) $\to$ Configuración robusta de equipos $\to$ Gestión de usuarios $\to$ Cifrado de datos.
+    \item Gestión de usuarios $\to$ Seguridad perimetral $\to$ Copias en cinta $\to$ Cifrado de datos $\to$ Separación de redes.
+    \item Separación de redes $\to$ Cifrado de datos $\to$ Seguridad perimetral $\to$ Hardening $\to$ Gestión de usuarios.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La progresión de fuera adentro comienza en el perímetro (cortafuegos/proxys), pasa a la segmentación interna de red (LANs/VLANs), después al endurecimiento del host (\emph{hardening}), luego al control de cuentas/usuarios y culmina en el cifrado directo de los datos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Desordenan los anillos situando el cifrado del dato o las cuentas internas por delante de las barreras de red y de perímetro.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Niveles de Madurez (\S1.2)}
+  Una empresa tecnológica realiza copias de seguridad, cumple rigurosamente con el RGPD y acaba de implantar análisis periódico de riesgos, políticas corporativas de seguridad, procedimientos operativos y un plan formal de continuidad de negocio y respuesta a incidentes, pero aún no se ha sometido a auditoría externa de certificación ISO/IEC 27001. ¿En qué nivel de madurez se sitúa?
+  \begin{opciones}
+    \item Nivel 1 («aplica medidas básicas de sentido común»).
+    \item Nivel 2 («cumple el marco legal y exigencias de clientes»).
+    \item Nivel 3 («gestiona integralmente la seguridad de la información»).
+    \item Nivel 4 («obtiene certificación acreditable ante terceros»).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Según la \cref{tab:t01-madurez}, el Nivel~3 se caracteriza exactamente por una gestión global proactiva (análisis de riesgos, políticas, procedimientos, respuesta a incidentes y continuidad de negocio). El salto al Nivel~4 requiere obtener la certificación formal acreditable ante terceros.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y B)} La organización ya ha superado ampliamente los controles básicos (Nivel~1) y el mero cumplimiento legal reactivo (Nivel~2).
+  \textbf{D)} Sin certificación emitida para acreditar el \SGSI{} ante clientes o administraciones aún no se alcanza el Nivel~4.
+\end{soluciontest}
+
+% --- Bloque 3: Gobernanza, ISO 27000, COBIT, ITIL y PDCA (Tests 16 a 19) ---
+\begin{preguntatest}[Medio]{Cap.~1 · Concepto de Sistema y Gobernanza (\S1.3)}
+  Al estudiar estándares como ISO/IEC 27001 y el concepto de \emph{Information Security Governance}, ¿cuál de las siguientes afirmaciones es correcta?
+  \begin{opciones}
+    \item En la sigla \SGSI, «Sistema» se refiere exclusivamente al clúster de servidores y cortafuegos instalados en el centro de datos, mientras que la gobernanza trabaja a un nivel técnico inferior configurando reglas de filtrado.
+    \item En un \SGSI, «Sistema» significa proceso o modo sistematizado de actuar auditable y certificable, mientras que la gobernanza de la seguridad opera a un nivel superior integrando la seguridad con los demás procesos de dirección corporativa.
+    \item Un \SGSI{} no puede implantarse en hospitales ni universidades porque las normas ISO 27000 solo certifican fabricantes de software.
+    \item La gobernanza sustituye la necesidad de auditar procesos, haciendo innecesario el ciclo PDCA.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Como destaca \cref{conc:sistema-gobernanza}, «sistema» en gestión significa conjunto sistemático de procesos auditables y certificables (independientemente del sector: banco, hospital, empresa o universidad), y la gobernanza (\emph{governance}) actúa en el estrato directivo superior alineándolo con el gobierno corporativo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte ambos conceptos: confunde sistema de gestión con infraestructura HW/SW y degrada la gobernanza a administración técnica.
+  \textbf{C)} ISO/IEC 27001 es multisectorial y aplicable a cualquier tipo de organización.
+  \textbf{D)} La gobernanza exige precisamente medición, auditoría y mejora continua para rendir cuentas a la dirección.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · ISO 27000 vs. COBIT vs. ITIL (\S1.3)}
+  Relacione correctamente cada marco internacional con su propósito principal y la entidad que lo promueve:
+  \begin{opciones}
+    \item ISO/IEC 27000 (itSMF): gestión de servicios TI; COBIT (ISO): seguridad exclusiva certificable; ITIL (ISACA): auditoría financiera.
+    \item ISO/IEC 27000 (ISO): enfocado íntegramente a seguridad de la información y certificable vía 27001; COBIT (ISACA/ITGI): buenas prácticas de gobierno y control de la información/TI; ITIL (itSMF): buenas prácticas de gestión de servicios de TI.
+    \item Los tres estándares fueron redactados por AENOR exclusivamente para la administración pública española y ninguno permite certificar empresas privadas.
+    \item ITIL es el único estándar que utiliza el ciclo PDCA para certificar criptografía simétrica.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Resume con exactitud la \cref{tab:t01-marcos}: la familia 27K de ISO se dedica por completo a la seguridad (certificable con ISO 27001), COBIT (ISACA/ITGI) abarca la gestión y control global de información/TI (incluyendo su seguridad como un aspecto) e ITIL (itSMF) se centra en la gestión de servicios TI.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Cruza erróneamente los tres organismos y sus propósitos.
+  \textbf{C)} Son marcos internacionales globales; AENOR traduce y publica en España las normas UNE-EN ISO/IEC.
+  \textbf{D)} ISO/IEC 27001 estructura explícitamente el \SGSI{} sobre PDCA y no es un estándar exclusivo de algoritmos criptográficos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Ciclo PDCA en ISO/IEC 27001 (\S1.3)}
+  Durante la operación anual de un \SGSI{} basado en ISO/IEC 27001, el equipo de seguridad mide los indicadores de rendimiento de los controles frente a los objetivos de la política, redacta el informe de evaluación y lo eleva al comité de dirección para su revisión; a raíz de las desviaciones aprobadas en esa reunión, el mes siguiente ejecuta acciones correctivas y preventivas. ¿A qué fases del modelo PDCA corresponden respectivamente ambas actividades?
+  \begin{opciones}
+    \item La primera actividad corresponde a \emph{PLAN} y la segunda a \emph{DO}.
+    \item La primera actividad corresponde a \emph{DO} y la segunda a \emph{CHECK}.
+    \item La primera actividad corresponde a \emph{CHECK} (monitorizar y revisar) y la segunda a \emph{ACT} (mantener y mejorar).
+    \item Ambas actividades pertenecen exclusivamente a \emph{PLAN}, ya que interviene la dirección.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} En ISO/IEC 27001 (\cref{fig:t01-pdca}), medir la eficacia de los procesos e informar de los resultados a la dirección para su revisión define la fase \textbf{CHECK}; emprender las acciones correctivas y preventivas basadas en la auditoría y revisión para lograr la mejora continua define la fase \textbf{ACT}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} \emph{PLAN} establece inicialmente políticas, objetivos y procesos de riesgo; \emph{DO} los implanta y opera en el día a día.
+  \textbf{B)} Desplaza erróneamente una posición hacia atrás ambas fases del ciclo.
+  \textbf{D)} Que participe la dirección revisando métricas no lo convierte en \emph{PLAN}: la revisión por la dirección se alimenta en \emph{CHECK} y dispara \emph{ACT}.
+\end{soluciontest}
+
+% --- Bloque 4: Políticas, Normas, Directrices, Procedimientos e ISO 27003 (Tests 20 a 25) ---
+\begin{preguntatest}[Básico]{Cap.~1 · Política frente a Mecanismo (\S1.4)}
+  En un departamento universitario se aprueba la regla «ningún estudiante podrá modificar las actas de calificación cerradas» y, además, el conserje del centro comprueba presencialmente el carné físico del profesor antes de entregarle un sobre de recuperación de credenciales. ¿Cómo se clasifican ambos elementos?
+  \begin{opciones}
+    \item El primero es un procedimiento técnico y el segundo es una política axiomática matemática.
+    \item El primero es una declaración propia de una política de seguridad (qué no está permitido) y el segundo es un mecanismo de seguridad no tecnológico o procedimental que ayuda a hacerla cumplir (\emph{enforce}).
+    \item Ambos son directrices opcionales sin carácter vinculante porque no emplean criptografía.
+    \item El segundo no se considera seguridad informática porque no lo ejecuta automáticamente un programa.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La política declara qué acciones están permitidas o prohibidas (\cref{def:politica-mecanismo}), mientras que verificar presencialmente un documento de identidad antes de resetear una clave es el ejemplo canónico de \emph{mecanismo de seguridad procedimental (no tecnológico)} para hacer cumplir la política.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte los términos y malinterpreta la formulación matemática de estados.
+  \textbf{C) y D)} Los mecanismos procedimentales humanos son obligatorios y esenciales cuando la tecnología no puede validar por sí sola el mundo físico.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Tipos Sectoriales de Políticas (\S1.4)}
+  Comparando la tradición de las \emph{políticas militares o gubernamentales} frente a las \emph{políticas comerciales o empresariales}, ¿cuál es su diferencia de énfasis fundamental?
+  \begin{opciones}
+    \item La política militar prioriza principalmente la \textbf{confidencialidad} (secreto estratégico y privacidad ciudadana), mientras que la política comercial prioriza principalmente la \textbf{integridad} (evitar la manipulación fraudulenta de saldos, pedidos o registros contables).
+    \item La política militar ignora por completo el control de accesos y la comercial prohíbe el uso de copias de seguridad.
+    \item La política comercial solo protege la confidencialidad porque que alteren los saldos bancarios de clientes es tolerable siempre que nadie los lea desde fuera.
+    \item La política gubernamental se redacta siempre como una lista axiomática de ecuaciones diferenciales y nunca en lenguaje natural.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En defensa y administración pública la revelación es crítica (órdenes tácticas o datos personales de ciudadanos), por lo que domina la confidencialidad; en banca e industria comercial revelar un saldo ya es perjudicial, pero que alguien \emph{modifique} sin permiso los importes contables resulta inaceptable, por lo que prima la integridad.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Afirmación absurda contraria a cualquier práctica de seguridad.
+  \textbf{C)} Invierte exactamente el ejemplo bancario expuesto en la teoría.
+  \textbf{D)} En la práctica real casi todas las políticas —gubernamentales o privadas— se escriben en lenguaje común, siendo rarísima la representación matemática de estados.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Política vs. Norma vs. Directriz vs. Procedimiento (\S1.4)}
+  El departamento de TI de una corporación publica cuatro documentos internos:
+  (I) Un texto aprobado por Dirección que declara el compromiso de proteger los sistemas expuestos a Internet.
+  (II) Un documento de obligado cumplimiento con los requisitos exactos de \emph{hardening} que debe satisfacer cualquier servidor Windows situado en la DMZ.
+  (III) Una guía de buenas prácticas aconsejadas, no obligatorias, para organizar carpetas compartidas de proyecto.
+  (IV) Una instrucción numerada paso a paso con las órdenes exactas que el administrador debe ejecutar para bastionizar y registrar el servidor Windows antes de conectarlo a la DMZ.
+  ¿Cuál es la clasificación correcta de (I), (II), (III) y (IV)?
+  \begin{opciones}
+    \item (I) Directriz · (II) Procedimiento · (III) Política · (IV) Norma.
+    \item (I) Política · (II) Norma (estándar) · (III) Directriz (pauta) · (IV) Procedimiento.
+    \item (I) Norma · (II) Política · (III) Procedimiento · (IV) Directriz.
+    \item (I) Política · (II) Directriz · (III) Norma · (IV) Procedimiento.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Correspondencia exacta con la \cref{tab:t01-jerarquia-doc}: (I) declaración general de metas = \emph{Política}; (II) colección obligatoria de requisitos técnicos medibles para servidores en DMZ = \emph{Norma/Estándar}; (III) sugerencias recomendadas pero no obligatorias = \emph{Directriz/Guideline}; (IV) secuencia obligatoria de pasos operativos detallados = \emph{Procedimiento}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Mezclan niveles estratégicos con instrucciones operativas.
+  \textbf{D)} Es el distractor más peligroso: intercambia \emph{Norma} (obligatoria) con \emph{Directriz} (opcional/recomendada).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Qué NO debe contener una Política (\S1.4)}
+  Al revisar el borrador de la \emph{Política de Control de Accesos} de una empresa, el auditor detecta seis páginas dedicadas a discutir la evolución histórica de los ataques por diccionario, qué longitud exacta de caracteres configurar en cada versión de Linux y los comandos de consola para forzar la caducidad de claves. ¿Qué dictamen debe emitir según ISO/IEC 27003 y las buenas prácticas del curso?
+  \begin{opciones}
+    \item Que el borrador es ejemplar, pues una política debe describir exhaustivamente el problema técnico y todos los pasos para resolverlo.
+    \item Que el documento excede el ámbito propio de una política: debe limitarse a metas, principios y responsabilidades generales, trasladando los requisitos técnicos concretos a normas y los pasos de configuración a procedimientos.
+    \item Que basta con cambiarle el título a «Directriz», porque así los comandos de consola pasan a ser legalmente obligatorios.
+    \item Que debe reescribirse íntegramente en notación axiomática de estados para que los empleados de recursos humanos la entiendan mejor.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Una política \emph{no es} una disertación técnica ni un manual paso a paso; incluir detalles sobre longitud de contraseñas, evolución histórica o comandos desborda su ámbito, la vuelve obsoleta con cada cambio tecnológico y usurpa el papel de las normas y procedimientos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Contradice frontalmente la regla de abstracción de una política.
+  \textbf{C)} Las directrices \emph{no} son obligatorias; los pasos operativos obligatorios van en un procedimiento y los requisitos obligatorios en una norma.
+  \textbf{D)} La representación axiomática es impráctica para la plantilla general de una organización.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Jerarquía y Estructura ISO/IEC 27003 (\S1.4)}
+  Según la estructura recomendada en el Anexo~A de \textbf{ISO/IEC 27003:2017} para redactar un documento de política, ¿en qué cláusula específica se describe qué divisiones, sedes o actividades de la organización quedan afectadas por dicha política?
+  \begin{opciones}
+    \item En la cláusula de \emph{Resultados clave}.
+    \item En la cláusula de \emph{Alcance}.
+    \item En la cláusula de \emph{Resumen de una oración}.
+    \item Exclusivamente en los manuales de usuario del cortafuegos, pues ISO 27003 prohíbe acotar el ámbito de una política.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Dentro de las 8 secciones canónicas de ISO/IEC 27003 (\cref{herr:iso27003-politica}), la cláusula 3 (\emph{Alcance}) delimita expresamente las partes, procesos o actividades de la organización sujetas a la política (y puede citar políticas subordinadas).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} \emph{Resultados clave} (cláusula 7) describe los efectos empresariales esperados cuando se logran los objetivos.
+  \textbf{C)} El \emph{Resumen} (cláusula 1) condensa la visión general en una o dos frases.
+  \textbf{D)} Falso: acotar el alcance es imprescindible, especialmente en políticas temáticas o detalladas.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~1 · Aplicación de Políticas en 5 Pasos (\S1.4)}
+  Para llevar a la práctica una política de seguridad en una unidad de negocio de forma metódica y económicamente racional, ¿cuál es el orden correcto de los cinco pasos de aplicación?
+  \begin{opciones}
+    \item (1) Comprar controles $\to$ (2) Determinar amenazas $\to$ (3) Identificar activos $\to$ (4) Evaluar requisitos CIA $\to$ (5) Asignar responsable.
+    \item (1) Identificar activos a proteger $\to$ (2) Determinar el responsable de cada activo $\to$ (3) Evaluar los requisitos de Confidencialidad, Integridad y Disponibilidad de cada activo $\to$ (4) Determinar las amenazas a los activos $\to$ (5) Seleccionar controles rentables respecto al valor del activo.
+    \item (1) Determinar amenazas globales $\to$ (2) Certificar ISO 27001 $\to$ (3) Redactar procedimientos $\to$ (4) Identificar activos $\to$ (5) Asignar responsable.
+    \item (1) Evaluar requisitos CIA $\to$ (2) Seleccionar los controles más caros disponibles $\to$ (3) Identificar activos $\to$ (4) Buscar amenazas $\to$ (5) Eliminar al responsable.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Reproduce el flujo lógico en 5 etapas (\cref{herr:iso27003-politica}): primero saber \emph{qué tenemos} (activos), segundo \emph{quién responde de ello} (propietario/responsable), tercero \emph{qué nivel de CIA requiere}, cuarto \emph{qué amenazas lo acechan} y quinto \emph{qué controles son rentables} en proporción al valor del activo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Es imposible valorar amenazas o elegir controles rentables sin haber identificado antes los activos, sus responsables y sus requisitos CIA.
+  \textbf{D)} Viola tanto el orden lógico como la regla de rentabilidad coste-valor.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~1 · Viabilidad y Restricciones de Políticas y Mecanismos (\S1.4)}
+  Una empresa implanta un mecanismo biométrico intrusivo y monitorización continua de cámara web para proteger una base de datos interna de menús de cafetería valorada en 300\,\texteuro{}. El comité de empresa denuncia la medida por vulnerar la normativa laboral y de privacidad y la plantilla boicotea la herramienta. ¿Qué principio de viabilidad de las políticas de seguridad se ha infringido?
+  \begin{opciones}
+    \item Ninguno: en seguridad informática cualquier control técnico que reduzca una amenaza debe mantenerse con independencia de su coste o impacto humano.
+    \item Se ha roto el balance coste-beneficio (el coste total de diseño, implantación y mantenimiento supera el valor de protección) y se han ignorado las restricciones de aceptabilidad impuestas por las leyes, las costumbres organizativas y la sociedad.
+    \item Únicamente ha fallado el algoritmo criptográfico del menú por no aplicar defensa en profundidad de cinco capas.
+    \item Solo falla porque no se redactó una directriz opcional antes del contrato de cafetería.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Para que una política y sus mecanismos sean viables y útiles deben equilibrar el beneficio de protección frente al coste integral del control (especificación, diseño, implantación y mantenimiento) y respetar las fronteras dinámicas de aceptabilidad fijadas por las \emph{leyes}, las \emph{costumbres de la organización} y la \emph{sociedad}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Principio antieconómico e ilegal: un control más costoso que el activo o contrario a la ley es inviable.
+  \textbf{C) y D)} Ignoran la desproporción económica y la restricción jurídico-social que constituyen el núcleo del fallo.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~1 · Jerarquía de Políticas ISO 27003 (\S1.4)}
+  Dentro de la jerarquía de políticas ilustrada en el Anexo~A de ISO/IEC 27003:2017, ¿en qué escalón se sitúan documentos como la \emph{Política de escritorio y pantalla despejados}, la \emph{Política de control de accesos} o la \emph{Política de uso de controles criptográficos}?
+  \begin{opciones}
+    \item Políticas generales corporativas al mismo nivel que la Política de Comercialización.
+    \item Políticas detalladas, subordinadas a la Política de Seguridad de la Información (política de tema específico de alto nivel), que a su vez deriva de las políticas generales de alto nivel.
+    \item Leyes orgánicas estatales publicadas en el boletín oficial.
+    \item Registros automáticos de trazabilidad generados por el cortafuegos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En la figura A.1 de ISO/IEC 27003:2017, el escalón superior lo ocupan las \emph{políticas generales de alto nivel} (seguridad, privacidad, comercialización, desarrollo de productos); del bloque de seguridad cuelga la \emph{Política de seguridad de la información} (tema específico de alto nivel) y de ella emanan las \emph{políticas detalladas} (control de accesos, escritorio/pantalla despejados, servicios de red, controles criptográficos).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Las equipara erróneamente al nivel corporativo más abstracto.
+  \textbf{C)} Son normas internas de una organización, no legislación estatal.
+  \textbf{D)} Confunde documentos normativos con logs técnicos de auditoría.
+\end{soluciontest}
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t01-desarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque I · Síntesis conceptual CIA y Amenazas}
+  Explique en profundidad la dimensión de \textbf{Integridad} dentro de la tríada \CIA{}, distinguiendo sus dos facetas internas, su diferencia de prioridad entre políticas gubernamentales y comerciales, la amenaza específica asociada a ella y el funcionamiento comparado de sus mecanismos de prevención y de detección.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir integridad como ausencia de alteraciones no autorizadas y fundamento de la confiabilidad (\emph{trustworthiness}).
+    \item Desglosar sus dos vertientes: integridad de los datos (contenido) e integridad del origen (fuente legítima).
+    \item Contrastar el peso de la integridad en políticas comerciales/empresariales frente al foco en confidencialidad de las políticas militares/gubernamentales.
+    \item Vincularla con la amenaza de \emph{engaño} (\emph{deception}, p.~ej. MitM) y diferenciar mecanismos de prevención (dos supuestos bloqueados) frente a mecanismos de detección (eventos e invariantes sobre datos).
+  }
+  La \textbf{integridad} dentro del marco ISO/IEC 27001 garantiza que los activos de información no sufran modificaciones, adiciones ni supresiones no autorizadas, sustentando lo que la literatura anglosajona denomina \emph{trustworthiness} (confiabilidad, veracidad y carácter fidedigno de la información). Para que un receptor pueda confiar plenamente en un dato no basta con que sus bytes lleguen intactos: la doctrina desdobla el concepto en \textbf{integridad de los datos} (inalterabilidad del contenido en sí) e \textbf{integridad del origen} (autenticidad verificable de la fuente emisora, sin la cual una información formalmente intacta pero procedente de un impostor carece de credibilidad).
+
+  En el diseño de políticas sectoriales, la integridad constituye el eje prioritario de las \textbf{políticas comerciales o corporativas}, a diferencia de las políticas militares o gubernamentales donde suele primar la confidencialidad y el principio \emph{Need to Know}. En una entidad financiera o mercantil, una filtración de saldos supone un incidente serio, pero una manipulación no detectada de apuntes contables, pedidos o saldos bancarios destruye de inmediato la validez operativa del negocio. La categoría de amenaza directamente ligada a la quiebra de integridad es el \textbf{engaño} (\emph{deception}), ejemplificado en ataques activos de intermediario (\emph{Man-in-the-Middle}) donde el atacante intercepta, adultera y reenvía mensajes haciendo que el sistema opere sobre datos falsos.
+
+  Finalmente, la protección técnica y procedimental de la integridad exige combinar dos líneas de actuación: los \textbf{mecanismos de prevención} y los \textbf{mecanismos de detección}. Los primeros actúan a priori bloqueando tanto cualquier intento de escritura por parte de sujetos no autorizados como aquellas modificaciones que un usuario sí autenticado pretenda ejecutar \emph{de forma no autorizada} (fuera de sus permisos o de las reglas de negocio). Dado que ninguna barrera preventiva es infalible, los mecanismos de detección operan complementariamente analizando trazas de eventos del sistema/usuarios o verificando propiedades matemáticas sobre los propios datos (como resúmenes hash o firmas) para advertir con certeza de que la integridad se ha roto y que el dato ya no puede darse por fiable. \emph{(Nota de corrección: suele penalizarse olvidar la integridad de origen o no mencionar el abuso por usuarios internos realizados «de forma no autorizada»).}
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Medio]{Bloque I · Arquitectura de un SGSI y Defensa en Profundidad}
+  Justifique por qué un Sistema de Gestión de la Seguridad de la Información (\SGSI) no se reduce a desplegar herramientas de hardware y software. Describa sus cuatro pilares constitutivos, explique el principio de defensa en profundidad con sus cinco niveles y exponga cómo evoluciona una organización a través de los cuatro niveles de madurez.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Aclarar el significado de «Sistema» en \SGSI{} como conjunto sistematizado de procesos auditables y certificables (y situar por encima la gobernanza).
+    \item Desarrollar los cuatro pilares del \SGSI: humanos, organizativos, técnicos y legislativos.
+    \item Explicar el principio de defensa en profundidad detallando en orden sus cinco capas desde el perímetro hasta el cifrado del dato.
+    \item Caracterizar secuencialmente los niveles de madurez 1 (básico), 2 (cumplimiento legal/terceros), 3 (gestión integral) y 4 (certificación acreditable).
+  }
+  En el marco de la gestión empresarial y de estándares como ISO/IEC 27001, el término \textbf{sistema} dentro de un \SGSI{} no designa un parque de ordenadores ni una colección de aplicaciones, sino un \textbf{método sistematizado de procesos interrelacionados} para planificar, implantar, auditar y mejorar continuamente la protección de la información, integrado a su vez bajo la estrategia directiva de \emph{gobernanza de la seguridad}. Reducir la seguridad a tecnología fracasa porque un cortafuegos de última generación resulta inútil si un empleado cede su clave por ingeniería social, si no existe procedimiento de respuesta ante incidentes o si el tratamiento incumple la legislación.
+
+  Por ello, un \SGSI{} articula equilibradamente \textbf{cuatro pilares}: (1) \emph{aspectos humanos} (concienciación, formación, asignación de obligaciones y supervisión de la plantilla); (2) \emph{aspectos organizativos} (políticas, normas, procedimientos, planes de contingencia/respuesta a incidentes y gestión de proveedores y clientes); (3) \emph{aspectos técnicos} (ciclo de vida seguro de hardware y software, criptografía y aplicaciones seguras); y (4) \emph{aspectos legislativos} (cumplimiento de RGPD, LSSI, firma electrónica, propiedad intelectual y Código Penal).
+
+  En la vertiente arquitectónica, los mecanismos técnicos y procedimentales del \SGSI{} no se concentran en una sola muralla, sino que aplican el \textbf{principio de defensa en profundidad}, disponiendo cinco barreras concéntricas frente al atacante: (1) \emph{seguridad perimetral} (cortafuegos y proxys), (2) \emph{separación de redes} (segmentación en LANs y VLANs), (3) \emph{configuración robusta de equipos} (\emph{hardening}), (4) \emph{gestión de usuarios} (autenticación y permisos) y, como último bastión sobre el activo, (5) \emph{cifrado de datos}.
+
+  El grado de implantación real de este enfoque en las organizaciones sigue \textbf{cuatro niveles de madurez}: en el \emph{Nivel~1}, la entidad apenas aplica medidas elementales de sentido común (control básico de acceso y copias de respaldo); en el \emph{Nivel~2}, cumple reactivamente la ley (RGPD) y las exigencias contractuales de clientes o terceros; en el \emph{Nivel~3}, gestiona de modo integral y proactivo la seguridad mediante análisis de riesgos, políticas, procedimientos y planes de respuesta a incidentes y continuidad de negocio; finalmente, en el \emph{Nivel~4}, obtiene una certificación formal de su \SGSI{} que le permite acreditar objetivamente sus buenas prácticas ante clientes, administraciones públicas e instituciones.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque I · Estándares Internacionales y Ciclo PDCA}
+  Compare el alcance y organismo promotor de la familia \textbf{ISO/IEC 27000} frente a \textbf{COBIT} e \textbf{ITIL}, y desarrolle detalladamente cómo articula \textbf{ISO/IEC 27001} el enfoque basado en procesos a través de las cuatro fases del modelo \textbf{PDCA}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Justificar la adopción de estándares reconocidos (auditabilidad, certificabilidad y lenguaje común).
+    \item Contrastar ISO/IEC 27000 (ISO, exclusivo de seguridad y certificable con 27001), COBIT (ISACA/ITGI, gobierno y control de información/TI) e ITIL (itSMF, gestión de servicios TI).
+    \item Definir el enfoque de procesos (entradas de partes interesadas $\to$ procesos interactuantes $\to$ seguridad gestionada).
+    \item Detallar las actividades exactas de PLAN, DO, CHECK y ACT en ISO/IEC 27001 sin confundir la revisión por dirección con las acciones correctivas.
+  }
+  Recurrir a metodologías y estándares internacionales evita soluciones improvisadas y permite establecer un \SGSI{} riguroso, \textbf{auditable y certificable}. Dentro del ecosistema de buenas prácticas destacan tres marcos complementarios con focos bien diferenciados. La serie \textbf{ISO/IEC 27000} (desarrollada por ISO/IEC y editada en español por AENOR como normas UNE-EN ISO/IEC) es el estándar más extendido y el único de los tres dedicado \emph{íntegramente} a la seguridad de la información, permitiendo a las organizaciones certificar su \SGSI{} conforme a \textbf{ISO/IEC 27001}. Por su parte, \textbf{COBIT}, promovido por \textbf{ISACA} y el \textbf{ITGI}, constituye un marco amplio de gobierno, control y auditoría de la información y las tecnologías relacionadas, donde la seguridad es uno de los componentes del buen gobierno. En tercer lugar, \textbf{ITIL}, impulsado por el foro \textbf{itSMF}, ofrece un catálogo de buenas prácticas centrado en la gestión de servicios de TI (\emph{IT Service Management}), contemplando la seguridad como una dimensión de calidad del servicio entregado.
+
+  Para estructurar el \SGSI, ISO/IEC 27001 adopta un \textbf{enfoque basado en procesos}: identifica las actividades que transforman entradas en salidas, define sus interacciones y las somete a control continuo. El sistema parte de los \emph{requisitos y expectativas de seguridad de las partes interesadas} y los convierte en \emph{seguridad de la información gestionada} mediante el ciclo iterativo \textbf{PDCA}:
+  \begin{enumerate}
+    \item \textbf{PLAN (Establecer el \SGSI):} Se definen la política y los objetivos del \SGSI{} alineados con las metas globales de la entidad, así como los procesos y procedimientos necesarios para analizar/gestionar riesgos y mejorar la seguridad.
+    \item \textbf{DO (Implementar y operar el \SGSI):} Se despliegan y ejecutan en la práctica cotidiana la política aprobada, los controles seleccionados, los procesos y los procedimientos operativos.
+    \item \textbf{CHECK (Monitorizar y revisar el \SGSI):} Se audita, evalúa y mide el desempeño real de los procesos respecto a la política y los objetivos marcados, comunicando formalmente los resultados a la dirección para su revisión.
+    \item \textbf{ACT (Mantener y mejorar el \SGSI):} A partir de los hallazgos de auditoría y de la revisión por la dirección, se ejecutan las acciones correctivas y preventivas oportunas, cerrando el bucle de mejora continua.
+  \end{enumerate}
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque I · Jerarquía Normativa e Ingeniería de Políticas (ISO/IEC 27003)}
+  Diferencie con precisión conceptual y ejemplos prácticos los cuatro tipos de documentos del cuerpo normativo interno de seguridad (\textbf{Política, Norma, Directriz y Procedimiento}), indique las ocho secciones que componen una política según \textbf{ISO/IEC 27003} y explique qué criterios determinan su aplicación y viabilidad real.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Situar el marco legal externo y estándares internacionales en la cúspide que condiciona todo el árbol interno.
+    \item Contrastar obligatoriedad, nivel de detalle y ejemplo de Política, Norma (estándar), Directriz (pauta) y Procedimiento.
+    \item Enumerar ordenadamente las 8 cláusulas de una política en el Anexo A de ISO/IEC 27003:2017.
+    \item Exponer la secuencia de 5 pasos de aplicación sobre activos y el balance económico-jurídico-social de viabilidad.
+  }
+  Subordinada siempre a las leyes y reglamentos vigentes (y apoyada en estándares internacionales), la arquitectura documental de seguridad de una organización traduce la voluntad estratégica de la dirección en operación diaria mediante cuatro instrumentos distintos:
+  \begin{itemize}
+    \item \textbf{Política (\emph{Policy} -- obligatoria, alto nivel):} Conjunto de declaraciones en lenguaje común que fijan las metas de seguridad de la organización y qué está permitido o prohibido, sin entrar en pormenores técnicos. Suelen organizarse jerárquicamente desde políticas corporativas generales hacia la Política de Seguridad de la Información y políticas detalladas (control de accesos, escritorio despejado, criptografía).
+    \item \textbf{Norma o estándar interno (\emph{Standard} -- obligatoria, requisitos concretos):} Colección de especificaciones técnicas o de gestión uniformes y medibles que hacen verificable la política; por ejemplo, la norma interna que fija los requisitos exactos de robustez (\emph{hardening}) para cualquier servidor Windows instalado en la DMZ.
+    \item \textbf{Directriz o pauta (\emph{Guideline} -- recomendada, no obligatoria):} Conjunto de sugerencias y buenas prácticas orientativas que proporcionan un marco flexible para ayudar a alcanzar los objetivos de la política y diseñar procedimientos (p.~ej., consejos para crear contraseñas robustas y memorizables).
+    \item \textbf{Procedimiento (\emph{Procedure} -- obligatorio en la ejecución, paso a paso):} Secuencia detallada y ordenada de instrucciones operativas necesarias para completar una tarea o implantar un control con éxito (p.~ej., los pasos exactos de alta, configuración y comprobación de un cortafuegos o de verificación presencial de identidad).
+  \end{itemize}
+
+  Conforme a \textbf{ISO/IEC 27003:2017 (Anexo A)}, la redacción formal de una política se articula en \textbf{ocho secciones}: (1) \emph{Resumen de la política} (1--2 oraciones), (2) \emph{Introducción}, (3) \emph{Alcance} (áreas y actividades afectadas), (4) \emph{Objetivos}, (5) \emph{Principios} (reglas rectoras y procesos clave), (6) \emph{Responsabilidades} (roles encargados de su cumplimiento), (7) \emph{Resultados clave} esperados para el negocio y (8) \emph{Políticas relacionadas}.
+
+  Su aplicación práctica sigue cinco pasos ordenados: (1) identificar activos, (2) asignar responsable a cada activo, (3) evaluar sus requisitos \CIA, (4) determinar sus amenazas y (5) seleccionar controles rentables frente al valor del activo. Por último, la política y sus mecanismos solo serán viables si logran un \textbf{equilibrio mediante análisis de riesgos} entre el beneficio de protección y el coste completo del mecanismo (especificación, diseño, implantación y mantenimiento), adaptándose continuamente a las restricciones de aceptabilidad que imponen las \textbf{leyes}, las \textbf{costumbres internas de la organización} y la \textbf{sociedad}.
+\end{respuestadesarrollo}
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t01-casos}
+
+\begin{casoreal}[Examen]{Sector Sanitario Privado · Gobierno, Defensa en Profundidad y Madurez}{Brecha clínica y bloqueo de licitación pública en Clínica AsturSalud}
+  La red de policlínicas privadas \emph{AsturSalud} (420 empleados y tres centros médicos) aspira a ganar un concierto plurianual con la Administración autonómica, cuyo pliego exige acreditar formalmente ante la mesa de contratación un sistema certificado de gestión de seguridad. Durante la auditoría preliminar previa a presentar la oferta se descubren los siguientes hechos:
+  \begin{itemize}
+    \item La empresa cuenta con un potente cortafuegos perimetral recién adquirido (48\,000\,\texteuro{}), copias de seguridad nocturnas y cláusulas RGPD firmadas con pacientes y laboratorios externos. Sin embargo, toda la red interna (recepción, Wi-Fi de sala de espera con clave compartida en un cartel, equipos de radiología y servidor central de historiales clínicos) comparte una única subred plana sin VLANs, los servidores conservan servicios por defecto sin parchear desde hace dos años y la base de datos clínica se almacena en claro en disco.
+    \item El mes pasado, un visitante conectado a la Wi-Fi capturó tráfico interno sin cifrar (\emph{sniffing}), obtuvo credenciales de un administrativo que tenía permisos de lectura y escritura sobre \emph{todos} los historiales médicos del grupo (pese a trabajar solo en facturación de traumatología) y modificó el diagnóstico de dos expedientes antes de ser descubierto casualmente por un médico.
+    \item No existe documento de política de seguridad aprobado por Dirección, ni análisis formal de riesgos, ni plan de respuesta a incidentes; el director financiero sostiene que «comprando otro cortafuegos el doble de caro ya tendremos un \SGSI{} de Nivel~4 listo para la licitación».
+  \end{itemize}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Clasifique técnicamente lo ocurrido empleando la taxonomía de amenazas y las dimensiones/principios \CIA{} vulnerados.
+    \item Evalúe el estado actual de \emph{AsturSalud} en la escala de niveles de madurez y desmonte razonadamente la afirmación del director financiero sobre el concepto de \SGSI.
+    \item Audite qué anillos de la arquitectura de defensa en profundidad fallaron y trace la hoja de ruta bajo el ciclo PDCA para alcanzar realmente el nivel exigido por la licitación pública.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Matriz de Diagnóstico CIA + Amenazas (\cref{herr:diagnostico-cia}), Arquitectura de Defensa en Profundidad en 5 anillos (\cref{herr:defensa-profundidad}), Escala de 4 Niveles de Madurez (\cref{tab:t01-madurez}) y Enfoque de Procesos PDCA de ISO/IEC 27001 (\cref{conc:sistema-gobernanza,fig:t01-pdca}).}
+
+  \textbf{1. Diagnóstico del incidente (CIA y taxonomía de amenazas):}
+  \begin{itemize}
+    \item \emph{Revelación (\emph{Disclosure}) contra la Confidencialidad:} El fisgoneo (\emph{snooping/sniffing}) desde la Wi-Fi abierta de facto expuso tráfico e historiales sensibles. Además, el diseño de permisos violaba flagrantemente el principio \textbf{\emph{Need to Know}}: un administrativo de facturación de traumatología jamás debía tener visibilidad sobre historiales clínicos completos de toda la clínica.
+    \item \emph{Usurpación y Engaño (\emph{Usurpation \& Deception}) contra la Integridad:} Con las credenciales robadas, el intruso suplantó a un usuario legítimo y alteró diagnósticos médicos sin permiso, quebrando tanto la \textbf{integridad de los datos} como la \textbf{integridad de origen} (los cambios quedaron atribuidos a la cuenta interna comprometida), con riesgo asistencial grave porque solo se descubrió por azar (ausencia de mecanismos de detección de integridad y auditoría/trazabilidad).
+  \end{itemize}
+
+  \textbf{2. Nivel de madurez real y refutación del error conceptual sobre el SGSI:}
+  \begin{itemize}
+    \item \emph{AsturSalud} se encuentra estancada en el \textbf{Nivel~2 de madurez} («la organización cumple»): dispone de controles básicos de Nivel~1 (copias de seguridad, control elemental de acceso) y cumplimiento legal formal de RGPD/cláusulas con terceros (Nivel~2), pero carece por completo de los atributos del \textbf{Nivel~3} (análisis de riesgos, políticas, procedimientos, planes de respuesta a incidentes y continuidad) y, por tanto, está muy lejos del \textbf{Nivel~4} (certificación acreditable ante la Administración pública).
+    \item La tesis del director financiero incurre en la falacia clásica de confundir \textbf{Sistema = Hardware/Software} con \textbf{Sistema = Proceso sistemático auditable y certificable}. Duplicar el gasto en el pilar técnico deja intacta la carencia total en los pilares \emph{organizativo} y \emph{humano}, y ningún auditor externo certificará bajo ISO/IEC 27001 una entidad sin procesos gobernados.
+  \end{itemize}
+
+  \textbf{3. Auditoría de Defensa en Profundidad y hoja de ruta PDCA hacia el Nivel~4:}
+  \begin{itemize}
+    \item \emph{Fallo de los 5 anillos (\cref{herr:defensa-profundidad}):} Toda la inversión se concentró en el \textbf{Anillo~1} (cortafuegos perimetral hacia Internet), que resultó irrelevante porque el atacante entró desde dentro del perímetro físico (Wi-Fi de sala de espera). Los anillos \textbf{2} (red plana sin separación VLAN entre invitados, administración y servidores clínicos), \textbf{3} (servidores sin \emph{hardening} ni parches), \textbf{4} (gestión de usuarios sin mínimo privilegio ni \emph{Need to Know}) y \textbf{5} (base de datos sin cifrado en disco) eran inexistentes.
+    \item \emph{Hoja de ruta PDCA:} (1) \textbf{PLAN:} Constituir el comité de seguridad, aprobar la Política de Seguridad alineada con la dirección, inventariar activos clínicos, ejecutar análisis formal de riesgos y diseñar planes de respuesta a incidentes y continuidad; (2) \textbf{DO:} Segmentar VLANs (aislando Wi-Fi de invitados y equipos médicos), aplicar \emph{hardening}, restringir ACLs por rol clínico (\emph{Need to Know}), cifrar historiales en reposo/tránsito y formar al personal; (3) \textbf{CHECK:} Auditar internamente el \SGSI, medir indicadores de eficacia y elevar la revisión a Dirección; (4) \textbf{ACT:} Corregir no conformidades y someterse entonces a la auditoría externa de certificación \textbf{ISO/IEC 27001}.
+  \end{itemize}
+
+  \dictamencaso{AsturSalud ocupa actualmente un \textbf{Nivel~2 de madurez} y no cumple el pliego público. Se rechaza la compra de un segundo cortafuegos perimetral y se ordena reasignar ese presupuesto a: (a) cerrar los anillos 2 a 5 de defensa en profundidad (aislamiento VLAN inmediato de la Wi-Fi de pacientes, \emph{hardening}, ACLs bajo \emph{Need to Know} y cifrado de la BD clínica), y (b) implantar un ciclo completo \textbf{PDCA} conforme a \textbf{ISO/IEC 27001} (Nivel~3 $\to$ certificación externa Nivel~4) para poder acreditar el \SGSI{} en licitaciones administrativas.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Ingeniería de Datos · Diseño Documental ISO/IEC 27003}{Reordenación del caos normativo sobre teletrabajo y acceso a lagos de datos en DataCantábrico}
+  La consultora analítica \emph{DataCantábrico S.L.} ha sufrido varias observaciones en una auditoría de cliente bancario porque su único documento interno de seguridad es un archivo de 14 páginas titulado \emph{«Política General Corporativa»} que mezcla desordenadamente párrafos de muy distinta naturaleza, entre ellos los cuatro fragmentos siguientes:
+  \begin{itemize}
+    \item \textbf{Fragmento F1:} \emph{«Para dar de alta el acceso VPN de un analista, el técnico de sistemas abrirá la consola \texttt{vpn-admin}, ejecutará \texttt{add-user --mfa totp <id>}, verificará por videollamada el DNI físico del empleado y archivará el justificante en el gestor documental».}
+    \item \textbf{Fragmento F2:} \emph{«La organización protegerá la confidencialidad e integridad de los repositorios de datos propios y de clientes en cualquier modalidad de trabajo presencial o a distancia, prohibiendo todo acceso no autorizado o desde entornos no controlados».}
+    \item \textbf{Fragmento F3:} \emph{«Se aconseja a los científicos de datos estructurar sus cuadernos locales en carpetas separadas por trimestre y cerrar pestañas del navegador inactivas para reducir distracciones y errores visuales».}
+    \item \textbf{Fragmento F4:} \emph{«Todo portátil corporativo autorizado para conectarse a entornos de clientes deberá tener activo cifrado completo de disco AES-256, bloqueo automático de pantalla tras 5 minutos de inactividad y agente EDR corporativo en ejecución».}
+  \end{itemize}
+  Además, el documento actual carece de apartado de alcance, no asigna responsabilidades a ningún rol y tampoco menciona cómo encaja con la política de privacidad o de uso de controles criptográficos.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Reclasifique cada fragmento (\textbf{F1--F4}) en la categoría documental exacta que le corresponde indicando si es obligatorio u opcional y por qué era incorrecto mezclarlos dentro de la Política General.
+    \item Reconstruya el índice completo que debe tener la nueva \emph{Política de Teletrabajo y Acceso Remoto} aplicando las 8 secciones de \textbf{ISO/IEC 27003:2017} y sitúela dentro de la jerarquía de políticas de tres niveles.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Tabla de Diferenciación Política/Norma/Directriz/Procedimiento (\cref{tab:t01-jerarquia-doc,fig:t01-relaciones-politica}) y Plantilla ISO/IEC 27003 de 8 Cláusulas (\cref{herr:iso27003-politica}).}
+
+  \textbf{1. Clasificación rigurosa de los cuatro fragmentos:}
+  \begin{itemize}
+    \item \textbf{F2 $\to$ Política (\emph{Policy} -- Obligatoria):} Enuncia en lenguaje común las metas estratégicas de protección y lo que está permitido y prohibido, con vocación estable a largo plazo. Es el único fragmento que pertenece propiamente a una política.
+    \item \textbf{F4 $\to$ Norma o Estándar interno (\emph{Standard} -- Obligatoria):} Fija requisitos técnicos concretos, medibles y auditables (cifrado de disco AES-256, bloqueo a los 5 minutos, agente EDR) obligatorios para dar soporte verificable a la política F2.
+    \item \textbf{F3 $\to$ Directriz o Pauta (\emph{Guideline} -- No obligatoria, recomendada):} Recoge sugerencias orientativas de buenas prácticas de trabajo que ayudan al empleado pero no constituyen un requisito auditable imperativo.
+    \item \textbf{F1 $\to$ Procedimiento (\emph{Procedure} -- Obligatorio al ejecutar el alta):} Describe paso a paso la secuencia exacta de comandos técnicos y comprobaciones humanas (incluido el mecanismo no tecnológico de verificar el DNI por videollamada) para completar la tarea.
+  \end{itemize}
+  \emph{Diagnóstico del error previo:} Incrustar comandos de consola (`vpn-admin`) o parámetros concretos (5 minutos, AES-256) dentro de la Política General obliga a que la alta dirección tenga que reaprobar toda la política corporativa cada vez que cambie la herramienta de VPN, además de diluir la diferencia entre requisitos auditables obligatorios (F4) y meros consejos (F3).
+
+  \textbf{2. Ubicación jerárquica y plantilla en 8 cláusulas ISO/IEC 27003:}
+  \begin{itemize}
+    \item \emph{Jerarquía de tres niveles:} En el Nivel~1 se sitúa la \emph{Política General Corporativa de Seguridad y Privacidad}; en el Nivel~2, la \emph{Política General de Seguridad de la Información}; y en el Nivel~3 (políticas detalladas), esta nueva \emph{Política de Teletrabajo y Control de Accesos Remotos}.
+    \item \emph{Estructura formal en 8 cláusulas corregida:} (1) \textbf{Resumen} ejecutivo en dos frases; (2) \textbf{Introducción} al riesgo del acceso remoto a datos de clientes; (3) \textbf{Alcance} (todo el personal interno, becarios y subcontratas que accedan remotamente a repositorios de \emph{DataCantábrico} o de clientes); (4) \textbf{Objetivos} (preservar C e I en movilidad); (5) \textbf{Principios} (acceso bajo \emph{Need to Know}, uso exclusivo de equipos corporativos conformes a la Norma de Portátiles F4 y canales autenticados); (6) \textbf{Responsabilidades} (Dirección aprueba; CISO audita; Sistemas ejecuta el Procedimiento F1; Empleados custodian credenciales); (7) \textbf{Resultados clave} (cero fugas en movilidad y superación de auditorías bancarias); (8) \textbf{Políticas relacionadas} (Política de Privacidad, Política de Escritorio y Pantalla Despejados y Política de Controles Criptográficos).
+  \end{itemize}
+
+  \dictamencaso{Se segrega el documento monolítico de 14 páginas en cuatro piezas independientes y coherentes: la \textbf{Política detallada de Acceso Remoto} (redactada con las 8 cláusulas completas de ISO/IEC 27003 a partir de F2), la \textbf{Norma de Bastionado de Portátiles} (obligatoria, F4), la \textbf{Guía de Buenas Prácticas del Analista} (directriz recomendada, F3) y el \textbf{Procedimiento Operativo de Alta VPN} (paso a paso, F1).}
+\end{resolucioncaso}
+
+\begin{casoreal}[Examen]{Sector Comercio Electrónico B2B · Servicios del SGSI y Viabilidad}{Fraude por repetición de órdenes, disputas de autoría y conflicto de privacidad en MercaRed}
+  Una plataforma mayorista B2B (\emph{MercaRed}) procesa pedidos automatizados de suministros industriales entre fábricas y distribuidores, además de albergar un buzón web confidencial donde empleados del sector pueden alertar de prácticas colusorias de precios. El comité técnico afronta tres problemas simultáneos:
+  \begin{enumerate}
+    \item \emph{Problema A (Pedidos):} Aunque los mensajes de pedido viajan cifrados punto a punto, la semana pasada un intermediario malicioso en la red de un distribuidor capturó las tramas cifradas de un pedido urgente de aluminio y las reinyectó tres veces seguidas; el servidor procesó cuatro entregas idénticas. Peor aún, en otro pedido legítimo de 90\,000\,\texteuro{}, el distribuidor niega ahora ante el juez haber cursado la orden, mientras que en una tercera operación el fabricante alega no haber recibido nunca una reclamación en plazo.
+    \item \emph{Problema B (Buzón anticolusión):} La asesoría jurídica exige que el buzón garantice \emph{anonimato} real al denunciante, pero el administrador de sistemas propone reutilizar el mismo módulo estándar de inicio de sesión corporativo con Active Directory, ACLs nominales y registro completo de auditoría de usuario por dirección IP y cuenta de empleado.
+    \item \emph{Problema C (Propuesta desproporcionada):} Para proteger también un catálogo público de folletos comerciales en PDF (cuyo valor de reposición es nulo porque está colgado en la web abierta), un proveedor ofrece implantar un servicio gestionado de custodia criptográfica con terceros de confianza y tokens hardware a un coste de mantenimiento de 35\,000\,\texteuro{}/año.
+  \end{enumerate}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Identifique qué servicios específicos del \SGSI{} faltan en el \emph{Problema~A} y con qué mecanismos técnicos deben implementarse.
+    \item Explique por qué la propuesta del administrador en el \emph{Problema~B} es arquitectónicamente contradictoria y cómo debe aislarse.
+    \item Evalúe la propuesta del \emph{Problema~C} aplicando el ciclo de 5 pasos de aplicación de políticas y los criterios de viabilidad.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Catálogo de los 13 Servicios del SGSI y matriz de conflictos (\S\ref{sec:t01-sgsi}) + Ciclo de 5 Pasos de Aplicación y Criterio de Viabilidad de Políticas y Mecanismos (\cref{herr:iso27003-politica}).}
+
+  \textbf{1. Servicios del SGSI ausentes y mecanismos para el Problema~A:}
+  \begin{itemize}
+    \item El cifrado actual solo cubría el servicio de \textbf{confidencialidad}, que por sí mismo no impide reenviar criptogramas válidos ni aporta prueba frente a terceros.
+    \item Para frenar la cuádruple ejecución del pedido reinyectado debe incorporarse el servicio de \textbf{protección contra réplicas (\emph{anti-replay})}, añadiendo dentro del mensaje protegido un \textbf{número de secuencia único} de transacción y un \textbf{sello temporal} validado por el servidor para descartar duplicados.
+    \item Para impedir que el distribuidor niegue haber emitido el pedido de 90\,000\,\texteuro{} se requiere \textbf{no repudio de origen} (implementado mediante \textbf{firma electrónica} del emisor). Para impedir que el fabricante niegue haber recibido una reclamación en plazo se precisan \textbf{no repudio de destino}, \textbf{confirmación de operaciones}, \textbf{certificación de fecha y hora en formato UTC} (\emph{timestamping}) y, en transacciones de alta litigiosidad, \textbf{certificación mediante terceros de confianza}.
+  \end{itemize}
+
+  \textbf{2. Incompatibilidad de servicios en el Problema~B:}
+  \begin{itemize}
+    \item El servicio de \textbf{anonimato} entra en conflicto estructural directo con los servicios de \textbf{autenticación nominal}, \textbf{control de acceso basado en identidad (autorización/ACLs)} y \textbf{auditoría/trazabilidad de usuario}. Si el empleado debe autenticarse con su cuenta corporativa y el registro de auditoría vincula su identidad e IP interna al envío, el anonimato queda destruido (además de incumplir la legislación de protección al informante). El buzón debe desacoplarse del login nominal corporativo, suprimiendo el registro de identidad de origen y empleando códigos de seguimiento anónimos sin trazabilidad personal.
+  \end{itemize}
+
+  \textbf{3. Aplicación en 5 pasos y rechazo de viabilidad en el Problema~C:}
+  \begin{itemize}
+    \item Siguiendo los 5 pasos de aplicación (\cref{herr:iso27003-politica}): (1) Activo = folletos comerciales públicos; (2) Responsable = Marketing; (3) Requisitos \CIA{} = Confidencialidad \emph{nula} (información pública), Disponibilidad moderada e Integridad básica (que nadie altere precios o teléfonos en la web); (4) Amenaza = desfiguración web (\emph{engaño/deception}); (5) Selección rentable de controles = bastan permisos de solo lectura en el servidor web, hash de verificación y copia de respaldo estándar.
+    \item Gastar 35\,000\,\texteuro{}/año en tokens hardware y terceros de confianza para un activo público de reposición inmediata quebranta radicalmente el \textbf{balance coste-beneficio de viabilidad} (el coste de implantación y mantenimiento supera en órdenes de magnitud el beneficio de protección).
+  \end{itemize}
+
+  \dictamencaso{1) En la pasarela B2B de pedidos se implantan números de secuencia + sellado temporal UTC (\textbf{anti-replay}) junto con firma electrónica y acuses firmados (\textbf{no repudio de origen y destino}). 2) Se prohíbe integrar el buzón de denuncias en el Active Directory/auditoría nominal por incompatibilidad intrínseca con el servicio de \textbf{anonimato}, desplegando un canal aislado sin logs identificativos. 3) Se desestima por antieconómico el contrato de 35\,000\,\texteuro{}/año sobre los folletos públicos, protegiendo su integridad web con controles básicos de coste marginal.}
+\end{resolucioncaso}

@@ -1,0 +1,101 @@
+% =====================================================================
+% plantillas/mod_evaluacion.tex — Módulo de Tests y Preguntas de Desarrollo
+% Respeta automáticamente \ifsoluciones para crear cuadernos de simulacro
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% 1. PREGUNTAS TIPO TEST (Opción múltiple / V-F)
+% Uso:
+%   \begin{preguntatest}[Medio]{Tema 3 · Examen 2024}
+%     Enunciado de la pregunta...
+%     \begin{opciones}
+%       \item Opción A...
+%       \item Opción B...
+%       \item Opción C...
+%       \item Opción D...
+%     \end{opciones}
+%   \end{preguntatest}
+%   \begin{soluciontest}{B}
+%     \textbf{Por qué B es correcta:} ...
+%     \textbf{Análisis de distractores:} A falla porque...; C confunde...; D aplica solo si...
+%   \end{soluciontest}
+% ---------------------------------------------------------------------
+\newcounter{preguntatest}[chapter]
+\renewcommand{\thepreguntatest}{\thechapter.T\arabic{preguntatest}}
+
+\newlist{opciones}{enumerate}{1}
+\setlist[opciones,1]{label=\textbf{\textcolor{cvioleta}{\Alph*)}}, leftmargin=1.8em, itemsep=3pt, topsep=5pt}
+
+\NewDocumentEnvironment{preguntatest}{O{Medio} m}{\refstepcounter{preguntatest}%
+  \begin{tcolorbox}[base, tarjeta=cvioleta,
+    title={\textls{TEST}\enspace\thepreguntatest\quad\dificultad{#1}\hfill\quad\fuente{#2}}]%
+}{%
+  \end{tcolorbox}%
+}
+
+\NewEnviron{soluciontest}[1]{%
+  \ifsoluciones
+    \begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=3pt, bottom=4pt,
+      before skip=3pt, after skip=12pt, coltitle=cverde!85!black, detach title,
+      before upper={\tcbtitle\par\smallskip},
+      title={\textls{RESPUESTA CORRECTA:}\enspace\tikz[baseline=(r.base)]\node[rounded corners=3pt, fill=cverde!15, text=cverde!85!black, inner xsep=6pt, inner ysep=2pt, font=\footnotesize\bfseries](r){#1};},
+      after upper={\par\hfill{\color{cverde!60}\rule{5pt}{5pt}}}]
+      {\small\BODY}
+    \end{tcolorbox}%
+  \fi
+}
+
+% Alerta específica para trampas típicas de examen tipo test
+\NewDocumentEnvironment{trampatest}{O{Atención en preguntas tipo test}}{%
+  \begin{tcolorbox}[base, sobreborde=cambar, colback=cambar!3, fontupper=\small,
+    title={\textls{TRAMPA DE TEST}\quad\mdseries #1}]%
+}{%
+  \end{tcolorbox}%
+}
+
+% ---------------------------------------------------------------------
+% 2. PREGUNTAS DE DESARROLLO (con Guion de 10 + Respuesta Modelo)
+% Uso:
+%   \begin{preguntadesarrollo}[Examen]{Parcial 2025}
+%     Enunciado de la pregunta de desarrollo...
+%   \end{preguntadesarrollo}
+%   \begin{respuestadesarrollo}
+%     \guionrespuesta{
+%       \item Definir X y su contexto...
+%       \item Comparar los dos enfoques...
+%       \item Concluir con las limitaciones...
+%     }
+%     Desarrollo redactado completo...
+%   \end{respuestadesarrollo}
+% ---------------------------------------------------------------------
+\newcounter{preguntadesarrollo}[chapter]
+\renewcommand{\thepreguntadesarrollo}{\thechapter.D\arabic{preguntadesarrollo}}
+
+\NewDocumentEnvironment{preguntadesarrollo}{O{Examen} m}{\refstepcounter{preguntadesarrollo}%
+  \begin{tcolorbox}[base, tarjeta=crosa,
+    title={\textls{PREGUNTA DE DESARROLLO}\enspace\thepreguntadesarrollo\quad\dificultad{#1}\hfill\quad\fuente{#2}}]%
+}{%
+  \end{tcolorbox}%
+}
+
+\newcommand{\guionrespuesta}[1]{%
+  \begin{tcolorbox}[enhanced, frame hidden, colback=cazul!5, borderline west={2pt}{0pt}{cazul},
+    left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=2pt, after skip=8pt]
+    {\footnotesize\bfseries\color{cazul}\textls{ESTRUCTURA CLAVE PARA PUNTUACIÓN MÁXIMA}}
+    \begin{enumerate}[label=\textbf{\textcolor{cazul}{\arabic*.}}, leftmargin=1.5em, itemsep=1pt, topsep=3pt, font=\small]
+      #1
+    \end{enumerate}
+  \end{tcolorbox}%
+}
+
+\NewEnviron{respuestadesarrollo}{%
+  \ifsoluciones
+    \begin{tcolorbox}[base, blanker, breakable, left=10pt, right=10pt, top=4pt, bottom=4pt,
+      before skip=4pt, after skip=14pt, coltitle=crosa, detach title,
+      before upper={\tcbtitle\par\smallskip},
+      title={\textls{RESPUESTA MODELO DE DESARROLLO}},
+      after upper={\par\hfill{\color{crosa!60}\rule{5pt}{5pt}}}]
+      \BODY
+    \end{tcolorbox}%
+  \fi
+}

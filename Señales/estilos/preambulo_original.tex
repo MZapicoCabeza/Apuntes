@@ -1,0 +1,144 @@
+% =====================================================================
+% preambulo.tex — Libro Maestro de Señales y Sistemas (CC BY-SA 4.0)
+% Paquetes, entornos y macros. Notación: ver CLAUDE.md.
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.6cm,right=2.6cm,headheight=14pt]{geometry}
+
+% --- Matemáticas -----------------------------------------------------
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{amsthm}
+\usepackage{stmaryrd}            % \circledast alternativo, \llbracket
+\usepackage{cancel}
+
+% --- Gráficos --------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17,
+  senal/.style={axis lines=middle, axis line style={-Latex}, xlabel style={anchor=west},
+    ylabel style={anchor=south}, width=7cm, height=4.2cm, tick label style={font=\scriptsize},
+    every axis plot/.append style={thick, blue!70!black}},
+  discreta/.style={senal, every axis plot/.append style={ycomb, mark=*, mark size=1.3pt}}}
+
+% --- Tablas, listas, enlaces ----------------------------------------
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[spanish,noabbrev]{cleveref}
+
+% --- Cajas -----------------------------------------------------------
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{breakable,skins}
+
+\definecolor{cdef}{RGB}{31,90,160}
+\definecolor{cteo}{RGB}{150,30,40}
+\definecolor{cprop}{RGB}{20,120,90}
+\definecolor{cej}{RGB}{110,70,150}
+\definecolor{cnota}{RGB}{200,120,0}
+\definecolor{cejer}{RGB}{60,60,60}
+
+\newtcbtheorem[number within=chapter]{definicion}{Definición}{
+  enhanced, breakable, colback=cdef!4, colframe=cdef, fonttitle=\bfseries,
+  boxrule=0.6pt, arc=2pt, separator sign={.}, description delimiters={(}{)}}{def}
+\newtcbtheorem[use counter from=definicion]{teorema}{Teorema}{
+  enhanced, breakable, colback=cteo!4, colframe=cteo, fonttitle=\bfseries,
+  boxrule=0.6pt, arc=2pt, separator sign={.}, description delimiters={(}{)}}{teo}
+\newtcbtheorem[use counter from=definicion]{propiedad}{Propiedad}{
+  enhanced, breakable, colback=cprop!4, colframe=cprop, fonttitle=\bfseries,
+  boxrule=0.6pt, arc=2pt, separator sign={.}, description delimiters={(}{)}}{prop}
+\newtcbtheorem[use counter from=definicion]{ejemplo}{Ejemplo}{
+  enhanced, breakable, colback=white, colframe=cej, fonttitle=\bfseries,
+  boxrule=0.5pt, arc=2pt, separator sign={.}, description delimiters={(}{)}}{ex}
+
+% Las versiones sin argumentos obligatorios ({título}{etiqueta}) se usan así:
+%   \begin{definicion}{Señal}{senal} ... \end{definicion}  ->  \cref{def:senal}
+%   \begin{definicion}{Señal}{}      ... \end{definicion}  (sin etiqueta)
+
+\newtcolorbox{demostracion}{enhanced, breakable, colback=white, colframe=cteo!60,
+  boxrule=0.4pt, leftrule=2.5pt, arc=0pt, sharp corners,
+  title={\itshape Demostración}, coltitle=cteo!80!black, colbacktitle=white,
+  attach title to upper={.\ }, after upper={\hfill$\blacksquare$}}
+
+\newtcolorbox{nota}[1][]{enhanced, breakable, colback=cnota!6, colframe=cnota,
+  boxrule=0.4pt, leftrule=2.5pt, arc=0pt, sharp corners,
+  title={\bfseries Nota\ifx\relax#1\relax\else: #1\fi}, coltitle=cnota!60!black,
+  colbacktitle=cnota!6, attach title to upper={.\ }}
+
+% --- Ejercicios y soluciones -----------------------------------------
+\newcounter{ejercicio}[chapter]
+\renewcommand{\theejercicio}{\thechapter.\arabic{ejercicio}}
+\newcommand{\fuente}[1]{{\footnotesize\color{black!55}[#1]}}
+\newcommand{\dificultad}[1]{%
+  \def\tmpB{Básico}\def\tmpM{Medio}\def\tmpE{Examen}\def\tmpA{#1}%
+  \ifx\tmpA\tmpB\colorbox{green!15}{\scriptsize\sffamily Básico}%
+  \else\ifx\tmpA\tmpM\colorbox{orange!20}{\scriptsize\sffamily Medio}%
+  \else\colorbox{red!15}{\scriptsize\sffamily Examen}\fi\fi}
+% \begin{ejercicio}[Medio]{Hoja T2, Ej. 3 (Oppenheim 1.10)} ... \end{ejercicio}
+\NewDocumentEnvironment{ejercicio}{O{Medio} m}{%
+  \refstepcounter{ejercicio}%
+  \par\medskip\noindent\begin{tcolorbox}[enhanced, breakable, colback=cejer!3,
+    colframe=cejer!70, boxrule=0.4pt, arc=1pt, left=6pt, right=6pt,
+    title={\bfseries Ejercicio \theejercicio\hfill\dificultad{#1}\ \fuente{#2}},
+    coltitle=black, colbacktitle=cejer!12]}%
+  {\end{tcolorbox}}
+
+\NewDocumentEnvironment{solucion}{}{%
+  \par\noindent\begin{tcolorbox}[enhanced, breakable, colback=white, colframe=cejer!35,
+    boxrule=0.3pt, leftrule=2pt, sharp corners, left=6pt,
+    title={\itshape Solución \theejercicio}, coltitle=black!70, colbacktitle=white,
+    attach title to upper={.\ }]}%
+  {\end{tcolorbox}\medskip}
+
+% --- Macros de notación del curso (ver CLAUDE.md) --------------------
+\newcommand{\dif}{\mathop{}\!\mathrm{d}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\sinc}{\operatorname{sinc}}           % sinc(u) = sin(u)/u (NO normalizada)
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\rect}{\Pi}                            % pulso rectangular
+\newcommand{\tri}{\Lambda}                         % pulso triangular
+\newcommand{\TF}{\mathbf{TF}}
+\newcommand{\ITF}{\mathbf{TF}^{-1}}
+\newcommand{\DSF}{\mathbf{DSF}}
+\newcommand{\conv}{\ast}
+\newcommand{\convc}{\circledast}                   % convolución circular
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Sesp}{\mathcal{S}}                    % S(a,b), S(-inf,inf)
+\newcommand{\Pesp}{\mathcal{P}}                    % P(X0)
+\newcommand{\Desp}{\mathcal{D}}                    % D(N0), D(Z)
+\newcommand{\Ldos}{L^2}
+\newcommand{\per}[1]{\langle #1\rangle}           % intervalo de un periodo: \per{X_0}
+\newcommand{\prodesc}[2]{\left\langle #1,\, #2\right\rangle}
+\newcommand{\norma}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1\right\rvert}
+\newcommand{\media}[1]{\left\langle #1\right\rangle}
+\newcommand{\vect}[1]{\vec{#1}}
+\newcommand{\gen}{\operatorname{gen}}
+\newcommand{\supp}{\operatorname{sop}}
+\newcommand{\Ev}{\operatorname{Par}}
+\newcommand{\Od}{\operatorname{Impar}}
+\DeclareMathOperator*{\lmi}{l.i.m.}
+
+% --- Cabeceras -------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\nouppercase{\leftmark}}
+\fancyhead[RO]{\small\nouppercase{\rightmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}

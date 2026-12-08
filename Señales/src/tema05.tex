@@ -1,0 +1,2496 @@
+% =====================================================================
+% Tema 5: Introducción a la teoría de distribuciones
+% Fuentes: profesor/Tema5.pdf, profesor/Tema 5- Hoja de ejercicios.pdf,
+%          guias_temas/tema05.md, recortes de Gago-Ribas (Caps. 6-7, Ap. C-D),
+%          Oppenheim (1.4.2, 2.2, 2.3, 2.5, problemas caps. 1-2),
+%          Hsu (1.3, 2.2-2.4) y Soliman (1.6-1.7, 2.3-2.4).
+% Verificación: scripts/verificacion/tema05.py
+% Licencia: CC BY-SA 4.0
+% =====================================================================
+\chapter{Introducción a la teoría de distribuciones}
+\label{cap:tema05}
+
+\section*{Objetivos del tema}
+\begin{itemize}
+  \item Comprender por qué las funciones convencionales no bastan para modelar fenómenos impulsivos ni derivar señales con saltos, y cómo la teoría de distribuciones resuelve ambas limitaciones mediante funcionales sobre funciones de prueba.
+  \item Demostrar y aplicar las propiedades operacionales de las distribuciones (linealidad, derivación, escalado, desplazamiento, producto por funciones $C^\infty$ y convolución), reconociendo que el producto general de dos distribuciones no está definido.
+  \item Manejar con soltura las distribuciones fundamentales: escalón de Heaviside $u(x)$, signo $\sgn(x)$, pulso rectangular $\rect(x)$, delta de Dirac $\delta(x)$ y sus derivadas $\delta'(x)$ y $\delta''(x)$, tanto como funcionales como mediante sucesiones aproximantes.
+  \item Calcular derivadas distribucionales de señales a trozos o periódicas y evaluar integrales que involucren deltas y dobletes.
+  \item Caracterizar sistemas lineales mediante $h(x;x')$ y sistemas lineales e invariantes (SLI) mediante su respuesta al impulso $h(x)$ en variable continua y $h(n)$ en variable discreta, traduciendo memoria, causalidad, invertibilidad y estabilidad BIBO a condiciones directas sobre $h$.
+\end{itemize}
+
+% =====================================================================
+\section{Introducción a la teoría de distribuciones}
+\label{sec:tema05-intro}
+
+En los temas anteriores hemos modelado las señales como funciones ordinarias que asignan un número a cada punto de la recta real. Ese marco funciona bien para muchas magnitudes físicas, pero fracasa en dos situaciones cotidianas de la ingeniería y la ciencia de datos: la idealización de magnitudes concentradas en un único punto y la derivación de señales con discontinuidades de salto.
+
+\begin{ejemplo}{Dos límites de las funciones ordinarias}{motivacion-dist}
+\begin{enumerate}
+  \item \textbf{Carga eléctrica puntual.} Si una distribución lineal de carga a lo largo del eje $x$ tiene densidad $\rho(x)$ (en C/m), la carga contenida en un intervalo $I=[a,b]$ es $q=\int_a^b \rho(x)\dif x$. Supongamos ahora que toda una carga $Q$ se concentra en un único punto $x=b$. Su densidad $\rho_Q(x)$ debería anularse en todo $x\neq b$ y, al mismo tiempo, cumplir
+  \[
+    \int_I \rho_Q(x)\dif x = \begin{cases} Q, & b\in I, \\ 0, & b\notin I. \end{cases}
+  \]
+  Sin embargo, en integración de Lebesgue (Tema~\ref{cap:tema02}), un conjunto formado por un solo punto tiene medida nula: cualquier función ordinaria nula fuera de $x=b$ tiene integral igual a cero en todo intervalo.
+  \item \textbf{Corriente en un condensador ideal.} La intensidad que atraviesa un condensador de capacidad $C$ obedece a $i(t)=C\,\frac{\dif v_c(t)}{\dif t}$. Si aplicamos una tensión que salta instantáneamente de $0$ a $1\text{ V}$ en $t=0$ (al cerrar un interruptor ideal), la función $v_c(t)$ no es derivable en $t=0$ en el sentido del cálculo elemental, aunque físicamente debe circular una carga total $Q=C\cdot 1$ en un instante arbitrariamente corto.
+\end{enumerate}
+\end{ejemplo}
+
+Para dar rigor matemático a objetos como $\rho_Q(x)$ o $\frac{\dif v_c}{\dif t}$ cambiamos de punto de vista: en lugar de exigir que un objeto tenga un valor numérico bien definido en cada punto $x$, lo definimos por el \textbf{efecto integral que produce al actuar sobre funciones muy regulares}, llamadas \emph{funciones de prueba}.
+
+\subsection{Funciones de prueba}
+
+\begin{definicion}{Funciones de prueba de soporte compacto ($C_c^\infty$)}{prueba-cc}
+Una función $f:\R\to\C$ es una \emph{función de prueba de soporte compacto}, y escribimos $f\in C_c^\infty$, si cumple dos requisitos:
+\begin{enumerate}
+  \item Es infinitamente derivable con derivadas continuas de todos los órdenes ($f\in C^\infty$).
+  \item Tiene \emph{soporte compacto}: existe un intervalo cerrado y acotado $[a,b]\subset\R$ fuera del cual $f(x)=0$.
+\end{enumerate}
+\end{definicion}
+
+No es obvio a primera vista que existan funciones no nulas en $C_c^\infty$ (un polinomio no nulo o una función analítica nunca se anulan en todo el exterior de un intervalo). El ejemplo canónico es la \emph{función chichón} (\emph{bump function}):
+\begin{equation}
+  \varphi(x) = \begin{cases}
+    \exp\!\left(-\dfrac{1}{1-x^2}\right), & \abs{x}<1,\\[6pt]
+    0, & \abs{x}\ge 1.
+  \end{cases}
+  \label{eq:tema05-bump}
+\end{equation}
+Todas sus derivadas se anulan cuando $x\to\pm 1^-$ porque el factor exponencial $e^{-1/(1-x^2)}$ decae más rápido que cualquier potencia negativa de $(1-x^2)$, empalmando suavemente con el valor cero exterior (\cref{fig:tema05-prueba}).
+
+\begin{definicion}{Funciones de prueba de soporte abierto o espacio de Schwartz ($\Sesp$)}{prueba-schwartz}
+Una función $f:\R\to\C$ pertenece al \emph{espacio de Schwartz} $\Sesp$ (funciones de prueba de soporte abierto o de decrecimiento rápido) si $f\in C^\infty$ y tanto $f$ como todas sus derivadas decrecen en $\pm\infty$ más rápido que el inverso de cualquier polinomio:
+\[
+  \lim_{x\to\pm\infty} x^N f^{(k)}(x) = 0 \qquad \forall N,k\in\Z,\; N\ge 0,\; k\ge 0.
+\]
+\end{definicion}
+
+Toda función de $C_c^\infty$ es idénticamente nula para $\abs{x}$ grande, de modo que cumple trivialmente la condición anterior; en cambio, la gaussiana $f(x)=e^{-x^2}$ pertenece a $\Sesp$ porque $x^N e^{-x^2}\to 0$ para todo $N$, pero nunca se anula exactamente. Por tanto se cumple la inclusión estricta $C_c^\infty \subset \Sesp$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.1cm, height=3.8cm, xmin=-2.2, xmax=2.2, ymin=-0.08, ymax=0.52,
+  xlabel={$x$}, ylabel={$\varphi(x)\in C_c^\infty$}, xtick={-1,1}, ytick={0.368}, yticklabels={$e^{-1}$}]
+  \addplot[domain=-2.1:-1, samples=5, cdef, very thick] {0};
+  \addplot[domain=-0.995:0.995, samples=160, cdef, very thick] {exp(-1/(1-x^2))};
+  \addplot[domain=1:2.1, samples=5, cdef, very thick] {0};
+\end{axis}
+\end{tikzpicture}\hspace{0.7cm}
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.1cm, height=3.8cm, xmin=-3.2, xmax=3.2, ymin=-0.12, ymax=1.22,
+  xlabel={$x$}, ylabel={$e^{-x^2}\in\Sesp$}, xtick={-2,-1,1,2}, ytick={1}]
+  \addplot[domain=-3.1:3.1, samples=160, cprop, very thick] {exp(-x^2)};
+\end{axis}
+\end{tikzpicture}
+\caption{Izquierda: función de prueba de soporte compacto $\varphi(x)\in C_c^\infty$ dada en~\eqref{eq:tema05-bump}, nula para $\abs{x}\ge 1$. Derecha: función de Schwartz $e^{-x^2}\in\Sesp$, de soporte toda la recta pero decrecimiento ultrarrápido.}
+\label{fig:tema05-prueba}
+\end{figure}
+
+\subsection{Definición de distribución y propiedades operacionales}
+
+En el Tema~\ref{cap:tema03} definimos un \emph{funcional} como una aplicación de un espacio vectorial de funciones en el cuerpo de escalares $\C$. Una distribución es exactamente un funcional lineal y continuo sobre $C_c^\infty$.
+
+\begin{definicion}{Distribución (o función generalizada)}{distribucion}
+Una \emph{distribución} $D$ es un funcional $D: C_c^\infty \to \C$ que asigna a cada función de prueba $f\in C_c^\infty$ un número complejo denotado mediante el \emph{producto escalar simétrico} (sin conjugación):
+\[
+  f(x) \longmapsto \prodesc{f(x)}{D(x)}_s \equiv \int_{-\infty}^{\infty} f(x)\,D(x)\dif x,
+\]
+y que satisface:
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\prodesc{\alpha f + \beta g}{D}_s = \alpha\prodesc{f}{D}_s + \beta\prodesc{g}{D}_s$ para cualesquiera $f,g\in C_c^\infty$ y $\alpha,\beta\in\C$.
+  \item \textbf{Continuidad:} si una sucesión de funciones de prueba $f_k\in C_c^\infty$ converge a $0$ junto con todas sus derivadas (soportadas en un mismo compacto), entonces $\prodesc{f_k}{D}_s \to 0$ cuando $k\to\infty$.
+\end{enumerate}
+Dos distribuciones $D_1$ y $D_2$ son \emph{iguales} ($D_1=D_2$) si y solo si producen el mismo resultado sobre toda función de prueba:
+\[
+  \prodesc{f(x)}{D_1(x)}_s = \prodesc{f(x)}{D_2(x)}_s \qquad \forall f\in C_c^\infty .
+\]
+\end{definicion}
+
+\begin{nota}[notación simbólica y errata en las diapositivas]
+La integral $\int_{-\infty}^{\infty} f(x)D(x)\dif x$ es una notación simbólica muy cómoda que coincide con la integral ordinaria cuando $D$ proviene de una función continua a trozos (o localmente integrable) $d(x)$: en ese caso hablamos de una \emph{distribución regular}. Sin embargo, existen distribuciones —como la delta de Dirac— a las que no corresponde ninguna función ordinaria: se denominan \emph{distribuciones singulares}. Adviértase también que en el producto $\prodesc{\cdot}{\cdot}_s$ \emph{no se conjuga} el segundo argumento, a diferencia del producto escalar hermítico $\prodesc{\cdot}{\cdot}$ del Tema~\ref{cap:tema02}. En las diapositivas del curso (transparencias 6 y 7) el límite inferior de la integral aparece sin signo negativo ($\int_\infty^\infty$) por errata tipográfica; el límite correcto es siempre $-\infty$.
+\end{nota}
+
+Las operaciones habituales sobre funciones se trasladan a distribuciones imponiendo que coincidan con el cálculo ordinario en el caso regular: la operación se «transfiere» a la función de prueba $f\in C_c^\infty$, que sí es infinitamente derivable y se anula en el infinito.
+
+\begin{propiedad}{Operaciones básicas con distribuciones}{op-distribuciones}
+Sean $D(x)$ y $T(x)$ distribuciones, $f\in C_c^\infty$, $a\in\R\setminus\{0\}$, $x_0\in\R$ y $g\in C^\infty$. Se cumplen las siguientes identidades:
+\begin{enumerate}
+  \item \textbf{Linealidad:} $\prodesc{\alpha f_1+\beta f_2}{D}_s = \alpha\prodesc{f_1}{D}_s + \beta\prodesc{f_2}{D}_s$.
+  \item \textbf{Derivada distribucional (generalizada):}
+  \[
+    \destacar{\prodesc{f(x)}{D'(x)}_s = -\prodesc{f'(x)}{D(x)}_s}
+  \]
+  y, por inducción, $\prodesc{f(x)}{D^{(k)}(x)}_s = (-1)^k \prodesc{f^{(k)}(x)}{D(x)}_s$ para todo $k\in\N$.
+  \item \textbf{Escalado de la variable:} $\prodesc{f(x)}{D(ax)}_s = \dfrac{1}{\abs{a}}\prodesc{f\!\left(\dfrac{x}{a}\right)}{D(x)}_s$.
+  \item \textbf{Desplazamiento:} $\prodesc{f(x)}{D(x-x_0)}_s = \prodesc{f(x+x_0)}{D(x)}_s$.
+  \item \textbf{Producto por una función $g\in C^\infty$:} $\prodesc{f(x)}{g(x)D(x)}_s = \prodesc{f(x)g(x)}{D(x)}_s$.
+  \item \textbf{Convolución de distribuciones:} si $T$ tiene soporte compacto (existe $[a,b]$ tal que $\prodesc{f}{T}_s=0$ siempre que $f$ se anule en $[a,b]$), entonces $f\conv T(-x)\in C_c^\infty$ y
+  \[
+    \prodesc{f(x)}{(D\conv T)(x)}_s = \prodesc{f(x)\conv T(-x)}{D(x)}_s .
+  \]
+  \item \textbf{Producto de dos distribuciones:} \emph{no está definido en general}.
+\end{enumerate}
+\end{propiedad}
+
+\begin{demostracion}
+Verificamos cada regla sobre distribuciones regulares (lo que motiva y justifica su definición general para cualquier distribución):
+\begin{enumerate}
+  \item Es el primer axioma de la Definición~\ref{def:distribucion}.
+  \item \emph{Derivada generalizada, desde primeros principios.} Partimos de una distribución \emph{regular} $D$ generada por una función $d(x)$ derivable con derivada continua; su derivada ordinaria $d'(x)$ genera a su vez una distribución regular, y exigimos que $D'$ coincida con ella (la definición general debe reproducir el cálculo ordinario). Sea $f\in C_c^\infty$ con soporte contenido en $[a,b]$. Por la definición de la acción de una distribución regular,
+  \[
+    \prodesc{f(x)}{D'(x)}_s = \int_{-\infty}^{\infty} f(x)\,d'(x)\dif x = \int_{a}^{b} f(x)\,d'(x)\dif x ,
+  \]
+  pues el integrando es nulo fuera de $[a,b]$. Integramos por partes en el intervalo acotado $[a,b]$ con $U=f(x)$, $\dif V=d'(x)\dif x$ (luego $\dif U=f'(x)\dif x$, $V=d(x)$):
+  \[
+    \int_{a}^{b} f(x)\,d'(x)\dif x = \Big[f(x)\,d(x)\Big]_{a}^{b} - \int_{a}^{b} f'(x)\,d(x)\dif x .
+  \]
+  El término de frontera vale $f(b)d(b)-f(a)d(a)=0$, porque $f$ es continua y nula fuera de $[a,b]$, luego $f(a)=f(b)=0$ (si se trabaja con $f\in\Sesp$, el mismo término se anula en $\pm\infty$ porque $f$ decrece más rápido que cualquier potencia y $d$ crece a lo sumo polinómicamente). Como $f'$ también se anula fuera de $[a,b]$, la integral restante es $\int_{-\infty}^{\infty}f'(x)d(x)\dif x=\prodesc{f'(x)}{D(x)}_s$, y queda
+  \[
+    \prodesc{f(x)}{D'(x)}_s = -\prodesc{f'(x)}{D(x)}_s .
+  \]
+  El miembro derecho tiene sentido para \emph{cualquier} distribución $D$ (regular o no), porque $f'\in C_c^\infty$: por eso se \emph{adopta como definición} de $D'$. Es de nuevo una distribución: es lineal (la derivada es lineal) y continua (si $f_k\to0$ con todas sus derivadas, también $f_k'\to0$ con todas las suyas, y por la continuidad de $D$, $\prodesc{f_k'}{D}_s\to0$). Así, toda distribución admite derivadas de \emph{todos los órdenes}: aplicando la regla a $D^{(k-1)}$ y a la función de prueba $f$, $\prodesc{f}{D^{(k)}}_s=-\prodesc{f'}{D^{(k-1)}}_s$, y repetir el paso $k$ veces (inducción) introduce el factor $(-1)^k$ y la derivada $f^{(k)}$.
+  \item Hacemos el cambio $u=ax$, de modo que $x=u/a$ y $\dif x=\dif u/a$. Si $a>0$, los límites se mantienen de $-\infty$ a $+\infty$; si $a<0$, se invierten de $+\infty$ a $-\infty$ y al revertirlos cambia el signo, convirtiendo $1/a$ en $-1/a=1/\abs{a}$. En ambos casos,
+  \[
+    \prodesc{f(x)}{D(ax)}_s = \int_{-\infty}^{\infty} f(x)\,D(ax)\dif x = \frac{1}{\abs{a}}\int_{-\infty}^{\infty} f\!\left(\frac{u}{a}\right)D(u)\dif u = \frac{1}{\abs{a}}\prodesc{f\!\left(\frac{x}{a}\right)}{D(x)}_s .
+  \]
+  Obsérvese que $x\mapsto f(x/a)$ sigue perteneciendo a $C_c^\infty$.
+  \item Con el cambio $u=x-x_0$ ($x=u+x_0$, $\dif x=\dif u$), los límites no varían y $f(x+x_0)\in C_c^\infty$:
+  \[
+    \prodesc{f(x)}{D(x-x_0)}_s = \int_{-\infty}^{\infty} f(x)\,D(x-x_0)\dif x = \int_{-\infty}^{\infty} f(u+x_0)\,D(u)\dif u = \prodesc{f(x+x_0)}{D(x)}_s .
+  \]
+  \item Si $f\in C_c^\infty$ y $g\in C^\infty$, el producto $fg$ tiene el mismo soporte acotado que $f$ y es $C^\infty$ por la regla de Leibniz, luego $fg\in C_c^\infty$ y $\int f(x)[g(x)D(x)]\dif x = \int [f(x)g(x)]D(x)\dif x = \prodesc{fg}{D}_s$.
+  \item Aplicando Fubini (justificado cuando $T$ tiene soporte compacto) y renombrando la variable interna,
+  \begin{align*}
+    \prodesc{f}{D\conv T}_s &= \int_{-\infty}^{\infty} f(x)\left(\int_{-\infty}^{\infty} D(y)\,T(x-y)\dif y\right)\dif x \\
+    &= \int_{-\infty}^{\infty} D(y)\left(\int_{-\infty}^{\infty} f(x)\,T(x-y)\dif x\right)\dif y .
+  \end{align*}
+  Si llamamos $\tilde T(u)=T(-u)$, la integral interior es $\int f(x)\tilde T(y-x)\dif x = (f\conv \tilde T)(y)$, por lo que $\prodesc{f}{D\conv T}_s = \prodesc{f\conv T(-x)}{D}_s$.
+  \item Si $g$ no es $C^\infty$ (en particular, si $g$ es otra distribución con saltos o impulsos), el producto $fg$ deja de pertenecer a $C_c^\infty$ y el funcional $\prodesc{fg}{D}_s$ carece de sentido. En el Ejercicio~\ref{ej:tema05-27} veremos explícitamente que $u(x)\delta(x)$ puede dar límites distintos según la sucesión aproximante elegida.
+\end{enumerate}
+\end{demostracion}
+
+De lo anterior se desprenden \textbf{dos modos complementarios de definir una distribución $D(x)$}:
+\begin{itemize}
+  \item \textbf{Directamente como funcional:} especificando el número $\prodesc{f(x)}{D(x)}_s$ para cada $f\in C_c^\infty$.
+  \item \textbf{Como límite distribucional de una sucesión de funciones regulares $d_\Delta(x)$:} si para toda $f\in C_c^\infty$ existe el límite
+  \[
+    \prodesc{f(x)}{D(x)}_s = \lim_{\Delta\to 0}\int_{-\infty}^{\infty} f(x)\,d_\Delta(x)\dif x,
+  \]
+  escribimos abreviadamente $D(x)=\lim_{\Delta\to 0} d_\Delta(x)$ (en sentido distribucional; el parámetro puede tender a $0$ o a $\infty$ según la parametrización elegida). Esta segunda vía resulta muy intuitiva para visualizar cómo se concentra una distribución singular.
+\end{itemize}
+
+% =====================================================================
+\section{Algunas distribuciones importantes}
+\label{sec:tema05-importantes}
+
+Estudiamos a continuación las distribuciones más empleadas en señales y sistemas: primero tres distribuciones regulares asociadas a funciones discontinuas ($u$, $\sgn$ y $\rect$) y después las distribuciones singulares impulsivas ($\delta$, $\delta'$ y $\delta''$).
+
+\subsection{Escalón de Heaviside, signo y pulso rectangular}
+
+\begin{definicion}{Distribución de Heaviside (escalón unitario)}{heaviside}
+La \emph{distribución de Heaviside} $u(x)$ es la distribución regular generada por la función continua a trozos
+\[
+  d_u(x) = \begin{cases} 0, & x<0,\\ 1, & x>0 \end{cases} \qquad (\text{el valor en } x=0 \text{ es irrelevante}),
+\]
+cuya acción sobre $f\in C_c^\infty$ es
+\[
+  \prodesc{f(x)}{u(x)}_s = \int_{-\infty}^{\infty} f(x)\,u(x)\dif x = \int_{0}^{\infty} f(x)\dif x .
+\]
+Puede obtenerse como límite de la familia suave $d_\Delta(x)=\frac12+\frac{1}{\pi}\arctan(x/\Delta)$ cuando $\Delta\to 0^+$.
+\end{definicion}
+
+En el límite puntual $\Delta\to 0^+$, $d_\Delta(x)$ vale $0$ si $x<0$, $1/2$ si $x=0$ y $1$ si $x>0$. Sin embargo, bajo cualquier integral (y en la métrica $L^2$) el valor en un único punto $x=0$ tiene medida nula y no altera el funcional. Para el escalón reflejado $u(-x)$, la propiedad de escalado con $a=-1$ (o el cambio $y=-x$) proporciona:
+\[
+  \prodesc{f(x)}{u(-x)}_s = \int_{-\infty}^{\infty} f(x)\,u(-x)\dif x = \int_{-\infty}^{\infty} f(-y)\,u(y)\dif y = \int_{0}^{\infty} f(-y)\dif y = \int_{-\infty}^{0} f(x)\dif x .
+\]
+
+\begin{definicion}{Distribución signo y pulso rectangular}{sgn-rect}
+\begin{itemize}
+  \item La \emph{distribución signo} $\sgn(x)$ proviene de $d_{\sgn}(x)=-1$ para $x<0$ y $+1$ para $x>0$:
+  \[
+    \prodesc{f(x)}{\sgn(x)}_s = \int_{0}^{\infty} f(x)\dif x - \int_{-\infty}^{0} f(x)\dif x .
+  \]
+  Se aproxima suavemente por $d_\Delta(x)=\frac{2}{\pi}\arctan(x/\Delta)$ cuando $\Delta\to 0^+$, y satisface la identidad distribucional $\sgn(x)=2u(x)-1=u(x)-u(-x)$.
+  \item La \emph{distribución pulso rectangular} $\rect(x)$ proviene de la función igual a $1$ en $\abs{x}<1/2$ y $0$ en $\abs{x}>1/2$:
+  \[
+    \prodesc{f(x)}{\rect(x)}_s = \int_{-1/2}^{1/2} f(x)\dif x .
+  \]
+  En general, el pulso de anchura $\Delta>0$ centrado en $x_0$ es $\rect\!\left(\frac{x-x_0}{\Delta}\right) = u\!\left(x-x_0+\frac{\Delta}{2}\right)-u\!\left(x-x_0-\frac{\Delta}{2}\right)$.
+\end{itemize}
+\end{definicion}
+
+\subsection{La delta de Dirac}
+
+\begin{definicion}{Distribución delta de Dirac}{delta-dirac}
+La \emph{delta de Dirac} $\delta(x)$ es la distribución que, aplicada a cualquier función de prueba $f\in C_c^\infty$, devuelve su valor en el origen:
+\[
+  \prodesc{f(x)}{\delta(x)}_s = \int_{-\infty}^{\infty} f(x)\,\delta(x)\dif x = f(0).
+\]
+\end{definicion}
+
+La linealidad y la continuidad del funcional $f\mapsto f(0)$ son inmediatas. Además, para toda $f\in C_c^\infty$ con $f(0)=0$ se obtiene $\prodesc{f}{\delta}_s=0$, lo que demuestra que el \emph{soporte} de $\delta(x)$ es el conjunto compacto puntual $\{0\}$. Si tomamos cualquier función de prueba que valga $1$ en un entorno del origen, resulta la célebre identidad de área unitaria:
+\[
+  \int_{-\infty}^{\infty} \delta(x)\dif x = 1.
+\]
+Como adelantamos en el Ejemplo~\ref{ex:motivacion-dist}, ninguna función convencional puede anularse fuera de $\{0\}$ y tener integral igual a $1$: por eso $\delta(x)$ es una distribución \emph{singular}. Para construirla como límite de funciones regulares suele utilizarse la familia gaussiana de área unidad:
+\begin{equation}
+  d_\Delta(x) = \frac{1}{\Delta\sqrt{\pi}}\,e^{-x^2/\Delta^2}, \qquad \int_{-\infty}^{\infty} d_\Delta(x)\dif x = 1 \quad (\Delta>0).
+  \label{eq:tema05-gauss}
+\end{equation}
+Cuando $\Delta\to 0^+$, la campana se vuelve arbitrariamente estrecha y alta conservando área $1$ (\cref{fig:tema05-gauss-derivs}). En efecto, para toda $f\in C_c^\infty$ el cambio $u=x/\Delta$ da $\int_{-\infty}^{\infty} f(x)d_\Delta(x)\dif x = \frac{1}{\sqrt{\pi}}\int_{-\infty}^{\infty} f(\Delta u)e^{-u^2}\dif u \xrightarrow{\Delta\to 0^+} f(0)\frac{1}{\sqrt{\pi}}\int_{-\infty}^{\infty} e^{-u^2}\dif u = f(0)$ (por convergencia dominada, pues $\abs{f(\Delta u)}\le \max\abs{f}$). Por convenio gráfico, $\delta(x-x_0)$ se dibuja como una flecha vertical en $x=x_0$ etiquetada con su área (peso).
+
+\begin{propiedad}{Propiedades fundamentales de la delta de Dirac}{prop-delta}
+Para toda función $f\in C^\infty$, todo $x_0\in\R$ y todo $a\in\R\setminus\{0\}$:
+\begin{enumerate}
+  \item \textbf{Propiedad de muestreo (desplazada):} $\prodesc{f(x)}{\delta(x-x_0)}_s = f(x_0)$.
+  \item \textbf{Producto por una función suave:} $f(x)\,\delta(x) = f(0)\,\delta(x)$ y, en general, $f(x)\,\delta(x-x_0) = f(x_0)\,\delta(x-x_0)$.
+  \item \textbf{Escalado:} $\delta(ax) = \dfrac{1}{\abs{a}}\,\delta(x)$.
+  \item \textbf{Paridad:} $\delta(-x) = \delta(x)$ (distribución par).
+  \item \textbf{Convolución (elemento neutro):} $f(x)\conv\delta(x) = f(x)$ y $f(x)\conv\delta(x-x_0) = f(x-x_0)$.
+  \item \textbf{Derivada del escalón:} $u'(x) = \delta(x)$ y $\sgn'(x) = 2\delta(x)$.
+  \item \textbf{Unidades físicas:} si $x$ tiene unidades $[x]$, entonces $\delta(x)$ tiene unidades $[x]^{-1}$ (para que $\delta(x)\dif x$ sea adimensional).
+\end{enumerate}
+\end{propiedad}
+
+\begin{demostracion}
+Demostramos cada igualdad comprobando que ambos miembros producen el mismo número sobre una función de prueba genérica $g\in C_c^\infty$:
+\begin{enumerate}
+  \item Por la Propiedad~\ref{prop:op-distribuciones}(4), $\prodesc{f(x)}{\delta(x-x_0)}_s = \prodesc{f(x+x_0)}{\delta(x)}_s = f(0+x_0)=f(x_0)$.
+  \item Por la Propiedad~\ref{prop:op-distribuciones}(5),
+  \[
+    \prodesc{g(x)}{f(x)\delta(x-x_0)}_s = \prodesc{g(x)f(x)}{\delta(x-x_0)}_s = g(x_0)f(x_0),
+  \]
+  mientras que el segundo miembro da $\prodesc{g(x)}{f(x_0)\delta(x-x_0)}_s = f(x_0)\prodesc{g(x)}{\delta(x-x_0)}_s = f(x_0)g(x_0)$. Coinciden para toda $g\in C_c^\infty$.
+  \item Por la Propiedad~\ref{prop:op-distribuciones}(3),
+  \[
+    \prodesc{g(x)}{\delta(ax)}_s = \frac{1}{\abs{a}}\prodesc{g(x/a)}{\delta(x)}_s = \frac{1}{\abs{a}}g(0) = \prodesc{g(x)}{\frac{1}{\abs{a}}\delta(x)}_s .
+  \]
+  \item Basta particularizar el escalado anterior para $a=-1$: $\delta(-x)=\frac{1}{\abs{-1}}\delta(x)=\delta(x)$.
+  \item Usando la paridad $\delta(x-x_0-x')=\delta(x'-(x-x_0))$,
+  \[
+    (f\conv\delta(\cdot-x_0))(x) = \int_{-\infty}^{\infty} f(x')\,\delta(x-x'-x_0)\dif x' = f(x-x_0).
+  \]
+  \item Aplicamos la derivada distribucional (Propiedad~\ref{prop:op-distribuciones}(2)) al escalón $u(x)$:
+  \begin{align*}
+    \prodesc{g(x)}{u'(x)}_s &= -\prodesc{g'(x)}{u(x)}_s = -\int_{0}^{\infty} g'(x)\dif x \\
+    &= -\Big[\lim_{x\to\infty} g(x) - g(0)\Big] = g(0) = \prodesc{g(x)}{\delta(x)}_s,
+  \end{align*}
+  puesto que $g\in C_c^\infty$ se anula para $x$ suficientemente grande. Como $\sgn(x)=2u(x)-1$ y la derivada de la constante $1$ es $0$ ($\int g'(x)\dif x=0$), se deduce $\sgn'(x)=2\delta(x)$.
+  \item En $\int_{-\infty}^{\infty} \delta(x)\dif x = 1$, el resultado $1$ es adimensional y $\dif x$ posee las unidades de $x$, luego $[\delta(x)]=[x]^{-1}$.
+\end{enumerate}
+\end{demostracion}
+
+Con la Propiedad~\ref{prop:prop-delta} quedan resueltos los dos problemas físicos del Ejemplo~\ref{ex:motivacion-dist}: la densidad lineal de una carga puntual $Q$ en $x=b$ es $\rho_Q(x)=Q\,\delta(x-b)$ (en C/m), y la corriente inicial en el condensador ideal sometido a $v_c(t)=u(t)$ es $i(t)=C\,u'(t)=C\,\delta(t)$ (en A).
+
+Un corolario muy práctico de $u'(x)=\delta(x)$ es la \textbf{regla de derivación distribucional de señales con saltos}: si una señal $f(x)$ es derivable a trozos con derivada clásica $f'_{\text{cl}}(x)$ fuera de unos puntos aislados $x_1, x_2, \dots$ donde presenta saltos finitos $\Delta_k = f(x_k^+)-f(x_k^-)$, entonces su derivada distribucional es
+\begin{equation}
+  \destacar{f'(x) = f'_{\text{cl}}(x) + \sum_{k} \Delta_k\,\delta(x-x_k)}
+  \label{eq:tema05-derivada-saltos}
+\end{equation}
+En efecto, basta escribir $f(x)=\tilde f(x)+\sum_k \Delta_k u(x-x_k)$, donde $\tilde f$ ya es continua en todos los $x_k$ (por lo que al integrar por partes los términos de frontera en cada $x_k$ se cancelan), y aplicar linealidad junto con $u'(x-x_k)=\delta(x-x_k)$. Aplicando la regla de nuevo a $f'$, cada cambio brusco de pendiente $m_k^+-m_k^-$ en un punto $x_k$ donde $f$ es continua aporta $(m_k^+-m_k^-)\,\delta(x-x_k)$ a $f''$.
+
+Los dos casos que más se usan en los problemas de señales a tramos son el signo y el pulso rectangular de anchura $\Delta$ centrado en $x_0$, que tiene un salto $+1$ en $x_0-\frac\Delta2$ y otro $-1$ en $x_0+\frac\Delta2$:
+\[
+  \destacar{\frac{\dif}{\dif x}\sgn(x)=2\delta(x),\qquad \frac{\dif}{\dif x}\rect\!\left(\frac{x-x_0}{\Delta}\right)=\delta\!\left(x-x_0+\frac{\Delta}{2}\right)-\delta\!\left(x-x_0-\frac{\Delta}{2}\right)}
+\]
+El pulso triangular $\tri\!\left(\frac{x-x_0}{\Delta}\right)$ (base $\Delta$, altura $1$) es continuo: no tiene saltos, solo cambios de pendiente. Su derivada es por tanto una función ordinaria, formada por dos pulsos rectangulares de anchura $\frac\Delta2$ y signos opuestos (pendiente $+\frac2\Delta$ en la subida y $-\frac2\Delta$ en la bajada), y las deltas aparecen en su segunda derivada:
+\begin{align*}
+  \frac{\dif}{\dif x}\tri\!\left(\frac{x-x_0}{\Delta}\right)&=\frac{2}{\Delta}\left[\rect\!\left(\frac{x-x_0+\frac\Delta4}{\Delta/2}\right)-\rect\!\left(\frac{x-x_0-\frac\Delta4}{\Delta/2}\right)\right],\\
+  \frac{\dif^2}{\dif x^2}\tri\!\left(\frac{x-x_0}{\Delta}\right)&=\frac{2}{\Delta}\left[\delta\!\left(x-x_0+\tfrac\Delta2\right)-2\delta(x-x_0)+\delta\!\left(x-x_0-\tfrac\Delta2\right)\right].
+\end{align*}
+
+\begin{nota}[Clave de examen: derivadas de $\rect$ y de $\tri$]
+La derivada generalizada de un pulso rectangular son \emph{dos deltas} de pesos $+1$ y $-1$ en sus bordes (los saltos), mientras que la de un pulso triangular \emph{no contiene deltas}: son \emph{dos pulsos rectangulares de signo opuesto} con altura igual a la pendiente de cada flanco. Es un error frecuente poner deltas en $\tri'$ o olvidar el signo del flanco de bajada; las deltas de $\tri$ aparecen en $\tri''$ (cambios de pendiente). En examen se piden explícitamente $\delta(x)$, $\rect(\frac{x-1}{2})$ y $\tri(\frac{x-1}{2})$ (Ejercicio~\ref{ej:tema05-73}), y se exige justificarlas con la definición $\prodesc{f}{D'}_s=-\prodesc{f'}{D}_s$, no solo con la regla de saltos.
+\end{nota}
+
+\subsection{Derivadas de la delta de Dirac: $\delta'(x)$ y $\delta''(x)$}
+
+Dado que toda distribución es infinitamente derivable, podemos definir la primera derivada de $\delta(x)$ —conocida como \emph{doblete}— y sus derivadas de orden superior.
+
+\begin{definicion}{Primera y segunda derivadas de la delta de Dirac}{delta-derivadas}
+Aplicando la regla de derivación distribucional (Propiedad~\ref{prop:op-distribuciones}(2)):
+\begin{itemize}
+  \item \textbf{Primera derivada (doblete) $\delta'(x)$:}
+  \[
+    \prodesc{f(x)}{\delta'(x)}_s = -\prodesc{f'(x)}{\delta(x)}_s = -f'(0).
+  \]
+  \item \textbf{Segunda derivada $\delta''(x)$:}
+  \[
+    \prodesc{f(x)}{\delta''(x)}_s = -\prodesc{f'(x)}{\delta'(x)}_s = \prodesc{f''(x)}{\delta(x)}_s = f''(0).
+  \]
+  \item En general, para cualquier orden $k\in\N$: $\prodesc{f(x)}{\delta^{(k)}(x-x_0)}_s = (-1)^k f^{(k)}(x_0)$.
+\end{itemize}
+\end{definicion}
+
+\begin{nota}[errata menor en las diapositivas]
+En la transparencia 21 de \texttt{Tema5.pdf} aparece un factor sobrante en $-\prodesc{f'(x)}{(x)\delta(x)}_s$; la expresión correcta es $-\prodesc{f'(x)}{\delta(x)}_s = -f'(0)$.
+\end{nota}
+
+Derivando una y dos veces la aproximación gaussiana~\eqref{eq:tema05-gauss} se obtienen sucesiones regulares que convergen distribucionalmente a $\delta'(x)$ y $\delta''(x)$ cuando $\Delta\to 0^+$:
+\[
+  d_\Delta'(x) = -\frac{2x}{\Delta^3\sqrt{\pi}}\,e^{-x^2/\Delta^2}, \qquad
+  d_\Delta''(x) = \frac{2}{\Delta^3\sqrt{\pi}}\left(\frac{2x^2}{\Delta^2}-1\right)e^{-x^2/\Delta^2}.
+\]
+La \cref{fig:tema05-gauss-derivs} muestra su geometría: $d_\Delta'(x)$ es impar (un lóbulo positivo en $x<0$ seguido de otro negativo en $x>0$, de área total nula), por lo que el doblete $\delta'(x)$ se representa simbólicamente mediante dos flechas adyacentes de sentidos opuestos; $d_\Delta''(x)$ es par, con dos lóbulos positivos laterales y un pozo negativo central de doble área (área neta nula).
+
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.8cm, xmin=-1.8, xmax=1.8, ymin=-0.2, ymax=2.2,
+  xlabel={$x$}, title={\small $d_\Delta(x)\to\delta(x)$}, xtick={-1,1}, ytick={1,2},
+  legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east}]
+  \addplot[domain=-1.7:1.7, samples=140, cdef!50, dashed] {exp(-x^2/0.49)/(0.7*sqrt(pi))}; \addlegendentry{$\Delta=0{,}7$}
+  \addplot[domain=-1.7:1.7, samples=160, cdef, very thick] {exp(-x^2/0.09)/(0.3*sqrt(pi))}; \addlegendentry{$\Delta=0{,}3$}
+\end{axis}
+\end{tikzpicture}\hspace{0.25cm}
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.8cm, xmin=-1.8, xmax=1.8, ymin=-3.8, ymax=3.8,
+  xlabel={$x$}, title={\small $d_\Delta'(x)\to\delta'(x)$}, xtick={-1,1}, ytick={-3,3}]
+  \addplot[domain=-1.7:1.7, samples=140, cteo!50, dashed] {-2*x*exp(-x^2/0.49)/(0.7^3*sqrt(pi))};
+  \addplot[domain=-1.7:1.7, samples=160, cteo, very thick] {-2*x*exp(-x^2/0.16)/(0.4^3*sqrt(pi))};
+\end{axis}
+\end{tikzpicture}\hspace{0.25cm}
+\begin{tikzpicture}
+\begin{axis}[senal, width=5.6cm, height=3.8cm, xmin=-1.8, xmax=1.8, ymin=-7.5, ymax=4.5,
+  xlabel={$x$}, title={\small $d_\Delta''(x)\to\delta''(x)$}, xtick={-1,1}, ytick={-5,3}]
+  \addplot[domain=-1.7:1.7, samples=140, cprop!50, dashed] {(2/(0.7^3*sqrt(pi)))*(2*x^2/0.49-1)*exp(-x^2/0.49)};
+  \addplot[domain=-1.7:1.7, samples=160, cprop, very thick] {(2/(0.5^3*sqrt(pi)))*(2*x^2/0.25-1)*exp(-x^2/0.25)};
+\end{axis}
+\end{tikzpicture}}
+\caption{Aproximaciones gaussianas de $\delta(x)$ (par, área $1$), $\delta'(x)$ (impar, área $0$) y $\delta''(x)$ (par, área $0$) para dos valores decrecientes de $\Delta$.}
+\label{fig:tema05-gauss-derivs}
+\end{figure}
+
+\begin{propiedad}{Propiedades del doblete $\delta'(x)$ y de $\delta''(x)$}{prop-doblete}
+Para toda $f\in C^\infty$ y todo $x_0\in\R$:
+\begin{enumerate}
+  \item \textbf{Imparidad de $\delta'$ y paridad de $\delta''$:} $\delta'(-x) = -\delta'(x)$ y $\delta''(-x)=\delta''(x)$.
+  \item \textbf{Acción desplazada:} $\prodesc{f(x)}{\delta'(x-x_0)}_s = -f'(x_0)$ y $\prodesc{f(x)}{\delta''(x-x_0)}_s = f''(x_0)$.
+  \item \textbf{Producto por una función suave:}
+  \[
+    f(x)\,\delta'(x) = -f'(0)\,\delta(x) + f(0)\,\delta'(x), \qquad
+    f(x)\,\delta'(x-x_0) = -f'(x_0)\,\delta(x-x_0) + f(x_0)\,\delta'(x-x_0).
+  \]
+  En particular, $x\,\delta'(x) = -\delta(x)$.
+  \item \textbf{Convolución (operadores derivación):} $f(x)\conv\delta'(x) = f'(x)$ y $f(x)\conv\delta''(x) = f''(x)$ (en general, $f\conv\delta^{(k)}=f^{(k)}$).
+\end{enumerate}
+\end{propiedad}
+
+\begin{demostracion}
+Sea $g\in C_c^\infty$ una función de prueba arbitraria.
+\begin{enumerate}
+  \item Por escalado con $a=-1$, $\prodesc{g(x)}{\delta'(-x)}_s = \prodesc{g(-x)}{\delta'(x)}_s = -\left.\frac{\dif}{\dif x}g(-x)\right|_{x=0} = -(-g'(0)) = g'(0) = \prodesc{g(x)}{-\delta'(x)}_s$. Para $\delta''(-x)$: $\left.\frac{\dif^2}{\dif x^2}g(-x)\right|_{x=0}=g''(0)=\prodesc{g}{\delta''}_s$.
+  \item Por desplazamiento (Propiedad~\ref{prop:op-distribuciones}(4)), $\prodesc{f(x)}{\delta'(x-x_0)}_s = \prodesc{f(x+x_0)}{\delta'(x)}_s = -\left.\frac{\dif}{\dif x}f(x+x_0)\right|_{x=0} = -f'(x_0)$; análogamente $\prodesc{f(x)}{\delta''(x-x_0)}_s = f''(x_0)$.
+  \item Aplicando la regla del producto al miembro izquierdo:
+  \begin{align*}
+    \prodesc{g(x)}{f(x)\delta'(x-x_0)}_s &= \prodesc{g(x)f(x)}{\delta'(x-x_0)}_s \\
+    &= -\left.\frac{\dif}{\dif x}[g(x)f(x)]\right|_{x=x_0} = -g'(x_0)f(x_0) - g(x_0)f'(x_0).
+  \end{align*}
+  Por otro lado, el miembro derecho actúa sobre $g$ como
+  \[
+    -f'(x_0)\prodesc{g}{\delta(x-x_0)}_s + f(x_0)\prodesc{g}{\delta'(x-x_0)}_s = -f'(x_0)g(x_0) - f(x_0)g'(x_0).
+  \]
+  Ambos resultados son idénticos para toda $g\in C_c^\infty$. Tomando $f(x)=x$ y $x_0=0$ se obtiene $x\,\delta'(x) = -1\cdot\delta(x)+0\cdot\delta'(x)=-\delta(x)$.
+  \item Con el cambio $u=x-x'$ ($x'=x-u$, $\dif x'=-\dif u$, invirtiendo los límites):
+  \begin{align*}
+    (f\conv\delta')(x) &= \int_{-\infty}^{\infty} f(x')\,\delta'(x-x')\dif x' = \int_{-\infty}^{\infty} f(x-u)\,\delta'(u)\dif u \\
+    &= -\left.\frac{\dif}{\dif u}f(x-u)\right|_{u=0} = -\big(-f'(x)\big) = f'(x).
+  \end{align*}
+  Para la segunda derivada, $(f\conv\delta'')(x) = \int_{-\infty}^{\infty} f(x-u)\,\delta''(u)\dif u = \left.\frac{\dif^2}{\dif u^2}f(x-u)\right|_{u=0} = f''(x)$.
+\end{enumerate}
+\end{demostracion}
+
+% =====================================================================
+\section{Consideraciones sobre la validez de la teoría}
+\label{sec:tema05-consideraciones}
+
+En la práctica de Señales y Sistemas aplicaremos distribuciones a funciones que no tienen soporte compacto, como las exponenciales complejas $e^{-j\xi x}$ en el análisis de Fourier. Conviene precisar hasta dónde es legítimo extender el dominio de actuación:
+\begin{itemize}
+  \item \textbf{Distribuciones generales (sobre $C_c^\infty$).} Es la familia más amplia; como exige que las funciones de prueba se anulen fuera de un compacto, no impone restricciones de crecimiento en el infinito a la distribución (p.\,ej., $e^{x^2}$ define una distribución válida sobre $C_c^\infty$).
+  \item \textbf{Distribuciones atemperadas (sobre $\Sesp$).} Son los funcionales lineales y continuos definidos sobre el espacio de Schwartz $\Sesp$. Como $C_c^\infty \subset \Sesp$, toda distribución atemperada es en particular una distribución ordinaria, pero no al revés ($e^{x^2}$ no es atemperada). Su importancia es central: la transformada de Fourier (Tema~\ref{cap:tema07}) deja invariante a $\Sesp$, lo que permitirá definir rigurosamente la transformada de Fourier de distribuciones como $\delta$, $1$, $u(x)$ y trenes periódicos.
+  \item \textbf{Distribuciones de soporte compacto.} Si $D$ se anula fuera de un compacto $[a,b]$ —como ocurre con $\delta(x)$, sus derivadas $\delta^{(k)}(x)$ y el pulso $\rect(x)$—, su acción solo depende de los valores de $f$ y sus derivadas en $[a,b]$, por lo que se puede aplicar a \emph{cualquier función $f\in C^\infty$}, aunque no decaiga en $\pm\infty$ (por ejemplo, $\prodesc{e^{-j\xi x}}{\delta(x)}_s = 1$).
+  \item \textbf{Heaviside y signo.} Aunque $u(x)$ y $\sgn(x)$ no tienen soporte compacto, están acotadas (luego son atemperadas) y su comportamiento distribucional no trivial se concentra únicamente en la discontinuidad $x=0$, donde basta evaluarlas mediante funciones de prueba en $C_c^\infty$.
+\end{itemize}
+
+\subsection{Transformada de Fourier generalizada (avance del Tema~\ref{cap:tema07})}
+\label{sec:tema05-tfgen}
+
+Las expresiones de análisis y síntesis de la TF,
+\[
+  F(\xi)=\int_{-\infty}^{\infty} f(x)\,e^{-j\xi x}\dif x,\qquad f(x)=\frac{1}{2\pi}\int_{-\infty}^{\infty} F(\xi)\,e^{j\xi x}\dif\xi,
+\]
+no tienen sentido como integrales ordinarias para $\delta(x)$, $\delta'(x)$, $1$, $u(x)$ o $\sgn(x)$. Igual que con la derivada, buscamos una identidad que se cumpla para distribuciones regulares y en la que la TF actúe solo sobre la función de prueba.
+
+\begin{definicion}{Transformada de Fourier generalizada: análisis y síntesis}{tema05-tfgen}
+Sea $T$ una distribución atemperada (funcional lineal y continuo sobre $\Sesp$). Su \emph{transformada de Fourier generalizada} $\TF[T]$ es la distribución atemperada (en la variable $\xi$) definida por
+\[
+  \destacar{\prodesc{\varphi(\xi)}{\TF[T]}_s=\prodesc{\TF[\varphi](x)}{T(x)}_s\qquad\forall\varphi\in\Sesp}
+\]
+con $\TF[\varphi](x)=\int_{-\infty}^{\infty}\varphi(\xi)e^{-jx\xi}\dif\xi$. Análogamente, la \emph{síntesis} (transformada inversa) de una distribución atemperada $S(\xi)$ es la distribución $\ITF[S]$ (en la variable $x$) definida por
+\[
+  \prodesc{f(x)}{\ITF[S]}_s=\prodesc{\ITF[f](\xi)}{S(\xi)}_s,\qquad \ITF[f](\xi)=\frac{1}{2\pi}\int_{-\infty}^{\infty} f(x)\,e^{j\xi x}\dif x,\qquad\forall f\in\Sesp .
+\]
+\emph{Significado:} la TF de una distribución no se calcula punto a punto, sino por su acción sobre las funciones de prueba: $\TF[T]$ hace sobre $\varphi$ lo mismo que $T$ hace sobre la transformada de $\varphi$. La transformación se «traslada» a la función de prueba, que sí es transformable en sentido ordinario.
+\end{definicion}
+
+\begin{demostracion}
+\emph{Justificación desde primeros principios.} Si $T$ es una distribución regular generada por una función $t(x)$ absolutamente integrable, su TF ordinaria $\TF[t](\xi)=\int t(x)e^{-j\xi x}\dif x$ existe y está acotada, y para toda $\varphi\in\Sesp$:
+\begin{align*}
+  \prodesc{\varphi(\xi)}{\TF[t](\xi)}_s
+  &=\int_{-\infty}^{\infty}\varphi(\xi)\left(\int_{-\infty}^{\infty} t(x)\,e^{-j\xi x}\dif x\right)\dif\xi \\
+  &=\int_{-\infty}^{\infty} t(x)\left(\int_{-\infty}^{\infty}\varphi(\xi)\,e^{-jx\xi}\dif\xi\right)\dif x
+  =\int_{-\infty}^{\infty} t(x)\,\TF[\varphi](x)\dif x=\prodesc{\TF[\varphi](x)}{t(x)}_s .
+\end{align*}
+El intercambio del orden de integración (Fubini) es legítimo porque $\int\!\!\int\abs{\varphi(\xi)}\abs{t(x)}\dif x\dif\xi=\int\abs{\varphi}\cdot\int\abs{t}<\infty$. El miembro derecho solo exige saber aplicar $T$ a $\TF[\varphi]$, lo que tiene sentido para \emph{cualquier} distribución atemperada en cuanto $\TF[\varphi]\in\Sesp$; por eso se toma como definición. Con la síntesis se razona igual, intercambiando $\int S(\xi)\frac{1}{2\pi}\int f(x)e^{j\xi x}\dif x\dif\xi$. Por último, la inversión se conserva: para toda $f\in\Sesp$,
+\[
+  \prodesc{f}{\ITF\big[\TF[T]\big]}_s=\prodesc{\ITF[f]}{\TF[T]}_s=\prodesc{\TF\big[\ITF[f]\big]}{T}_s=\prodesc{f}{T}_s ,
+\]
+usando la inversión ordinaria en $\Sesp$, luego $\ITF[\TF[T]]=T$.
+\end{demostracion}
+
+\begin{nota}[Clave de examen: la TF generalizada vive en $\Sesp'$, no en $(C_c^\infty)'$]
+Para que $\prodesc{\TF[\varphi]}{T}_s$ tenga sentido, $\TF[\varphi]$ tiene que ser una función de prueba del mismo espacio que $\varphi$. Esto ocurre en el espacio de Schwartz: si $\varphi\in\Sesp$, derivar $\TF[\varphi]$ equivale a multiplicar $\varphi$ por $-j\xi$ y multiplicar $\TF[\varphi]$ por $x$ equivale a derivar $\varphi$, así que $\TF[\varphi]$ es $C^\infty$ y de decrecimiento rápido: $\TF[\Sesp]=\Sesp$. En cambio, sobre $C_c^\infty$ \emph{no funciona}: la TF de una función de soporte compacto no nula \emph{nunca} tiene soporte compacto (es analítica), luego $\TF[\varphi]\notin C_c^\infty$ y $\prodesc{\TF[\varphi]}{T}_s$ no está definido para una distribución general $T\in(C_c^\infty)'$. Por eso la TF generalizada solo se aplica a las \textbf{distribuciones atemperadas} $\Sesp'$ (las de crecimiento a lo sumo polinómico): $\delta$ y sus derivadas, $1$, $u$, $\sgn$, polinomios, señales periódicas, $L^1$ y $L^2$. Funciones como $e^{x^2}$ o $e^{\abs{x}}$ son distribuciones pero \emph{no} atemperadas y no tienen TF generalizada. En examen se pide explícitamente decir sobre qué tipo de distribuciones se aplica y por qué.
+\end{nota}
+
+\begin{propiedad}{TF generalizada de la delta y de sus derivadas}{tema05-tf-deltas}
+Para todo $n\in\N\cup\{0\}$,
+\[
+  \TF[\delta(x)]=1,\qquad \TF[\delta'(x)]=j\xi,\qquad \destacar{\TF\big[\delta^{(n)}(x)\big]=(j\xi)^n}
+\]
+\end{propiedad}
+
+\begin{demostracion}
+Sea $\varphi\in\Sesp$ y $\Phi(x)=\TF[\varphi](x)=\int_{-\infty}^{\infty}\varphi(\xi)e^{-jx\xi}\dif\xi$. Al ser $\varphi$ de decrecimiento rápido, podemos derivar bajo el signo integral tantas veces como queramos:
+\[
+  \Phi^{(n)}(x)=\int_{-\infty}^{\infty}\varphi(\xi)\,(-j\xi)^n e^{-jx\xi}\dif\xi
+  \implies \Phi^{(n)}(0)=(-1)^n\int_{-\infty}^{\infty}(j\xi)^n\varphi(\xi)\dif\xi .
+\]
+\begin{itemize}
+  \item $n=0$: $\prodesc{\varphi}{\TF[\delta]}_s=\prodesc{\Phi}{\delta}_s=\Phi(0)=\int\varphi(\xi)\cdot1\dif\xi=\prodesc{\varphi}{1}_s$, luego $\TF[\delta]=1$.
+  \item $n=1$: por la definición de $\delta'$ (derivada generalizada), $\prodesc{\varphi}{\TF[\delta']}_s=\prodesc{\Phi}{\delta'}_s=-\Phi'(0)=\int_{-\infty}^{\infty} j\xi\,\varphi(\xi)\dif\xi=\prodesc{\varphi}{j\xi}_s$, luego $\TF[\delta']=j\xi$.
+  \item $n$ general: $\prodesc{\Phi}{\delta^{(n)}}_s=(-1)^n\Phi^{(n)}(0)=(-1)^n(-1)^n\int(j\xi)^n\varphi(\xi)\dif\xi=\prodesc{\varphi}{(j\xi)^n}_s$.
+\end{itemize}
+Como las igualdades valen para toda $\varphi\in\Sesp$, las distribuciones coinciden. Las funciones $(j\xi)^n$ son polinomios, luego atemperadas, como debía ser.
+\end{demostracion}
+
+% =====================================================================
+\section{La delta de Dirac en la caracterización de sistemas continuos}
+\label{sec:tema05-sistemas-vc}
+
+Hasta ahora (Tema~\ref{cap:tema03}) hemos estudiado la convolución puramente como una operación entre señales. La delta de Dirac proporciona el eslabón que faltaba: permite expresar \emph{cualquier} señal como una superposición continua de impulsos desplazados y, gracias a ello, caracterizar completamente todo sistema lineal o lineal e invariante a partir de su respuesta a impulsos.
+
+\subsection{Sistemas lineales: conjunto de respuestas al impulso}
+
+Por la Propiedad~\ref{prop:prop-delta}(5), toda señal $f(x)$ admite la representación integral
+\[
+  f(x) = (f\conv\delta)(x) = \int_{-\infty}^{\infty} f(x')\,\delta(x-x')\dif x'.
+\]
+Si aplicamos a esta entrada un sistema \textbf{lineal} $L[\cdot]$ (superposición integral del Tema~\ref{cap:tema03}), el operador actúa únicamente sobre la variable de observación $x$, dejando fuera el peso escalar $f(x')$:
+\begin{equation}
+  g(x) = L[f(x)] = L\!\left[\int_{-\infty}^{\infty} f(x')\,\delta(x-x')\dif x'\right]
+  = \int_{-\infty}^{\infty} f(x')\,L[\delta(x-x')]\dif x'
+  = \int_{-\infty}^{\infty} f(x')\,h(x; x')\dif x'.
+  \label{eq:tema05-lineal-vc}
+\end{equation}
+
+\begin{definicion}{Conjunto de respuestas al impulso $h(x;x')$}{h-lineal-vc}
+Para un sistema lineal $L[\cdot]$ en variable continua, el \emph{conjunto de respuestas al impulso} es la familia de salidas obtenidas al excitar el sistema con un impulso aplicado en cada punto fuente $x'\in\R$:
+\[
+  h(x; x') = L[\delta(x-x')].
+\]
+Conocido $h(x;x')$, la salida ante cualquier entrada $f(x)$ queda determinada por el operador integral~\eqref{eq:tema05-lineal-vc}.
+\end{definicion}
+
+\subsection{Sistemas lineales e invariantes (SLI): respuesta al impulso y convolución}
+
+Si además de lineal el sistema $L[\cdot]$ es \textbf{invariante}, la respuesta a un impulso desplazado a $x'$ es simplemente la versión desplazada de la respuesta al impulso en el origen $h(x)\equiv L[\delta(x)]$:
+\[
+  h(x; x') = L[\delta(x-x')] = h(x-x').
+\]
+Sustituyendo en~\eqref{eq:tema05-lineal-vc} se obtiene el teorema central de los sistemas lineales e invariantes.
+
+\begin{teorema}{Caracterización de un SLI continuo mediante convolución}{sli-conv-vc}
+Un sistema lineal e invariante $L[\cdot]$ en variable continua queda unívocamente caracterizado por una sola señal, su \emph{respuesta al impulso} $h(x)=L[\delta(x)]$. Para cualquier entrada $f(x)$, la salida es la convolución
+\[
+  g(x) = L[f(x)] = \int_{-\infty}^{\infty} f(x')\,h(x-x')\dif x' = (f\conv h)(x).
+\]
+\end{teorema}
+
+Las propiedades algebraicas de la convolución (Tema~\ref{cap:tema03}) adquieren ahora una lectura directa sobre interconexiones de SLI:
+\begin{itemize}
+  \item \textbf{Paralelo:} dos SLI con respuestas al impulso $h_1$ y $h_2$ en paralelo equivalen a un único SLI con $h_{\text{par}}(x) = h_1(x) + h_2(x)$ (distributividad).
+  \item \textbf{Serie (cascada):} dos SLI en serie equivalen a un único SLI con $h_{\text{ser}}(x) = (h_1\conv h_2)(x)$ (asociatividad), y su orden es conmutable ($h_1\conv h_2 = h_2\conv h_1$) siempre que las convoluciones converjan.
+\end{itemize}
+
+\begin{ejemplo}{Identidad, retardo, integrador y derivador como SLI}{sli-basicos-vc}
+Cuatro operadores elementales son SLI con respuestas al impulso inmediatas:
+\begin{itemize}
+  \item Identidad $g(x)=f(x)$: $h(x)=\delta(x)$.
+  \item Retardo puro $g(x)=f(x-x_0)$: $h(x)=\delta(x-x_0)$.
+  \item Derivador $g(x)=f'(x)$: $h(x)=\delta'(x)$ (Propiedad~\ref{prop:prop-doblete}(4)).
+  \item Integrador $g(x)=\int_{-\infty}^x f(y)\dif y$: $h(x)=u(x)$, pues $(f\conv u)(x)=\int_{-\infty}^{\infty} f(y)\,u(x-y)\dif y = \int_{-\infty}^x f(y)\dif y$.
+\end{itemize}
+\end{ejemplo}
+
+\subsection{Propiedades de un SLI en función de su respuesta al impulso}
+
+Dado que $h(x)$ encierra toda la información del sistema, las cuatro propiedades estructurales restantes (memoria, causalidad, invertibilidad y estabilidad BIBO) se traducen directamente en condiciones sobre $h(x)$.
+
+\begin{teorema}{Propiedades de los SLI continuos a partir de $h(x)$}{prop-sli-vc}
+Sea $L[\cdot]$ un sistema lineal e invariante continuo con respuesta al impulso $h(x)$:
+\begin{enumerate}
+  \item \textbf{Sin memoria:} $L$ carece de memoria si y solo si existe una constante $A\in\C$ tal que
+  \[
+    h(x) = A\,\delta(x).
+  \]
+  \item \textbf{Causalidad:} $L$ es causal si y solo si
+  \[
+    h(x) = 0 \qquad \forall x < 0.
+  \]
+  \item \textbf{Invertibilidad:} si existe el sistema inverso $L^{-1}$, entonces $L^{-1}$ es también un SLI cuya respuesta al impulso $h^{-1}(x)$ cumple
+  \[
+    (h \conv h^{-1})(x) = \delta(x).
+  \]
+  \emph{Atención:} la condición $h\conv h^{-1}=\delta$ es necesaria, pero \emph{no suficiente} en general cuando intervienen distribuciones o entradas no acotadas.
+  \item \textbf{Estabilidad BIBO:} $L$ es estable en sentido entrada acotada--salida acotada (BIBO) si y solo si su respuesta al impulso es absolutamente integrable:
+  \[
+    \int_{-\infty}^{\infty} \abs{h(x)}\dif x < \infty \qquad (h\in L^1).
+  \]
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+\begin{enumerate}
+  \item \emph{Sin memoria.} ($\Leftarrow$) Si $h(x)=A\delta(x)$, entonces $g(x)=(f\conv A\delta)(x)=Af(x)$, que solo depende del valor actual $f(x)$. ($\Rightarrow$) Si $L$ no tiene memoria, $g(x_0)=\int_{-\infty}^{\infty} f(x')h(x_0-x')\dif x'$ no puede depender de los valores de $f(x')$ para $x'\neq x_0$; por tanto $h(x_0-x')$ debe anularse para todo $x'\neq x_0$, es decir, $h(u)=0$ para $u\neq 0$. Como además el sistema no depende de derivadas de $f$ en $x_0$ (que involucran valores vecinos), la única distribución soportada en $\{0\}$ compatible con $g(x_0)=Af(x_0)$ es $h(x)=A\delta(x)$.
+  \item \emph{Causalidad.} Escribimos $g(x_0)=\int_{-\infty}^{\infty} f(x')\,h(x_0-x')\dif x'$. ($\Leftarrow$) Si $h(u)=0$ para $u<0$, entonces $h(x_0-x')=0$ siempre que $x'>x_0$, luego la integral se reduce a $\int_{-\infty}^{x_0} f(x')h(x_0-x')\dif x'$, que solo utiliza valores de $f$ en $x'\le x_0$. ($\Rightarrow$) Si $L$ es causal, la salida en $x_0$ no puede verse afectada por $f(x')$ en $x'>x_0$; tomando entradas arbitrarias soportadas en $(x_0,\infty)$ se concluye que $h(x_0-x')=0$ para todo $x'>x_0$, es decir, $h(u)=0$ para todo $u<0$.
+  \item \emph{Invertibilidad.} Primero probamos que si un SLI $L$ admite inverso $L^{-1}$, entonces $L^{-1}$ también es SLI (Ejercicio~5.2 de las diapositivas). Dadas $g_1=L[f_1]$ y $g_2=L[f_2]$, la linealidad de $L$ implica $L[\alpha f_1+\beta f_2]=\alpha g_1+\beta g_2$; aplicando $L^{-1}$ a ambos miembros resulta $L^{-1}[\alpha g_1+\beta g_2]=\alpha f_1+\beta f_2 = \alpha L^{-1}[g_1]+\beta L^{-1}[g_2]$. Análogamente, por invarianza de $L$, $L[f_1(x-x_0)]=g_1(x-x_0)$, de donde $L^{-1}[g_1(x-x_0)]=f_1(x-x_0)=L^{-1}[g_1](x-x_0)$. Así $L^{-1}$ es SLI y posee respuesta al impulso $h^{-1}(x)=L^{-1}[\delta(x)]$. Como $L^{-1}[L[f]]=f$ para toda entrada, tomando $f=\delta$ se obtiene $(h\conv h^{-1})(x)=L^{-1}[h(x)]=L^{-1}[L[\delta(x)]]=\delta(x)$.
+  \item \emph{Estabilidad BIBO (suficiencia).} Supongamos $C=\int_{-\infty}^{\infty}\abs{h(u)}\dif u < \infty$ y sea $f$ una entrada acotada: $\abs{f(x)}\le A$ para todo $x\in\R$. Entonces, para todo $x\in\R$,
+  \[
+    \abs{g(x)} = \abs{\int_{-\infty}^{\infty} f(x-u)\,h(u)\dif u}
+    \le \int_{-\infty}^{\infty} \abs{f(x-u)}\,\abs{h(u)}\dif u
+    \le A\int_{-\infty}^{\infty} \abs{h(u)}\dif u = A C < \infty .
+  \]
+  La salida está acotada por $B=AC$, luego el sistema es estable BIBO. La demostración de la \emph{necesidad} (si $\int\abs{h}=\infty$, existe una entrada acotada con salida divergente) se desarrolla paso a paso en el Ejercicio~\ref{ej:tema05-29}.
+\end{enumerate}
+\end{demostracion}
+
+\begin{ejemplo}{¿Por qué $h\conv h^{-1}=\delta$ no garantiza la invertibilidad?}{contraej-inverso}
+Consideremos el derivador $h_d(x)=\delta'(x)$ y el integrador $h_i(x)=u(x)$. Por la Propiedad~\ref{prop:prop-delta}(6) y la Propiedad~\ref{prop:prop-doblete}(4),
+\[
+  (h_d \conv h_i)(x) = (\delta'\conv u)(x) = u'(x) = \delta(x).
+\]
+Sin embargo, el derivador \emph{no es invertible} en el conjunto de todas las señales: $f_1(x)=\cos(x)$ y $f_2(x)=\cos(x)+5$ producen exactamente la misma salida $-\sin(x)$ (la constante se pierde al derivar). Lo que falla al intentar escribir $(f\conv h_d)\conv h_i = f\conv(h_d\conv h_i)$ es la \emph{asociatividad} de la convolución para entradas que no se anulan en $-\infty$ (véase el Ejercicio~\ref{ej:tema05-33}).
+\end{ejemplo}
+
+% =====================================================================
+\section{La delta discreta en la caracterización de sistemas discretos}
+\label{sec:tema05-sistemas-vd}
+
+En variable discreta la situación es mucho más sencilla desde el punto de vista analítico, porque no hace falta recurrir a funcionales ni a distribuciones.
+
+\begin{definicion}{Delta discreta (impulso unitario discreto)}{delta-discreta}
+La \emph{delta discreta} $\delta(n)$ es la señal aperiódica convencional de $\Desp(\Z)$ definida por
+\[
+  \delta(n) = \begin{cases} 1, & n=0,\\ 0, & n\neq 0. \end{cases}
+\]
+No es una distribución: es una función ordinaria bien definida en todos los enteros $n\in\Z$.
+\end{definicion}
+
+A pesar de su sencillez, $\delta(n)$ desempeña exactamente el mismo papel que $\delta(x)$ en la caracterización de sistemas discretos. Cualquier secuencia $x(n)$ se descompone como suma de impulsos desplazados:
+\[
+  x(n) = (x\conv\delta)(n) = \sum_{m=-\infty}^{\infty} x(m)\,\delta(n-m).
+\]
+Si un sistema discreto $L[\cdot]$ es \textbf{lineal}, al aplicar superposición sobre esta suma resulta
+\[
+  y(n) = L[x(n)] = \sum_{m=-\infty}^{\infty} x(m)\,L[\delta(n-m)] = \sum_{m=-\infty}^{\infty} x(m)\,h(n; m),
+\]
+donde $h(n;m)=L[\delta(n-m)]$ es el \emph{conjunto de respuestas al impulso} del sistema lineal. Si además $L[\cdot]$ es \textbf{invariante}, entonces $h(n;m)=h(n-m)$ con $h(n)=L[\delta(n)]$, y la relación entrada--salida se reduce a la suma de convolución:
+\[
+  y(n) = \sum_{m=-\infty}^{\infty} x(m)\,h(n-m) = (x\conv h)(n).
+\]
+
+\begin{teorema}{Propiedades de los SLI discretos a partir de $h(n)$}{prop-sli-vd}
+Sea $L[\cdot]$ un sistema lineal e invariante discreto con respuesta al impulso $h(n)=L[\delta(n)]$:
+\begin{enumerate}
+  \item \textbf{Sin memoria} $\iff h(n) = A\,\delta(n)$ para algún $A\in\C$.
+  \item \textbf{Causal} $\iff h(n) = 0$ para todo $n < 0$.
+  \item \textbf{Invertible} $\implies$ existe $h^{-1}(n)$ tal que $(h\conv h^{-1})(n) = \delta(n)$.
+  \item \textbf{Estable BIBO} $\iff \displaystyle\sum_{n=-\infty}^{\infty} \abs{h(n)} < \infty$ ($h$ absolutamente sumable).
+\end{enumerate}
+\end{teorema}
+
+\begin{demostracion}
+Las pruebas son el calco discreto del Teorema~\ref{teo:prop-sli-vc}: (1) en $y(n_0)=\sum_m x(m)h(n_0-m)$, la independencia respecto a $x(m)$ con $m\neq n_0$ exige $h(k)=0$ para $k\neq 0$, luego $h(n)=h(0)\delta(n)$; (2) la independencia respecto a $x(m)$ con $m>n_0$ equivale a $h(n_0-m)=0$ para $m>n_0$, es decir, $h(k)=0$ para $k<0$; (3) la prueba de que $L^{-1}$ es SLI es idéntica y $L^{-1}[L[\delta]]=\delta$ da $h\conv h^{-1}=\delta$; (4) si $\abs{x(n)}\le A$ y $C=\sum\abs{h(k)}<\infty$, entonces $\abs{y(n)}\le \sum_k \abs{x(n-k)}\abs{h(k)}\le AC$ (la necesidad se demuestra de modo análogo en el Tema~\ref{cap:tema08}).
+\end{demostracion}
+
+\begin{ejemplo}{Promediador móvil causal discreto}{promediador-vd}
+El sistema discreto $y(n)=\frac13\big[x(n)+x(n-1)+x(n-2)\big]$ es lineal e invariante. Su respuesta al impulso es $h(n)=\frac13\big[\delta(n)+\delta(n-1)+\delta(n-2)\big]$. Tiene memoria (pues $h(1),h(2)\neq 0$), es causal ($h(n)=0$ para $n<0$) y es estable BIBO ($\sum_{n=-\infty}^{\infty}\abs{h(n)}=\frac13+\frac13+\frac13=1<\infty$).
+\end{ejemplo}
+
+% =====================================================================
+\section{Esquema general de caracterización de sistemas}
+\label{sec:tema05-esquema}
+
+La \cref{fig:tema05-esquema} resume la jerarquía completa de sistemas construida entre los Temas~\ref{cap:tema03} y~\ref{cap:tema05}: cada propiedad añadida simplifica drásticamente la información necesaria para describir el sistema.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  caja/.style={draw=cdef, fill=cdef!5, rounded corners=3pt, align=center, font=\small, inner sep=6pt, minimum width=4.3cm},
+  flecha/.style={-{Latex[length=2.2mm]}, thick, black!75}
+]
+  \node[caja, minimum width=9.6cm, draw=cejer, fill=cejer!5] (gen) {\textbf{Sistema general} $b(\tau)=F[a(\tau)]$\\{\footnotesize Requiere especificar la salida para cada entrada $a(\tau)$}};
+  \node[caja, below left=1.1cm and -1.8cm of gen, draw=cprop, fill=cprop!6] (linvc) {\textbf{Lineal (VC)}\\$h(x;x')=L[\delta(x-x')]$\\$g(x)=\displaystyle\int_{-\infty}^{\infty} f(x')\,h(x;x')\dif x'$};
+  \node[caja, below right=1.1cm and -1.8cm of gen, draw=cprop, fill=cprop!6] (linvd) {\textbf{Lineal (VD)}\\$h(n;m)=L[\delta(n-m)]$\\$y(n)=\displaystyle\sum_{m=-\infty}^{\infty} x(m)\,h(n;m)$};
+  \node[caja, below=1.0cm of linvc, draw=cteo, fill=cteo!5] (slivc) {\textbf{SLI (VC)}\\$h(x)=L[\delta(x)]$\\$g(x)=f(x)\conv h(x)$};
+  \node[caja, below=1.0cm of linvd, draw=cteo, fill=cteo!5] (slivd) {\textbf{SLI (VD)}\\$h(n)=L[\delta(n)]$\\$y(n)=x(n)\conv h(n)$};
+
+  \draw[flecha] (gen.south -| linvc.north) -- node[left, font=\scriptsize] {Linealidad} (linvc.north);
+  \draw[flecha] (gen.south -| linvd.north) -- node[right, font=\scriptsize] {Linealidad} (linvd.north);
+  \draw[flecha] (linvc.south) -- node[left, font=\scriptsize] {Invarianza} (slivc.north);
+  \draw[flecha] (linvd.south) -- node[right, font=\scriptsize] {Invarianza} (slivd.north);
+\end{tikzpicture}
+\caption{Jerarquía de caracterización de sistemas en variable continua (VC) y discreta (VD).}
+\label{fig:tema05-esquema}
+\end{figure}
+
+% =====================================================================
+\section{Resumen de fórmulas}
+\label{sec:tema05-resumen}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{lX}
+  \toprule
+  \textbf{Concepto} & \textbf{Expresión} \\
+  \midrule
+  Acción de una distribución & $\prodesc{f(x)}{D(x)}_s = \int_{-\infty}^{\infty} f(x)\,D(x)\dif x$ ($f\in C_c^\infty$, sin conjugar) \\
+  Derivada $k$-ésima & $\prodesc{f}{D^{(k)}}_s = (-1)^k\prodesc{f^{(k)}}{D}_s$ \\
+  Escalado y desplazamiento & $\prodesc{f(x)}{D(ax)}_s = \frac{1}{\abs{a}}\prodesc{f(x/a)}{D(x)}_s$; \; $\prodesc{f(x)}{D(x-x_0)}_s = \prodesc{f(x+x_0)}{D(x)}_s$ \\
+  Delta de Dirac y muestreo & $\prodesc{f}{\delta(x-x_0)}_s = f(x_0)$; \; $f(x)\delta(x-x_0)=f(x_0)\delta(x-x_0)$; \; $\delta(ax)=\frac{1}{\abs{a}}\delta(x)$ \\
+  Derivada de $u$ y de saltos & $u'(x)=\delta(x)$; \; $\sgn'(x)=2\delta(x)$; \; $f'(x)=f'_{\text{cl}}(x)+\sum_k \Delta_k\,\delta(x-x_k)$ \\
+  Doblete $\delta'$ y orden $k$ & $\prodesc{f}{\delta'(x-x_0)}_s=-f'(x_0)$; \; $f(x)\delta'(x)=-f'(0)\delta(x)+f(0)\delta'(x)$; \; $f\conv\delta^{(k)}=f^{(k)}$ \\
+  TF generalizada (en $\Sesp'$) & $\prodesc{\varphi}{\TF[T]}_s=\prodesc{\TF[\varphi]}{T}_s$ ($\varphi\in\Sesp$); \; $\TF[\delta^{(n)}]=(j\xi)^n$ \\
+  SLI continuo / discreto &$g(x)=f(x)\conv h(x)$ con $h=L[\delta(x)]$; \quad $y(n)=x(n)\conv h(n)$ con $h=L[\delta(n)]$ \\
+  Sin memoria / Causal & $h=A\delta$ \quad / \quad $h(x)=0\ \forall x<0$ \; ($h(n)=0\ \forall n<0$) \\
+  Invertible (cond.\ nec.) & $h\conv h^{-1}=\delta$ (no suficiente en general para distribuciones) \\
+  Estable BIBO & $\int_{-\infty}^{\infty}\abs{h(x)}\dif x < \infty$ \quad / \quad $\sum_{n=-\infty}^{\infty}\abs{h(n)} < \infty$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Errores frecuentes}
+\label{sec:tema05-errores}
+\begin{itemize}
+  \item \textbf{Pensar en $\delta(x)$ como «$0$ fuera de $0$ e $\infty$ en $0$».} Hay sucesiones aproximantes que valen $0$ en el origen para todo $\Delta$ y aun así convergen a $\delta(x)$ (Ejercicio~\ref{ej:tema05-12}). La delta solo queda definida por su efecto bajo la integral.
+  \item \textbf{Olvidar el valor absoluto o el signo al escalar $\delta$ y $\delta'$.} Se tiene $\delta(ax)=\frac{1}{\abs{a}}\delta(x)$ (siempre positivo), pero al derivar respecto a $x$ sale un factor $a$ adicional: $\delta'(ax)=\frac{1}{a\abs{a}}\delta'(x)$ (Ejercicio~\ref{ej:tema05-15}).
+  \item \textbf{Omitir el signo menos en $\int f(x)\delta'(x-x_0)\dif x = -f'(x_0)$, o aplicarlo al revés en $\delta'(x_0-x)$.} Como $\delta'$ es impar, $\delta'(x_0-x)=-\delta'(x-x_0)$, de modo que $\int f(x)\delta'(x_0-x)\dif x = +f'(x_0)$.
+  \item \textbf{Simplificar $f(x)\delta'(x)$ como $f(0)\delta'(x)$.} Falta el término $-f'(0)\delta(x)$: $f(x)\delta'(x) = -f'(0)\delta(x)+f(0)\delta'(x)$.
+  \item \textbf{Multiplicar dos distribuciones sin comprobar si es legítimo.} Expresiones como $\delta^2(x)$ o $u(x)\delta(x)$ carecen de significado general en la teoría de distribuciones (Ejercicio~\ref{ej:tema05-27}).
+  \item \textbf{Confundir el límite de integración con el soporte del impulso.} Si $x_0\notin [a,b]$, entonces $\int_a^b f(x)\delta(x-x_0)\dif x = 0$ (Ejercicio~\ref{ej:tema05-05}).
+  \item \textbf{Creer que $h\conv h^{-1}=\delta$ garantiza invertibilidad o que la asociatividad de la convolución vale siempre.} Ambas afirmaciones pueden fallar con señales de soporte infinito o distribuciones (Ejemplo~\ref{ex:contraej-inverso} y Ejercicio~\ref{ej:tema05-33}).
+\end{itemize}
+
+% =====================================================================
+\section{Ejercicios del Tema 5}
+\label{sec:tema05-ejercicios}
+
+Esta colección reúne \textbf{72 ejercicios resueltos} (28 de nivel Básico, 36 de nivel Medio y 8 de nivel Examen) que cubren la hoja oficial del Tema~5 y la totalidad de los problemas del temario procedentes de \textit{Oppenheim}, \textit{Hwei P.\ Hsu} (resueltos y complementarios) y \textit{Soliman \& Srinath}, agrupados consecutivamente por afinidad temática.
+
+\subsection*{Bloque I. Escalón unitario, rampa, definición de la delta de Dirac y sucesiones aproximantes}
+
+\begin{ejercicio}[Básico]{Hsu, 1.21}
+\label{ej:tema05-34}
+Demuestre a partir de la definición de escalón unitario que $u(-x)=1$ para $x<0$ y $0$ para $x>0$.
+\end{ejercicio}
+\begin{solucion}
+Haciendo $v=-x$: $u(-x)=u(v)=1$ cuando $v>0$ (es decir, $x<0$) y $u(v)=0$ cuando $v<0$ (es decir, $x>0$). Gráficamente es el escalón reflejado respecto al eje vertical.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.22}
+\label{ej:tema05-35}
+Sea $f(x)$ igual a $x+1$ en $[-1,0)$, $1$ en $[0,1)$, $2$ en $(1,2)$ y $0$ fuera de $[-1,2]$. Determine y describa:
+(a) $f(x)\,u(1-x)$; (b) $f(x)[u(x)-u(x-1)]$; (c) $f(x)\,\delta(x-\tfrac32)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como $u(1-x)=1$ si $x<1$ y $0$ si $x>1$, conserva $f(x)$ solo a la izquierda de $x=1$: vale $x+1$ en $[-1,0)$, $1$ en $[0,1)$ y $0$ fuera.
+  \item La ventana $u(x)-u(x-1)$ vale $1$ únicamente en $(0,1)$, aislando el tramo constante $1$ en $(0,1)$ (pulso $\rect(x-\tfrac12)$).
+  \item Por muestreo de la delta, $f(x)\delta(x-\tfrac32)=f(\tfrac32)\delta(x-\tfrac32)=\boxed{2\delta(x-\tfrac32)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.46 (complementario)}
+\label{ej:tema05-37}
+Exprese en términos de escalones unitarios:
+(a) $f_1(x)=\frac12 x$ en $[0,2)$ y $0$ fuera;
+(b) la señal escalonada $f_2(x)$ que vale $1$ en $(-1,0)$, $3$ en $(0,1)$, $2$ en $(1,2)$, $1$ en $(2,3)$ y $0$ fuera de $(-1,3)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\boxed{f_1(x)=\frac{x}{2}\big[u(x)-u(x-2)\big]}$.
+
+(b) Sumando cada salto vertical en su punto de discontinuidad ($+1$ en $-1$, $+2$ en $0$, $-1$ en $1$, $-1$ en $2$, $-1$ en $3$):
+\[
+  \boxed{f_2(x)=u(x+1)+2u(x)-u(x-1)-u(x-2)-u(x-3).}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.13}
+\label{ej:tema05-38}
+Describa por tramos y analice las señales ($a>0$, $r(x)=x\,u(x)$):
+(a) $f_1(x)=u(x)+5u(x-1)-2u(x-2)$;
+(b) $f_2(x)=r(x)-r(x-1)-u(x-2)$;
+(c) $f_3(x)=e^{-x}u(x)$;
+(d) $f_4(x)=2u(x)+\delta(x-1)$;
+(e) $f_5(x)=u(x)u(x-a)$;
+(f) $f_6(x)=u(x)u(a-x)$;
+(g) $f_7(x)=u(\cos x)$;
+(h) $f_1(x)f_2(x+\tfrac12)$;
+(i) $f_1(-\tfrac{x}{3}+\tfrac12)f_3(x-2)$;
+(j) $f_2(x)f_3(2-x)$.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Escalonada: $0$ ($x<0$), $1$ ($0<x<1$), $6$ ($1<x<2$), $4$ ($x>2$).
+  \item Rampa $x$ en $[0,1)$, meseta $1$ en $[1,2)$, y $0$ fuera de $[0,2)$ (salto $-1$ en $x=2$).
+  \item Exponencial decreciente causal desde $1$ en $x=0^+$.
+  \item Escalón de altura $2$ para $x>0$ más impulso unitario en $x=1$.
+  \item $u(x)u(x-a)=\boxed{u(x-a)}$ (ambos valen $1$ solo si $x>a$).
+  \item $u(x)u(a-x)=\boxed{u(x)-u(x-a)}$ (pulso unitario en $(0,a)$).
+  \item Onda cuadrada periódica ($X_0=2\pi$) que vale $1$ donde $\cos x>0$, es decir en $(2k\pi-\frac\pi2, 2k\pi+\frac\pi2)$, y $0$ donde $\cos x<0$.
+  \item $f_2(x+\frac12)$ tiene soporte $[-\frac12,\frac32)$: vale $x+\frac12$ en $[-\frac12,\frac12)$ y $1$ en $[\frac12,\frac32)$. Multiplicando por $f_1(x)$: $x+\frac12$ en $[0,\frac12)$, $1$ en $[\frac12,1)$, $6$ en $[1,\frac32)$ y $0$ fuera.
+  \item $f_3(x-2)$ solo es no nula para $x>2$. En $x>2$, el argumento $-\frac{x}{3}+\frac12<-\frac16<0$, donde $f_1=0$. Luego el producto es \textbf{idénticamente nulo}.
+  \item $f_3(2-x)=e^{-(2-x)}u(2-x)$ es no nula en $x<2$, que contiene todo el soporte $[0,2)$ de $f_2$: vale $x\,e^{x-2}$ en $[0,1)$, $e^{x-2}$ en $[1,2)$ y $0$ fuera.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.16}
+\label{ej:tema05-39}
+Escriba en función de escalones $u$ y rampas $r(x)=x\,u(x)$ las seis señales ($0<a<b$, $0<c<a$):
+(a) pulso unitario en $[0,a]$;
+(b) rampa de $(0,0)$ a $(a,a)$ seguida de meseta $a$ hasta $x=b$;
+(c) trapecio par de altura $a$ con base $[-b,b]$ y meseta $[-a,a]$;
+(d) segmento $f(x)=x$ en $[-a,a]$ y $0$ fuera;
+(e) onda triangular bipolar con vértices $(0,0),(c,a),(a,0),(2a-c,-a),(2a,0)$;
+(f) señal con vértices $(-a-b,0),(-a,a),(0,a)\to(0,b),(a,b),(a+b,0)$.
+\end{ejercicio}
+\begin{solucion}
+Cada cambio de altura aporta un escalón y cada cambio de pendiente aporta una rampa:
+\begin{enumerate}[label=(\alph*)]
+  \item $\boxed{u(x)-u(x-a)}$.
+  \item $\boxed{r(x)-r(x-a)-a\,u(x-b)}$.
+  \item Pendiente $m=\frac{a}{b-a}$: $\boxed{\frac{a}{b-a}\big[r(x+b)-r(x+a)-r(x-a)+r(x-b)\big]}$.
+  \item $\boxed{-a\,u(x+a)+r(x+a)-r(x-a)-a\,u(x-a)}$.
+  \item Pendientes $+\frac{a}{c}$ en $(0,c)$, $-\frac{a}{a-c}$ en $(c,2a-c)$ y $+\frac{a}{c}$ en $(2a-c,2a)$ (cambio de pendiente en $c$ y $2a-c$: $\frac{a^2}{c(a-c)}$):
+  \[
+    \boxed{\frac{a}{c}r(x)-\frac{a^2}{c(a-c)}r(x-c)+\frac{a^2}{c(a-c)}r(x-2a+c)-\frac{a}{c}r(x-2a).}
+  \]
+  \item $\boxed{\frac{a}{b}r(x+a+b)-\frac{a}{b}r(x+a)+(b-a)u(x)-r(x-a)+r(x-a-b)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 2; Oppenheim 1.13}
+\label{ej:tema05-02}
+Sea la señal impulsiva $f(x)=\delta(x+2)-\delta(x-2)$. Obtenga la señal acumulada $g(x)=\int_{-\infty}^{x} f(y)\dif y$ y calcule su energía $E[g]$.
+\end{ejercicio}
+\begin{solucion}
+Como $\int_{-\infty}^{x}\delta(y-x_0)\dif y = u(x-x_0)$, la linealidad de la integral da
+\[
+  g(x) = u(x+2) - u(x-2) = \rect\!\left(\frac{x}{4}\right) = \begin{cases} 1, & -2<x<2,\\ 0, & \abs{x}>2. \end{cases}
+\]
+Su energía es el área bajo $\abs{g(x)}^2$:
+\[
+  E[g] = \int_{-\infty}^{\infty} \abs{g(x)}^2\dif x = \int_{-2}^{2} 1^2\dif x = \boxed{4}.
+\]
+\emph{Interpretación:} un par de impulsos opuestos separados $4$ unidades genera al integrarse un pulso rectangular de altura $1$ y anchura $4$, cuya energía coincide con esa anchura.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 3; Oppenheim 1.14}
+\label{ej:tema05-03}
+Una señal periódica $f_0(x)$ de periodo fundamental $X_0=2$ queda definida en el intervalo $0<x<2$ por
+\[
+  f_0(x) = \rect\!\left(x-\frac12\right) - 2\,\rect\!\left(x-\frac32\right).
+\]
+Sea el tren de impulsos periódico $\delta_s(x)=\sum_{k=-\infty}^{\infty}\delta(x-2k)$. Sabiendo que la derivada distribucional de $f_0$ tiene la forma
+\[
+  \frac{\dif f_0(x)}{\dif x} = A_1\,\delta_s(x-x_1) + A_2\,\delta_s(x-x_2),
+\]
+determine los valores de $A_1$, $A_2$, $x_1$ y $x_2$ (con $x_1,x_2\in[0,2)$).
+\end{ejercicio}
+\begin{solucion}
+En el periodo fundamental $[0,2)$, $\rect(x-\frac12)$ vale $1$ en $(0,1)$ y $\rect(x-\frac32)$ vale $1$ en $(1,2)$. Por tanto $f_0(x)=1$ en $(0,1)$ y $f_0(x)=-2$ en $(1,2)$, y ese patrón se repite cada $2$ unidades. Fuera de los enteros la señal es constante, luego $f'_{0,\text{cl}}(x)=0$. Analizamos los saltos dentro de un periodo:
+\begin{itemize}
+  \item En $x=0$ (y en todos los pares $x=2k$): la señal pasa de $f_0(0^-)=-2$ a $f_0(0^+)=+1$, con salto $\Delta_1 = 1 - (-2) = +3$.
+  \item En $x=1$ (y en todos los impares $x=2k+1$): la señal pasa de $f_0(1^-)=+1$ a $f_0(1^+)=-2$, con salto $\Delta_2 = -2 - 1 = -3$.
+\end{itemize}
+Por la fórmula~\eqref{eq:tema05-derivada-saltos},
+\[
+  \frac{\dif f_0(x)}{\dif x} = 3\sum_{k=-\infty}^{\infty}\delta(x-2k) - 3\sum_{k=-\infty}^{\infty}\delta(x-1-2k)
+  = 3\,\delta_s(x) - 3\,\delta_s(x-1).
+\]
+En consecuencia (salvo permutación entre ambos términos), $\boxed{A_1=3,\ x_1=0,\ A_2=-3,\ x_2=1}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.24}
+\label{ej:tema05-36}
+Definiendo el escalón $u(x)$ como distribución mediante $\int_{-\infty}^{\infty}\varphi(x)u(x)\dif x=\int_0^{\infty}\varphi(x)\dif x$ para toda función de prueba $\varphi\in C_c^\infty$, demuestre que $u(x)=0$ para $x<0$ y $u(x)=1$ para $x>0$.
+\end{ejercicio}
+\begin{solucion}
+Separando la integral en $(-\infty,0)$ y $(0,\infty)$ y restando ambos miembros:
+\[
+  \int_{-\infty}^{0}\varphi(x)\,u(x)\dif x + \int_{0}^{\infty}\varphi(x)\big[u(x)-1\big]\dif x = 0 \qquad \forall\varphi\in C_c^\infty.
+\]
+Eligiendo primero $\varphi$ soportada exclusivamente en $(-\infty,0)$ se deduce $u(x)=0$ en $x<0$; eligiendo luego $\varphi$ soportada en $(0,\infty)$ se deduce $u(x)-1=0$, es decir $u(x)=1$ en $x>0$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.19}
+\label{ej:tema05-40}
+Determine cuáles de las siguientes sucesiones funcionales definen un modelo válido de la delta unitaria $\delta(x)$ cuando $\varepsilon\to 0^+$:
+(a) $p_1(x)=\frac{1}{2\varepsilon\pi\cosh(x/\varepsilon)}$;
+(b) $p_2(x)=\frac{1}{\sqrt{2\pi\varepsilon^2}}e^{-x^2/(2\varepsilon^2)}$;
+(c) $p_3(x)=\frac{2\varepsilon}{4\pi^2 x^2+\varepsilon^2}$;
+(d) $p_4(x)=\frac{1}{\pi}\frac{\varepsilon}{x^2+\varepsilon^2}$;
+(e) $p_5(x)=\varepsilon e^{-\varepsilon\abs{x}}$;
+(f) $p_6(x)=\frac{1}{\pi}\frac{\sin(\varepsilon x)}{x}$.
+\end{ejercicio}
+\begin{solucion}
+Un modelo de $\delta(x)$ debe concentrarse en $x=0$ cuando $\varepsilon\to 0^+$ y tener área unitaria $\int_{-\infty}^{\infty} p(x)\dif x=1$:
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{No:} se concentra en $0$, pero $\int_{-\infty}^{\infty} p_1(x)\dif x = \frac{1}{2\pi}\int_{-\infty}^{\infty}\frac{\dif u}{\cosh u}=\frac{1}{2\pi}\cdot\pi=\frac12\neq 1$ (converge a $\frac12\delta(x)$; haría falta quitar el factor $2$).
+  \item \textbf{Sí:} densidad gaussiana de media $0$ y varianza $\varepsilon^2\to 0$, con área $\int p_2=1$.
+  \item \textbf{Sí:} haciendo $u=2\pi x/\varepsilon$, $\int_{-\infty}^{\infty} p_3(x)\dif x=\frac{1}{\pi}\int_{-\infty}^{\infty}\frac{\dif u}{1+u^2}=1$ y $p_3(x)\to 0$ para $x\neq 0$.
+  \item \textbf{Sí:} núcleo de Cauchy--Lorentz, con $\int p_4=1$ y concentración en $0$.
+  \item \textbf{No:} cuando $\varepsilon\to 0^+$, la señal se achata ($p_5(x)\to 0$ uniformemente) y además su área es $2$ (ni siquiera con $\varepsilon\to\infty$ daría $\delta$, sino $2\delta$).
+  \item \textbf{No:} cuando $\varepsilon\to 0^+$, $p_6(x)\to 0$ para todo $x$ (solo es modelo de $\delta(x)$ en el límite opuesto $\varepsilon\to+\infty$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.24 y 1.25}
+\label{ej:tema05-41}
+Considere las aproximaciones numéricas de la delta $g_\varepsilon(x)=\frac{1}{\sqrt{2\pi\varepsilon^2}}e^{-x^2/(2\varepsilon^2)}$ (gaussiana) y $c_\varepsilon(x)=\frac{2\varepsilon}{\varepsilon^2+4\pi^2 x^2}$ (Cauchy). Evalúe analíticamente el límite cuando $\varepsilon\to 0^+$ de las seis integrales siguientes (que se aproximan numéricamente por sumas de Riemann de paso $\Delta x=(b-a)/N$ en $x_k=a+k\Delta x$):
+(a) $\int_{-1}^{1}(x+1)g_\varepsilon(x)\dif x$;
+(b) $\int_{-2}^{1}(x+1)g_\varepsilon(x+1)\dif x$;
+(c) $\int_{-1}^{2}(x+1)g_\varepsilon(x-1)\dif x$;
+(d) $\int_{-1}^{1}e^{-x}c_\varepsilon(x)\dif x$;
+(e) $\int_{-2}^{1}e^{-x}c_\varepsilon(x+1)\dif x$;
+(f) $\int_{-1}^{2}e^{-x}c_\varepsilon(x-1)\dif x$.
+\end{ejercicio}
+\begin{solucion}
+Tanto $g_\varepsilon$ como $c_\varepsilon$ convergen a $\delta(x)$ cuando $\varepsilon\to 0^+$ (Ejercicio~\ref{ej:tema05-40}(b)-(c)), y en los seis casos el centro del impulso ($0$, $-1$ o $+1$) queda en el interior del intervalo de integración:
+(a) $(0+1)=\boxed{1}$; (b) $(-1+1)=\boxed{0}$; (c) $(1+1)=\boxed{2}$;
+(d) $e^{0}=\boxed{1}$; (e) $e^{1}=\boxed{e}$; (f) $e^{-1}=\boxed{1/e}$.
+\begin{nota}[erratas en Soliman 1.24]
+En el texto impreso de Soliman 1.24 la fórmula de Riemann omite el desplazamiento inicial $t_1+n\Delta t$ y el apartado (a) imprime $-\frac{t^2}{2}\varepsilon^2$ en vez de $-\frac{t^2}{2\varepsilon^2}$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.2}
+\label{ej:tema05-42}
+Usando la sucesión aproximante $\delta_\Delta(x)=\frac{1}{\Delta}\rect(x/\Delta)$ ($\Delta\to 0^+$), demuestre la propiedad de selección $f(x)=\int_{-\infty}^{\infty} f(u)\,\delta(x-u)\dif u$ para toda $f$ continua en $x$.
+\end{ejercicio}
+\begin{solucion}
+Para $\Delta>0$, $\delta_\Delta(x-u)=\frac{1}{\Delta}$ en $u\in(x-\Delta/2,x+\Delta/2)$ y $0$ fuera. Por el teorema del valor medio integral (al ser $f$ continua), existe $\xi_\Delta\in[x-\Delta/2,x+\Delta/2]$ tal que
+\[
+  \int_{-\infty}^{\infty} f(u)\,\delta_\Delta(x-u)\dif u = \frac{1}{\Delta}\int_{x-\Delta/2}^{x+\Delta/2} f(u)\dif u = f(\xi_\Delta).
+\]
+Cuando $\Delta\to 0^+$, $\xi_\Delta\to x$ y, por continuidad de $f$, $f(\xi_\Delta)\to f(x)$, demostrando la propiedad de selección.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 5; Oppenheim 1.38}
+\label{ej:tema05-12}
+En este problema se analizan las propiedades de la delta de Dirac mediante límites de funciones regulares.
+\begin{enumerate}[label=(\alph*)]
+  \item Defina el pulso $p_\Delta(x)=\frac{1}{\Delta}\rect(x/\Delta)$ ($\Delta>0$). Tomando el límite $\Delta\to 0^+$, demuestre que $\delta(2x)=\frac12\delta(x)$.
+  \item Considere las seis familias de área unitaria $p_\Delta^1,\dots,p_\Delta^6$ representadas abajo (con $p_\Delta^6(x)=\frac{1}{2\Delta}e^{-\abs{x}/\Delta}$). Para cada una, calcule y dibuje la primitiva $u_\Delta^i(x)=\int_{-\infty}^{x} p_\Delta^i(y)\dif y$ y verifique que tiende a $u(x)$ cuando $\Delta\to 0^+$. Comente qué implica el hecho de que $p_\Delta^2(0)=p_\Delta^4(0)=0$ para todo $\Delta>0$.
+\end{enumerate}
+\begin{center}
+\pgfplotsset{mini5/.style={senal, width=4.2cm, height=2.6cm, tick label style={font=\tiny}, title style={font=\scriptsize, yshift=-3pt}}}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-1.5, xmax=1.5, ymin=-0.2, ymax=1.4, xtick={-0.5,0.5}, xticklabels={$-\frac{\Delta}{2}$,$\frac{\Delta}{2}$}, ytick={1}, yticklabels={$\frac{1}{\Delta}$}, title={$p_\Delta^1$}]
+  \addplot[cdef, thick] coordinates {(-1.4,0)(-0.5,0)(-0.5,1)(0.5,1)(0.5,0)(1.4,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-0.5, xmax=2.7, ymin=-0.2, ymax=1.4, xtick={1,2}, xticklabels={$\Delta$,$2\Delta$}, ytick={1}, yticklabels={$\frac{1}{\Delta}$}, title={$p_\Delta^2$}]
+  \addplot[cdef, thick] coordinates {(-0.4,0)(1,0)(1,1)(2,1)(2,0)(2.6,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-1.5, xmax=1.5, ymin=-0.2, ymax=1.4, xtick={-1,1}, xticklabels={$-\Delta$,$\Delta$}, ytick={1}, yticklabels={$\frac{1}{\Delta}$}, title={$p_\Delta^3$}]
+  \addplot[cdef, thick] coordinates {(-1.4,0)(-1,0)(0,1)(1,0)(1.4,0)};
+\end{axis}
+\end{tikzpicture}}
+\smallskip
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-1.5, xmax=1.5, ymin=-0.2, ymax=1.4, xtick={-1,1}, xticklabels={$-\Delta$,$\Delta$}, ytick={1}, yticklabels={$\frac{1}{\Delta}$}, title={$p_\Delta^4$}]
+  \addplot[cdef, thick] coordinates {(-1.4,0)(-1,0)(-1,1)(0,0)(1,1)(1,0)(1.4,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-1.5, xmax=1.5, ymin=-1.3, ymax=2.4, xtick={-1,1}, xticklabels={$-\Delta$,$\Delta$}, ytick={-1,2}, yticklabels={$-\frac{1}{\Delta}$,$\frac{2}{\Delta}$}, title={$p_\Delta^5$}]
+  \addplot[cdef, thick] coordinates {(-1.4,0)(-1,0)(-1,-1)(0,-1)(0,2)(1,2)(1,0)(1.4,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[mini5, xmin=-2.2, xmax=2.2, ymin=-0.15, ymax=0.75, xtick={-1,1}, xticklabels={$-\Delta$,$\Delta$}, ytick={0.5}, yticklabels={$\frac{1}{2\Delta}$}, title={$p_\Delta^6$}]
+  \addplot[cdef, thick, domain=-2.1:2.1, samples=100] {0.5*exp(-abs(x))};
+\end{axis}
+\end{tikzpicture}}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Evaluando $p_\Delta$ en $2x$ y definiendo el nuevo parámetro $\tilde\Delta = \Delta/2$:
+  \[
+    p_\Delta(2x) = \frac{1}{\Delta}\,\rect\!\left(\frac{2x}{\Delta}\right)
+    = \frac12\cdot\frac{1}{\Delta/2}\,\rect\!\left(\frac{x}{\Delta/2}\right)
+    = \frac12\,p_{\tilde\Delta}(x).
+  \]
+  Cuando $\Delta\to 0^+$, también $\tilde\Delta\to 0^+$; tomando límites distribucionales en ambos miembros se concluye $\boxed{\delta(2x)=\frac12\delta(x)}$.
+  \item Todas las primitivas $u_\Delta^i(x)$ valen $0$ a la izquierda del soporte y $1$ a la derecha (porque todas las $p_\Delta^i$ tienen área total $1$):
+  \begin{enumerate}[label=\arabic*.]
+    \item $u_\Delta^1(x)$: $0$ si $x<-\Delta/2$; $\frac{x}{\Delta}+\frac12$ en $[-\Delta/2,\Delta/2]$; $1$ si $x>\Delta/2$.
+    \item $u_\Delta^2(x)$: $0$ si $x<\Delta$; $\frac{x}{\Delta}-1$ en $[\Delta,2\Delta]$; $1$ si $x>2\Delta$.
+    \item $u_\Delta^3(x)$: $0$ si $x<-\Delta$; $\frac{(x+\Delta)^2}{2\Delta^2}$ en $[-\Delta,0]$; $1-\frac{(\Delta-x)^2}{2\Delta^2}$ en $[0,\Delta]$; $1$ si $x>\Delta$.
+    \item $u_\Delta^4(x)$: $0$ si $x<-\Delta$; $\frac12-\frac{x^2}{2\Delta^2}$ en $[-\Delta,0]$; $\frac12+\frac{x^2}{2\Delta^2}$ en $[0,\Delta]$; $1$ si $x>\Delta$ (inflexión horizontal en $x=0$).
+    \item $u_\Delta^5(x)$: $0$ si $x<-\Delta$; $-1-\frac{x}{\Delta}$ en $[-\Delta,0]$ (baja hasta $-1$); $-1+\frac{2x}{\Delta}$ en $[0,\Delta]$ (sube hasta $+1$); $1$ si $x>\Delta$.
+    \item $u_\Delta^6(x)$: $\frac12 e^{x/\Delta}$ si $x\le 0$ y $1-\frac12 e^{-x/\Delta}$ si $x>0$.
+  \end{enumerate}
+  Para todo $x<0$ fijo y todo $x>0$ fijo, si $\Delta$ es suficientemente pequeño resulta $u_\Delta^i(x)\to 0$ ($x<0$) y $u_\Delta^i(x)\to 1$ ($x>0$), es decir, $u_\Delta^i\to u$ en los seis casos.
+
+  \emph{Conclusión conceptual:} aunque $p_\Delta^2(0)=p_\Delta^4(0)=0$ para todo $\Delta>0$ (y $p_\Delta^5$ incluso toma valores negativos), todas representan exactamente la misma distribución $\delta(x)$ en el límite. Esto confirma que la caracterización ingenua «cero fuera del origen e infinito en el origen» es insuficiente: la delta solo queda definida por su comportamiento integral.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Oppenheim 1.39}
+\label{ej:tema05-27}
+En la Propiedad~\ref{prop:op-distribuciones}(7) afirmamos que el producto de dos distribuciones no está definido en general. Para ilustrarlo sobre el producto $u(x)\,\delta(x)$, considere el pulso aproximante $\delta_\Delta(x)=\frac{1}{\Delta}\rect\!\left(\frac{x-\Delta/2}{\Delta}\right)$ (soportado en $(0,\Delta)$) y tres familias que convergen al escalón $u(x)$ cuando $\Delta\to 0^+$:
+\[
+  u_\Delta^{(1)}(x)=\int_{-\infty}^{x}\delta_\Delta(y)\dif y, \qquad
+  u_\Delta^{(2)}(x)=u_\Delta^{(1)}(x-\Delta), \qquad
+  u_\Delta^{(3)}(x)=u_\Delta^{(1)}(x+\Delta).
+\]
+Calcule el límite distribucional de $u_\Delta^{(i)}(x)\,\delta_\Delta(x)$ cuando $\Delta\to 0^+$ para $i=1,2,3$ y explique por qué $u(x)\,\delta(x)$ carece de definición única.
+\end{ejercicio}
+\begin{solucion}
+Para cada $i\in\{1,2,3\}$, $u_\Delta^{(i)}(x)\,\delta_\Delta(x)$ está soportada dentro de $(0,\Delta)$, de modo que al actuar sobre cualquier función de prueba $f\in C_c^\infty$ su límite cuando $\Delta\to 0^+$ es $f(0)$ multiplicado por el área $A_i=\int_{0}^{\Delta} u_\Delta^{(i)}(x)\,\delta_\Delta(x)\dif x$:
+\begin{enumerate}[label=(\arabic*)]
+  \item $u_\Delta^{(1)}(x)=\frac{x}{\Delta}$ en $(0,\Delta)$, luego $u_\Delta^{(1)}(x)\delta_\Delta(x)=\frac{x}{\Delta^2}$ en $(0,\Delta)$ y
+  \[
+    A_1 = \int_{0}^{\Delta}\frac{x}{\Delta^2}\dif x = \frac12 \implies u_\Delta^{(1)}\,\delta_\Delta \xrightarrow{\Delta\to 0^+} \boxed{\frac12\,\delta(x)}.
+  \]
+  \item $u_\Delta^{(2)}(x)$ es nula en $(-\infty,\Delta)$, luego en todo el soporte $(0,\Delta)$ de $\delta_\Delta$ vale $0$:
+  \[
+    u_\Delta^{(2)}(x)\,\delta_\Delta(x) \equiv 0 \implies A_2 = 0 \implies u_\Delta^{(2)}\,\delta_\Delta \xrightarrow{\Delta\to 0^+} \boxed{0}.
+  \]
+  \item $u_\Delta^{(3)}(x)$ vale $1$ en $(0,\infty)$, luego en todo $(0,\Delta)$ coincide con $1$:
+  \[
+    u_\Delta^{(3)}(x)\,\delta_\Delta(x) = \delta_\Delta(x) \implies A_3 = 1 \implies u_\Delta^{(3)}\,\delta_\Delta \xrightarrow{\Delta\to 0^+} \boxed{\delta(x)}.
+  \]
+\end{enumerate}
+\emph{Conclusión:} tres aproximaciones igualmente válidas de $u(x)$ multiplicadas por la misma aproximación de $\delta(x)$ producen tres límites distintos ($0$, $\frac12\delta(x)$ y $\delta(x)$). Como $u$ no es continua en el soporte $\{0\}$ de $\delta$, la expresión $u(x)\delta(x)$ no define ninguna distribución única.
+\end{solucion}
+
+\subsection*{Bloque II. Propiedades algebraicas, integrales de muestreo y derivación distribucional}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 1}
+\label{ej:tema05-01}
+A partir de la definición distribucional de $\delta(x)$ y de sus derivadas sobre funciones de prueba $g\in C_c^\infty$, demuestre las siguientes identidades:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x)\,\delta(x-x_0) = f(x_0)\,\delta(x-x_0)$, con $f\in C^\infty$.
+  \item $\delta(ax+b) = \dfrac{1}{\abs{a}}\,\delta\!\left(x+\dfrac{b}{a}\right)$, con $a\in\R\setminus\{0\}$ y $b\in\R$.
+  \item $x^2\,\delta''(x) = 2\,\delta(x)$.
+  \item $f(x)\,\delta''(x) = f''(0)\,\delta(x) - 2f'(0)\,\delta'(x) + f(0)\,\delta''(x)$, con $f\in C^\infty$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Dos distribuciones coinciden cuando producen el mismo número sobre toda $g\in C_c^\infty$.
+\begin{enumerate}[label=(\alph*)]
+  \item $\prodesc{g}{f\,\delta(x-x_0)}_s = \prodesc{gf}{\delta(x-x_0)}_s = g(x_0)f(x_0) = f(x_0)\prodesc{g}{\delta(x-x_0)}_s = \prodesc{g}{f(x_0)\delta(x-x_0)}_s$.
+  \item Con el cambio $u=ax+b$ ($x=(u-b)/a$, $\dif x = \dif u/a$, teniendo en cuenta la inversión de límites si $a<0$):
+  \[
+    \prodesc{g(x)}{\delta(ax+b)}_s = \frac{1}{\abs{a}}\int_{-\infty}^{\infty} g\!\left(\frac{u-b}{a}\right)\delta(u)\dif u
+    = \frac{1}{\abs{a}}\,g\!\left(-\frac{b}{a}\right)
+    = \prodesc{g(x)}{\frac{1}{\abs{a}}\,\delta\!\left(x+\frac{b}{a}\right)}_s .
+  \]
+  \item Por la regla de Leibniz, $(x^2 g(x))'' = 2g(x) + 4xg'(x) + x^2g''(x)$. Evaluando en $x=0$:
+  \[
+    \prodesc{g(x)}{x^2\delta''(x)}_s = \prodesc{x^2g(x)}{\delta''(x)}_s = \left.(x^2g(x))''\right|_{x=0} = 2g(0) = \prodesc{g(x)}{2\delta(x)}_s .
+  \]
+  \item Análogamente, $\prodesc{g}{f\delta''}_s = (fg)''(0) = f''(0)g(0) + 2f'(0)g'(0) + f(0)g''(0)$. Recordando que $g(0)=\prodesc{g}{\delta}_s$, $g'(0)=-\prodesc{g}{\delta'}_s$ y $g''(0)=\prodesc{g}{\delta''}_s$, se obtiene directamente $\boxed{f(x)\delta''(x)=f''(0)\delta(x)-2f'(0)\delta'(x)+f(0)\delta''(x)}$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.27}
+\label{ej:tema05-45}
+Simplifique las expresiones distribucionales: (a) $x\,\delta(x)$; (b) $\sin x\,\delta(x)$; (c) $\cos x\,\delta(x-\pi)$.
+\end{ejercicio}
+\begin{solucion}
+Aplicando $f(x)\delta(x-x_0)=f(x_0)\delta(x-x_0)$: (a) $0\cdot\delta(x)=\boxed{0}$; (b) $(\sin 0)\delta(x)=\boxed{0}$; (c) $(\cos\pi)\delta(x-\pi)=\boxed{-\delta(x-\pi)}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.30}
+\label{ej:tema05-48}
+Evalúe las integrales:
+(a) $\int_{-1}^{1}(3x^2+1)\delta(x)\dif x$;
+(b) $\int_{1}^{2}(3x^2+1)\delta(x)\dif x$;
+(c) $\int_{-\infty}^{\infty}(x^2+\cos\pi x)\delta(x-1)\dif x$;
+(d) $\int_{-\infty}^{\infty}e^{-x}\delta(2x-2)\dif x$;
+(e) $\int_{-\infty}^{\infty}e^{-x}\delta'(x)\dif x$.
+\end{ejercicio}
+\begin{solucion}
+(a) $(3\cdot 0^2+1)=\boxed{1}$.
+(b) $0\notin[1,2]\implies\boxed{0}$.
+(c) $1^2+\cos\pi = 1-1 = \boxed{0}$.
+(d) $\delta(2x-2)=\frac12\delta(x-1)\implies \frac12 e^{-1}=\boxed{\frac{1}{2e}}$.
+(e) $-\left.\frac{\dif}{\dif x}(e^{-x})\right|_{x=0}=e^0=\boxed{1}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.55 (complementario)}
+\label{ej:tema05-49}
+Evalúe:
+(a) $\int_{-\infty}^{x}(\cos u)\,u(u)\dif u$;
+(b) $\int_{-\infty}^{x}(\cos u)\,\delta(u)\dif u$;
+(c) $\int_{-\infty}^{\infty}(\cos x)\,u(x-1)\,\delta(x)\dif x$;
+(d) $\int_{0}^{2\pi} x\sin\!\left(\frac{x}{2}\right)\delta(\pi-x)\dif x$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $x<0$ es $0$; para $x\ge 0$, $\int_0^x\cos u\dif u=\sin x$. En conjunto: $\boxed{(\sin x)\,u(x)}$ \textit{(nota: en las respuestas impresas de Hsu falta el factor $u(x)$)}.
+(b) Como $\cos(0)=1$, vale $0$ si $x<0$ y $1$ si $x>0$: $\boxed{u(x)}$.
+(c) En $x=0$, $u(-1)=0\implies\boxed{0}$.
+(d) $\delta(\pi-x)=\delta(x-\pi)$ y $\pi\in(0,2\pi)$: $\pi\sin(\pi/2)=\boxed{\pi}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman, 1.20}
+\label{ej:tema05-50}
+Evalúe:
+(a) $\int_{-\infty}^{\infty}(\frac23 x-\frac32)\delta(x-1)\dif x$;
+(b) $\int_{-\infty}^{\infty}(x-1)\delta(\frac23 x-\frac32)\dif x$;
+(c) $\int_{-3}^{-2}[e^{-x+1}+\sin(\frac{2\pi}{3}x)]\delta(x-\frac32)\dif x$;
+(d) $\int_{-3}^{2}[e^{-x+1}+\sin(\frac{2\pi}{3}x)]\delta(x-\frac32)\dif x$;
+(e) $\int_{-\infty}^{\infty}e^{-5x+1}\delta'(x-5)\dif x$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\frac23(1)-\frac32=\boxed{-\frac56}$.
+(b) $\delta(\frac23 x-\frac32)=\frac32\delta(x-\frac94)\implies \frac32(\frac94-1)=\boxed{\frac{15}{8}}$.
+(c) $\frac32\notin[-3,-2]\implies\boxed{0}$.
+(d) $\frac32\in[-3,2]$: $e^{-3/2+1}+\sin(\pi)=\boxed{e^{-1/2}}$.
+(e) $-\left.\frac{\dif}{\dif x}(e^{-5x+1})\right|_{x=5}=\boxed{5e^{-24}}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 6; Oppenheim 2.20}
+\label{ej:tema05-05}
+Evalúe las siguientes integrales distribucionales:
+\begin{enumerate}[label=(\alph*)]
+  \item $\displaystyle\int_{-\infty}^{\infty} \delta(x)\cos(x)\dif x$,
+  \item $\displaystyle\int_{0}^{5} \delta(x+3)\sin(2\pi x)\dif x$,
+  \item $\displaystyle\int_{-5}^{5} \delta'(1-x)\cos(2\pi x)\dif x$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item El impulso se sitúa en $x=0\in(-\infty,\infty)$, luego $\displaystyle\int_{-\infty}^{\infty}\delta(x)\cos(x)\dif x = \cos(0) = \boxed{1}$.
+  \item El impulso $\delta(x+3)$ está concentrado en $x=-3$, que queda \emph{fuera} del intervalo de integración $[0,5]$. Por tanto la integral vale $\boxed{0}$.
+  \item Usamos la imparidad del doblete: $\delta'(1-x)=\delta'(-(x-1))=-\delta'(x-1)$. Como el punto $x=1$ pertenece al interior de $[-5,5]$,
+  \begin{align*}
+    \int_{-5}^{5} \delta'(1-x)\cos(2\pi x)\dif x &= -\int_{-5}^{5} \delta'(x-1)\cos(2\pi x)\dif x \\
+    &= -\!\left(-\left.\frac{\dif}{\dif x}\cos(2\pi x)\right|_{x=1}\right)
+    = \Big[-2\pi\sin(2\pi x)\Big]_{x=1} = \boxed{0}.
+  \end{align*}
+  Obsérvese que el resultado es nulo porque $\cos(2\pi x)$ alcanza un máximo (pendiente cero) en $x=1$, no porque el impulso esté fuera del intervalo.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Soliman 1.21}
+\label{ej:tema05-06}
+En probabilidad y ciencia de datos, una variable aleatoria mixta $X$ (con átomos discretos y una parte continua) se modela mediante una función de densidad generalizada con impulsos. Suponga que la densidad de $X$ es
+\[
+  p_X(x) = 0{,}2\,\delta(x+2) + 0{,}3\,\delta(x) + 0{,}2\,\delta(x-1) + 0{,}1\,[u(x-3)-u(x-6)].
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Compruebe que $\int_{-\infty}^{\infty} p_X(x)\dif x = 1$.
+  \item Calcule la probabilidad $P(X<a)=\int_{-\infty}^{a} p_X(x)\dif x$ para $a=-3$, $a=1{,}5$, $a=4$ y $a=6$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Integrando término a término,
+  \[
+    \int_{-\infty}^{\infty} p_X(x)\dif x = 0{,}2 + 0{,}3 + 0{,}2 + 0{,}1\int_{3}^{6} 1\dif x = 0{,}7 + 0{,}3 = \boxed{1}.
+  \]
+  \item Cada impulso situado estrictamente a la izquierda de $a$ aporta su peso completo, y el tramo uniforme sobre $[3,6]$ aporta $0{,}1\cdot\max(0,\min(a,6)-3)$:
+  \begin{itemize}
+    \item $P(X<-3) = \boxed{0}$ (ninguna masa cae en $(-\infty,-3)$).
+    \item $P(X<1{,}5) = 0{,}2 + 0{,}3 + 0{,}2 = \boxed{0{,}7}$.
+    \item $P(X<4) = 0{,}7 + 0{,}1\,(4-3) = \boxed{0{,}8}$.
+    \item $P(X<6) = 0{,}7 + 0{,}1\,(6-3) = \boxed{1}$.
+  \end{itemize}
+  \emph{Interpretación:} la función de distribución acumulada $F_X(a)=\int_{-\infty}^{a}p_X(x)\dif x$ presenta saltos finitos en $x=-2,0,1$ y crece linealmente en $[3,6]$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.25 y 1.53 (a) (complementario)}
+\label{ej:tema05-43}
+Demuestre distribucionalmente que: (a) $\delta(ax)=\frac{1}{\abs{a}}\delta(x)$ ($a\neq 0$); (b) $\delta(-x)=\delta(x)$; (c) particularice para $\delta(2x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para toda $\varphi\in C_c^\infty$, el cambio $v=ax$ ($\dif x=\dif v/a$) conserva los límites si $a>0$ y los invierte (introduciendo un signo menos) si $a<0$:
+\[
+  \int_{-\infty}^{\infty}\varphi(x)\,\delta(ax)\dif x = \frac{1}{\abs{a}}\int_{-\infty}^{\infty}\varphi(v/a)\,\delta(v)\dif v = \frac{1}{\abs{a}}\varphi(0) = \int_{-\infty}^{\infty}\varphi(x)\left[\frac{1}{\abs{a}}\delta(x)\right]\dif x.
+\]
+(b) Con $a=-1$: $\delta(-x)=\frac{1}{\abs{-1}}\delta(x)=\delta(x)$ (paridad). (c) Con $a=2$: $\boxed{\delta(2x)=\frac12\delta(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.26}
+\label{ej:tema05-44}
+Demuestre distribucionalmente que si $f(x)$ es continua en $x_0$, entonces $f(x)\delta(x-x_0)=f(x_0)\delta(x-x_0)$, y en particular $f(x)\delta(x)=f(0)\delta(x)$.
+\end{ejercicio}
+\begin{solucion}
+Para toda $\varphi\in C_c^\infty$:
+\begin{align*}
+  \int_{-\infty}^{\infty}\varphi(x)\big[f(x)\delta(x-x_0)\big]\dif x
+  &= \int_{-\infty}^{\infty}[\varphi(x)f(x)]\delta(x-x_0)\dif x \\
+  &= \varphi(x_0)f(x_0) = \int_{-\infty}^{\infty}\varphi(x)\big[f(x_0)\delta(x-x_0)\big]\dif x.
+\end{align*}
+Con $x_0=0$ resulta $f(x)\delta(x)=f(0)\delta(x)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.28}
+\label{ej:tema05-46}
+Demuestre en el sentido de las distribuciones que $u'(x)=\delta(x)$.
+\end{ejercicio}
+\begin{solucion}
+Para toda $\varphi\in C_c^\infty$ (con soporte acotado, luego $\varphi(+\infty)=0$):
+\begin{align*}
+  \int_{-\infty}^{\infty}\varphi(x)u'(x)\dif x
+  &= -\int_{-\infty}^{\infty}\varphi'(x)u(x)\dif x = -\int_0^{\infty}\varphi'(x)\dif x \\
+  &= -\big[\varphi(+\infty)-\varphi(0)\big] = \varphi(0) = \int_{-\infty}^{\infty}\varphi(x)\delta(x)\dif x.
+\end{align*}
+Por igualdad de distribuciones, $\boxed{u'(x)=\delta(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.29}
+\label{ej:tema05-47}
+Demuestre para el doblete $\delta'(x)$: (a) $\int_{-\infty}^{\infty}\varphi(x)\delta'(x)\dif x = -\varphi'(0)$; (b) $x\,\delta'(x)=-\delta(x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Por definición de derivada distribucional, $\int\varphi\delta'=-\int\varphi'\delta=-\varphi'(0)$.
+(b) Evaluando sobre $\varphi\in C_c^\infty$: $\int\varphi[x\delta'(x)]\dif x = -\left.\frac{\dif}{\dif x}[x\varphi(x)]\right|_{x=0} = -[\varphi(0)+0\cdot\varphi'(0)] = -\varphi(0) = \int\varphi[-\delta(x)]\dif x$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu 1.54}
+\label{ej:tema05-15}
+Demuestre que, para todo escalar real no nulo $a\neq 0$, el doblete cumple la propiedad de escalado
+\[
+  \delta'(ax) = \frac{1}{a\abs{a}}\,\delta'(x),
+\]
+y generalice la fórmula a la derivada $k$-ésima $\delta^{(k)}(ax)$.
+\end{ejercicio}
+\begin{solucion}
+Sea $f\in C_c^\infty$ una función de prueba arbitraria. Aplicamos primero la propiedad de escalado general (Propiedad~\ref{prop:op-distribuciones}(3)) y luego la definición de $\delta'$:
+\[
+  \prodesc{f(x)}{\delta'(ax)}_s = \frac{1}{\abs{a}}\prodesc{f\!\left(\frac{x}{a}\right)}{\delta'(x)}_s
+  = -\frac{1}{\abs{a}}\left.\frac{\dif}{\dif x}f\!\left(\frac{x}{a}\right)\right|_{x=0}
+  = -\frac{1}{\abs{a}}\cdot\frac{1}{a}\,f'(0)
+  = \frac{1}{a\abs{a}}\prodesc{f(x)}{\delta'(x)}_s .
+\]
+Por igualdad de distribuciones, $\boxed{\delta'(ax) = \frac{1}{a\abs{a}}\,\delta'(x)}$. (Para $a=-1$ se recupera la imparidad $\delta'(-x)=-\delta'(x)$.)
+
+Para la derivada de orden $k$, derivar $k$ veces $f(x/a)$ por la regla de la cadena extrae un factor $1/a^k$, de modo que
+\begin{align*}
+  \prodesc{f(x)}{\delta^{(k)}(ax)}_s &= \frac{(-1)^k}{\abs{a}}\left.\frac{\dif^k}{\dif x^k}f\!\left(\frac{x}{a}\right)\right|_{x=0} \\
+  &= \frac{1}{a^k\abs{a}}\prodesc{f(x)}{\delta^{(k)}(x)}_s \implies
+  \boxed{\delta^{(k)}(ax) = \frac{1}{a^k\abs{a}}\,\delta^{(k)}(x)}.
+\end{align*}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 1.31}
+\label{ej:tema05-51}
+Calcule la primera derivada distribucional de:
+(a) $f_1(x)=u(x)-u(x-a)$ ($a>0$);
+(b) $f_2(x)=x[u(x)-u(x-a)]$ ($a>0$);
+(c) $f_3(x)=\sgn(x)=u(x)-u(-x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) $\boxed{f_1'(x)=\delta(x)-\delta(x-a)}$.
+(b) $f_2'(x)=[u(x)-u(x-a)]+x[\delta(x)-\delta(x-a)]=\boxed{u(x)-u(x-a)-a\,\delta(x-a)}$.
+(c) Como $\frac{\dif}{\dif x}u(-x)=-\delta(-x)=-\delta(x)$, $\boxed{f_3'(x)=2\delta(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 4; Oppenheim 1.21}
+\label{ej:tema05-04}
+Dada la señal continua a trozos $f(x)$ representada en la figura, obtenga la expresión analítica y dibuje la señal
+\[
+  g(x) = f(x)\left[\delta\!\left(x+\frac32\right) - \delta\!\left(x-\frac32\right)\right].
+\]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.8cm, height=3.8cm, xmin=-2.8, xmax=2.8, ymin=-1.45, ymax=2.45,
+  xlabel={$x$}, ylabel={$f(x)$}, xtick={-2,-1,1,2}, ytick={-1,1,2}]
+  \addplot[cdef, very thick] coordinates {(-2.7,0)(-2,0)(-2,-1)(-1,0)(-1,1)(0,1)(0,2)(1,2)(1,1)(2,0)(2.7,0)};
+  \draw[dotted, black!50] (axis cs:-2,-1) -- (axis cs:0,-1);
+  \draw[dotted, black!50] (axis cs:-1,1) -- (axis cs:1,1);
+  \draw[dotted, black!50] (axis cs:0,2) -- (axis cs:1,2);
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+Como $f$ es continua (y suave) en un entorno de $x=-\frac32$ y de $x=\frac32$, aplicamos la propiedad del producto $f(x)\delta(x-x_0)=f(x_0)\delta(x-x_0)$:
+\begin{itemize}
+  \item En $(-2,-1)$ la señal es la recta que une $(-2,-1)$ con $(-1,0)$, es decir $f(x)=x+1$, por lo que $f(-3/2)=-\frac12$.
+  \item En $(1,2)$ la señal es la recta que une $(1,1)$ con $(2,0)$, es decir $f(x)=2-x$, por lo que $f(3/2)=+\frac12$.
+\end{itemize}
+Sustituyendo ambos valores,
+\[
+  \boxed{g(x) = -\frac12\,\delta\!\left(x+\frac32\right) - \frac12\,\delta\!\left(x-\frac32\right)}.
+\]
+Se trata de dos impulsos negativos de peso $-1/2$ situados en $x=-3/2$ y $x=3/2$:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.4cm, height=3.2cm, xmin=-2.6, xmax=2.6, ymin=-0.95, ymax=0.5,
+  xlabel={$x$}, ylabel={$g(x)$}, xtick={-1.5,1.5}, xticklabels={$-\frac32$,$\frac32$}, ytick={-0.5}, yticklabels={$-\frac12$}]
+  \draw[-Latex, cteo, very thick] (axis cs:-1.5,0) -- (axis cs:-1.5,-0.5) node[below, font=\scriptsize] {$-\frac12$};
+  \draw[-Latex, cteo, very thick] (axis cs:1.5,0) -- (axis cs:1.5,-0.5) node[below, font=\scriptsize] {$-\frac12$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.22}
+\label{ej:tema05-52}
+La velocidad de una partícula de masa $m=1\text{ g}=10^{-3}\text{ kg}$ es $v(x)=e^{-(x+1)}u(x+1)+\delta(x-1)$.
+Calcule: (a) la fuerza inercial $F(x)=m\,v'(x)$; (b) la fuerza elástica $F_k(x)=k\int_{-\infty}^{x} v(u)\dif u$ con $k=1\text{ N/m}$.
+\end{ejercicio}
+\begin{solucion}
+(a) Derivando distribucionalmente $v(x)$:
+\[
+  v'(x) = -e^{-(x+1)}u(x+1) + e^0\delta(x+1) + \delta'(x-1),
+\]
+luego $\boxed{F(x)=m\big[-e^{-(x+1)}u(x+1)+\delta(x+1)+\delta'(x-1)\big]}$ (con $m=10^{-3}\text{ kg}$).
+
+(b) Integrando término a término desde $-\infty$ hasta $x$:
+\[
+  \boxed{F_k(x) = k\Big[\big(1-e^{-(x+1)}\big)u(x+1) + u(x-1)\Big]} \qquad (k=1\text{ N/m}).
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 1.23}
+\label{ej:tema05-53}
+Calcule la segunda derivada distribucional de:
+(a) $f_1(x)=u(x)+5u(x-1)-2u(x-2)$;
+(b) $f_2(x)=r(x)-r(x-1)+2u(x-2)$;
+(c) $f_3(x)=2x+2$ en $[-1,0)$, $2x-2$ en $[0,1)$ y $0$ fuera.
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item $f_1'=\delta(x)+5\delta(x-1)-2\delta(x-2)\implies \boxed{f_1''(x)=\delta'(x)+5\delta'(x-1)-2\delta'(x-2)}$.
+  \item $f_2'=u(x)-u(x-1)+2\delta(x-2)\implies \boxed{f_2''(x)=\delta(x)-\delta(x-1)+2\delta'(x-2)}$.
+  \item Reescribiendo $f_3(x)=2r(x+1)-4u(x)-2r(x-1)$ (salto $-4$ en $x=0$, cambios de pendiente $+2$ en $-1$ y $-2$ en $+1$):
+  \[
+    f_3'(x)=2u(x+1)-4\delta(x)-2u(x-1) \implies \boxed{f_3''(x)=2\delta(x+1)-4\delta'(x)-2\delta(x-1).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 7; Oppenheim 2.72}
+\label{ej:tema05-13}
+Calcule la derivada distribucional del pulso $p_\Delta(x)=\dfrac{1}{\Delta}\,\rect\!\left(\dfrac{x-\Delta/2}{\Delta}\right)$ ($\Delta>0$) y analice su límite cuando $\Delta\to 0^+$.
+\end{ejercicio}
+\begin{solucion}
+El pulso $p_\Delta(x)$ vale $1/\Delta$ en $(0,\Delta)$ y $0$ fuera, luego puede escribirse en términos de escalones como
+\[
+  p_\Delta(x) = \frac{1}{\Delta}\big[u(x) - u(x-\Delta)\big].
+\]
+Derivando en el sentido de las distribuciones con $u'(x)=\delta(x)$:
+\[
+  \boxed{p_\Delta'(x) = \frac{1}{\Delta}\big[\delta(x) - \delta(x-\Delta)\big]}.
+\]
+Si aplicamos $p_\Delta'(x)$ a una función de prueba $f\in C_c^\infty$ y hacemos $\Delta\to 0^+$, obtenemos
+\[
+  \prodesc{f(x)}{p_\Delta'(x)}_s = \frac{f(0)-f(\Delta)}{\Delta} = -\frac{f(\Delta)-f(0)}{\Delta} \xrightarrow{\Delta\to 0^+} -f'(0) = \prodesc{f(x)}{\delta'(x)}_s .
+\]
+Así se recupera de forma transparente el doblete $\delta'(x)$ como límite de dos impulsos opuestos de peso $\pm 1/\Delta$ separados una distancia $\Delta\to 0^+$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 8; Oppenheim 2.73}
+\label{ej:tema05-14}
+Análogamente a las derivadas de la delta de Dirac, se definen sus integrales sucesivas mediante $u_{-1}(x)=\int_{-\infty}^{x}\delta(y)\dif y = u(x)$ y la recurrencia $u_{-k}(x)=\int_{-\infty}^{x} u_{-(k-1)}(y)\dif y$ para todo $k\ge 2$. Demuestre por inducción que
+\[
+  u_{-k}(x) = \frac{x^{k-1}}{(k-1)!}\,u(x) \qquad \forall k\ge 1.
+\]
+\end{ejercicio}
+\begin{solucion}
+Procedemos por inducción sobre $k\ge 1$:
+\begin{itemize}
+  \item \textbf{Caso base ($k=1$):} $\dfrac{x^{1-1}}{(1-1)!}\,u(x) = \dfrac{1}{0!}\,u(x) = u(x) = u_{-1}(x)$. Se cumple.
+  \item \textbf{Paso inductivo:} suponemos cierta la fórmula para $k$ y calculamos $u_{-(k+1)}(x)$:
+  \[
+    u_{-(k+1)}(x) = \int_{-\infty}^{x} u_{-k}(y)\dif y = \int_{-\infty}^{x} \frac{y^{k-1}}{(k-1)!}\,u(y)\dif y .
+  \]
+  Si $x<0$, el integrando es nulo en $(-\infty,x)$ y la integral vale $0$. Si $x\ge 0$, el escalón $u(y)$ restringe el intervalo a $[0,x]$:
+  \[
+    \int_{0}^{x} \frac{y^{k-1}}{(k-1)!}\dif y = \left[\frac{y^k}{k\,(k-1)!}\right]_{0}^{x} = \frac{x^k}{k!}.
+  \]
+  Reuniendo ambos casos, $\boxed{u_{-(k+1)}(x) = \frac{x^k}{k!}\,u(x)}$, lo que cierra la inducción. En particular, $u_{-2}(x)=x\,u(x)$ es la señal \emph{rampa unitaria}.
+\end{itemize}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Oppenheim, 2.69}
+\label{ej:tema05-54}
+El doblete $\delta'(x)$ (denotado $u_1$ en Oppenheim) satisface $(f\conv\delta')(x)=f'(x)$ y $\int_{-\infty}^{\infty} g(u)\delta'(u)\dif u = -g'(0)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que la segunda propiedad implica la primera.
+  \item Demuestre operacionalmente que $f(x)\delta'(x)=f(0)\delta'(x)-f'(0)\delta(x)$.
+  \item Calcule $\int_{-\infty}^{\infty} g(u)\delta''(u)\dif u$ y deduzca la fórmula análoga para $f(x)\delta''(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Fijado $x$, definimos $g(u)=f(x-u)$. Entonces $g'(u)=-f'(x-u)$, luego $g'(0)=-f'(x)$. Aplicando la segunda identidad: $(f\conv\delta')(x)=\int f(x-u)\delta'(u)\dif u = -g'(0) = f'(x)$.
+  \item Para toda $\varphi\in C_c^\infty$: $\int\varphi[f\delta']\dif x = -\left.\frac{\dif}{\dif x}[\varphi(x)f(x)]\right|_0 = -\varphi'(0)f(0)-\varphi(0)f'(0) = \int\varphi[f(0)\delta'(x)-f'(0)\delta(x)]\dif x$.
+  \item Con $n=2$ integraciones por partes: $\boxed{\int_{-\infty}^{\infty} g(u)\delta''(u)\dif u = g''(0)}$. Aplicándolo a $\varphi f$:
+  \[
+    \int\varphi[f\delta'']\dif x = (\varphi f)''(0) = \varphi''(0)f(0) + 2\varphi'(0)f'(0) + \varphi(0)f''(0),
+  \]
+  y como $\varphi''(0)=\int\varphi\delta''$, $\varphi'(0)=-\int\varphi\delta'$ y $\varphi(0)=\int\varphi\delta$, resulta:
+  \[
+    \boxed{f(x)\delta''(x) = f(0)\delta''(x) - 2f'(0)\delta'(x) + f''(0)\delta(x).}
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.48 y 2.49 (complementarios)}
+\label{ej:tema05-55}
+Demuestre que si $g(x)=(f\conv h)(x)$, entonces $g'(x)=(f'\conv h)(x)=(f\conv h')(x)$, y deduzca de ahí que $f(x)\conv\delta'(x)=f'(x)$.
+\end{ejercicio}
+\begin{solucion}
+Derivando $g(x)=\int_{-\infty}^{\infty} f(u)h(x-u)\dif u$ bajo el signo integral respecto a $x$ resulta $g'(x)=\int f(u)h'(x-u)\dif u=(f\conv h')(x)$. Haciéndolo en la forma conmutativa $g(x)=\int h(u)f(x-u)\dif u$ se obtiene igualmente $g'(x)=(f'\conv h)(x)$. Tomando $h(x)=\delta(x)$ (donde $g=f\conv\delta=f$) queda inmediatamente $\boxed{f'(x)=(f\conv\delta')(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T5, Ej. 26; Oppenheim 2.71}
+\label{ej:tema05-33}
+La propiedad asociativa de la convolución puede fallar cuando intervienen distribuciones y señales de soporte infinito.
+\begin{enumerate}[label=(\alph*)]
+  \item Respetando estrictamente los paréntesis, calcule $f\conv(h\conv g)$, $(f\conv h)\conv g$ y $(f\conv g)\conv h$ para $f(x)=1$, $g(x)=u(x)$ y $h(x)=\delta'(x)$.
+  \item Repita el cálculo para $f(x)=e^{-x}$, $g(x)=\delta'(x)+\delta(x)$ y $h(x)=e^{-x}u(x)$.
+  \item Demuestre que el derivador $h(x)=\delta'(x)$ no es invertible en general, pero sí lo es si restringimos las entradas al subespacio de señales que cumplen $\abs{\int_{-\infty}^{x} f(y)\dif y}<\infty$ para todo $x\in\R$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Evaluamos cada paréntesis por separado:
+  \begin{itemize}
+    \item $f\conv(h\conv g) = 1\conv(\delta'\conv u) = 1\conv u' = 1\conv\delta = \boxed{1}$.
+    \item $(f\conv h)\conv g = (1\conv\delta')\conv u = 0\conv u = \boxed{0}$ (pues la derivada de la constante $1$ es $0$).
+    \item $(f\conv g)\conv h$: $(1\conv u)(x)=\int_{-\infty}^{x} 1\dif y = +\infty$ diverge, luego la expresión \textbf{no está definida}.
+  \end{itemize}
+  Claramente $1\neq 0$: la asociatividad falla.
+  \item De nuevo, respetando los paréntesis:
+  \begin{itemize}
+    \item $h\conv g = (e^{-x}u)' + e^{-x}u = \big(-e^{-x}u + \delta\big) + e^{-x}u = \delta(x)$, luego $f\conv(h\conv g) = e^{-x}\conv\delta = \boxed{e^{-x}}$.
+    \item $f\conv g = (e^{-x})' + e^{-x} = -e^{-x}+e^{-x} = 0$, luego $(f\conv g)\conv h = 0\conv(e^{-x}u) = \boxed{0}$.
+    \item $(f\conv h)(x) = \int_{-\infty}^{x} e^{-y}e^{-(x-y)}\dif y = e^{-x}\int_{-\infty}^{x} 1\dif y = +\infty$ diverge, luego $(f\conv h)\conv g$ \textbf{no está definida}.
+  \end{itemize}
+  De nuevo $e^{-x}\neq 0$: la asociatividad vuelve a fallar.
+  \item \emph{Sin restricción:} las entradas distintas $f_1(x)=0$ y $f_2(x)=1$ dan la misma salida $0\conv\delta'=1\conv\delta'=0$, luego el derivador no es inyectivo (no invertible).
+
+  \emph{Con la restricción $\abs{\int_{-\infty}^{x} f(y)\dif y}<\infty\ \forall x$:} como el derivador es lineal, es invertible en ese subespacio si y solo si la única entrada admisible con salida nula es $f\equiv 0$ (Ejercicio~\ref{ej:tema03-h15} del Tema~\ref{cap:tema03}). Si $(f\conv\delta')(x)=f'(x)=0$ para todo $x$, entonces $f(x)=C$ es una constante. Pero para una constante $C$,
+  \[
+    \abs{\int_{-\infty}^{x} C\dif y} < \infty \iff \boxed{C = 0}.
+  \]
+  Así la única entrada admisible en el núcleo es $f\equiv 0$, lo que demuestra que el derivador es invertible en dicho subespacio (y allí el integrador $u(x)$ sí actúa como su inverso exacto).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Examen Mayo 2024 (Datos), Ej. 1}
+\label{ej:tema05-73}
+En el contexto de la teoría de distribuciones:
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre la propiedad de la derivada generalizada (o derivada distribucional).
+  \item Usando esa propiedad, obtenga la derivada generalizada de las señales $s_1(x)=\delta(x)$, $s_2(x)=\rect\!\left(\frac{x-1}{2}\right)$ y $s_3(x)=\tri\!\left(\frac{x-1}{2}\right)$.
+  \item Escriba las expresiones de análisis y síntesis de la transformada de Fourier generalizada, explique su significado e indique sobre qué tipo de distribuciones pueden aplicarse.
+  \item A partir de las expresiones del apartado anterior, obtenga la transformada de Fourier generalizada de $\delta'(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sea $D$ la distribución regular generada por una función $d(x)$ derivable con derivada continua, y sea $f\in C_c^\infty$ una función de prueba nula fuera de $[a,b]$. Exigimos que $D'$ actúe como la función ordinaria $d'$ e integramos por partes ($U=f$, $\dif V=d'\dif x$):
+  \[
+    \prodesc{f}{D'}_s=\int_a^b f(x)\,d'(x)\dif x=\underbrace{\Big[f(x)d(x)\Big]_a^b}_{=0\ \text{pues}\ f(a)=f(b)=0}-\int_a^b f'(x)\,d(x)\dif x=-\prodesc{f'}{D}_s .
+  \]
+  El término de frontera se anula porque $f$ es continua y nula fuera de su soporte compacto (para $f\in\Sesp$, porque decrece más rápido que cualquier potencia). Como $f'$ es también función de prueba, el miembro derecho tiene sentido para \emph{toda} distribución, y se toma como definición:
+  \[
+    \boxed{\prodesc{f(x)}{D'(x)}_s=-\prodesc{f'(x)}{D(x)}_s\quad\forall f\in C_c^\infty} .
+  \]
+  $D'$ es lineal y continua (si $f_k\to0$ con todas sus derivadas, también $f_k'\to0$), luego es una distribución, y por inducción $\prodesc{f}{D^{(k)}}_s=(-1)^k\prodesc{f^{(k)}}{D}_s$ (desarrollo completo en la demostración de la Propiedad~\ref{prop:op-distribuciones}).
+
+  \item Para cada señal calculamos $\prodesc{f}{s_i'}_s=-\prodesc{f'}{s_i}_s$ con $f\in C_c^\infty$ arbitraria.
+  \begin{itemize}
+    \item $s_1=\delta$: $\prodesc{f}{\delta'}_s=-\prodesc{f'}{\delta}_s=-f'(0)$. No es la acción de ninguna función ordinaria, sino la del doblete: $\boxed{s_1'(x)=\delta'(x)}$ (distribución singular, impar, de soporte $\{0\}$).
+    \item $s_2=\rect\!\left(\frac{x-1}{2}\right)$ vale $1$ en $(0,2)$ (anchura $2$, centro $1$) y $0$ fuera:
+    \[
+      \prodesc{f}{s_2'}_s=-\int_0^2 f'(x)\dif x=-\big[f(2)-f(0)\big]=f(0)-f(2)=\prodesc{f(x)}{\delta(x)-\delta(x-2)}_s ,
+    \]
+    luego $\boxed{s_2'(x)=\delta(x)-\delta(x-2)}$: dos deltas en los bordes con los pesos de los saltos ($+1$ en $x=0$, $-1$ en $x=2$).
+    \item $s_3=\tri\!\left(\frac{x-1}{2}\right)$ tiene base $2$, centro $1$ y altura $1$: vale $x$ en $[0,1]$, $2-x$ en $[1,2]$ y $0$ fuera. Integrando por partes en cada tramo:
+    \begin{align*}
+      \prodesc{f}{s_3'}_s&=-\int_0^1 x\,f'(x)\dif x-\int_1^2(2-x)\,f'(x)\dif x\\
+      &=-\Big(\big[xf(x)\big]_0^1-\int_0^1 f\dif x\Big)-\Big(\big[(2-x)f(x)\big]_1^2+\int_1^2 f\dif x\Big)\\
+      &=-f(1)+\int_0^1 f(x)\dif x+f(1)-\int_1^2 f(x)\dif x
+      =\int_0^1 f(x)\dif x-\int_1^2 f(x)\dif x .
+    \end{align*}
+    Los términos $\mp f(1)$ se cancelan porque $s_3$ es continua en $x=1$ (y en $x=0,2$ vale $0$): no aparecen deltas. Es la acción de la función regular
+    \[
+      \boxed{s_3'(x)=\rect\!\left(x-\tfrac12\right)-\rect\!\left(x-\tfrac32\right)}
+    \]
+    (vale $+1$ en $(0,1)$, la pendiente de subida, y $-1$ en $(1,2)$, la de bajada). Derivando otra vez con el resultado de $s_2$, $s_3''(x)=\delta(x)-2\delta(x-1)+\delta(x-2)$.
+  \end{itemize}
+  En resumen: $s_1$ es una distribución \emph{singular} y su derivada también; $s_2$ y $s_3$ son distribuciones \emph{regulares} (de soporte compacto $[0,2]$, luego atemperadas), pero la derivada de $s_2$ es singular (tiene saltos) y la de $s_3$ sigue siendo regular (es continua).
+  \begin{center}
+  \begin{tikzpicture}
+  \begin{axis}[senal, width=5.8cm, height=3.4cm, xmin=-0.7, xmax=2.8, ymin=-1.5, ymax=1.5,
+    xlabel={$x$}, title={\small $s_2'(x)=\delta(x)-\delta(x-2)$}, xtick={1,2}, ytick={-1,1}]
+    \draw[-Latex, cdef, very thick] (axis cs:0,0) -- (axis cs:0,1) node[right, font=\scriptsize] {$1$};
+    \draw[-Latex, cdef, very thick] (axis cs:2,0) -- (axis cs:2,-1) node[left, font=\scriptsize] {$-1$};
+  \end{axis}
+  \end{tikzpicture}\hspace{0.6cm}
+  \begin{tikzpicture}
+  \begin{axis}[senal, series, width=5.8cm, height=3.4cm, xmin=-0.7, xmax=2.8, ymin=-1.5, ymax=1.5,
+    xlabel={$x$}, title={\small $s_3'(x)$ y, a trazos, $s_3(x)$}, xtick={1,2}, ytick={-1,1}]
+    \addplot coordinates {(-0.6,0)(0,0)(0,1)(1,1)(1,-1)(2,-1)(2,0)(2.7,0)};
+    \addplot coordinates {(-0.6,0)(0,0)(1,1)(2,0)(2.7,0)};
+  \end{axis}
+  \end{tikzpicture}
+  \end{center}
+
+  \item \emph{Análisis} y \emph{síntesis} generalizadas (Definición~\ref{def:tema05-tfgen}): para toda distribución atemperada $T(x)$ y toda $S(\xi)$,
+  \[
+    \prodesc{\varphi(\xi)}{\TF[T]}_s=\prodesc{\TF[\varphi](x)}{T(x)}_s,\qquad
+    \prodesc{f(x)}{\ITF[S]}_s=\prodesc{\ITF[f](\xi)}{S(\xi)}_s,\qquad \varphi,f\in\Sesp,
+  \]
+  con $\TF[\varphi](x)=\int\varphi(\xi)e^{-jx\xi}\dif\xi$ y $\ITF[f](\xi)=\frac1{2\pi}\int f(x)e^{j\xi x}\dif x$. \emph{Significado:} la TF de una distribución se define por su acción sobre funciones de prueba, trasladando la transformación a la función de prueba; para distribuciones regulares integrables coincide con la TF ordinaria (se demuestra intercambiando el orden de integración, Fubini), y con ella se conserva la inversión $\ITF[\TF[T]]=T$. \emph{Tipo de distribuciones:} solo las \textbf{atemperadas} ($\Sesp'$, funcionales lineales y continuos sobre el espacio de Schwartz), porque $\TF$ lleva $\Sesp$ en $\Sesp$; sobre las distribuciones generales (definidas sobre $C_c^\infty$) no se puede, ya que la TF de una función de prueba de soporte compacto deja de tener soporte compacto. Son atemperadas $\delta^{(n)}$, $1$, $u$, $\sgn$, polinomios, $s_2$ y $s_3$; no lo es $e^{x^2}$.
+
+  \item Sea $\varphi\in\Sesp$ y $\Phi(x)=\TF[\varphi](x)=\int\varphi(\xi)e^{-jx\xi}\dif\xi$. Por la expresión de análisis y la definición de $\delta'$ del apartado (a):
+  \[
+    \prodesc{\varphi(\xi)}{\TF[\delta']}_s=\prodesc{\Phi(x)}{\delta'(x)}_s=-\Phi'(0).
+  \]
+  Derivando bajo el signo integral (lícito, pues $\xi\varphi(\xi)$ es integrable), $\Phi'(x)=\int\varphi(\xi)(-j\xi)e^{-jx\xi}\dif\xi$, de modo que $\Phi'(0)=-\int j\xi\,\varphi(\xi)\dif\xi$ y
+  \[
+    \prodesc{\varphi(\xi)}{\TF[\delta']}_s=\int_{-\infty}^{\infty} j\xi\,\varphi(\xi)\dif\xi=\prodesc{\varphi(\xi)}{j\xi}_s\quad\forall\varphi\in\Sesp
+    \implies\boxed{\TF[\delta'(x)]=j\xi} .
+  \]
+  \emph{Comprobación por la síntesis:} para $f\in\Sesp$, $\prodesc{f}{\ITF[j\xi]}_s=\int j\xi\,\frac1{2\pi}\int f(x)e^{j\xi x}\dif x\dif\xi$. Con $\xi=-\eta$ y $F=\TF[f]$, esto es $-\frac1{2\pi}\int j\eta\,F(\eta)\dif\eta=-f'(0)$, ya que $f'(x)=\frac1{2\pi}\int j\eta F(\eta)e^{j\eta x}\dif\eta$. Así $\ITF[j\xi]=\delta'$, coherente con el resultado. ($j\xi$ es un polinomio, luego atemperado.)
+\end{enumerate}
+\end{solucion}
+
+\subsection*{Bloque III. Convolución, respuesta al impulso $h(x)$, causalidad, estabilidad BIBO, EDOs y autofunciones (SLI VC)}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 10; Oppenheim 2.8}
+\label{ej:tema05-07}
+Calcule y represente gráficamente la convolución $(f\conv g)(x)$ de las señales
+\[
+  f(x) = (x+1)\,\rect\!\left(x-\frac12\right) + (2-x)\,\rect\!\left(x-\frac32\right), \qquad
+  g(x) = \delta(x+2) + 2\,\delta(x+1).
+\]
+\end{ejercicio}
+\begin{solucion}
+La señal $f(x)$ está soportada en $[0,2]$: vale $x+1$ en $(0,1)$ y $2-x$ en $(1,2)$ (con un salto de $2$ a $1$ en $x=1$). Como la convolución con $\delta(x-x_0)$ simplemente desplaza la señal,
+\[
+  (f\conv g)(x) = f(x+2) + 2\,f(x+1).
+\]
+Determinamos el soporte y expresión de cada sumando:
+\begin{itemize}
+  \item $f(x+2)$ está soportada en $[-2,0]$: vale $x+3$ en $(-2,-1)$ y $-x$ en $(-1,0)$.
+  \item $2f(x+1)$ está soportada en $[-1,1]$: vale $2(x+2)=2x+4$ en $(-1,0)$ y $2(1-x)=2-2x$ en $(0,1)$.
+\end{itemize}
+Sumando por intervalos (solo se solapan en $(-1,0)$), resulta
+\[
+  \boxed{
+  (f\conv g)(x) = \begin{cases}
+    x+3, & -2<x<-1,\\
+    x+4, & -1<x<0,\\
+    2-2x, & 0<x<1,\\
+    0, & x<-2 \text{ o } x>1.
+  \end{cases}}
+\]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=7.2cm, height=4.0cm, xmin=-2.6, xmax=1.8, ymin=-0.3, ymax=4.5,
+  xlabel={$x$}, ylabel={$(f\conv g)(x)$}, xtick={-2,-1,1}, ytick={1,2,3,4}]
+  \addplot[cdef, very thick] coordinates {(-2.5,0)(-2,0)(-2,1)(-1,2)(-1,3)(0,4)(0,2)(1,0)(1.7,0)};
+  \draw[dotted, black!50] (axis cs:-1,0) -- (axis cs:-1,3);
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 11; Oppenheim 2.11}
+\label{ej:tema05-16}
+Considere la entrada $f(x)=u(x-3)-u(x-5)$ y la respuesta al impulso $h(x)=e^{-3x}u(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule $g_1(x)=(f\conv h)(x)$.
+  \item Calcule $g_2(x)=(f'\conv h)(x)$.
+  \item Compruebe explícitamente qué relación guardan $g_1(x)$ y $g_2(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item La integral de convolución es $g_1(x)=\int_{-\infty}^{\infty}\big[u(y-3)-u(y-5)\big]e^{-3(x-y)}u(x-y)\dif y$. El integrando es no nulo únicamente en el intervalo $3\le y\le \min(x,5)$, lo que da tres regiones:
+  \begin{itemize}
+    \item $x<3$: no hay solapamiento $\implies g_1(x)=0$.
+    \item $3\le x<5$: $\displaystyle\int_{3}^{x} e^{-3(x-y)}\dif y = e^{-3x}\left[\frac{e^{3y}}{3}\right]_{3}^{x} = \frac13\big(1-e^{-3(x-3)}\big)$.
+    \item $x\ge 5$: $\displaystyle\int_{3}^{5} e^{-3(x-y)}\dif y = e^{-3x}\,\frac{e^{15}-e^{9}}{3} = \frac13\big(e^{-3(x-5)}-e^{-3(x-3)}\big)$.
+  \end{itemize}
+  De forma compacta:
+  \[
+    \boxed{g_1(x) = \frac13\big(1-e^{-3(x-3)}\big)u(x-3) - \frac13\big(1-e^{-3(x-5)}\big)u(x-5)}.
+  \]
+  \item Derivando $f(x)$ en sentido distribucional, $f'(x)=\delta(x-3)-\delta(x-5)$. Por tanto,
+  \begin{align*}
+    g_2(x) &= \big(\delta(x-3)-\delta(x-5)\big)\conv h(x) = h(x-3)-h(x-5) \\
+    &= \boxed{e^{-3(x-3)}u(x-3) - e^{-3(x-5)}u(x-5)}.
+  \end{align*}
+  \item Observamos que $g_1$ es continua en $x=3$ ($g_1(3)=0$) y en $x=5$ ($g_1(5)=\frac13(1-e^{-6})$ por ambos lados), luego su derivada no contiene deltas y vale $e^{-3(x-3)}$ en $(3,5)$ y $e^{-3(x-3)}-e^{-3(x-5)}$ en $(5,\infty)$: exactamente $\boxed{g_2(x)=g_1'(x)}$. Esto ilustra la propiedad general $(f'\conv h)=(f\conv h)'$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 12; Oppenheim 2.12}
+\label{ej:tema05-17}
+Sea la señal periódica obtenida por convolución de una exponencial causal con un tren de impulsos:
+\[
+  g(x) = \big[e^{-x}u(x)\big] \conv \left[\sum_{k=-\infty}^{\infty}\delta(x-3k)\right].
+\]
+Demuestre que $g(x)=A\,e^{-x}$ en el intervalo $0\le x<3$ y determine el valor exacto de $A$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad de la convolución y la propiedad de desplazamiento de cada impulso,
+\[
+  g(x) = \sum_{k=-\infty}^{\infty} e^{-(x-3k)}\,u(x-3k).
+\]
+Si fijamos $x\in[0,3)$, el escalón $u(x-3k)$ vale $1$ si y solo si $x-3k\ge 0 \iff 3k\le x < 3 \iff k\le 0$ (ya que $k\in\Z$). Por tanto solo contribuyen los índices $k=0,-1,-2,\dots$. Haciendo el cambio $m=-k\ge 0$,
+\[
+  g(x) = \sum_{k=-\infty}^{0} e^{-x}e^{3k} = e^{-x}\sum_{m=0}^{\infty} \big(e^{-3}\big)^m = \frac{1}{1-e^{-3}}\,e^{-x}, \qquad 0\le x<3,
+\]
+donde la serie geométrica converge porque $0<e^{-3}<1$. Así pues, $g(x)=Ae^{-x}$ en $[0,3)$ con $\boxed{A=\dfrac{1}{1-e^{-3}}\approx 1{,}0524}$. (La señal completa es la extensión periódica de periodo $3$ de ese tramo.)
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 14; Oppenheim 2.22}
+\label{ej:tema05-18}
+Calcule la salida $g(x)=(f\conv h)(x)$ para los cinco pares entrada--respuesta al impulso siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x)=e^{-\alpha x}u(x)$ y $h(x)=e^{-\beta x}u(x)$, distinguiendo $\alpha\neq\beta$ y $\alpha=\beta$.
+  \item $f_1(x)=u(x)-2u(x-2)+u(x-5)$ y $h_1(x)=e^{2x}u(1-x)$.
+  \item $f_2(x)=\sin(\pi x)\,[u(x)-u(x-2)]$ y $h_2(x)=2\,[u(x-1)-u(x-3)]$.
+  \item $f_3(x)=ax+b$ (para todo $x\in\R$) y $h_3(x)=\frac43\,[u(x)-u(x-1)]-\frac13\delta(x-2)$.
+  \item $f_4(x)$ onda cuadrada periódica de periodo $2$ que vale $+1$ en $(-\frac12,\frac12)$ y $-1$ en $(\frac12,\frac32)$, con $h_4(x)=(1-x)\,[u(x)-u(x-1)]$.
+\end{enumerate}
+\begin{center}
+\pgfplotsset{m22/.style={senal, width=4.0cm, height=2.5cm, tick label style={font=\tiny}, title style={font=\scriptsize, yshift=-3pt}}}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[m22, xmin=-0.4, xmax=2.5, ymin=-1.3, ymax=1.35, xtick={1,2}, ytick={-1,1}, title={$f_2(x)$}]
+  \addplot[cdef, thick, domain=0:2, samples=80] {sin(deg(pi*x))};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[m22, xmin=-0.3, xmax=3.6, ymin=-0.3, ymax=2.5, xtick={1,2,3}, ytick={2}, title={$h_2(x)$}]
+  \addplot[cteo, thick] coordinates {(0,0)(1,0)(1,2)(3,2)(3,0)(3.5,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[m22, xmin=-0.4, xmax=2.7, ymin=-0.65, ymax=1.65, xtick={1,2}, ytick={-0.333,1.333}, yticklabels={$-\frac13$,$\frac43$}, title={$h_3(x)$}]
+  \addplot[cteo, thick] coordinates {(-0.3,0)(0,0)(0,1.333)(1,1.333)(1,0)(2.6,0)};
+  \draw[-Latex, cteo, thick] (axis cs:2,0) -- (axis cs:2,-0.333);
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[m22, xmin=-0.3, xmax=1.7, ymin=-0.2, ymax=1.35, xtick={1}, ytick={1}, title={$h_4(x)$}]
+  \addplot[cteo, thick] coordinates {(-0.2,0)(0,0)(0,1)(1,0)(1.6,0)};
+\end{axis}
+\end{tikzpicture}}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Ambas señales son causales, luego $g(x)=0$ para $x<0$. Para $x\ge 0$:
+  \[
+    g(x) = \int_{0}^{x} e^{-\alpha y}e^{-\beta(x-y)}\dif y = e^{-\beta x}\int_{0}^{x} e^{(\beta-\alpha)y}\dif y.
+  \]
+  Si $\alpha\neq\beta$, la integral vale $e^{-\beta x}\frac{e^{(\beta-\alpha)x}-1}{\beta-\alpha} = \frac{e^{-\alpha x}-e^{-\beta x}}{\beta-\alpha}$. Si $\alpha=\beta$, el integrando es $1$ y resulta $xe^{-\alpha x}$. Por tanto:
+  \[
+    \boxed{g(x)=\begin{cases}\dfrac{e^{-\alpha x}-e^{-\beta x}}{\beta-\alpha}\,u(x), & \alpha\neq\beta,\\[6pt] x\,e^{-\alpha x}\,u(x), & \alpha=\beta.\end{cases}}
+  \]
+  \item Calculemos primero la convolución elemental $q_a(x)=[u(\cdot-a)\conv h_1](x) = \int_{-\infty}^{\infty} u(y-a)e^{2(x-y)}u(1-x+y)\dif y$. El producto de escalones impone $y\ge a$ y $y\ge x-1$, es decir $y\ge \max(a,x-1)$:
+  \[
+    q_a(x) = e^{2x}\int_{\max(a,x-1)}^{\infty} e^{-2y}\dif y = \frac12 e^{2(x-\max(a,x-1))}
+    = \begin{cases}\frac12 e^{2(x-a)}, & x\le a+1,\\ \frac12 e^2, & x>a+1.\end{cases}
+  \]
+  Como $g_1(x)=q_0(x)-2q_2(x)+q_5(x)$, sumando los tres términos por intervalos resulta
+  \[
+    \boxed{
+    g_1(x) = \begin{cases}
+      \frac12\big(1-2e^{-4}+e^{-10}\big)e^{2x}, & x\le 1,\\
+      \frac12 e^2 + \frac12\big(-2e^{-4}+e^{-10}\big)e^{2x}, & 1<x\le 3,\\
+      -\frac12 e^2 + \frac12 e^{2(x-5)}, & 3<x\le 6,\\
+      0, & x>6.
+    \end{cases}}
+  \]
+  (Obsérvese que $g_1$ es continua en $x=1,3,6$ y se anula exactamente para $x>6$.)
+  \item $f_2$ vive en $[0,2]$ y $h_2$ en $[1,3]$, luego $g_2$ vive en $[1,5]$ y se integra $\sin(\pi y)$ sobre $[0,2]\cap[x-3,x-1]$:
+  \begin{itemize}
+    \item $1\le x\le 3$: $g_2(x)=2\int_{0}^{x-1}\sin(\pi y)\dif y = \frac{2}{\pi}\big[1-\cos(\pi(x-1))\big] = \frac{2}{\pi}\big[1+\cos(\pi x)\big]$.
+    \item $3\le x\le 5$: $g_2(x)=2\int_{x-3}^{2}\sin(\pi y)\dif y = \frac{2}{\pi}\big[\cos(\pi(x-3))-1\big] = -\frac{2}{\pi}\big[1+\cos(\pi x)\big]$.
+  \end{itemize}
+  Luego $\boxed{g_2(x)=\frac{2}{\pi}\big(1+\cos(\pi x)\big)\rect\!\left(\frac{x-2}{2}\right)-\frac{2}{\pi}\big(1+\cos(\pi x)\big)\rect\!\left(\frac{x-4}{2}\right)}$.
+  \item Por linealidad y propiedad de la delta,
+  \begin{align*}
+    g_3(x) &= \frac43\int_{0}^{1}\big[a(x-y)+b\big]\dif y - \frac13\big[a(x-2)+b\big] \\
+    &= \frac43\left(ax+b-\frac{a}{2}\right) - \frac13(ax-2a+b) = \boxed{ax+b = f_3(x)}.
+  \end{align*}
+  \emph{Interpretación:} como $\int h_3=1$ y el primer momento $\int y\,h_3(y)\dif y=\frac43\cdot\frac12-\frac13\cdot 2=0$, este sistema reproduce sin distorsión ni retardo cualquier señal afín.
+  \item Como $f_4$ es periódica de periodo $2$ con antisimetría $f_4(x+1)=-f_4(x)$, la salida $g_4(x)=\int_{0}^{1} f_4(x-y)(1-y)\dif y$ hereda la misma periodicidad y cumple $g_4(x+1)=-g_4(x)$. Basta calcularla en $x\in[-\frac12,\frac12]$: el argumento $x-y$ cruza el salto en $-\frac12$ cuando $y=x+\frac12\in[0,1]$, de modo que $f_4(x-y)=+1$ para $0\le y<x+\frac12$ y $-1$ para $x+\frac12<y\le 1$:
+  \begin{align*}
+    g_4(x) &= \int_{0}^{x+1/2}(1-y)\dif y - \int_{x+1/2}^{1}(1-y)\dif y \\
+    &= \left[\frac12-\frac{(\frac12-x)^2}{2}\right] - \frac{(\frac12-x)^2}{2}
+    = \frac12 - \left(\frac12-x\right)^2 = \boxed{\frac14 + x - x^2}, \qquad x\in\left[-\frac12,\frac12\right],
+  \end{align*}
+  y en $[\frac12,\frac32]$, por antisimetría, $g_4(x)=-g_4(x-1)=(x-1)^2-(x-1)-\frac14$, repitiéndose con periodo $2$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 15; Oppenheim 2.23}
+\label{ej:tema05-19}
+Sea el pulso triangular de base $2$ y altura $1$, $h(x)=\tri(x/2)=(1-\abs{x})\rect(x/2)$, y el tren de impulsos $f(x)=\sum_{k=-\infty}^{\infty}\delta(x-kX_0)$. Determine y dibuje la convolución $g(x)=(f\conv h)(x)$ para:
+(a) $X_0=4$, (b) $X_0=2$, (c) $X_0=3/2$, (d) $X_0=1$.
+\end{ejercicio}
+\begin{solucion}
+La convolución con el tren de impulsos produce la \emph{periodificación} de $h(x)$ con periodo $X_0$:
+\[
+  g(x) = \sum_{k=-\infty}^{\infty} h(x-kX_0) = \sum_{k=-\infty}^{\infty} \tri\!\left(\frac{x-kX_0}{2}\right).
+\]
+Como el soporte de cada triángulo es $[-1,1]$ (anchura $2$), el comportamiento depende de si $X_0\ge 2$ (sin solapamiento) o $X_0<2$ (con solapamiento):
+\begin{enumerate}[label=(\alph*)]
+  \item $X_0=4$: triángulos aislados de base $2$ centrados en $4k$, separados por tramos nulos de anchura $2$.
+  \item $X_0=2$: triángulos contiguos que se tocan en los enteros impares $2k+1$ sin solaparse (onda triangular periódica entre $0$ y $1$).
+  \item $X_0=3/2$: los triángulos centrados en $0$ y en $3/2$ se solapan en $[1/2,1]$, donde suman $(1-x)+\big(1-(\frac32-x)\big)=\frac12$ (constante). En un periodo $[0,3/2]$, $g(x)=1-x$ en $[0,\frac12]$, $g(x)=\frac12$ en $[\frac12,1]$ y $g(x)=x-\frac12$ en $[1,\frac32]$ (onda con picos en $1$ y valles planos en $1/2$).
+  \item $X_0=1$: en cada intervalo $[k,k+1]$ se solapan exactamente dos triángulos, cuyas pendientes opuestas suman $(1-(x-k))+(x-k)=1$. Así $\boxed{g(x)\equiv 1}$ para todo $x\in\R$.
+\end{enumerate}
+\begin{center}
+\pgfplotsset{m23/.style={senal, width=6.1cm, height=2.5cm, xmin=-3.4, xmax=3.4, ymin=-0.15, ymax=1.28, ytick={0.5,1}, tick label style={font=\tiny}, title style={font=\scriptsize, yshift=-3pt}}}
+\begin{tikzpicture}
+\begin{axis}[m23, xtick={-3,-1,0,1,3}, title={(a) $X_0=4$ (sin solapamiento)}]
+  \addplot[cdef, thick] coordinates {(-3.4,0.4)(-3,0)(-1,0)(0,1)(1,0)(3,0)(3.4,0.4)};
+\end{axis}
+\end{tikzpicture}\hspace{0.4cm}
+\begin{tikzpicture}
+\begin{axis}[m23, xtick={-2,-1,0,1,2}, title={(b) $X_0=2$ (contiguos)}]
+  \addplot[cdef, thick] coordinates {(-3,0)(-2,1)(-1,0)(0,1)(1,0)(2,1)(3,0)};
+\end{axis}
+\end{tikzpicture}\\[4pt]
+\begin{tikzpicture}
+\begin{axis}[m23, xtick={-1.5,0,0.5,1,1.5}, title={(c) $X_0=3/2$ (mesetas en $1/2$)}]
+  \addplot[cprop, thick] coordinates {(-3,1)(-2.5,0.5)(-2,0.5)(-1.5,1)(-1,0.5)(-0.5,0.5)(0,1)(0.5,0.5)(1,0.5)(1.5,1)(2,0.5)(2.5,0.5)(3,1)};
+\end{axis}
+\end{tikzpicture}\hspace{0.4cm}
+\begin{tikzpicture}
+\begin{axis}[m23, xtick={-2,-1,0,1,2}, title={(d) $X_0=1$ ($g(x)\equiv 1$)}]
+  \addplot[cteo, thick] coordinates {(-3.3,1)(3.3,1)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.9}
+\label{ej:tema05-56}
+Un SLI continuo responde al pulso rectangular $f(x)=\rect(x/2)$ (en $[-1,1]$) con el pulso triangular $g(x)$ de vértices $(-1,0)$, $(1,2)$ y $(3,0)$. Halle la salida ante: (a) $f(x-2)$; (b) $\frac12 f(x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Por invarianza temporal: $g(x-2)$, triángulo de vértices $(1,0)$, $(3,2)$ y $(5,0)$.
+(b) Por linealidad: $\frac12 g(x)$, triángulo de vértices $(-1,0)$, $(1,1)$ y $(3,0)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.10}
+\label{ej:tema05-57}
+Un SLI continuo tiene respuesta al escalón $s(x)=e^{-x}u(x)$. Calcule la salida ante el pulso rectangular $f(x)=u(x-1)-u(x-3)$.
+\end{ejercicio}
+\begin{solucion}
+Por linealidad e invarianza temporal:
+\[
+  \boxed{g(x) = s(x-1) - s(x-3) = e^{-(x-1)}u(x-1) - e^{-(x-3)}u(x-3),}
+\]
+que vale $0$ en $x<1$, $e^{-(x-1)}$ en $(1,3)$ (cae de $1$ a $e^{-2}$) y $(e^{-2}-1)e^{-(x-3)}<0$ para $x>3$ (tiende a $0^-$).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.52 (complementario)}
+\label{ej:tema05-66}
+Un SLI continuo tiene respuesta al escalón $s(x)=\cos(\xi_0 x)\,u(x)$. Determine su respuesta al impulso $h(x)$.
+\end{ejercicio}
+\begin{solucion}
+Derivando $s(x)$ en sentido distribucional (usando $\cos(0)=1$):
+\[
+  h(x)=s'(x)=-\xi_0\sin(\xi_0 x)\,u(x)+\cos(\xi_0 x)\,\delta(x) = \boxed{\delta(x)-\xi_0\sin(\xi_0 x)\,u(x).}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.12}
+\label{ej:tema05-59}
+Si un SLI continuo transforma la entrada $f(x)$ en la salida $g(x)$, demuestre mediante la convolución con $h(x)$ cuál es la salida ante la entrada $f'(x)$.
+\end{ejercicio}
+\begin{solucion}
+Por el Ejercicio~\ref{ej:tema05-55}, si $g=h\conv f$, entonces $h\conv f' = (h\conv f)' = \boxed{g'(x)}$: todo SLI conmuta con la derivación.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.53 (complementario)}
+\label{ej:tema05-64}
+Dos SLI continuos con $h_1(x)=e^{-2x}u(x)$ y $h_2(x)=2e^{-x}u(x)$ se conectan en paralelo. Halle la respuesta impulsional total $h(x)$ y analice su estabilidad BIBO.
+\end{ejercicio}
+\begin{solucion}
+En paralelo se suman las respuestas impulsionales: $\boxed{h(x)=(e^{-2x}+2e^{-x})u(x)}$. Como $\int_0^\infty (e^{-2x}+2e^{-x})\dif x=\frac12+2=\frac52<\infty$, el sistema \textbf{es estable BIBO}.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.54 (complementario)}
+\label{ej:tema05-65}
+Halle la respuesta al impulso $h(x)$ del integrador $g(x)=\int_{-\infty}^{x} f(u)\dif u$ y decida si es estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+Con $f(x)=\delta(x)$: $\boxed{h(x)=\int_{-\infty}^{x}\delta(u)\dif u = u(x)}$. Como $\int_{-\infty}^{\infty}\abs{u(x)}\dif x=\int_0^\infty 1\dif x=\infty$, el integrador \textbf{no es estable BIBO}.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Diapositivas T5, Ej. 5.1}
+\label{ej:tema05-08}
+Para cada uno de los siguientes sistemas lineales $g(x)=L[f(x)]$, decida si es invariante, obtenga su respuesta al impulso $h(x)$ o su conjunto de respuestas al impulso $h(x;x')$ según corresponda, y compruebe que la fórmula integral~\eqref{eq:tema05-lineal-vc} recupera la relación entrada--salida original:
+\begin{enumerate}[label=(\alph*)]
+  \item $g(x)=f(x-3)$,
+  \item $g(x)=f(x)\sin(\xi_0 x)$,
+  \item $g(x)=f(-x)$,
+  \item $g(x)=\displaystyle\int_{-\infty}^{\infty} f(y)\,e^{-(x-2y)^2}\dif y$,
+  \item $g(x)=\displaystyle\int_{-\infty}^{\infty} f(x-y)\,e^{-y^2}\dif y$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Sustituimos $f(x)=\delta(x-x')$ en la definición de cada sistema para obtener $h(x;x')=L[\delta(x-x')]$. El sistema es invariante si y solo si $h(x;x')$ depende únicamente de la diferencia $x-x'$.
+\begin{enumerate}[label=(\alph*)]
+  \item $h(x;x')=\delta(x-3-x')$, que solo depende de $x-x'$. Es \textbf{SLI} con $\boxed{h(x)=\delta(x-3)}$. Comprobación: $\int f(x')\delta(x-x'-3)\dif x'=f(x-3)$.
+  \item $h(x;x')=\delta(x-x')\sin(\xi_0 x)=\sin(\xi_0 x')\delta(x-x')$. Depende de $x'$ por separado $\implies$ \textbf{no invariante}, $\boxed{h(x;x')=\sin(\xi_0 x')\delta(x-x')}$. Comprobación: $\int f(x')\sin(\xi_0 x')\delta(x-x')\dif x' = f(x)\sin(\xi_0 x)$.
+  \item $h(x;x')=\delta(-x-x')=\delta(x+x')$ (por paridad). Depende de $x+x'$ y no de $x-x'$ $\implies$ \textbf{no invariante}, $\boxed{h(x;x')=\delta(x+x')}$. Comprobación: $\int f(x')\delta(x+x')\dif x' = f(-x)$.
+  \item $h(x;x')=\int_{-\infty}^{\infty}\delta(y-x')e^{-(x-2y)^2}\dif y = e^{-(x-2x')^2}$. No es función de $x-x'$ $\implies$ \textbf{no invariante}, $\boxed{h(x;x')=e^{-(x-2x')^2}}$. Comprobación: $\int f(x')e^{-(x-2x')^2}\dif x'$, que es la expresión dada (renombrando $x'=y$).
+  \item Con $f(x)=\delta(x-x')$: $h(x;x')=\int_{-\infty}^{\infty}\delta(x-y-x')e^{-y^2}\dif y = e^{-(x-x')^2}$. Solo depende de $x-x'$ $\implies$ \textbf{SLI} con $\boxed{h(x)=e^{-x^2}}$. Comprobación: $(f\conv h)(x)=\int f(x-y)e^{-y^2}\dif y$ (por conmutatividad de la convolución).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 13; Oppenheim 2.14}
+\label{ej:tema05-09}
+Determine si los sistemas lineales e invariantes continuos con las siguientes respuestas al impulso son estables BIBO:
+\begin{enumerate}[label=(\alph*)]
+  \item $h_1(x)=e^{-(1-2j)x}u(x)$,
+  \item $h_2(x)=e^{-x}\cos(2x)\,u(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Por el Teorema~\ref{teo:prop-sli-vc}(4), basta estudiar si $\int_{-\infty}^{\infty}\abs{h(x)}\dif x < \infty$.
+\begin{enumerate}[label=(\alph*)]
+  \item Como $\abs{e^{j2x}}=1$ para todo $x\in\R$, se tiene $\abs{h_1(x)}=e^{-x}u(x)$ y
+  \[
+    \int_{-\infty}^{\infty}\abs{h_1(x)}\dif x = \int_{0}^{\infty} e^{-x}\dif x = 1 < \infty \implies \boxed{\text{estable BIBO}}.
+  \]
+  \item Como $\abs{\cos(2x)}\le 1$, podemos acotar directamente:
+  \[
+    \int_{-\infty}^{\infty}\abs{h_2(x)}\dif x = \int_{0}^{\infty} e^{-x}\abs{\cos(2x)}\dif x \le \int_{0}^{\infty} e^{-x}\dif x = 1 < \infty \implies \boxed{\text{estable BIBO}}.
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hoja T5, Ej. 16; Oppenheim 2.29}
+\label{ej:tema05-10}
+Clasifique la causalidad y la estabilidad BIBO de los siete SLI continuos definidos por las respuestas al impulso siguientes:
+\begin{enumerate}[label=(\alph*)]
+  \item $h(x)=e^{-4x}u(x-2)$,
+  \item $h(x)=e^{-6x}u(3-x)$,
+  \item $h(x)=e^{-2x}u(x+50)$,
+  \item $h(x)=e^{2x}u(-1-x)$,
+  \item $h(x)=e^{-6\abs{x}}$,
+  \item $h(x)=xe^{-x}u(x)$,
+  \item $h(x)=\big[2e^{-x}-e^{(x-100)/100}\big]u(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+Aplicamos el Teorema~\ref{teo:prop-sli-vc}: causalidad equivale a $h(x)=0$ para $x<0$; estabilidad BIBO equivale a $\int_{-\infty}^{\infty}\abs{h(x)}\dif x<\infty$.
+\begin{enumerate}[label=(\alph*)]
+  \item Soporte $[2,\infty)\subset[0,\infty)$ $\Rightarrow$ \textbf{causal}. $\int_2^\infty e^{-4x}\dif x = \frac14 e^{-8}<\infty$ $\Rightarrow$ \textbf{estable}.
+  \item Soporte $(-\infty,3]$ incluye $x<0$ $\Rightarrow$ \textbf{no causal}. $\int_{-\infty}^{3} e^{-6x}\dif x = +\infty$ (crece cuando $x\to-\infty$) $\Rightarrow$ \textbf{inestable}.
+  \item Soporte $[-50,\infty)$ incluye $[-50,0)$ $\Rightarrow$ \textbf{no causal}. $\int_{-50}^{\infty} e^{-2x}\dif x = \frac12 e^{100}<\infty$ $\Rightarrow$ \textbf{estable}.
+  \item Soporte $(-\infty,-1]\subset(-\infty,0)$ $\Rightarrow$ \textbf{no causal}. $\int_{-\infty}^{-1} e^{2x}\dif x = \frac12 e^{-2}<\infty$ $\Rightarrow$ \textbf{estable}.
+  \item No nula en $x<0$ $\Rightarrow$ \textbf{no causal}. $\int_{-\infty}^{\infty} e^{-6\abs{x}}\dif x = 2\int_0^\infty e^{-6x}\dif x = \frac13<\infty$ $\Rightarrow$ \textbf{estable}.
+  \item Soporte $[0,\infty)$ $\Rightarrow$ \textbf{causal}. Integrando por partes, $\int_0^\infty xe^{-x}\dif x = \big[-(x+1)e^{-x}\big]_0^\infty = 1<\infty$ $\Rightarrow$ \textbf{estable}.
+  \item Soporte $[0,\infty)$ $\Rightarrow$ \textbf{causal}. Cuando $x\to+\infty$, $2e^{-x}\to 0$ pero $e^{(x-100)/100}\to+\infty$, luego $\int_0^\infty \abs{h(x)}\dif x = +\infty$ $\Rightarrow$ \textbf{inestable}.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.11}
+\label{ej:tema05-62}
+Determine causalidad y estabilidad BIBO de los 10 SLI continuos definidos por su respuesta impulsional $h(x)$:
+(a) $e^{-3x}\sin(x)u(x)$;
+(b) $e^{4x}u(-x)$;
+(c) $(-x)e^{-x}u(-x)$;
+(d) $e^{-\abs{2x}}$;
+(e) $\abs{x-2}e^{-\abs{2x}}$;
+(f) $\rect(x/2)$;
+(g) $\delta(x)+e^{-3x}u(x)$;
+(h) $\delta'(x)+e^{-2x}$;
+(i) $\delta'(x)+e^{-\abs{2x}}$;
+(j) $(1-x)\rect(x/3)$.
+\end{ejercicio}
+\begin{solucion}
+Causal $\iff h(x)=0$ para $x<0$; estable BIBO $\iff \int_{-\infty}^{\infty}\abs{h(x)}\dif x<\infty$ (y sin derivadas de $\delta$):
+\begin{itemize}
+  \item (a) \textbf{Causal, estable} ($\int_0^\infty\abs{e^{-3x}\sin x}\dif x\le\int_0^\infty e^{-3x}\dif x=\frac13<\infty$).
+  \item (b) \textbf{No causal} ($h\neq 0$ en $x<0$), \textbf{estable} ($\int_{-\infty}^0 e^{4x}\dif x=\frac14<\infty$).
+  \item (c) \textbf{No causal, inestable} (para $x\to-\infty$, $(-x)e^{-x}\to+\infty$, integral divergente).
+  \item (d) \textbf{No causal, estable} ($\int_{-\infty}^{\infty} e^{-2\abs{x}}\dif x=1<\infty$).
+  \item (e) \textbf{No causal, estable} (el factor exponencial $e^{-2\abs{x}}$ domina al lineal $\abs{x-2}$ en $\pm\infty$: integral finita).
+  \item (f) \textbf{No causal} (soporte $[-1,1]$), \textbf{estable} ($\int\abs{h}=2<\infty$).
+  \item (g) \textbf{Causal, estable} ($\int\abs{\delta}+\int_0^\infty e^{-3x}=1+\frac13=\frac43<\infty$).
+  \item (h) \textbf{No causal, inestable} (tanto $e^{-2x}$ en $-\infty$ como el derivador $\delta'(x)$ rompen la estabilidad BIBO).
+  \item (i) \textbf{No causal, inestable} (aunque $e^{-2\abs{x}}\in L^1$, el término $\delta'(x)$ deriva la entrada: ante $f_k(x)=\sin(kx)$ acotada por $1$, $f_k'(x)=k\cos(kx)$ crece sin cota con $k$).
+  \item (j) \textbf{No causal} (soporte $[-\frac32,\frac32]$), \textbf{estable} (acotada de soporte finito: integral finita).
+\end{itemize}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.11}
+\label{ej:tema05-58}
+Obtenga la respuesta al impulso $h(x)$ del promediador móvil $g(x)=\frac{1}{T}\int_{x-T/2}^{x+T/2} f(u)\dif u$ ($T>0$) y decida si es causal.
+\end{ejercicio}
+\begin{solucion}
+Aplicando $f(x)=\delta(x)$: $\delta(u)$ cae dentro de $(x-T/2,x+T/2)$ si y solo si $-T/2<x<T/2$, luego
+\[
+  \boxed{h(x) = \frac{1}{T}\rect\!\left(\frac{x}{T}\right) = \frac{1}{T}\left[u\!\left(x+\frac{T}{2}\right)-u\!\left(x-\frac{T}{2}\right)\right].}
+\]
+\textbf{No es causal}, ya que $h(x)=1/T\neq 0$ en $(-T/2,0)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.13}
+\label{ej:tema05-60}
+Demuestre que la integrabilidad absoluta $\int_{-\infty}^{\infty}\abs{h(u)}\dif u = K < \infty$ es condición suficiente para que un SLI continuo sea estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+Si $\abs{f(x)}\le M$ para todo $x\in\R$, entonces para todo $x$:
+\[
+  \abs{g(x)} = \abs{\int_{-\infty}^{\infty} h(u)f(x-u)\dif u} \le \int_{-\infty}^{\infty}\abs{h(u)}\,\abs{f(x-u)}\dif u \le M\int_{-\infty}^{\infty}\abs{h(u)}\dif u = MK < \infty.
+\]
+Luego toda entrada acotada produce una salida acotada.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Hsu, 2.14 (b)}
+\label{ej:tema05-61}
+Determine si la cascada de los dos SLI con $h_1(x)=e^{-2x}u(x)$ y $h_2(x)=2e^{-x}u(x)$ (cuya respuesta global del Ejercicio~\ref{ej:tema03-69} es $h(x)=2(e^{-x}-e^{-2x})u(x)$) es estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+Como $e^{-x}-e^{-2x}\ge 0$ para $x\ge 0$:
+\[
+  \int_{-\infty}^{\infty}\abs{h(x)}\dif x = 2\int_0^{\infty}(e^{-x}-e^{-2x})\dif x = 2\left(1-\frac12\right) = 1 < \infty.
+\]
+El sistema global \textbf{es estable BIBO}.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman, 2.14}
+\label{ej:tema05-63}
+Un sistema SLI se construye con tres ramas en paralelo —$h_1(x)=e^{-2x}u(x)$, la cascada $h_2(x)=e^{-2x}u(x)$ con $h_3(x)=e^{-x}u(x)$, y $h_4(x)=\delta(x)$— cuya suma entra en cascada a $h_5(x)=e^{-3x}u(x)$. Calcule $h_{\text{eq}}(x)$ y determine si es estable BIBO.
+\end{ejercicio}
+\begin{solucion}
+Primero hallamos la rama central: $(h_2\conv h_3)(x)=(e^{-x}-e^{-2x})u(x)$. Sumando las tres ramas paralelas:
+\[
+  h_{\text{par}}(x) = e^{-2x}u(x) + (e^{-x}-e^{-2x})u(x) + \delta(x) = e^{-x}u(x) + \delta(x).
+\]
+Convolucionando con $h_5(x)=e^{-3x}u(x)$ (y usando $e^{-x}u\conv e^{-3x}u = \frac12(e^{-x}-e^{-3x})u$):
+\[
+  \boxed{h_{\text{eq}}(x) = \frac12(e^{-x}-e^{-3x})u(x) + e^{-3x}u(x) = \frac12(e^{-x}+e^{-3x})u(x).}
+\]
+Su norma $L^1$ es $\int_0^\infty \frac12(e^{-x}+e^{-3x})\dif x = \frac12\left(1+\frac13\right)=\frac23<\infty$, luego \textbf{es estable BIBO} (y causal).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu 2.15}
+\label{ej:tema05-25}
+Considere el SLI continuo definido por $g(x)=\displaystyle\int_{-\infty}^{x} e^{-(x-y)}f(y)\dif y$.
+\begin{enumerate}[label=(\alph*)]
+  \item Halle su respuesta al impulso $h(x)$.
+  \item Demuestre que toda exponencial compleja $f(x)=e^{s_0 x}$ con $\Re\{s_0\}>-1$ es una \emph{función propia} (autofunción) del sistema y determine su valor propio $\lambda(s_0)$.
+  \item Compruebe que $\lambda(s_0)=\displaystyle\int_{-\infty}^{\infty} h(y)e^{-s_0 y}\dif y$ (conexión directa con los Temas~\ref{cap:tema04}, \ref{cap:tema06} y~\ref{cap:tema07}).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Sustituyendo $f(x)=\delta(x)$: $\boxed{h(x)=e^{-x}u(x)}$.
+  \item Con $f(x)=e^{s_0 x}$:
+  \[
+    g(x) = \int_{-\infty}^{x} e^{-(x-y)}e^{s_0 y}\dif y = e^{-x}\int_{-\infty}^{x} e^{(s_0+1)y}\dif y .
+  \]
+  Como $\Re\{s_0+1\}=\Re\{s_0\}+1>0$, el término exponencial tiende a $0$ cuando $y\to-\infty$, por lo que la integral converge y vale
+  \[
+    g(x) = e^{-x}\,\frac{e^{(s_0+1)x}}{s_0+1} = \frac{1}{s_0+1}\,e^{s_0 x}.
+  \]
+  La salida es un múltiplo escalar de la entrada: $e^{s_0 x}$ es autofunción del sistema con valor propio $\boxed{\lambda(s_0)=\dfrac{1}{s_0+1}}$ (para $\Re\{s_0\}>-1$).
+  \item Evaluando la integral sobre $h(y)=e^{-y}u(y)$:
+  \[
+    \int_{-\infty}^{\infty} h(y)e^{-s_0 y}\dif y = \int_{0}^{\infty} e^{-(s_0+1)y}\dif y = \left[\frac{e^{-(s_0+1)y}}{-(s_0+1)}\right]_{0}^{\infty} = \frac{1}{s_0+1} = \lambda(s_0)
+  \]
+  precisamente cuando $\Re\{s_0\}>-1$. Esta integral define la función de transferencia que estudiaremos en los temas de Fourier y en el Anexo de Laplace.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Soliman 2.12}
+\label{ej:tema05-26}
+Estudie la invertibilidad de los SLI continuos con las siguientes respuestas al impulso y, cuando exista inverso (indicando las restricciones de dominio si hacen falta), determine $h^{-1}(x)$:
+\begin{enumerate}[label=(\alph*)]
+  \item $h(x)=\delta(x+2)$,
+  \item $h(x)=\delta(x-3)$,
+  \item $h(x)=\rect(x/4)$,
+  \item $h(x)=e^{-x}u(x)$,
+  \item $h(x)=u(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Adelanto en $2$: \textbf{invertible}, con inverso el retardo $\boxed{h^{-1}(x)=\delta(x-2)}$, pues $\delta(x+2)\conv\delta(x-2)=\delta(x)$.
+  \item Retardo en $3$: \textbf{invertible}, con inverso el adelanto $\boxed{h^{-1}(x)=\delta(x+3)}$.
+  \item \textbf{No invertible.} Este sistema calcula $g(x)=\int_{x-2}^{x+2} f(y)\dif y$. Cualquier señal periódica de periodo $4$ con media nula produce salida idénticamente cero: por ejemplo, $f(x)=\sin(\frac{\pi}{2}x)\neq 0$ da $g(x)=\int_{x-2}^{x+2}\sin(\frac{\pi}{2}y)\dif y = 0$ para todo $x$. Como existen entradas no nulas con salida nula, el sistema lineal no es inyectivo.
+  \item Para entradas que garantizan convergencia de $g(x)=\int_{-\infty}^{x} e^{-(x-y)}f(y)\dif y$ (p.\,ej., de soporte acotado por la izquierda), derivando la integral se cumple $g'(x) = -g(x)+f(x)$, esto es, $f(x)=g'(x)+g(x)$. El sistema inverso tiene respuesta al impulso
+  \[
+    \boxed{h^{-1}(x) = \delta'(x) + \delta(x)}.
+  \]
+  Comprobación: $\big(e^{-x}u(x)\big)\conv\big(\delta'(x)+\delta(x)\big) = \big(-e^{-x}u(x)+\delta(x)\big) + e^{-x}u(x) = \delta(x)$.
+  \item El integrador $g(x)=\int_{-\infty}^{x} f(y)\dif y$ no está bien definido sobre entradas no integrables en $(-\infty,x)$ (como $f(x)=1$). Restringido a entradas integrables tales que $\abs{\int_{-\infty}^{x} f(y)\dif y}<\infty$, el derivador $\boxed{h^{-1}(x)=\delta'(x)}$ recupera $f(x)=g'(x)$ (véase el Ejercicio~\ref{ej:tema05-33}).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 17; Oppenheim 2.40}
+\label{ej:tema05-20}
+Un sistema lineal e invariante continuo transforma cada entrada $f(x)$ en la salida
+\[
+  g(x) = \int_{-\infty}^{x} e^{-(x-y)}\,f(y-2)\dif y .
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Obtenga la respuesta al impulso $h(x)$ del sistema.
+  \item Calcule la salida $g(x)$ cuando la entrada es el pulso $f(x)=\rect\!\left(\dfrac{x-1/2}{3}\right)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Evaluando la relación entrada--salida para $f(x)=\delta(x)$:
+  \[
+    h(x) = \int_{-\infty}^{x} e^{-(x-y)}\,\delta(y-2)\dif y = \boxed{e^{-(x-2)}\,u(x-2)},
+  \]
+  puesto que el impulso en $y=2$ cae dentro de $(-\infty,x]$ si y solo si $x\ge 2$. (Con el cambio $z=y-2$ se comprueba directamente que $g(x)=\int_{-\infty}^{\infty}f(z)e^{-(x-z-2)}u(x-z-2)\dif z=(f\conv h)(x)$.)
+  \item El pulso $\rect\!\left(\frac{x-1/2}{3}\right)$ vale $1$ en $(-1,2)$ y $0$ fuera. Por tanto,
+  \[
+    g(x) = \int_{-1}^{2} e^{-(x-2-z)}\,u(x-2-z)\dif z .
+  \]
+  La condición $z\le x-2$ junto con $-1\le z\le 2$ separa tres regiones:
+  \begin{itemize}
+    \item $x<1$ ($x-2<-1$): $g(x)=0$.
+    \item $1\le x<4$ ($-1\le x-2<2$): $\displaystyle\int_{-1}^{x-2} e^{-(x-2-z)}\dif z = \big[e^{z-(x-2)}\big]_{-1}^{x-2} = 1-e^{-(x-1)}$.
+    \item $x\ge 4$ ($x-2\ge 2$): $\displaystyle\int_{-1}^{2} e^{-(x-2-z)}\dif z = e^{-(x-4)}-e^{-(x-1)} = (1-e^{-3})e^{-(x-4)}$.
+  \end{itemize}
+  En resumen:
+  \[
+    \boxed{
+    g(x) = \begin{cases}
+      0, & x<1,\\
+      1-e^{-(x-1)}, & 1\le x<4,\\
+      (1-e^{-3})e^{-(x-4)}, & x\ge 4.
+    \end{cases}}
+  \]
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 18; Oppenheim 2.44}
+\label{ej:tema05-21}
+\begin{enumerate}[label=(\alph*)]
+  \item Si $f(x)=0$ para $\abs{x}>X_1$ y $h(x)=0$ para $\abs{x}>X_2$ ($X_1,X_2>0$), demuestre que $(f\conv h)(x)=0$ para $\abs{x}>X_3$ y exprese el menor $X_3$ garantizado en función de $X_1$ y $X_2$.
+  \item Sea un SLI continuo con respuesta al impulso $h(x)=\rect\!\left(x+\frac32\right)+\delta(x-6)$. ¿En qué conjunto de valores de $x$ necesitamos conocer $f(x)$ para determinar el valor de la salida en el origen $g(0)$?
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item En la integral $(f\conv h)(x)=\int_{-\infty}^{\infty} f(y)\,h(x-y)\dif y$, el integrando solo puede ser no nulo si $\abs{y}\le X_1$ y $\abs{x-y}\le X_2$. Por la desigualdad triangular,
+  \[
+    \abs{x} = \abs{y + (x-y)} \le \abs{y} + \abs{x-y} \le X_1 + X_2 .
+  \]
+  En consecuencia, si $\abs{x}>X_1+X_2$ no existe ningún $y$ donde ambos factores sean no nulos a la vez y $(f\conv h)(x)=0$. Por tanto $\boxed{X_3 = X_1 + X_2}$.
+  \item La salida en el origen es
+  \[
+    g(0) = \int_{-\infty}^{\infty} f(y)\,h(-y)\dif y
+    = \int_{-\infty}^{\infty} f(y)\,\rect\!\left(-y+\frac32\right)\dif y + \int_{-\infty}^{\infty} f(y)\,\delta(-y-6)\dif y .
+  \]
+  El pulso $\rect(-y+\frac32)$ vale $1$ cuando $\abs{-y+\frac32}<\frac12$, es decir, $1<y<2$; por su parte, $\delta(-y-6)=\delta(y+6)$ evalúa $f$ en el punto $y=-6$. Luego
+  \[
+    g(0) = \int_{1}^{2} f(y)\dif y + f(-6),
+  \]
+  de modo que basta conocer $f(x)$ en $\boxed{\{-6\}\cup(1,2)}$ (si se pide un único intervalo conexo que los contenga, $[-6,2]$).
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 20; Oppenheim 2.46}
+\label{ej:tema05-22}
+Un sistema lineal e invariante continuo produce una salida $g(x)$ cuando se le aplica la entrada $f(x)=2e^{-3x}u(x-1)$. Si se aplica como entrada la derivada $f'(x)$, la salida observada es $-3g(x)+e^{-2x}u(x)$. Determine la respuesta al impulso $h(x)$ del sistema.
+\end{ejercicio}
+\begin{solucion}
+Como el sistema es SLI, la respuesta a $f'(x)$ es necesariamente $g'(x)$ (pues $(f\conv h)'=f'\conv h$). Igualando con el dato del enunciado,
+\[
+  g'(x) = -3g(x) + e^{-2x}u(x) \implies g'(x) + 3g(x) = e^{-2x}u(x).
+\]
+Por linealidad del sistema, $g'(x)+3g(x)$ es la salida correspondiente a la entrada $f'(x)+3f(x)$. Calculemos esta última derivando $f(x)=2e^{-3x}u(x-1)$ en sentido distribucional:
+\[
+  f'(x) = -6e^{-3x}u(x-1) + 2e^{-3x}\delta(x-1) = -3f(x) + 2e^{-3}\delta(x-1).
+\]
+Por tanto $f'(x)+3f(x) = 2e^{-3}\delta(x-1)$, cuya salida es $L\big[2e^{-3}\delta(x-1)\big] = 2e^{-3}h(x-1)$. Igualando ambas expresiones de la salida,
+\[
+  2e^{-3}h(x-1) = e^{-2x}u(x) \implies h(x-1) = \frac12 e^{3-2x}u(x).
+\]
+Sustituyendo $x$ por $x+1$ obtenemos la respuesta al impulso:
+\[
+  \boxed{h(x) = \frac12\,e^{1-2x}\,u(x+1)}.
+\]
+\emph{Comentario:} el sistema no es causal ($h(x)\neq 0$ en $[-1,0)$), aunque sí es estable BIBO.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 21; Oppenheim 2.47}
+\label{ej:tema05-23}
+Un SLI con respuesta al impulso $h_0(x)$ produce, ante cierta entrada $f_0(x)$, la salida $g_0(x)$ mostrada en la figura ($g_0(x)=0$ para $x\le 0$, $x/2$ en $[0,2]$ y $1$ para $x\ge 2$). Para cada uno de los seis casos siguientes, decida si hay información suficiente para determinar $g(x)=(f\conv h)(x)$ y para determinar $h(x)$; cuando sea posible hallar $g(x)$, obtenga su expresión y dibújela:
+\begin{enumerate}[label=(\alph*)]
+  \item $f(x)=2f_0(x)$, $h(x)=h_0(x)$;
+  \item $f(x)=f_0(x)-f_0(x-2)$, $h(x)=h_0(x)$;
+  \item $f(x)=f_0(x-2)$, $h(x)=h_0(x+1)$;
+  \item $f(x)=f_0(-x)$, $h(x)=h_0(x)$;
+  \item $f(x)=f_0(-x)$, $h(x)=h_0(-x)$;
+  \item $f(x)=f_0'(x)$, $h(x)=h_0'(x)$.
+\end{enumerate}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[senal, width=6.2cm, height=2.9cm, xmin=-1.2, xmax=4.4, ymin=-0.2, ymax=1.45,
+  xlabel={$x$}, ylabel={$g_0(x)$}, xtick={2}, ytick={1}]
+  \addplot[cdef, very thick] coordinates {(-1.1,0)(0,0)(2,1)(4.2,1)};
+  \draw[dotted, black!50] (axis cs:2,0) -- (axis cs:2,1) -- (axis cs:0,1);
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+En ninguno de los seis casos se dispone de información suficiente para determinar $h(x)$ de forma única (solo conocemos el resultado de convolucionar $f_0$ con $h_0$, sin conocer $f_0$). Respecto a la salida $g(x)$:
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Sí:} por homogeneidad, $\boxed{g(x)=2g_0(x)}$ ($0$ en $x\le 0$, $x$ en $[0,2]$, $2$ en $x\ge 2$).
+  \item \textbf{Sí:} por linealidad e invarianza, $\boxed{g(x)=g_0(x)-g_0(x-2)}$, que es el pulso triangular $\tri\!\left(\frac{x-2}{4}\right)$ de base $[0,4]$ y altura $1$ en $x=2$.
+  \item \textbf{Sí:} por desplazamiento en ambos factores, $\boxed{g(x)=g_0(x-2+1)=g_0(x-1)}$ ($0$ en $x\le 1$, $\frac{x-1}{2}$ en $[1,3]$, $1$ en $x\ge 3$).
+  \item \textbf{No:} reflejar solo una de las dos señales convierte la convolución en una correlación, que no puede deducirse de $f_0\conv h_0$ sin conocer $f_0$ ni $h_0$.
+  \item \textbf{Sí:} haciendo el cambio $u=-y$ en la integral de convolución,
+  \[
+    g(x) = \int_{-\infty}^{\infty} f_0(-y)\,h_0(-(x-y))\dif y = \int_{-\infty}^{\infty} f_0(u)\,h_0(-x-u)\dif u = \boxed{g_0(-x)},
+  \]
+  que vale $1$ en $x\le -2$, $-x/2$ en $[-2,0]$ y $0$ en $x\ge 0$.
+  \item \textbf{Sí:} aplicando dos veces la propiedad de derivación de la convolución, $g(x)=(f_0'\conv h_0')(x)=g_0''(x)$. Como $g_0'(x)=\frac12\big[u(x)-u(x-2)\big]$, derivando de nuevo resulta
+  \[
+    \boxed{g(x) = g_0''(x) = \frac12\big[\delta(x)-\delta(x-2)\big]},
+  \]
+  dos impulsos opuestos de pesos $+1/2$ en $x=0$ y $-1/2$ en $x=2$.
+\end{enumerate}
+\begin{center}
+\pgfplotsset{m47/.style={senal, width=4.3cm, height=2.5cm, tick label style={font=\tiny}, title style={font=\scriptsize, yshift=-3pt}}}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[m47, xmin=-0.6, xmax=4.6, ymin=-0.2, ymax=1.35, xtick={2,4}, ytick={1}, title={(b) $g_0(x)-g_0(x-2)$}]
+  \addplot[cdef, thick] coordinates {(-0.5,0)(0,0)(2,1)(4,0)(4.5,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[m47, xmin=-3.8, xmax=1.2, ymin=-0.2, ymax=1.35, xtick={-2}, ytick={1}, title={(e) $g_0(-x)$}]
+  \addplot[cprop, thick] coordinates {(-3.7,1)(-2,1)(0,0)(1.1,0)};
+\end{axis}
+\end{tikzpicture}\ 
+\begin{tikzpicture}
+\begin{axis}[m47, xmin=-0.8, xmax=3.0, ymin=-0.85, ymax=0.85, xtick={2}, ytick={-0.5,0.5}, yticklabels={$-\frac12$,$\frac12$}, title={(f) $g_0''(x)$}]
+  \draw[-Latex, cteo, very thick] (axis cs:0,0) -- (axis cs:0,0.5);
+  \draw[-Latex, cteo, very thick] (axis cs:2,0) -- (axis cs:2,-0.5);
+\end{axis}
+\end{tikzpicture}}
+\end{center}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hoja T5, Ej. 22; Oppenheim 2.48}
+\label{ej:tema05-24}
+Indique si cada una de las siguientes afirmaciones sobre SLI continuos es verdadera o falsa, justificando su respuesta (con una demostración o un contraejemplo explícito):
+\begin{enumerate}[label=(\alph*)]
+  \item Si la respuesta al impulso $h(x)$ es periódica y no idénticamente nula, el sistema es inestable BIBO.
+  \item El inverso de un SLI causal es siempre causal.
+  \item Todo SLI causal es estable BIBO.
+  \item La conexión en serie de un SLI no causal con un SLI causal es necesariamente no causal.
+  \item Un SLI continuo es estable BIBO si y solo si su respuesta al escalón $s(x)=(u\conv h)(x)$ es absolutamente integrable ($\int_{-\infty}^{\infty}\abs{s(x)}\dif x < \infty$).
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Verdadero.} Si $h(x)$ tiene periodo $X_0>0$ y no es nula casi en todas partes, la integral en un periodo es estrictamente positiva: $I_0 = \int_0^{X_0}\abs{h(x)}\dif x > 0$. Entonces $\int_{-\infty}^{\infty}\abs{h(x)}\dif x = \sum_{k=-\infty}^{\infty} I_0 = +\infty$, y por el Teorema~\ref{teo:prop-sli-vc}(4) el sistema es inestable.
+  \item \textbf{Falso.} El retardo $h(x)=\delta(x-1)$ es causal ($h(x)=0$ para $x<0$), pero su inverso es el adelanto $h^{-1}(x)=\delta(x+1)$, que es no causal.
+  \item \textbf{Falso.} El integrador $h(x)=u(x)$ (o la exponencial creciente $h(x)=e^x u(x)$) es causal y sin embargo $\int_0^\infty \abs{h(x)}\dif x = +\infty$, luego es inestable.
+  \item \textbf{Falso.} La serie de $h_1(x)=\delta(x+1)$ (no causal) con $h_2(x)=\delta(x-2)$ (causal) tiene respuesta al impulso total $h(x)=(h_1\conv h_2)(x)=\delta(x-1)$, que es causal.
+  \item \textbf{Falso.} El sistema identidad $h(x)=\delta(x)$ es estable BIBO ($\int_{-\infty}^{\infty}\abs{\delta(x)}\dif x=1<\infty$), pero su respuesta al escalón es $s(x)=u(x)$, cuya integral $\int_{-\infty}^{\infty}\abs{u(x)}\dif x = \int_0^\infty 1\dif x = +\infty$ diverge. (La condición correcta de estabilidad es sobre $h$, no sobre $s$.)
+\end{enumerate}
+\begin{nota}[errata tipográfica en la hoja del profesor]
+En el apartado~5 de este problema en la hoja del curso aparece escrita la integral $\int\abs{s(x)\dif x}<\infty$ con el diferencial dentro del valor absoluto; la escritura correcta es $\int_{-\infty}^{\infty}\abs{s(x)}\dif x<\infty$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.23}
+\label{ej:tema05-67}
+Encuentre en el dominio real (sin transformadas) la respuesta al impulso $h(x)$ del SLI causal descrito por $g'(x)+a\,g(x)=f(x)$ ($a$ constante).
+\end{ejercicio}
+\begin{solucion}
+La respuesta al impulso cumple $h'(x)+a\,h(x)=\delta(x)$ con $h(x)=0$ para $x<0$. Para $x>0$ satisface la homogénea $h'+ah=0$, cuya solución es $h(x)=c\,e^{-ax}u(x)$. Sustituyendo en la ecuación diferencial (con $h'=-ac\,e^{-ax}u(x)+c\,\delta(x)$):
+\[
+  c\,\delta(x)=\delta(x) \implies c=1 \implies \boxed{h(x)=e^{-ax}u(x).}
+\]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.24}
+\label{ej:tema05-68}
+Para el SLI $g'(x)+a\,g(x)=f(x)$ ($a\neq 0$, reposo inicial):
+(a) Halle la respuesta al escalón $s(x)$ resolviendo directamente la EDO para $f(x)=u(x)$.
+(b) Compruebe $s(x)$ integrando $h(x)=e^{-ax}u(x)$ del Ejercicio~\ref{ej:tema05-67}.
+(c) Recupere $h(x)$ derivando $s(x)$.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $x>0$, $s'+as=1$ tiene particular $s_p=1/a$ y homogénea $ce^{-ax}$; con $s(0)=0$ resulta $c=-1/a$, luego $\boxed{s(x)=\frac{1}{a}(1-e^{-ax})u(x)}$.
+(b) $s(x)=\int_{-\infty}^{x} e^{-au}u(u)\dif u = \left(\int_0^x e^{-au}\dif u\right)u(x)=\frac{1}{a}(1-e^{-ax})u(x)$.
+(c) $h(x)=s'(x)=e^{-ax}u(x)+\frac{1}{a}(1-e^0)\delta(x)=e^{-ax}u(x)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.25}
+\label{ej:tema05-69}
+Encuentre en el dominio real la respuesta al impulso $h(x)$ del SLI causal descrito por $g'(x)+2g(x)=f(x)+f'(x)$.
+\end{ejercicio}
+\begin{solucion}
+Debe satisfacerse $h'(x)+2h(x)=\delta(x)+\delta'(x)$ con $h(x)=0$ en $x<0$. Como en la derecha aparece $\delta'(x)$, el ansatz incluye un impulso: $h(x)=c_1 e^{-2x}u(x)+c_2\delta(x)$. Derivando:
+\[
+  h'(x)+2h(x) = \big(-2c_1 e^{-2x}u(x)+c_1\delta(x)+c_2\delta'(x)\big) + \big(2c_1 e^{-2x}u(x)+2c_2\delta(x)\big) = (c_1+2c_2)\delta(x)+c_2\delta'(x).
+\]
+Igualando coeficientes con $\delta(x)+\delta'(x)$: $c_2=1$ y $c_1+2=1\implies c_1=-1$, luego $\boxed{h(x)=\delta(x)-e^{-2x}u(x)}$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 1.44}
+\label{ej:tema05-70}
+Demuestre, usando únicamente linealidad e invarianza temporal (sin recurrir a la integral de convolución), que toda exponencial compleja $e^{sx}$ ($s\in\C$) es autofunción de cualquier SLI continuo $T$, es decir, $T\{e^{sx}\}=\lambda e^{sx}$.
+\end{ejercicio}
+\begin{solucion}
+Sea $g(x)=T\{e^{sx}\}$. Para todo $x_0\in\R$: por invarianza temporal, $T\{e^{s(x+x_0)}\}=g(x+x_0)$; por linealidad, $T\{e^{sx_0}e^{sx}\}=e^{sx_0}g(x)$. Igualando y evaluando en $x=0$ obtenemos $g(x_0)=g(0)e^{sx_0}$. Renombrando $x_0\to x$ queda $\boxed{g(x)=\lambda e^{sx}}$ con autovalor $\lambda=g(0)$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.16}
+\label{ej:tema05-71}
+Para el promediador móvil $g(x)=\frac{1}{T}\int_{x-T/2}^{x+T/2} f(u)\dif u$ ($T>0$), calcule el autovalor $H(s)$ asociado a $e^{sx}$:
+(a) sustituyendo directamente $f(x)=e^{sx}$;
+(b) integrando la respuesta al impulso $h(x)=\frac{1}{T}\rect(x/T)$ del Ejercicio~\ref{ej:tema05-58}.
+\end{ejercicio}
+\begin{solucion}
+(a) Para $s\neq 0$: $g(x)=\frac{1}{T}\left[\frac{e^{su}}{s}\right]_{x-T/2}^{x+T/2}=\frac{e^{sT/2}-e^{-sT/2}}{sT}\,e^{sx}$, luego $\boxed{H(s)=\frac{e^{sT/2}-e^{-sT/2}}{sT}}$ (y $H(0)=1$; en $s=j\xi$, $H(j\xi)=\sinc(\xi T/2)$).
+(b) $H(s)=\int_{-T/2}^{T/2}\frac{1}{T}e^{-su}\dif u = \frac{e^{sT/2}-e^{-sT/2}}{sT}$, idéntico.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Hsu, 2.17}
+\label{ej:tema05-72}
+Demuestre que si un SLI continuo estable tiene una respuesta impulsional $h(x)$ real y par, entonces $\cos(\xi x)$ y $\sin(\xi x)$ son autofunciones del sistema con el mismo autovalor real $H(j\xi)$.
+\end{ejercicio}
+\begin{solucion}
+Al ser $h$ real y par (e integrable), el autovalor de $e^{j\xi x}$ es
+\[
+  H(j\xi) = \int_{-\infty}^{\infty} h(u)(\cos\xi u - j\sin\xi u)\dif u = 2\int_0^{\infty} h(u)\cos(\xi u)\dif u \in \R,
+\]
+pues $h(u)\sin(\xi u)$ es impar y su integral se anula. Además $H(-j\xi)=H(j\xi)$ (par). Por linealidad y Euler:
+\[
+  T\{\cos\xi x\}=\frac12\big[H(j\xi)e^{j\xi x}+H(-j\xi)e^{-j\xi x}\big]=H(j\xi)\cos(\xi x),
+\]
+y análogamente $T\{\sin\xi x\}=\frac{1}{2j}[H(j\xi)e^{j\xi x}-H(-j\xi)e^{-j\xi x}]=H(j\xi)\sin(\xi x)$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T5, Ej. 19; Oppenheim 2.45}
+\label{ej:tema05-28}
+Sea $L$ un SLI continuo con respuesta al impulso $h(x)$ que produce la salida $g(x)$ ante la entrada $f(x)$.
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre que la respuesta de $L$ a $f'(x)$ es $g'(x)$ por tres vías distintas: (i) mediante linealidad, invarianza y el límite $f'(x)=\lim_{\Delta\to 0}\frac{f(x)-f(x-\Delta)}{\Delta}$; (ii) derivando la integral de convolución; (iii) como cascada de un derivador ($\delta'$) y $L$.
+  \item Demuestre que $g'(x)=(f\conv h')(x)$ y que
+  \[
+    g(x) = \left(\int_{-\infty}^{x} f(y)\dif y\right)\conv h'(x) = \int_{-\infty}^{x} (f'\conv h)(y)\dif y = f'(x)\conv\left(\int_{-\infty}^{x} h(y)\dif y\right).
+  \]
+  \item Un SLI responde con $g(x)=\sin(\xi_0 x)$ a la entrada $f(x)=e^{-5x}u(x)$. Use (a) para hallar $h(x)$.
+  \item Sea $s(x)=(u\conv h)(x)$ la respuesta al escalón de $L$. Deduzca desde (b) que $g(x)=\int_{-\infty}^{\infty} f'(y)\,s(x-y)\dif y$ y $f(x)=\int_{-\infty}^{\infty} f'(y)\,u(x-y)\dif y$.
+  \item Aplique (d) para calcular la salida de un SLI con respuesta al escalón $s(x)=(e^{-3x}-2e^{-2x}+1)u(x)$ ante la entrada $f(x)=e^x u(x)$.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{(i) Linealidad e invarianza:} por invarianza, $L[f(x-\Delta)]=g(x-\Delta)$; por linealidad, $L\!\left[\frac{f(x)-f(x-\Delta)}{\Delta}\right]=\frac{g(x)-g(x-\Delta)}{\Delta}$. Tomando $\Delta\to 0$ (por continuidad del operador), $L[f'(x)]=g'(x)$.
+  \textbf{(ii) Derivando la convolución:} escribimos $g(x)=\int_{-\infty}^{\infty} f(x-y)h(y)\dif y$ y derivamos respecto a $x$ bajo el signo integral: $g'(x)=\int_{-\infty}^{\infty} f'(x-y)h(y)\dif y = (f'\conv h)(x)=L[f']$.
+  \textbf{(iii) Cascada con $\delta'$:} $f'=f\conv\delta'$, luego $L[f']=(f\conv\delta')\conv h = (f\conv h)\conv\delta' = g\conv\delta' = g'$ (asumiendo validez de la asociatividad y conmutatividad).
+  \item Por conmutatividad de la convolución, $g=h\conv f$, y aplicando (a) con los papeles intercambiados se obtiene $g'=h'\conv f = f\conv h'$. Para las tres identidades integrales usamos $f'=f\conv\delta'$, $\int_{-\infty}^{x} f(y)\dif y = f\conv u$ y la identidad $u\conv\delta'=u'=\delta$:
+  \begin{align*}
+    (f\conv u)\conv(h\conv\delta') &= f\conv h\conv(u\conv\delta') = f\conv h\conv\delta = g,\\
+    \int_{-\infty}^{x}(f'\conv h)(y)\dif y &= (f\conv\delta'\conv h)\conv u = f\conv h\conv(\delta'\conv u) = g,\\
+    (f\conv\delta')\conv(h\conv u) &= f\conv h\conv(\delta'\conv u) = g.
+  \end{align*}
+  \item Derivando la entrada en sentido distribucional: $f'(x)=-5e^{-5x}u(x)+\delta(x) \implies \delta(x)=f'(x)+5f(x)$. Por linealidad y el apartado (a),
+  \[
+    h(x) = L[\delta(x)] = L[f'(x)] + 5L[f(x)] = g'(x) + 5g(x) = \boxed{\xi_0\cos(\xi_0 x) + 5\sin(\xi_0 x)}.
+  \]
+  \item Como $s(x)=\int_{-\infty}^{x} h(y)\dif y = (h\conv u)(x)$, la última igualdad de (b) se escribe directamente $g(x)=(f'\conv s)(x)=\int_{-\infty}^{\infty} f'(y)\,s(x-y)\dif y$. Particularizando al sistema identidad ($h=\delta$, $s=u$, $g=f$) resulta $f(x)=\int_{-\infty}^{\infty} f'(y)\,u(x-y)\dif y$.
+  \item Derivamos $f(x)=e^x u(x)$: $f'(x)=e^x u(x)+\delta(x)$. Aplicando $g=f'\conv s$:
+  \[
+    g(x) = \big(e^x u(x)\big)\conv\big[(e^{-3x}-2e^{-2x}+1)u(x)\big] + s(x).
+  \]
+  Para $x\ge 0$, usamos el resultado del Ejercicio~\ref{ej:tema05-18}(a) con $\alpha=-1$ y $\beta\in\{3,2,0\}$:
+  \begin{align*}
+    e^x u(x)\conv e^{-3x}u(x) &= \frac{e^x-e^{-3x}}{4}\,u(x),\\
+    e^x u(x)\conv (-2e^{-2x}u(x)) &= -\frac{2}{3}(e^x-e^{-2x})\,u(x),\\
+    e^x u(x)\conv u(x) &= (e^x-1)\,u(x).
+  \end{align*}
+  Sumando los tres términos y añadiendo $s(x)=(e^{-3x}-2e^{-2x}+1)u(x)$, los términos constantes se cancelan ($-1+1=0$) y los coeficientes quedan $\frac14-\frac23+1=\frac{7}{12}$, $-\frac14+1=\frac34$ y $\frac23-2=-\frac43$:
+  \[
+    \boxed{g(x) = \left(\frac{7}{12}\,e^x + \frac34\,e^{-3x} - \frac43\,e^{-2x}\right)u(x)}.
+  \]
+\end{enumerate}
+\begin{nota}[errata tipográfica en la hoja del profesor]
+En el apartado~4 de este ejercicio en la hoja del curso aparece un símbolo de convolución dentro de la integral ($\int_{-\infty}^{\infty} f'(y)\conv s(x-y)\dif y$); dentro de la integral debe figurar el producto ordinario $f'(y)\,s(x-y)$.
+\end{nota}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Oppenheim 2.49(c)}
+\label{ej:tema05-29}
+En el Teorema~\ref{teo:prop-sli-vc}(4) demostramos que $\int_{-\infty}^{\infty}\abs{h(x)}\dif x<\infty$ es condición suficiente para la estabilidad BIBO de un SLI continuo. Demuestre ahora que también es \emph{necesaria}: si $\int_{-\infty}^{\infty}\abs{h(x)}\dif x=\infty$, construya explícitamente una entrada acotada $f(x)$ cuya salida $g(x)$ no está acotada.
+\end{ejercicio}
+\begin{solucion}
+Supongamos que $\int_{-\infty}^{\infty}\abs{h(u)}\dif u = \infty$. Definimos la señal de entrada
+\[
+  f(x) = \begin{cases}
+    \dfrac{h^*(-x)}{\abs{h(-x)}}, & \text{si } h(-x)\neq 0,\\[8pt]
+    0, & \text{si } h(-x)=0.
+  \end{cases}
+\]
+En todo punto $x\in\R$ donde $h(-x)\neq 0$ se cumple $\abs{f(x)}=\frac{\abs{h^*(-x)}}{\abs{h(-x)}}=1$, y donde $h(-x)=0$ vale $0$; por tanto $\abs{f(x)}\le 1$ para todo $x\in\R$ (entrada acotada con $A=1$). Evaluando la salida en el origen $x=0$:
+\begin{align*}
+  g(0) &= \int_{-\infty}^{\infty} f(-u)\,h(u)\dif u
+  = \int_{\{u:\,h(u)\neq 0\}} \frac{h^*(u)}{\abs{h(u)}}\,h(u)\dif u \\
+  &= \int_{\{u:\,h(u)\neq 0\}} \frac{\abs{h(u)}^2}{\abs{h(u)}}\dif u
+  = \int_{-\infty}^{\infty} \abs{h(u)}\dif u = +\infty .
+\end{align*}
+(Para señales $h$ reales, $f(x)=\sgn(h(-x))$.) Al existir una entrada acotada cuya salida diverge en $x=0$, el sistema no es estable BIBO. Por contraposición, todo SLI estable BIBO satisface necesariamente $\boxed{\int_{-\infty}^{\infty}\abs{h(x)}\dif x < \infty}$.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T5, Ej. 23; Oppenheim 2.64}
+\label{ej:tema05-30}
+Los ecos periódicos en un auditorio pueden modelarse como un SLI con respuesta al impulso $h(x)=\sum_{k=0}^{\infty} a_k\,\delta(x-kX)$ ($X>0$, $a_0\neq 0$).
+\begin{enumerate}[label=(\alph*)]
+  \item Suponiendo un sistema inverso de la misma forma $h^{-1}(x)=\sum_{m=0}^{\infty} b_m\,\delta(x-mX)$ tal que $h\conv h^{-1}=\delta$, obtenga el sistema de ecuaciones para los coeficientes $b_m$ y resuelva $b_0$, $b_1$ y $b_2$ en función de $a_k$.
+  \item Si $a_0=1$, $a_1=1/2$ y $a_k=0$ para $k\ge 2$, escriba la salida $g(x)$ y la respuesta al impulso inversa $h^{-1}(x)$.
+  \item Considere ahora el modelo realimentado de ecos de la figura, con retardo $X$ y ganancia $\alpha>0$ (y reposo inicial: $g(x)=0$ para $x<0$ si $f(x)=0$ para $x<0$):
+  (i) halle $h(x)$; (ii) demuestre que es estable si $0<\alpha<1$ e inestable si $\alpha>1$; (iii) obtenga $h^{-1}(x)$ y dibuje su diagrama de bloques con sumadores, multiplicadores y retardos de $X$.
+\end{enumerate}
+\begin{center}
+\begin{tikzpicture}[>=Latex, thick, blk/.style={draw=cdef, fill=cdef!5, minimum width=1.6cm, minimum height=0.75cm, font=\scriptsize, align=center}]
+  \node (in) {$f(x)$};
+  \node[circle, draw, inner sep=1.5pt, right=0.8cm of in] (sum) {$+$};
+  \node[right=3.8cm of sum] (out) {$g(x)$};
+  \node[blk, below=0.85cm of sum, xshift=1.1cm] (gain) {Ganancia $\alpha$};
+  \node[blk, right=0.55cm of gain] (del) {Retardo $X$};
+  \draw[->] (in) -- (sum);
+  \draw[->] (sum) -- (out);
+  \coordinate (tap) at ($(sum)!0.75!(out)$);
+  \fill (tap) circle (1.5pt);
+  \draw[->] (tap) |- (del.east);
+  \draw[->] (del.west) -- (gain.east);
+  \draw[->] (gain.west) -| (sum.south);
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Convolucionando los dos trenes de impulsos y agrupando por el índice $n=k+m$:
+  \[
+    (h\conv h^{-1})(x) = \sum_{k=0}^{\infty}\sum_{m=0}^{\infty} a_k b_m\,\delta\big(x-(k+m)X\big)
+    = \sum_{n=0}^{\infty}\left(\sum_{k=0}^{n} a_k b_{n-k}\right)\delta(x-nX).
+  \]
+  Igualando coeficiente a coeficiente con $\delta(x)$:
+  \[
+    a_0 b_0 = 1, \qquad \sum_{k=0}^{n} a_k b_{n-k} = 0 \quad (n\ge 1).
+  \]
+  Resolviendo los tres primeros ($n=0,1,2$):
+  \begin{gather*}
+    \boxed{b_0 = \frac{1}{a_0}}, \qquad
+    a_0 b_1 + a_1 b_0 = 0 \implies \boxed{b_1 = -\frac{a_1}{a_0^2}}, \\[4pt]
+    a_0 b_2 + a_1 b_1 + a_2 b_0 = 0 \implies \boxed{b_2 = \frac{a_1^2 - a_0 a_2}{a_0^3}}.
+  \end{gather*}
+  \item Con $a_0=1$, $a_1=\frac12$ y $a_k=0$ ($k\ge 2$), el eco es único: $\boxed{g(x)=f(x)+\frac12 f(x-X)}$. La recurrencia queda $b_0=1$ y $b_n=-\frac12 b_{n-1}$, luego $b_n=(-\frac12)^n$ y $h^{-1}(x)=\sum_{n=0}^{\infty}(-\frac12)^n\delta(x-nX)$ (un eco único necesita infinitos ecos alternos decrecientes para cancelarse).
+  \item Del diagrama realimentado se lee $g(x)=f(x)+\alpha g(x-X)$.
+  \begin{enumerate}[label=(\roman*)]
+    \item Para $f(x)=\delta(x)$ con reposo inicial ($h(x)=0$ para $x<0$), sustituyendo recursivamente $h(x)=\delta(x)+\alpha h(x-X)$ se obtiene
+    \[
+      \boxed{h(x) = \sum_{k=0}^{\infty} \alpha^k\,\delta(x-kX)}.
+    \]
+    \item La integral de $\abs{h}$ es la serie geométrica $\int_{-\infty}^{\infty}\abs{h(x)}\dif x = \sum_{k=0}^{\infty} \alpha^k$: si $0<\alpha<1$, converge a $\frac{1}{1-\alpha}<\infty$ (\textbf{estable BIBO}); si $\alpha>1$, el término general diverge y la suma es $+\infty$ (\textbf{inestable}).
+    \item Despejando directamente la entrada en $g(x)=f(x)+\alpha g(x-X)$ resulta $f(x)=g(x)-\alpha g(x-X)$, es decir,
+    \[
+      \boxed{h^{-1}(x) = \delta(x) - \alpha\,\delta(x-X)}.
+    \]
+    (Comprobación: $\sum_{k=0}^{\infty}\alpha^k\delta(x-kX) - \sum_{k=0}^{\infty}\alpha^{k+1}\delta(x-(k+1)X) = \delta(x)$.) Sorprendentemente, infinitos ecos geométricos se cancelan con \emph{un solo} retardo sin realimentación:
+    \begin{center}
+    \begin{tikzpicture}[>=Latex, thick, blk/.style={draw=cprop, fill=cprop!6, minimum width=1.6cm, minimum height=0.72cm, font=\scriptsize, align=center}]
+      \node (in) {$g(x)$};
+      \coordinate[right=0.9cm of in] (tap);
+      \node[circle, draw, inner sep=1.5pt, right=3.8cm of tap] (sum) {$+$};
+      \node[right=0.8cm of sum] (out) {$f(x)$};
+      \node[blk, below=0.8cm of tap, xshift=1.1cm] (del) {Retardo $X$};
+      \node[blk, right=0.55cm of del] (gain) {Ganancia $-\alpha$};
+      \draw (in) -- (tap); \fill (tap) circle (1.5pt);
+      \draw[->] (tap) -- (sum);
+      \draw[->] (sum) -- (out);
+      \draw[->] (tap) |- (del.west);
+      \draw[->] (del.east) -- (gain.west);
+      \draw[->] (gain.east) -| (sum.south);
+    \end{tikzpicture}
+    \end{center}
+  \end{enumerate}
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T5, Ej. 24; Oppenheim 2.67}
+\label{ej:tema05-31}
+Recuerde la autocorrelación $R_f(x)=\int_{-\infty}^{\infty} f(x+x')f^*(x')\dif x'$ (Tema~\ref{cap:tema03}).
+\begin{enumerate}[label=(\alph*)]
+  \item Calcule la autocorrelación de las dos señales reales mostradas abajo: la rampa $f_1(x)=\frac{x}{2}$ en $[0,2]$ y la secuencia binaria $f_2(x)$ en $[0,7]$ de valores $+1,+1,+1,-1,-1,+1,-1$ en intervalos unitarios (código de Barker de longitud $7$).
+  \item Sea $f(x)$ de duración finita soportada en $[0,X_0]$. Halle la respuesta al impulso $h(x)$ de un SLI causal cuya salida ante la entrada $f(x)$ sea $R_f(x-X_0)$ (\emph{filtro adaptado} a $f$).
+  \item Para un SLI con respuesta al impulso $h(x)$ soportada en $[0,X_0]$ y energía fija $\int_0^{X_0}\abs{h(x)}^2\dif x = M>0$, demuestre mediante la desigualdad de Cauchy--Schwarz que la salida $g(X_0)=(f\conv h)(X_0)$ es máxima cuando $h(x)$ es un múltiplo escalar positivo del filtro adaptado de (b).
+  \item En transmisión binaria sobre $[0,4]$, el bit~$0$ se envía con $p_1(x)=+1$ en $[0,2]$, $-1$ en $[2,4]$ y el bit~$1$ con $p_2(x)=+1$ en $[0,3]$, $-1$ en $[3,4]$. Sean $L_1$ y $L_2$ los filtros adaptados a $p_1$ y $p_2$. Calcule las cuatro salidas en $x=4$ ($L_i[p_k](4)$) y proponga cómo modificar $p_1$ (conservando amplitud $\pm 1$ en $[0,4]$) para que las salidas cruzadas $L_1[p_2](4)$ y $L_2[p_1](4)$ sean nulas.
+\end{enumerate}
+\begin{center}
+\pgfplotsset{m67/.style={senal, width=4.8cm, height=2.6cm, tick label style={font=\tiny}, title style={font=\scriptsize, yshift=-3pt}}}
+\begin{tikzpicture}
+\begin{axis}[m67, xmin=-0.5, xmax=3.0, ymin=-0.2, ymax=1.35, xtick={2}, ytick={1}, title={$f_1(x)$}]
+  \addplot[cdef, thick] coordinates {(-0.4,0)(0,0)(2,1)(2,0)(2.8,0)};
+\end{axis}
+\end{tikzpicture}\hspace{0.7cm}
+\begin{tikzpicture}
+\begin{axis}[m67, width=6.2cm, xmin=-0.6, xmax=7.8, ymin=-1.35, ymax=1.35, xtick={1,2,3,4,5,6,7}, ytick={-1,1}, title={$f_2(x)$ (Barker-7)}]
+  \addplot[cdef, thick] coordinates {(-0.5,0)(0,0)(0,1)(3,1)(3,-1)(5,-1)(5,1)(6,1)(6,-1)(7,-1)(7,0)(7.6,0)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Como ambas señales son reales, su autocorrelación es par ($R_f(-x)=R_f(x)$); basta calcularla para $x\ge 0$:
+  \begin{itemize}
+    \item \emph{Para $f_1$:} soporte de $R_{f_1}$ en $[-2,2]$. Si $0\le x\le 2$, el integrando vive en $0\le x'\le 2-x$:
+    \[
+      R_{f_1}(x) = \int_{0}^{2-x} \frac{x+x'}{2}\,\frac{x'}{2}\dif x'
+      = \frac14\left[\frac{x(x')^2}{2}+\frac{(x')^3}{3}\right]_{0}^{2-x}
+      = \frac{(2-x)^2(x+4)}{24}.
+    \]
+    Por paridad, $\boxed{R_{f_1}(x)=\dfrac{(2-\abs{x})^2(4+\abs{x})}{24}}$ para $\abs{x}\le 2$ (y $0$ fuera), con pico $R_{f_1}(0)=\frac23=E[f_1]$.
+    \item \emph{Para $f_2$ (Barker-7):} al ser constante a trozos sobre intervalos de longitud $1$, $R_{f_2}(x)$ es continua y lineal en cada tramo $[k,k+1]$ ($k\in\Z$), por lo que queda determinada por sus valores enteros $R_{f_2}(k)=\sum_{n=0}^{6-k} c_{n+k}c_n$ con $c=(1,1,1,-1,-1,1,-1)$:
+    \[
+      \boxed{\begin{aligned}
+        R_{f_2}(0)&=7, & R_{f_2}(\pm 1)&=0, & R_{f_2}(\pm 2)&=-1, & R_{f_2}(\pm 3)&=0,\\
+        R_{f_2}(\pm 4)&=-1, & R_{f_2}(\pm 5)&=0, & R_{f_2}(\pm 6)&=-1,
+      \end{aligned}}
+    \]
+    y $R_{f_2}(x)=0$ para $\abs{x}\ge 7$. (Esta razón $7:1$ entre pico central y lóbulos laterales hace del código de Barker un pulso muy usado en radar y comunicaciones.)
+  \end{itemize}
+  \item Con el cambio $u=x-X_0+x'$ ($x'=u-x+X_0$),
+  \[
+    R_f(x-X_0) = \int_{-\infty}^{\infty} f(x-X_0+x')f^*(x')\dif x'
+    = \int_{-\infty}^{\infty} f(u)\,f^*\big(X_0-(x-u)\big)\dif u = (f\conv h)(x),
+  \]
+  donde $\boxed{h(x) = f^*(X_0-x)}$. Como $f$ vive en $[0,X_0]$, también $h$ vive en $[0,X_0]$, luego el sistema es \textbf{causal}.
+  \item Evaluamos $g(X_0)=\int_{0}^{X_0} f(y)\,h(X_0-y)\dif y$ y aplicamos Cauchy--Schwarz (con $\tilde h(y)=h(X_0-y)$):
+  \begin{align*}
+    \abs{g(X_0)}^2 &= \abs{\int_{0}^{X_0} f(y)\,h(X_0-y)\dif y}^2 \\
+    &\le \left(\int_{0}^{X_0}\abs{f(y)}^2\dif y\right)\left(\int_{0}^{X_0}\abs{h(X_0-y)}^2\dif y\right)
+    = E[f]\cdot M,
+  \end{align*}
+  pues el cambio $u=X_0-y$ conserva la energía $\int_0^{X_0}\abs{h(X_0-y)}^2\dif y = \int_0^{X_0}\abs{h(u)}^2\dif u = M$. La igualdad (y el máximo real positivo $\sqrt{M\,E[f]}$) se alcanza si y solo si los factores son proporcionales: $h(X_0-y)=c\,f^*(y)$ con $c>0$, es decir,
+  \[
+    \boxed{h(x) = c\,f^*(X_0-x), \qquad c = \sqrt{\frac{M}{E[f]}}}.
+  \]
+  \item Con $X_0=4$, las respuestas al impulso adaptadas son $h_1(x)=p_1(4-x)$ ($-1$ en $[0,2]$, $+1$ en $[2,4]$) y $h_2(x)=p_2(4-x)$ ($-1$ en $[0,1]$, $+1$ en $[1,4]$). En $x=4$, la salida de $L_i$ ante $p_k$ es simplemente el producto escalar $\int_0^4 p_k(y)p_i(y)\dif y$:
+  \[
+    \boxed{\begin{aligned}
+      L_1[p_1](4) &= 4, \qquad L_2[p_2](4) = 4, \\
+      L_1[p_2](4) &= L_2[p_1](4) = \int_0^2 1\dif y + \int_2^3(-1)\dif y + \int_3^4 1\dif y = 2.
+    \end{aligned}}
+  \]
+  La interferencia cruzada vale la mitad del pico útil. Para anularla basta exigir ortogonalidad $\int_0^4 \tilde p_1(y)p_2(y)\dif y = 0$: por ejemplo, desplazando la transición de $p_1$ de $x=2$ a $x=1$,
+  \[
+    \boxed{\tilde p_1(x) = \begin{cases}+1, & 0<x<1,\\ -1, & 1<x<4,\end{cases}}
+  \]
+  que mantiene energía $4$ y cumple $\int_0^4 \tilde p_1 p_2 = 1\cdot(+1) + 2\cdot(-1) + 1\cdot(+1) = 0$.
+\end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Hoja T5, Ej. 25; Oppenheim 2.68}
+\label{ej:tema05-32}
+En un sistema de radar se emite un pulso $p(x)$ de energía finita $E[p]>0$ y regresa del blanco un eco retardado y atenuado $f(x)=\alpha\,p(x-x_0)$ ($\alpha>0$).
+\begin{enumerate}[label=(\alph*)]
+  \item Demuestre mediante la desigualdad de Cauchy--Schwarz que la autocorrelación $R_p(x)$ alcanza su máximo global en el origen: $R_p(0)=\max_{x\in\R}\abs{R_p(x)}$.
+  \item Deduzca que la correlación cruzada $R_{fp}(x)$ alcanza su máximo exactamente en $x=x_0$, permitiendo medir la distancia al blanco a partir del instante del pico.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Aplicamos Cauchy--Schwarz a $R_p(x)=\int_{-\infty}^{\infty} p(x+x')p^*(x')\dif x'$:
+  \[
+    \abs{R_p(x)}^2 \le \left(\int_{-\infty}^{\infty}\abs{p(x+x')}^2\dif x'\right)\left(\int_{-\infty}^{\infty}\abs{p(x')}^2\dif x'\right) = E[p]\cdot E[p] = \big(R_p(0)\big)^2,
+  \]
+  donde la primera integral es invariante por traslación ($u=x+x'$). Como $R_p(0)=E[p]\ge 0$, al extraer la raíz cuadrada resulta $\abs{R_p(x)}\le R_p(0)$ para todo $x\in\R$; y dado que $R_p(0)$ se alcanza en $x=0$, queda probado $\boxed{R_p(0)=\max_{x\in\R}\abs{R_p(x)}}$.
+  \item Sustituyendo $f(x)=\alpha\,p(x-x_0)$ en la definición de correlación cruzada:
+  \[
+    R_{fp}(x) = \int_{-\infty}^{\infty} \alpha\,p(x-x_0+x')\,p^*(x')\dif x' = \alpha\,R_p(x-x_0).
+  \]
+  Como $\alpha>0$, el máximo de $R_{fp}(x)$ se alcanza exactamente donde $R_p(x-x_0)$ es máxima, esto es, en $x-x_0=0 \iff \boxed{x=x_0}$, con valor máximo $\alpha E[p]$. En la práctica basta pasar el eco recibido por el filtro adaptado $h(x)=p^*(X_0-x)$ del Ejercicio~\ref{ej:tema05-31} y localizar el pico en $X_0+x_0$.
+\end{enumerate}
+\end{solucion}
+
+\subsection*{Bloque IV. Sistemas SLI de variable discreta (puente al Tema 8)}
+
+\begin{ejercicio}[Básico]{Original (Sección~\ref{sec:tema05-sistemas-vd})}
+\label{ej:tema05-11}
+Considere tres sistemas discretos:
+\[
+  L_1:\ y(n)=x(n)-\tfrac12 x(n-1), \qquad
+  L_2:\ y(n)=(n+1)\,x(n), \qquad
+  L_3:\ y(n)=\sum_{m=-\infty}^{n} \left(\frac13\right)^{n-m} x(m).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Para cada sistema, halle $h(n)$ o $h(n;m)$ según sea SLI o solo lineal.
+  \item Clasifique memoria, causalidad y estabilidad BIBO de los que sean SLI.
+  \item Compruebe que $h_1(n)=\left(\frac12\right)^n u(n)$ satisface $(h_{L_1}\conv h_1)(n)=\delta(n)$, es decir, $L_1$ y el sistema de respuesta $h_1$ son inversos mutuos.
+\end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+\begin{enumerate}[label=(\alph*)]
+  \item Evaluamos sobre $\delta(n-m)$:
+  \begin{itemize}
+    \item $L_1$: $h_{L_1}(n;m)=\delta(n-m)-\frac12\delta(n-1-m)$, solo depende de $n-m$ $\Rightarrow$ \textbf{SLI} con $\boxed{h_{L_1}(n)=\delta(n)-\frac12\delta(n-1)}$.
+    \item $L_2$: $h_{L_2}(n;m)=(n+1)\delta(n-m)=(m+1)\delta(n-m)$, depende de $m$ $\Rightarrow$ \textbf{lineal no invariante}.
+    \item $L_3$: $h_{L_3}(n;m)=\sum_{k=-\infty}^{n}(\frac13)^{n-k}\delta(k-m)=(\frac13)^{n-m}u(n-m)$ $\Rightarrow$ \textbf{SLI} con $\boxed{h_{L_3}(n)=(\frac13)^n u(n)}$.
+  \end{itemize}
+  \item Aplicando el Teorema~\ref{teo:prop-sli-vd}:
+  \begin{itemize}
+    \item $L_1$: con memoria ($h_{L_1}(1)\neq 0$), \textbf{causal} ($h_{L_1}(n)=0$ para $n<0$) y \textbf{estable BIBO} ($\sum\abs{h_{L_1}}=1+\frac12=\frac32<\infty$).
+    \item $L_3$: con memoria, \textbf{causal} y \textbf{estable BIBO}, pues $\sum_{n=0}^{\infty}(\frac13)^n = \frac{1}{1-1/3}=\frac32<\infty$.
+  \end{itemize}
+  \item Calculamos la convolución discreta:
+  \[
+    (h_{L_1}\conv h_1)(n) = h_1(n)-\frac12 h_1(n-1) = \left(\frac12\right)^n u(n) - \left(\frac12\right)^n u(n-1) = \left(\frac12\right)^n \delta(n) = \boxed{\delta(n)}.
+  \]
+\end{enumerate}
+\end{solucion}

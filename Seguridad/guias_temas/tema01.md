@@ -1,0 +1,14 @@
+# Guía del Capítulo 1 — Fundamentos de Seguridad, SGSI, Estándares ISO 27000 y Políticas
+
+## 1. Fuentes
+* `apuntes/Tema1-1.pdf` (19 págs.): Introducción a la Seguridad Informática, CIA, amenazas, SGSI, servicios, mecanismos, defensa en profundidad, PDCA y niveles de madurez (1 a 4).
+* `apuntes/Tema1-2.pdf` (8 págs.): Normas y estándares, concepto de *sistema* como proceso auditable/certificable, *Information Security Governance*, comparativa ISO/IEC 27000 vs. COBIT (ISACA/ITGI) vs. ITIL (itSMF), enfoque de procesos PDCA de ISO 27001.
+* `apuntes/Tema1-3.pdf` (12 págs.): Políticas vs. mecanismos (*enforce*), tipos de políticas (confidencialidad, integridad, militar/gubernamental vs. comercial), jerarquía ISO 27003:2017 Anexo A, diferenciación crítica Política vs. Norma vs. Directriz vs. Procedimiento, las 8 cláusulas de una política en ISO 27003, ciclo de aplicación en 5 pasos y viabilidad/balance coste-beneficio.
+
+## 2. Orden de Secciones en `src/tema01.tex`
+1. **Seguridad de la Información y la Tríada CIA** (concepto operativo, marco legal/trazabilidad, Confidencialidad + *Need to Know* + ocultación de existencia, Integridad de datos y de origen + prevención vs. detección, Disponibilidad + DoS vs. picos legítimos, y las 4 clases de amenazas: *disclosure*, *deception*, *disruption*, *usurpation*).
+2. **Sistemas de Gestión de la Seguridad de la Información (SGSI)** (los 5 objetivos, los 4 pilares humano/organizativo/técnico/legislativo, catálogo completo de los 13 servicios del SGSI y sus tensiones —como Anonimato vs. Auditoría—, mecanismos técnicos, Defensa en Profundidad en 5 anillos, implantación PDCA y los 4 niveles de madurez).
+3. **Gobierno y Estándares Internacionales (ISO/IEC 27000, COBIT e ITIL)** (*Sistema* como proceso sistemático auditable/certificable y no como HW/SW; Gobernanza corporativa de la SI por encima del SGSI; contraste entre ISO/IEC 27000, COBIT e ITIL; ciclo PDCA de procesos en ISO/IEC 27001 desde requisitos de partes interesadas hasta seguridad gestionada).
+4. **Políticas de Seguridad y Jerarquía Normativa (ISO/IEC 27003)** (Política como «qué está permitido» vs. Mecanismo tecnológico o procedimental como *enforcement*; formulación axiomática de estados vs. lenguaje natural; políticas militares/gubernamentales orientadas a Confidencialidad vs. políticas comerciales orientadas a Integridad; árbol de políticas ISO 27003; diferencia exacta entre Ley/Reglamento, Política, Norma/Estándar, Directriz/Guía y Procedimiento; las 8 secciones de una política según ISO 27003:2017 Anexo A; aplicación en 5 pasos y balance económico/social de viabilidad).
+5. **Síntesis Global y Errores Frecuentes.**
+6. **Evaluación Práctica:** 25 preguntas tipo test (`preguntatest` + `soluciontest`), 4 preguntas de desarrollo (`preguntadesarrollo` + `\guionrespuesta` + `respuestadesarrollo`) y 3 casos prácticos reales (`casoreal` + `resolucioncaso`).

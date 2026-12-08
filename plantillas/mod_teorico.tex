@@ -1,0 +1,35 @@
+% =====================================================================
+% plantillas/mod_teorico.tex — Módulo para Asignaturas Teóricas
+% Incluye: Conceptos clave, síntesis de fijación, comparativas y citas
+% =====================================================================
+
+% Concepto o Principio Fundamental (equivalente en importancia al Teorema en STEM)
+\newtcbtheorem[use counter from=definicion, crefname={concepto clave}{conceptos clave}]{conceptoclave}{\textls{CONCEPTO CLAVE}}{base, tarjetaclave}{conc}
+
+% Cuadro de Síntesis / Resumen de Fijación rápida al final de un bloque
+\NewDocumentEnvironment{sintesis}{O{Ideas esenciales para recordar}}{%
+  \begin{tcolorbox}[base, tarjeta=cteal, colback=cteal!3, colbacktitle=cteal!3,
+    title={\textls{SÍNTESIS}\quad\mdseries #1}]%
+}{%
+  \end{tcolorbox}%
+}
+
+% Cita doctrinal, legal, histórica o de autor de referencia
+\NewDocumentEnvironment{citaautor}{m}{%
+  \begin{tcolorbox}[base, blanker, borderline west={2pt}{0pt}{cazul!70},
+    left=12pt, right=8pt, top=3pt, bottom=3pt, fontupper=\itshape\color{tinta!90}]%
+}{%
+  \par\smallskip\hfill{\normalfont\footnotesize\bfseries\color{gris}--- #1}%
+  \end{tcolorbox}%
+}
+
+% Estilos TikZ listos para mapas conceptuales y diagramas de bloques teóricos
+\tikzset{
+  nodoconcepto/.style={rectangle, rounded corners=4pt, draw=cazul!60, fill=cazul!5,
+    line width=0.7pt, inner xsep=8pt, inner ysep=6pt, align=center, font=\small\bfseries, text=tinta},
+  nodoclave/.style={rectangle, rounded corners=4pt, draw=crosa!80, fill=crosa!6,
+    line width=1pt, inner xsep=9pt, inner ysep=6pt, align=center, font=\small\bfseries, text=tinta},
+  nododetalle/.style={rectangle, rounded corners=3pt, draw=gris!45, fill=white,
+    line width=0.5pt, inner xsep=7pt, inner ysep=5pt, align=left, font=\footnotesize, text=tinta},
+  flechaconcepto/.style={-Latex, line width=0.8pt, color=cazul!75}
+}

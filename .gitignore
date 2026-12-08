@@ -1,0 +1,28 @@
+# Entorno Python compartido
+.venv/
+__pycache__/
+*.pyc
+
+# Materiales fuente con derechos de autor (solo lectura, no se publican)
+*/libros/
+*/bibliografia/
+*/profesor/
+*/apuntes/
+*/Examenes/
+*/examenes/
+
+# Salidas de compilación y recortes de fuentes (se conservan solo los PDF finales)
+*/build/*
+!*/build/*.pdf
+*/build/main.pdf
+*/estilos/build/
+
+# Auxiliares LaTeX sueltos
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
+.venv/
