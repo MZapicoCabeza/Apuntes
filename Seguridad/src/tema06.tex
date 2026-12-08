@@ -1,0 +1,963 @@
+% =====================================================================
+% Seguridad/src/tema06.tex — Capítulo 6
+% Certificados Digitales X.509 y Esquemas de Firma Digital (DSA y RSA-PSS)
+% Fuentes: apuntes/Tema2-4.pdf (20 págs.) y Tema2-5.pdf (23 págs.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Certificados Digitales X.509 y Esquemas de Firma Digital}
+\label{cap:tema06}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Comprender por qué la firma digital requiere una \textbf{Autoridad de Certificación (AC)} y dominar la anatomía de los \textbf{certificados X.509} (v1, v2, v3), sus clasificaciones, su ciclo de vida (expiración, \textbf{revocación} irreversible, \textbf{suspensión} reversible y listas \textbf{CRL}).
+  \item Distinguir con precisión la sintaxis formal \textbf{ASN.1} (RFC~5280), las reglas de codificación \textbf{BER, CER, DER y Base64/PEM}, los contenedores \textbf{PKCS\#7/CMS} y \textbf{PKCS\#12} y qué extensiones de fichero contienen o no clave privada.
+  \item Dominar la teoría de la \textbf{firma digital} (los 6 problemas de autenticación, los 5 requisitos y la clasificación con anexo/recuperación y determinista/probabilista) y ejecutar paso a paso el protocolo \textbf{DSA} (estándar \textbf{DSS}, FIPS~186), comprendiendo la vulnerabilidad catastrófica de reutilizar el efímero $K$.
+  \item Comparar y calcular los dos esquemas de firma basados en RSA de PKCS\#1 v2.2 (RFC~8017): \textbf{RSASSA-PKCS1-v1.5} (determinista) y \textbf{RSASSA-PSS} (probabilista, con \emph{salt} y función \textbf{MGF1}).
+\end{itemize}
+
+% =====================================================================
+\section{Certificados Digitales X.509 e Infraestructura de Clave Pública}
+\label{sec:t06-x509}
+
+\subsection{El problema de la confianza en la clave pública y la Autoridad de Certificación}
+
+Para que una firma digital emitida por Alicia ($A$) resulte útil ante Benito ($B$) deben satisfacerse dos condiciones indispensables: (1) la clave privada $K_{\text{priv},A}$ no ha sido comprometida (solo la conoce $A$) y (2) $B$ tiene garantía fehaciente de que la clave pública $K_{\text{pub},A}$ que posee pertenece realmente a $A$ y no a un impostor. Para resolver esta segunda condición interviene una tercera parte en la que confían tanto $A$ como $B$: la \textbf{Autoridad de Certificación (AC)}, encargada de emitir, firmar y gestionar \textbf{certificados digitales} que vinculan criptográficamente una \emph{clave pública} con una \emph{identidad}.
+
+\begin{definicion}{Certificado Digital X.509 (Usuario frente a Raíz)}{certificado-x509}
+  Un \textbf{certificado digital X.509} es un documento electrónico firmado por una AC que certifica la asociación $\langle \text{Identidad del titular},\; \text{Clave pública} \rangle$ durante un intervalo temporal delimitado. Sus campos canónicos son:
+  \begin{itemize}
+    \item \emph{Versión 1:} Versión (\texttt{v1(0)}), Número de serie, Algoritmo de firma, Emisor (\texttt{Issuer}), Período de validez (\texttt{Not Before} / \texttt{Not After}), Usuario/Titular (\texttt{Subject}), Información de clave pública (\texttt{SubjectPublicKeyInfo}: algoritmo + clave) y Firma digital de la AC.
+    \item \emph{Añadidos en Versión 2 (\texttt{v2(1)}):} Identificador único de emisor (\texttt{issuerUniqueID}) y de usuario (\texttt{subjectUniqueID}), ambos opcionales.
+    \item \emph{Añadidos en Versión 3 (\texttt{v3(2)}):} Campo opcional de \textbf{Extensiones} (p.~ej., \texttt{Basic Constraints: CA:TRUE}).
+  \end{itemize}
+  \textbf{Certificado de Usuario vs.\ Certificado Raíz:} En un certificado de usuario el \texttt{Issuer} (AC) difiere del \texttt{Subject} (titular) y la validez es acotada (p.~ej., 1--3 años). En un \textbf{certificado raíz} de una AC, \texttt{Issuer} y \texttt{Subject} son idénticos (está \emph{autofirmado}), porta la extensión crítica \texttt{CA:TRUE} y suele poseer un plazo de validez muy largo (décadas).
+\end{definicion}
+
+\subsection{Clasificaciones y ciclo de vida (revocación, suspensión y CRL)}
+
+Los certificados admiten clasificaciones diversas:
+\begin{itemize}
+  \item \textbf{Por nivel de verificación de identidad (Clases 1 a 4):} \emph{Clase~1} (solo nombre y correo electrónico); \emph{Clase~2} (añade DNI/permiso con fotografía, n.\textsuperscript{o} Seguridad Social y fecha de nacimiento); \emph{Clase~3} (añade verificación de solvencia/crédito mediante agencias tipo Equifax); \emph{Clase~4} (añade comprobación del cargo o puesto dentro de la organización).
+  \item \textbf{Por finalidad:} \emph{SSL/TLS cliente} (identifica persona física ante servidor), \emph{SSL/TLS servidor} (identifica servidor web ante cliente), \emph{S/MIME} (correo firmado/cifrado), \emph{firma de código/programas} y \emph{certificados de AC} (para construir confianza). En España destacan la \textbf{FNMT--CERES} (Persona física, Representante, Administración Pública y Componente/SSL), el \textbf{Ministerio del Interior} (DNIe), \textbf{ANCERT} (notariado) y el \textbf{Banco de España}.
+\end{itemize}
+
+Cuando $A$ envía a $B$ un mensaje firmado junto con su certificado $C_A$, $B$ obtiene la clave pública de la AC de confianza, verifica la firma de la AC sobre $C_A$, comprueba que el certificado esté dentro de su ventana de validez y verifica que no figure revocado. Durante su ciclo de vida, un certificado atraviesa los estados de \emph{emisión}, \emph{período de validez} y \emph{expiración}; además, antes de expirar puede sufrir:
+\begin{itemize}
+  \item \textbf{Revocación (irreversible):} Se invalida definitivamente antes de la fecha de caducidad por \textbf{compromiso de la clave privada} o por \textbf{cambios en los datos asociados al titular}. Las ACs publican referencias a todos los certificados revocados en \textbf{Listas de Revocación de Certificados (CRL, \emph{Certificate Revocation List})}.
+  \item \textbf{Suspensión (reversible):} Constituye una revocación temporal con idéntico efecto inmediato mientras dura la duda o incidencia, pero que puede levantarse posteriormente.
+\end{itemize}
+
+% =====================================================================
+\section{ASN.1, Codificaciones (BER/CER/DER/PEM) y Contenedores PKCS}
+\label{sec:t06-asn1}
+
+Formalmente, los certificados X.509 (RFC~5280) se especifican en \textbf{ASN.1 (\emph{Abstract Syntax Notation One}, ITU-T X.680--X.683)}. ASN.1 \textbf{NO es un lenguaje de programación} (carece de operadores de cálculo), sino una notación estructural independiente del lenguaje y hardware basada en tipos primitivos (\texttt{INTEGER}, \texttt{BOOLEAN}, \texttt{BIT STRING}, \texttt{OCTET STRING}, \texttt{OBJECT IDENTIFIER}) y construidos (\texttt{SEQUENCE}, \texttt{SEQUENCE OF}, \texttt{SET}, \texttt{CHOICE}). En X.509, la estructura \texttt{Certificate} agrupa \texttt{tbsCertificate} (\emph{To-Be-Signed}), \texttt{signatureAlgorithm} y \texttt{signatureValue}.
+
+Para transmitir o almacenar en disco una estructura ASN.1 se aplican reglas de codificación binaria (ITU-T X.690) o textual:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{2.6cm} X}
+  \toprule
+  Codificación & Características, formato TLV y criterio de uso \\
+  \midrule
+  BER (\emph{Basic Encoding Rules}) & Formato binario auto-descriptivo \textbf{TLV} (\emph{Type-Length-Value}, más \emph{End-of-Contents} en modo indefinido). Admite longitudes \emph{definite} e \emph{indefinite} y \textbf{múltiples representaciones válidas para un mismo dato} (p.~ej., un \texttt{BOOLEAN true} es cualquier byte $\neq 0$: 255 formas posibles). Usado en PKCS\#7/CMS. \\
+  \addlinespace[3pt]
+  CER (\emph{Canonical Encoding Rules}) & Subconjunto estricto de BER con \textbf{una única representación canónica}. Usa forma \emph{indefinite} en casos especificados; requiere menos metadatos en valores muy grandes y resulta idóneo para \textbf{transmitir en flujo} antes de conocer todo el dato. \\
+  \addlinespace[3pt]
+  DER (\emph{Distinguished Encoding Rules}) & Subconjunto estricto de BER con \textbf{una única representación} (vital para firmar digitalmente sin ambigüedad). Usa siempre forma \textbf{definite} más corta posible; idóneo para valores que caben en memoria y permiten saltar campos anidados. \\
+  \addlinespace[3pt]
+  Base64 / PEM & Convierte binario DER en texto ASCII imprimible agrupando \textbf{cada 6 bits} ($0\text{--}63$) en el alfabeto \texttt{A--Z}, \texttt{a--z}, \texttt{0--9}, \texttt{+}, \texttt{/} (con \texttt{=} como relleno final). En \textbf{PEM} (\emph{Privacy Enhanced Mail}) se encapsula entre \texttt{-----BEGIN CERTIFICATE-----} y \texttt{-----END CERTIFICATE-----} en líneas de \textbf{64 caracteres} separadas por CR-LF. \\
+  \bottomrule
+\end{tabularx}
+\caption{Comparativa de codificaciones de certificados X.509 (ITU-T X.690 y PEM/Base64).}
+\label{tab:t06-codificaciones}
+\end{table}
+
+\begin{herramienta}{Mapa de Contenedores PKCS y Extensiones de Ficheros de Certificados}{mapa-extensiones}
+  \textbf{Cuándo aplicarla:} Al exportar, migrar o auditar ficheros de certificados entre servidores Windows, Unix y clientes de correo sin exponer accidentalmente claves privadas.
+  \begin{itemize}
+    \item \textbf{PKCS\#7 / CMS} (RFC~2315 / RFC~5652, codificado en BER): Sintaxis para mensajes criptográficos (firmas, datos encapsulados, cadenas de certificados); usado como base en S/MIME, PKCS\#12 y sellado temporal RFC~3161. Extensión \texttt{.p7b} (\textbf{NO incluye clave privada}).
+    \item \textbf{PKCS\#12} (RFC~7292): Sintaxis de intercambio de información personal que agrupa en contenedores internos (\texttt{SafeBags}, cifrables y firmables) un certificado X.509 \textbf{junto con su clave privada}, toda la cadena de certificación, CRLs y secretos. Extensiones \texttt{.pfx} (Microsoft) y \texttt{.p12} (Netscape).
+  \end{itemize}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{llll}
+    \toprule
+    Formato & Extensiones habituales & ¿Incluye clave privada? & Entorno típico \\
+    \midrule
+    PKCS\#12 & \texttt{.pfx}, \texttt{.p12} & \textcolor{crosa}{\textbf{SÍ (proteger con contraseña fuerte)}} & Exportación/migración personal y servidores \\
+    PKCS\#7 / CMS & \texttt{.p7b} & No & Cadenas de certificados / S/MIME \\
+    DER (binario) & \texttt{.der}, \texttt{.cer}, \texttt{.crt} & No & \texttt{.cer} (Windows), \texttt{.crt} (Unix) \\
+    Base64 / PEM & \texttt{.pem}, \texttt{.cer} & Normalmente no (salvo archivo clave aparte) & Correo electrónico, OpenSSL, Apache/Nginx \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{herramienta}
+
+% =====================================================================
+\section{Teoría de la Firma Digital y Estándar DSS / Algoritmo DSA}
+\label{sec:t06-dsa}
+
+\subsection{Los seis problemas de autenticación y taxonomía de la firma digital}
+
+En comunicaciones electrónicas surgen \textbf{seis problemas clásicos de autenticación}: (1) \emph{autenticidad del emisor}, (2) \emph{autenticidad/integridad del mensaje}, (3) \emph{repudio del emisor} (niega haberlo enviado), (4) \emph{repudio del receptor} (niega haberlo recibido), (5) \emph{usurpación de identidad} (por falso emisor o falso receptor) y (6) \emph{actualidad del mensaje} (evitar reenvíos antiguos). Frente a las cuatro soluciones de autenticación (cifrado simétrico, hash, MAC y firma digital), solo la \textbf{firma digital} satisface los cinco requisitos rigurosos —más estrictos que una firma manuscrita—: \textbf{única}, \textbf{irrevocable}, \textbf{fácil de generar}, \textbf{fácil de verificar/usar} y \textbf{dependiente simultáneamente del autor y del documento} (requisito esencial).
+
+Todo esquema de firma digital consta de tres algoritmos (\emph{generador de claves}, \emph{algoritmo de firma} y \emph{verificación/recuperación}) y se clasifica según dos ejes:
+\begin{itemize}
+  \item \textbf{Con anexo (\emph{with appendix}):} El algoritmo de verificación requiere el mensaje original $M$ junto con la firma (y devuelve un booleano \emph{Válida/Inválida}); es el modelo dominante en la práctica (basado en hash). \textbf{Con recuperación:} El mensaje $M$ se extrae directamente de la propia firma sin necesitar enviarlo aparte.
+  \item \textbf{Determinista} (mismo mensaje y clave $\implies$ misma firma, p.~ej., \texttt{RSASSA-PKCS1-v1.5}) frente a \textbf{Probabilista} (inyecta aleatoriedad en cada firma $\implies$ dos firmas del mismo mensaje son distintas, p.~ej., \textbf{DSA} y \textbf{RSASSA-PSS}).
+\end{itemize}
+
+\subsection{El estándar DSS (FIPS 186) y el algoritmo DSA paso a paso}
+
+El \textbf{DSS (\emph{Digital Signature Standard})}, publicado por el NIST desde FIPS~186 (1994) hasta FIPS~186-5 (2023), adopta como algoritmo nativo \textbf{DSA} (variante de Schnorr/ElGamal basada en logaritmo discreto, \emph{solo para firmar}, no cifra) y soporta también \textbf{RSA} y \textbf{ECDSA}.
+
+\begin{herramienta}{Protocolo Matemático Completo de DSA (Generación, Firma y Verificación)}{protocolo-dsa}
+  \textbf{1. Generación de parámetros de dominio compartidos (Fase~1):}
+  Elegir función hash aprobada (actualmente SHA-2; pares $(L,N) \in \{(1024,160), (2048,224), (2048,256), (3072,256)\}$): primo $p$ de $L$ bits; primo $q$ de $N$ bits tal que $q \mid (p-1)$; y generador de orden $q$ ($g^q \equiv 1 \pmod p$, $g \neq 1$) hallado eligiendo $1 < \beta < p-1$ y calculando $g = \beta^{(p-1)/q} \bmod p$.\\
+  \textbf{2. Generación de claves de usuario (Fase~2):}
+  Elegir clave privada aleatoria $1 \le X \le q-1$ y calcular clave pública $Y = g^X \bmod p$. (Públicos: $p, q, g, Y$; secreto: $X$).\\
+  \textbf{3. Firma del mensaje $M$} (con $z =$ los $\min(L_q, L_h)$ bits más a la izquierda de $H(M)$):
+  \begin{enumerate}
+    \item Generar un número secreto \textbf{aleatorio y único PARA CADA MENSAJE} $1 \le K \le q-1$ y hallar $K^{-1} \bmod q$.
+    \item Calcular el par de firma $(r, s)$ (si $r = 0$ o $s = 0$, elegir otro $K$ y recalcular):
+    \[
+      \destacar{ r = (g^K \bmodop p) \bmodop q, \qquad s = \bigl(K^{-1}(z + X \cdot r)\bigr) \bmodop q. }
+    \]
+  \end{enumerate}
+  \textbf{4. Verificación de $(M', r', s')$:}
+  \begin{enumerate}
+    \item Comprobar $0 < r' < q$ y $0 < s' < q$ (si falla, rechazar).
+    \item Calcular $w = (s')^{-1} \bmod q$, $u_1 = (z \cdot w) \bmod q$, $u_2 = (r' \cdot w) \bmod q$ y
+    \[
+      \destacar{ v = \bigl[(g^{u_1} \cdot Y^{u_2}) \bmodop p\bigr] \bmodop q. }
+    \]
+    \item La firma es \textbf{válida si y solo si $v = r'$}.
+  \end{enumerate}
+\end{herramienta}
+
+\begin{trampatest}[Peligro catastrófico en DSA: reutilizar el efímero $K$]
+  El valor $K$ debe ser estrictamente aleatorio y \textbf{nunca repetirse en dos firmas distintas}. Si un firmante usa el mismo $K$ para dos mensajes con resúmenes $z_1 \neq z_2$, ambas firmas comparten el mismo $r$ y un atacante recupera instantáneamente $K$ y la \textbf{clave privada $X$} mediante:
+  \[
+    K = (z_1 - z_2)(s_1 - s_2)^{-1} \bmodop q, \qquad X = (s_1 K - z_1)\, r^{-1} \bmodop q.
+  \]
+\end{trampatest}
+
+% =====================================================================
+\section{Firma Digital con RSA: RSASSA-PKCS1-v1.5 frente a RSASSA-PSS y MGF1}
+\label{sec:t06-rsassa}
+
+El estándar \textbf{PKCS\#1 v2.2 (RFC~8017)} define dos esquemas de firma con anexo (\texttt{SSA}) basados en RSA (ambos soportados por DSS con restricciones adicionales):
+
+\subsection{RSASSA-PKCS1-v1.5 (Determinista)}
+\begin{itemize}
+  \item \textbf{Generación:} (Fase~1) Se calcula $H = \mathrm{Hash}(M)$, se empaqueta el identificador del algoritmo hash junto con $H$ en una estructura ASN.1 \texttt{DigestInfo} llamada $T$, y se construye el bloque codificado determinista $\mathrm{EM} = \hex{00} \| \hex{01} \| \mathrm{PS} \| \hex{00} \| T$, donde $\mathrm{PS}$ está compuesto exclusivamente por bytes \hex{FF}. (Fase~2) Se convierte $\mathrm{EM}$ en entero $m$ y se firma con la clave privada RSA: $s = m^d \bmod n$.
+  \item \textbf{Verificación:} Se recupera $m = s^e \bmod n \to \mathrm{EM}'$. Existen dos métodos: \emph{Método~1 (recomendado):} volver a codificar el mensaje recibido $M_R$ como $\mathrm{EM}'_R = \mathrm{EMSA\text{-}PKCS1\text{-}Encode}(M_R)$ y comparar $\mathrm{EM}' \stackrel{?}{=} \mathrm{EM}'_R$; \emph{Método~2 (no especificado en el estándar):} decodificar $\mathrm{EM}'$ para extraer $H'$ y compararlo con $\mathrm{Hash}(M_R)$.
+\end{itemize}
+
+\subsection{RSASSA-PSS (Probabilista) y Función Generadora de Máscaras MGF1}
+\textbf{RSASSA-PSS (\emph{Probabilistic Signature Scheme})} introduce una cadena aleatoria \texttt{salt} de longitud $s\text{Len}$ en cada firma y construye un bloque $\mathrm{EM}$ de longitud $\mathrm{emLen} = \lceil(\mathrm{modBits}-1)/8\rceil$ bytes (comprobando siempre $\mathrm{emLen} \ge h\text{Len} + s\text{Len} + 2$):
+\begin{enumerate}
+  \item Calcular $\mathrm{mHash} = \mathrm{Hash}(M)$, generar \texttt{salt} aleatorio y formar $M' = \mathrm{padding1}\;(\text{8 bytes } \hex{00}) \| \mathrm{mHash} \| \mathrm{salt}$.
+  \item Calcular $H = \mathrm{Hash}(M')$ (longitud $h\text{Len}$).
+  \item Construir $\mathrm{DB} = \mathrm{padding2}\;(\text{ceros} \| \hex{01}) \| \mathrm{salt}$ y enmascararlo: $\mathrm{dbMask} = \mathrm{MGF}(H,\, \mathrm{emLen} - h\text{Len} - 1)$ y $\mathrm{maskedDB} = \mathrm{DB} \XOR \mathrm{dbMask}$, poniendo a $0$ los bits sobrantes más a la izquierda.
+  \item Formar $\mathrm{EM} = \mathrm{maskedDB} \| H \| \hex{BC}$ (byte final fijo \hex{BC}) y firmar con RSA privado: $s = m^d \bmod n$.
+\end{enumerate}
+En la \textbf{verificación} se descifra $m = s^e \bmod n \to \mathrm{EM}$, se comprueba que el último byte es \hex{BC} y los bits más a la izquierda son $0$, se separa $\mathrm{maskedDB}$ y $H$, se regenera $\mathrm{dbMask} = \mathrm{MGF}(H)$ para recuperar $\mathrm{DB} = \mathrm{maskedDB} \XOR \mathrm{dbMask}$, se verifica \texttt{padding2}, se extrae \texttt{salt}, se recompone $M' = \mathrm{padding1} \| \mathrm{Hash}(M) \| \mathrm{salt}$ y se verifica $\mathrm{Hash}(M') \stackrel{?}{=} H$.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+  bx/.style={rectangle, draw=cazul!75, fill=cazul!7, rounded corners=2pt, minimum height=6.5mm, align=center, font=\scriptsize\bfseries}]
+  \node[bx] (m) {$M$};
+  \node[bx, fill=cteal!10, draw=cteal!80, right=6mm of m] (mh) {$\mathrm{mHash} = H(M)$};
+  \node[bx, fill=cambar!12, draw=cambar!80, below=5mm of mh] (salt) {\texttt{salt} (aleatorio)};
+  \node[bx, right=7mm of mh] (mp) {$M' = \mathrm{pad1}\|\mathrm{mHash}\|\mathrm{salt}$};
+  \node[bx, fill=cteal!10, draw=cteal!80, right=7mm of mp] (H) {$H = \mathrm{Hash}(M')$};
+
+  \node[bx, below=6mm of mp] (db) {$\mathrm{DB} = \mathrm{pad2}\|\mathrm{salt}$};
+  \node[bx, fill=cvioleta!10, draw=cvioleta!80, below=6mm of H] (mgf) {$\mathrm{MGF1}(H)$};
+  \node[circle, draw=crosa!85, fill=crosa!8, inner sep=1pt, right=6mm of db] (xor) {$\XOR$};
+  \node[nodoclave, text width=54mm, below=7mm of $(db.south)!0.5!(mgf.south)$] (em)
+    {$\mathrm{EM} = \mathrm{maskedDB}\;\|\;H\;\|\;\hex{BC} \longrightarrow s = m^d \bmod n$};
+
+  \draw[-Latex] (m) -- (mh);
+  \draw[-Latex] (mh) -- (mp);
+  \draw[-Latex] (salt.east) -| (mp.south);
+  \draw[-Latex] (salt.east) -- ++(0.3,0) |- (db.west);
+  \draw[-Latex] (mp) -- (H);
+  \draw[-Latex] (H) -- (mgf);
+  \draw[-Latex] (db) -- (xor);
+  \draw[-Latex] (mgf.west) -- (xor.east);
+  \draw[-Latex] (xor.south) -- (xor.south |- em.north);
+  \draw[-Latex] (H.east) -- ++(0.5,0) |- (em.east);
+\end{tikzpicture}%
+}
+\caption{Flujo de generación de firma probabilista RSASSA-PSS (PKCS\#1 v2.2): el \emph{salt} aleatorio garantiza firmas distintas en cada ejecución y \texttt{MGF1} expande $H$ a la longitud exacta de \texttt{DB}.}
+\label{fig:t06-pss}
+\end{figure}
+
+La función \textbf{MGF (\emph{Mask Generation Function})} permite generar una máscara pseudoaleatoria de longitud arbitraria \texttt{maskLen} a partir de una función hash de salida fija $h\text{Len}$ concatenando hashes con un contador de 4 bytes $C$:
+\[
+  \destacar{
+    k = \left\lceil \frac{\mathrm{maskLen}}{h\text{Len}} \right\rceil - 1, \qquad
+    T = \mathrm{Hash}(X \| 0) \,\|\, \mathrm{Hash}(X \| 1) \,\|\, \dots \,\|\, \mathrm{Hash}(X \| k),
+  }
+\]
+tomando finalmente los primeros \texttt{maskLen} bytes de $T$.
+
+% =====================================================================
+\section{Síntesis y Errores Frecuentes}
+\label{sec:t06-sintesis}
+
+\begin{sintesis}[Puntos clave del Capítulo 6]
+  \begin{itemize}
+    \item \textbf{X.509 y PKI:} La AC vincula $\langle\text{Identidad}, K_{\text{pub}}\rangle$. Raíz = autofirmado (\texttt{Issuer=Subject}, \texttt{CA:TRUE}). Revocación = irreversible (publicada en \textbf{CRL}); Suspensión = reversible.
+    \item \textbf{Formatos:} ASN.1 (notación estructural, no lenguaje de programación). \textbf{BER} (múltiples formas TLV), \textbf{CER} (única, \emph{indefinite} para flujos grandes), \textbf{DER} (única, \emph{definite} corta para firma), \textbf{PEM/Base64} (6 bits/carácter, líneas de 64). \textbf{PKCS\#12} (\texttt{.pfx/.p12}) incluye la \textbf{clave privada}; \texttt{.p7b/.der/.cer/.crt} no.
+    \item \textbf{Firma digital:} 5 requisitos (única, irrevocable, fácil de generar, fácil de usar, dependiente de autor y documento). \textbf{DSA} (DSS, probabilista, $K$ único obligatorio por firma); \textbf{RSASSA-PKCS1-v1.5} (determinista, relleno \hex{FF}); \textbf{RSASSA-PSS} (probabilista, \texttt{salt} + \texttt{MGF1} + byte final \hex{BC}).
+  \end{itemize}
+\end{sintesis}
+
+% =====================================================================
+\section{Problemas Técnicos Resueltos (Verificados en Python)}
+\label{sec:t06-ejercicios}
+
+\begin{ejercicio}[Básico]{Generación de parámetros, firma y verificación completa en DSA}
+  Se define un dominio DSA didáctico con $p = 307$, $q = 17$ (divisor de $p-1 = 306$) y semilla $\beta = 2$. Un usuario elige la clave privada $X = 9$ y desea firmar un mensaje cuyo resumen es $z = 11$ utilizando el efímero aleatorio $K = 5$.
+  \begin{enumerate}
+    \item Calcule el generador $g = \beta^{(p-1)/q} \bmod p$ y la clave pública $Y = g^X \bmod p$.
+    \item Genere el par de firma DSA $(r, s)$ y compruebe paso a paso que la verificación ($w, u_1, u_2, v$) acepta la firma ($v = r$).
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} $(p-1)/q = 306 / 17 = 18$, luego:
+  \[
+    g = 2^{18} \bmod 307 = \boxed{273} \neq 1, \qquad Y = 273^9 \bmod 307 = \boxed{102}.
+  \]
+  \textbf{2. Firma ($K = 5$, inverso $K^{-1} \bmod 17 = 7$ pues $5 \cdot 7 = 35 \equiv 1 \pmod{17}$):}
+  \[
+    r = (273^5 \bmod 307) \bmod 17 = \boxed{14}, \qquad s = 7 \cdot (11 + 9 \cdot 14) \bmod 17 = 7 \cdot 137 \bmod 17 = \boxed{7}.
+  \]
+  \textbf{3. Verificación de $(r'=14,\; s'=7)$:} Cumple $0 < 14, 7 < 17$. Inverso $w = 7^{-1} \bmod 17 = \boxed{5}$:
+  \[
+    u_1 = (11 \cdot 5) \bmod 17 = \boxed{4}, \qquad u_2 = (14 \cdot 5) \bmod 17 = \boxed{2},
+  \]
+  \[
+    v = \bigl[(273^4 \cdot 102^2) \bmod 307\bigr] \bmod 17 = \boxed{14} = r' \implies \textbf{Firma válida}.
+  \]
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Recuperación de la clave privada $X$ en DSA por reutilización del efímero $K$}
+  En el dominio DSA de las diapositivas ($p = 223$, $q = 37$, $g = 17$, clave pública $Y = 30$), un dispositivo con un generador aleatorio defectuoso firma dos contratos distintos ($z_1 = 30$ y $z_2 = 19$) reutilizando accidentalmente el \textbf{mismo efímero secreto $K$}, publicando las firmas $(r_1, s_1) = (23, 35)$ y $(r_2, s_2) = (23, 31)$. Recupere matemáticamente tanto el efímero $K$ como la \textbf{clave privada secreta $X$} del dispositivo.
+\end{ejercicio}
+\begin{solucion}
+  Al observar $r_1 = r_2 = 23$, el atacante detecta de inmediato que se reutilizó $K$. Restando las ecuaciones $s_1 K \equiv z_1 + X r \pmod q$ y $s_2 K \equiv z_2 + X r \pmod q$, el término $X r$ se cancela:
+  \[
+    (s_1 - s_2) K \equiv z_1 - z_2 \pmod{37} \implies (35 - 31) K \equiv 30 - 19 \implies 4 K \equiv 11 \pmod{37}.
+  \]
+  Como $4^{-1} \bmod 37 = 28$ (pues $4 \cdot 28 = 112 = 3\cdot 37 + 1$):
+  \[
+    K = 11 \cdot 28 \bmod 37 = 308 \bmod 37 = \boxed{12}.
+  \]
+  Sustituyendo $K = 12$ en la primera ecuación de firma ($23^{-1} \bmod 37 = 29$, pues $23 \cdot 29 = 667 = 18\cdot 37 + 1$):
+  \[
+    X = (s_1 K - z_1) r^{-1} \bmod 37 = (35 \cdot 12 - 30) \cdot 29 \bmod 37 = 390 \cdot 29 \bmod 37 = \boxed{25}.
+  \]
+  Una sola reutilización de $K$ compromete definitivamente la clave privada $X = 25$.
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Expansión de tamaño de DER a Base64/PEM y líneas de 64 caracteres}
+  Dos certificados X.509 codificados en binario \textbf{DER} ocupan exactamente $960$ bytes y $961$ bytes respectivamente. Calcule cuántos caracteres ASCII ocupará su cuerpo codificado en \textbf{Base64/PEM}, si requieren sufijo de relleno \texttt{=} y cuántas líneas de $64$ caracteres generarán (excluyendo las cabeceras \texttt{BEGIN/END}).
+\end{ejercicio}
+\begin{solucion}
+  Base64 agrupa cada $3$ bytes ($24$ bits) en $4$ caracteres de $6$ bits ($\text{caracteres} = 4\lceil \text{bytes}/3 \rceil$):
+  \begin{itemize}
+    \item \emph{DER de $960$ bytes (múltiplo exacto de 3):} $4 \cdot (960/3) = \boxed{1\,280\text{ caracteres}}$ (sin sufijo \texttt{=}), distribuidos en $1\,280 / 64 = \boxed{20\text{ líneas exactas}}$.
+    \item \emph{DER de $961$ bytes (sobra 1 byte al dividir entre 3):} $4 \cdot \lceil 961/3 \rceil = 4 \cdot 321 = \boxed{1\,284\text{ caracteres}}$ (terminados en sufijo \texttt{==}), ocupando $\lceil 1\,284 / 64 \rceil = \boxed{21\text{ líneas}}$ (20 completas y una última de 4 caracteres).
+  \end{itemize}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Dimensionamiento de RSASSA-PSS y número de llamadas de MGF1}
+  Para una firma \textbf{RSASSA-PSS} con módulo RSA de $\mathrm{modBits} = 2\,048$ bits, función hash \textbf{SHA-256} ($h\text{Len} = 32$ bytes) y longitud de \emph{salt} $s\text{Len} = 32$ bytes:
+  \begin{enumerate}
+    \item Calcule $\mathrm{emLen} = \lceil (\mathrm{modBits} - 1)/8 \rceil$ y verifique la condición de consistencia $\mathrm{emLen} \ge h\text{Len} + s\text{Len} + 2$.
+    \item Determine la longitud exacta \texttt{maskLen} de \texttt{maskedDB}, el número de bytes a cero en \texttt{padding2} y cuántas llamadas a SHA-256 realiza el bucle de \texttt{MGF1} ($C = 0 \dots k$).
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} $\mathrm{emLen} = \lceil 2\,047 / 8 \rceil = \boxed{256\text{ bytes}}$. Comprobamos $256 \ge 32 + 32 + 2 = 66$ (consistente).\\
+  \textbf{2.} Como $\mathrm{EM} = \mathrm{maskedDB} \| H\; (32\text{ B}) \| \hex{BC}\; (1\text{ B})$:
+  \[
+    \mathrm{maskLen} = \lvert \mathrm{DB} \rvert = 256 - 32 - 1 = \boxed{223\text{ bytes}}.
+  \]
+  Dentro de $\mathrm{DB} = \text{ceros} \| \hex{01} \| \mathrm{salt}\; (32\text{ B})$, el número de bytes a cero es $223 - 32 - 1 = \boxed{190\text{ bytes}}$. Finalmente, en \texttt{MGF1}:
+  \[
+    k = \left\lceil \frac{223}{32} \right\rceil - 1 = 7 - 1 = \boxed{6} \implies \text{bucle } C = 0,1,2,3,4,5,6 \;\; (\boxed{7\text{ llamadas a SHA-256}}).
+  \]
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Longitud del relleno \hex{FF} en RSASSA-PKCS1-v1.5}
+  En una firma determinista \textbf{RSASSA-PKCS1-v1.5} con clave RSA-2048 ($k = 256$ bytes) sobre un resumen SHA-256 cuya estructura ASN.1 \texttt{DigestInfo} ($T$) ocupa $51$ bytes ($19$ bytes de cabecera OID + $32$ bytes de hash), determine cuántos bytes \hex{FF} contiene $\mathrm{PS}$ en $\mathrm{EM} = \hex{00}\|\hex{01}\|\mathrm{PS}\|\hex{00}\|T$.
+\end{ejercicio}
+\begin{solucion}
+  Los tres bytes fijos son $\hex{00}, \hex{01}, \hex{00}$ y $T$ ocupa $51$ bytes, luego:
+  \[
+    \lvert \mathrm{PS} \rvert = 256 - 51 - 3 = \boxed{202\text{ bytes de valor }\hex{FF}} \quad (\text{total } 3 + 202 + 51 = 256\text{ bytes}).
+  \]
+\end{solucion}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t06-tests}
+
+% --- Bloque 1: Certificados X.509, Clases y Ciclo de Vida (Tests 1 a 10) ---
+\begin{preguntatest}[Básico]{Cap.~6 · Necesidad de la Autoridad de Certificación (\S6.1)}
+  Para que una firma digital emitida por Alicia sea confiable para Benito deben cumplirse dos condiciones fundamentales. ¿Qué problema específico resuelve la \textbf{Autoridad de Certificación (AC)}?
+  \begin{opciones}
+    \item Generar contraseñas de 10 caracteres para el correo electrónico de Benito.
+    \item Garantizar a Benito que la clave pública que recibe pertenece realmente a Alicia (y no a un impostor), emitiendo y firmando un certificado digital que asocia identidad y clave pública.
+    \item Cifrar todos los archivos del disco duro de Alicia con AES-256.
+    \item Sustituir el algoritmo SHA-256 por MD5 en la verificación.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Sin una tercera parte de confianza (AC), un atacante podría suplantar la clave pública de Alicia; el certificado digital firmado por la AC sella la asociación $\langle\text{Clave pública}, \text{Identidad}\rangle$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Ajenas al cometido de una Autoridad de Certificación.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Certificado de Usuario frente a Certificado Raíz (\S6.1)}
+  Al inspeccionar un certificado X.509 en OpenSSL observamos que los campos \texttt{Issuer} y \texttt{Subject} son exactamente idénticos, su plazo de validez abarca 24 años y contiene la extensión crítica \texttt{X509v3 Basic Constraints: CA:TRUE}. ¿De qué tipo de certificado se trata?
+  \begin{opciones}
+    \item Un certificado SSL de cliente personal de Clase~1.
+    \item Un \textbf{certificado raíz} de una Autoridad de Certificación (autofirmado).
+    \item Un certificado revocado incluido en una lista CRL.
+    \item Un fichero PKCS\#12 con clave privada sin firmar.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los certificados raíz de una AC (\cref{def:certificado-x509}) se autofirman (\texttt{Issuer} = \texttt{Subject}), portan \texttt{CA:TRUE} y tienen plazos de validez muy prolongados.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} En un certificado de usuario el \texttt{Issuer} (AC) y el \texttt{Subject} (usuario) son distintos y \texttt{CA} es falso.
+  \textbf{C) y D)} Una CRL es una lista aparte y PKCS\#12 es un formato contenedor, no un campo X.509 raíz.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Evolución de Versiones X.509 (v1, v2, v3) (\S6.1)}
+  En el estándar X.509 (RFC~5280), ¿qué campos opcionales fueron introducidos respectivamente en la \textbf{Versión~2} y en la \textbf{Versión~3}, y qué valor entero codifica \texttt{v3} en ASN.1?
+  \begin{opciones}
+    \item Versión~2 introdujo los identificadores únicos de emisor y usuario (\texttt{issuerUniqueID}, \texttt{subjectUniqueID}); Versión~3 introdujo las \textbf{Extensiones}; en ASN.1 \texttt{Version} codifica \texttt{v1(0), v2(1), v3(2)}.
+    \item Versión~2 introdujo la clave pública del usuario; Versión~3 eliminó la firma de la AC.
+    \item Versión~1 ya incluía todas las extensiones y \texttt{v3} se codifica como entero \texttt{3}.
+    \item Versión~3 sustituyó el algoritmo de firma por un número aleatorio sin hash.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Coincide exactamente con la especificación ASN.1 de RFC~5280 (\texttt{v1(0), v2(1), v3(2)}): v2 añadió los identificadores únicos y v3 las extensiones.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Alteran el historial de campos o caen en la trampa de pensar que \texttt{v3} se almacena como entero `3` (se almacena como `2` / `0x2`).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Clases de Certificados por Nivel de Verificación (\S6.1)}
+  Según la clasificación de certificados en \textbf{Clases 1 a 4} por el rigor de verificación de datos realizado por la AC, ¿qué comprobación adicional distingue a un \textbf{Certificado de Clase~4} frente a uno de Clase~3?
+  \begin{opciones}
+    \item La Clase~4 comprueba únicamente el nombre y el correo electrónico del solicitante.
+    \item La Clase~4 añade a todas las comprobaciones previas (identidad con foto/SS/nacimiento de Clase~2 y solvencia/crédito tipo Equifax de Clase~3) la \textbf{verificación del cargo o posición de la persona dentro de una organización}.
+    \item La Clase~4 se emite exclusivamente para firmar programas Java sin comprobar identidad.
+    \item La Clase~4 solo tiene validez de 24 horas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Progresión exacta: Clase~1 (nombre+email) $\to$ Clase~2 (DNI/permiso con foto + SS + fecha nacimiento) $\to$ Clase~3 (+ verificación de crédito tipo Equifax) $\to$ Clase~4 (+ verificación del cargo/posición en la organización).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Describe la Clase~1.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Clasificación por Finalidad y Emisores Españoles (\S6.1)}
+  ¿Qué tipo de certificado se utiliza específicamente para servicios de correo electrónico firmado y cifrado, y qué cuatro clases principales emite la \textbf{FNMT (Proyecto CERES)} en España?
+  \begin{opciones}
+    \item Certificados \textbf{S/MIME}; la FNMT emite certificados de Persona física (Usuario), Representante, Administración Pública y Componente (Servidor SSL).
+    \item Certificados de firma de código; la FNMT emite solo certificados de Clase~4 corporativos.
+    \item Certificados raíz; la FNMT solo emite certificados del DNIe.
+    \item Certificados PKCS\#7; el Banco de España emite los certificados de usuario del DNIe.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} S/MIME es el estándar de certificados de correo; la FNMT (CERES) clasifica sus certificados en Persona física, Representante, Administración Pública y Componente (mientras que el DNIe lo emite el Ministerio del Interior).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden emisores (Ministerio del Interior vs.\ FNMT vs.\ Banco de España) y finalidades.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Revocación, Suspensión y CRL (\S6.1)}
+  Un empleado pierde su tarjeta criptográfica por la mañana, sospecha que podría haberla dejado en casa y pide bloquear su certificado temporalmente; por la tarde confirma que se la han robado definitivamente. ¿Qué dos estados del ciclo de vida corresponden respectivamente a la mañana y a la tarde, y dónde publica la AC los certificados revocados?
+  \begin{opciones}
+    \item Mañana: \textbf{Suspensión} (revocación temporal reversible); Tarde: \textbf{Revocación} definitiva (por compromiso de la clave privada); la AC los publica en las \textbf{CRL (\emph{Certificate Revocation Lists})}.
+    \item Mañana: Expiración anticipada; Tarde: Emisión; la AC los publica en la S-Box.
+    \item Ambos casos son irreversibles porque un certificado suspendido jamás puede reactivarse.
+    \item La revocación solo ocurre al llegar a la fecha \texttt{Not After}; si se roba la clave antes hay que esperar a que caduque.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} La suspensión es temporal y reversible; la revocación es permanente (por compromiso de clave privada o cambio de datos del titular) y se difunde mediante listas CRL.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden expiración con revocación o niegan la reversibilidad de la suspensión.
+\end{soluciontest}
+
+% --- Bloque 2: ASN.1, BER/CER/DER/PEM y PKCS#7/#12 (Tests 7 a 12) ----
+\begin{preguntatest}[Básico]{Cap.~6 · Naturaleza de ASN.1 (\S6.2)}
+  Respecto a \textbf{ASN.1 (\emph{Abstract Syntax Notation One})}, señale la afirmación \textbf{correcta}:
+  \begin{opciones}
+    \item Es un lenguaje de programación compilado similar a C++ que incluye operadores aritméticos para calcular RSA.
+    \item Es una notación formal (ITU-T X.680--X.683) para describir únicamente la \textbf{estructura} de datos independientemente del lenguaje y la representación física; \textbf{no} es un lenguaje de programación.
+    \item Es una codificación textual en base 64 exclusiva para correo electrónico.
+    \item Solo permite definir números enteros y carece de tipos compuestos como \texttt{SEQUENCE}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} ASN.1 cubre solo aspectos estructurales (tipos primitivos y construidos como \texttt{SEQUENCE}, \texttt{SET}, \texttt{CHOICE}) sin operadores de cálculo, por lo que no es un lenguaje de programación.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde notación de datos con lenguaje de programación.
+  \textbf{C)} Confunde ASN.1 con Base64/PEM.
+  \textbf{D)} ASN.1 dispone precisamente de tipos construidos (\texttt{SEQUENCE}, \texttt{SEQUENCE OF}, \texttt{SET}).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~6 · Comparativa BER, CER y DER (\S6.2)}
+  ¿Por qué se emplea \textbf{DER (\emph{Distinguished Encoding Rules})} —y no BER genérico— para codificar certificados X.509 que van a firmarse digitalmente, y en qué se diferencia DER de CER?
+  \begin{opciones}
+    \item BER permite múltiples representaciones alternativas para un mismo dato (p.~ej., 255 formas para \texttt{BOOLEAN true}), mientras que DER garantiza una \textbf{única codificación} (usando siempre longitud \emph{definite} más corta, ideal para datos en memoria); CER también es única pero usa forma \emph{indefinite} para valores grandes o transmitidos en flujo.
+    \item DER permite 255 codificaciones distintas para cada campo para dificultar el análisis de frecuencias.
+    \item BER es texto ASCII en líneas de 64 caracteres y DER es siempre XML.
+    \item CER no es un subconjunto de BER y no utiliza formato TLV.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Para que un hash/firma sobre un certificado sea reproducible bit a bit hace falta representación única (DER); BER es ambiguo y CER orienta su unicidad a flujos grandes mediante forma \emph{indefinite} (\cref{tab:t06-codificaciones}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Invierten las propiedades de BER, CER y DER.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Codificación Base64 y Formato PEM (\S6.2)}
+  En la codificación \textbf{Base64 / PEM} de un certificado X.509, ¿cuántos bits agrupa cada carácter ASCII imprimible y cuál es el formato típico de un archivo PEM?
+  \begin{opciones}
+    \item Grupos de 8 bits; una única línea sin cabeceras.
+    \item Grupos de \textbf{6 bits} (valores $0\text{--}63$ en \texttt{A-Z, a-z, 0-9, +, /}, con \texttt{=} de relleno), encapsulados entre \texttt{-----BEGIN CERTIFICATE-----} y \texttt{-----END CERTIFICATE-----} en líneas de \textbf{64 caracteres}.
+    \item Grupos de 4 bits en hexadecimal sin límite de línea.
+    \item Grupos de 16 bits exclusivos de Microsoft Windows.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Exactamente la definición de Base64/PEM: 6 bits por carácter, relleno \texttt{=}, delimitadores \texttt{BEGIN/END} y líneas de 64 caracteres separadas por CR-LF.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden Base64 con binario crudo o hexadecimal (Base16).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~6 · PKCS\#7/CMS frente a PKCS\#12 y Extensiones (\S6.2)}
+  Un administrador debe exportar un certificado de servidor \textbf{incluyendo su clave privada} y toda su cadena de certificación en un único fichero cifrado para migrarlo a otro servidor. ¿Qué estándar y qué extensiones de archivo corresponden a esta necesidad (\cref{herr:mapa-extensiones})?
+  \begin{opciones}
+    \item \textbf{PKCS\#12} (RFC~7292, basado en \texttt{SafeBags} cifrables/firmables) con extensiones \textbf{\texttt{.pfx}} o \textbf{\texttt{.p12}}.
+    \item PKCS\#7 / CMS con extensión \texttt{.p7b}, que es el único formato que almacena claves privadas.
+    \item Formato DER con extensión \texttt{.crt} o \texttt{.cer}.
+    \item Lista de revocación CRL en texto plano.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} De los formatos del curso, \textbf{PKCS\#12} (\texttt{.pfx} en Microsoft / \texttt{.p12} de Netscape) es el estándar diseñado para exportar/importar certificados \textbf{junto con su clave privada} y la cadena de confianza.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} \texttt{.p7b} (PKCS\#7), \texttt{.der}, \texttt{.cer} y \texttt{.crt} almacenan certificados/cadenas \textbf{sin} clave privada.
+  \textbf{D)} Una CRL solo lista números de serie revocados.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Usos de PKCS\#7 / CMS (\S6.2)}
+  ¿Qué protocolo o estándar utiliza \textbf{CMS (\emph{Cryptographic Message Syntax}, evolución de PKCS\#7)} como componente de sintaxis ASN.1 codificada en BER?
+  \begin{opciones}
+    \item S/MIME, PKCS\#12 y el protocolo de sellado temporal digital (RFC~3161).
+    \item Únicamente la expansión de clave de AES-128.
+    \item Exclusivamente el algoritmo de Euclides extendido.
+    \item Ninguno, ya que PKCS\#7 fue retirado en 1995 sin sucesores.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} PKCS\#7 (RFC~2315) evolucionó a CMS (RFC~5652, 2009) y sirve de bloque base para S/MIME, PKCS\#12 y el protocolo de \emph{timestamping} RFC~3161.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Incorrectos.
+\end{soluciontest}
+
+% --- Bloque 3: Firma Digital y DSS / DSA (Tests 12 a 21) -------------
+\begin{preguntatest}[Básico]{Cap.~6 · Requisitos de la Firma Digital (\S6.3)}
+  ¿Cuál de los siguientes se destaca en la teoría como el \textbf{requisito esencial} que hace a una firma digital incluso más fuerte que una firma manuscrita?
+  \begin{opciones}
+    \item Que la secuencia de bits de la firma sea idéntica en todos los documentos que firme el mismo autor.
+    \item Que la firma dependa simultáneamente tanto del \textbf{autor} (su clave privada) como del \textbf{documento} concreto firmado (además de ser única, irrevocable, fácil de generar y fácil de usar).
+    \item Que sea imposible verificarla sin conocer la clave privada del autor.
+    \item Que solo funcione si el documento mide menos de 16 bytes.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Una firma manuscrita es casi igual en todos los papeles (y puede fotocopiarse a otro contrato); una firma digital depende tanto del autor como del contenido exacto del documento, invalidándose si cambia un solo bit.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Precisamente el defecto de la firma manuscrita.
+  \textbf{C)} La verificación usa la clave \emph{pública}, nunca la privada.
+  \textbf{D)} Al aplicarse sobre el hash $H(M)$, firma documentos de cualquier tamaño.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Firma con Anexo vs. con Recuperación (\S6.3)}
+  ¿Qué diferencia a un esquema de firma digital \textbf{con anexo (\emph{with appendix})} frente a uno \textbf{con recuperación (\emph{with message recovery})}?
+  \begin{opciones}
+    \item El esquema con anexo requiere el mensaje original $M$ como entrada del verificador (devolviendo \emph{Válida/Inválida}); el esquema con recuperación extrae $M$ directamente desde la propia firma sin enviarlo aparte.
+    \item El esquema con recuperación es obligatorio en documentos de varios gigabytes.
+    \item El esquema con anexo jamás puede usar funciones hash.
+    \item El esquema con anexo es siempre determinista y el de recuperación siempre probabilista.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de la clasificación en dos ejes: con anexo (más común, basado en hash, devuelve booleano) vs.\ con recuperación (extrae $M$ de la firma). Ambos admiten variantes deterministas y probabilistas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Al revés: la recuperación solo sirve para mensajes muy cortos; documentos grandes exigen firma con anexo basada en hash.
+  \textbf{C) y D)} Confunden los dos ejes independientes de clasificación.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Los Seis Problemas de Autenticación (\S6.3)}
+  Adela envía una orden de compra a Benito, pero posteriormente Benito niega haber recibido jamás dicho mensaje para eludir su responsabilidad. ¿Qué problema específico de autenticación describe esta situación?
+  \begin{opciones}
+    \item Repudio del emisor.
+    \item \textbf{Repudio del receptor.}
+    \item Actualidad del mensaje.
+    \item Usurpación por un falso emisor.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cuando quien niega el acto es el destinatario (niega la recepción), el problema es el \emph{repudio del receptor}; cuando el remitente niega haber enviado el mensaje es \emph{repudio del emisor}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Corresponden a otros tres de los seis problemas de autenticación del curso.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Estándar DSS y Algoritmos Soportados (\S6.3)}
+  ¿Qué algoritmos de firma digital soporta el estándar \textbf{DSS (\emph{Digital Signature Standard}, FIPS~186)} del NIST?
+  \begin{opciones}
+    \item Exclusivamente AES-CBC y SHA-1.
+    \item \textbf{DSA} (algoritmo nativo, variante de Schnorr/ElGamal), además de \textbf{RSA} y \textbf{ECDSA} (sobre curvas elípticas).
+    \item Únicamente MD5 y Diffie-Hellman clásico.
+    \item Exclusivamente algoritmos simétricos con clave compartida.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} DSS (FIPS~186 hasta 186-5) integra DSA, RSA y ECDSA.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} AES, MD5 y cifradores simétricos no son esquemas de firma digital del estándar DSS.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Parámetros de Dominio en DSA (\S6.3)}
+  En la Fase~1 de generación de parámetros de dominio de \textbf{DSA}, ¿qué relación matemática exacta deben satisfacer los primos $p$ (de $L$ bits), $q$ (de $N$ bits) y el generador $g$?
+  \begin{opciones}
+    \item $q$ debe ser divisor exacto de $(p - 1)$ y $g = \beta^{(p-1)/q} \bmod p \neq 1$ (generador de orden $q$: $g^q \equiv 1 \pmod p$).
+    \item $p$ y $q$ deben multiplicarse para formar $n = pq$ igual que en RSA.
+    \item $g$ debe ser siempre igual a $1$ para acelerar la firma.
+    \item El par $(L, N)$ admitido hoy por DSS es $(128, 64)$ usando MD5.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En DSA (\cref{herr:protocolo-dsa}), $q \mid (p-1)$ y $g$ tiene orden multiplicativo $q$ en $\mathbb{Z}_p^*$ ($g \neq 1$ y $g^q \bmod p = 1$). Los pares oficiales $(L, N)$ son $(1024,160), (2048,224), (2048,256), (3072,256)$ con SHA-2.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Confunde DSA (logaritmo discreto) con RSA (módulo compuesto $pq$).
+  \textbf{C)} Si $g = 1$, la clave pública $Y = 1^X = 1$ y toda firma fallaría ($r=1$).
+  \textbf{D)} Tamaños y hash totalmente inválidos en DSS.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Datos Públicos y Secretos en DSA (\S6.3)}
+  Al completar las Fases~1 y~2 de generación de claves en \textbf{DSA}, ¿cuáles son los datos públicos necesarios para que cualquiera verifique una firma y cuál es la clave secreta del usuario?
+  \begin{opciones}
+    \item Públicos: $(p, q, g, Y)$ con $Y = g^X \bmod p$; Secreto: $X$ ($1 \le X \le q - 1$), además de cada efímero $K$ por mensaje.
+    \item Públicos: $(X, K)$; Secretos: $(p, q, g, Y)$.
+    \item Público: solo $r$; Secreto: solo $s$.
+    \item Públicos: $(n, e)$; Secreto: $(n, d)$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} $(p, q, g)$ son los parámetros de dominio públicos, $Y = g^X \bmod p$ es la clave pública del usuario y $X$ su clave privada (además de $K$ secreto y único en cada firma).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte públicos y secretos.
+  \textbf{C)} $(r, s)$ es la firma enviada junto al mensaje.
+  \textbf{D)} Corresponde a RSA, no a DSA.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~6 · Reutilización del Efímero $K$ en DSA (\S6.3)}
+  En DSA, ¿qué ocurre si el firmante genera $r = 0$ o $s = 0$, y qué consecuencia crítica se produce si reutiliza el \textbf{mismo efímero secreto $K$} para firmar dos mensajes distintos?
+  \begin{opciones}
+    \item Si $r=0$ o $s=0$ se debe recalcular con otro $K$; si se reutiliza el mismo $K$ en dos mensajes distintos, ambas firmas comparten el mismo $r$ y un atacante puede \textbf{recuperar algebraicamente $K$ y la clave privada $X$}.
+    \item Reutilizar $K$ es recomendable para ahorrar generación de números aleatorios y mejorar la velocidad.
+    \item Si $r=0$ la firma es válida automáticamente sin calcular $s$.
+    \item Reutilizar $K$ solo afecta a la longitud del hash SHA-2.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Verificado matemáticamente en el Ejercicio~6.2: si $r=0$ o $s=0$ se descarta y recalcula (en verificación se exige $0 < r' < q$ y $0 < s' < q$), y reutilizar $K$ revela inmediatamente $X$ a partir de las dos firmas públicas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Ignoran la condición $0 < r, s < q$ y la vulnerabilidad catastrófica de repetir $K$.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Condición de Aceptación en Verificación DSA (\S6.3)}
+  Al verificar una firma DSA $(M', r', s')$ con datos públicos $(p, q, g, Y)$, tras comprobar $0 < r' < q$ y $0 < s' < q$ y calcular $w = (s')^{-1}\bmod q$, $u_1 = (z\cdot w)\bmod q$, $u_2 = (r'\cdot w)\bmod q$ y $v = [(g^{u_1} Y^{u_2})\bmod p]\bmod q$, ¿cuándo se acepta la firma como válida?
+  \begin{opciones}
+    \item Cuando $v = s'$.
+    \item Cuando \textbf{$v = r'$}.
+    \item Cuando $v = 0$.
+    \item Cuando $u_1 + u_2 = p$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Por construcción algebraica, $g^{u_1} Y^{u_2} \equiv g^{(z + X r) s^{-1}} \equiv g^K \pmod p$, de modo que $v \equiv (g^K \bmod p) \bmod q = r'$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Comparaciones erróneas.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Truncamiento del Hash $z$ en DSA (\S6.3)}
+  En DSA, si la longitud en bits del hash $L_h$ (p.~ej., SHA-512, $512$ bits) supera la longitud en bits del primo $q$ ($L_q$, p.~ej., $256$ bits), ¿cómo se obtiene el entero $z$ utilizado en la firma?
+  \begin{opciones}
+    \item Se toman los $n = \min(L_q, L_h)$ \textbf{bits más a la izquierda} de $H(M)$.
+    \item Se descarta el mensaje porque DSA exige siempre $L_h = L_q$.
+    \item Se aplica AES-CBC sobre el hash hasta reducirlo a 160 bits.
+    \item Se suman todos los bytes del hash en base decimal.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de la diapositiva~14: $z$ se forma con los $n = \min(L_q, L_h)$ bits más a la izquierda de $H(M)$ (si $L_h \le L_q$, se usan todos los bits del hash).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Incorrectos.
+\end{soluciontest}
+
+% --- Bloque 4: RSASSA-PKCS1-v1.5, RSASSA-PSS y MGF1 (Tests 21 a 28) --
+\begin{preguntatest}[Básico]{Cap.~6 · RSASSA-PKCS1-v1.5 frente a RSASSA-PSS (\S6.4)}
+  ¿Qué caracteriza respectivamente a los dos esquemas de firma con anexo basados en RSA de PKCS\#1 v2.2 (RFC~8017)?
+  \begin{opciones}
+    \item \textbf{RSASSA-PKCS1-v1.5} es \textbf{determinista} (relleno fijo con bytes \hex{FF}); \textbf{RSASSA-PSS} es \textbf{probabilista} (introduce una cadena aleatoria \texttt{salt} y usa \texttt{MGF1}).
+    \item RSASSA-PKCS1-v1.5 es probabilista y RSASSA-PSS es determinista.
+    \item Ninguno de los dos utiliza una función hash sobre el mensaje $M$.
+    \item Ambos son esquemas con recuperación que no necesitan enviar el mensaje $M$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} \texttt{SSA} significa \emph{Signature Scheme with Appendix}; PKCS1-v1.5 es determinista (\hex{FF}) y PSS (\emph{Probabilistic Signature Scheme}) inyecta \texttt{salt} aleatorio en cada firma.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte determinista y probabilista.
+  \textbf{C) y D)} Ambos operan sobre $\mathrm{Hash}(M)$ y son esquemas con anexo.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Codificación $\mathrm{EM}$ en RSASSA-PKCS1-v1.5 (\S6.4)}
+  ¿Qué formato exacto tiene la cadena codificada $\mathrm{EM}$ antes de elevarla a $d \bmod n$ en una firma \textbf{RSASSA-PKCS1-v1.5} (y en qué se diferencia del cifrado PKCS\#1 v1.5 del Cap.~4)?
+  \begin{opciones}
+    \item $\mathrm{EM} = \hex{00} \| \hex{01} \| \mathrm{PS}\text{ (bytes }\hex{FF}\text{)} \| \hex{00} \| T$ (donde $T$ es el \texttt{DigestInfo} en ASN.1); en cambio el cifrado PKCS\#1 v1.5 usa \hex{02} y bytes aleatorios no nulos.
+    \item $\mathrm{EM} = \hex{00} \| \hex{02} \| \mathrm{PS}\text{ (ceros)} \| M$.
+    \item $\mathrm{EM} = \mathrm{maskedDB} \| H \| \hex{BC}$.
+    \item $\mathrm{EM} = (r, s)$ en módulo $q$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Distinción clásica muy preguntable: firma PKCS1-v1.5 usa bloque tipo \hex{01} con relleno determinista \hex{FF} + \texttt{DigestInfo} $T$; cifrado PKCS1-v1.5 usa bloque tipo \hex{02} con relleno aleatorio no nulo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Mezcla tipo \hex{02} con ceros de OAEP.
+  \textbf{C)} Corresponde a \textbf{RSASSA-PSS}, no a PKCS1-v1.5.
+  \textbf{D)} Corresponde a \textbf{DSA}.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Los Dos Métodos de Verificación en RSASSA-PKCS1-v1.5 (\S6.4)}
+  Tras recuperar $\mathrm{EM}'$ mediante $m = s^e \bmod n$ en \textbf{RSASSA-PKCS1-v1.5}, ¿en qué consiste el \textbf{Método~1} de verificación (especificado por el estándar) frente al Método~2?
+  \begin{opciones}
+    \item El Método~1 vuelve a codificar el mensaje recibido $M_R$ como $\mathrm{EM}'_R = \mathrm{EMSA\text{-}PKCS1\text{-}Encode}(M_R)$ y compara directamente $\mathrm{EM}' \stackrel{?}{=} \mathrm{EM}'_R$ (posible porque el esquema es determinista); el Método~2 decodifica $\mathrm{EM}'$ para extraer $H'$ y compararlo con $\mathrm{Hash}(M_R)$.
+    \item El Método~1 descifra con la clave privada del receptor y el Método~2 con la clave pública de la AC.
+    \item El Método~1 no funciona en PKCS1-v1.5 porque el relleno \hex{FF} es aleatorio.
+    \item Ambos métodos descartan el hash y comparan directamente el tamaño del archivo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Como RSASSA-PKCS1-v1.5 es determinista, volver a codificar $M_R$ debe producir exactamente el mismo $\mathrm{EM}'$ bit a bit (evitando fallos de decodificación permisiva del Método~2).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Contradicen el determinismo del relleno \hex{FF} y el papel de las claves.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Estructura de $\mathrm{EM}$ y Byte Final en RSASSA-PSS (\S6.4)}
+  En la generación de firma \textbf{RSASSA-PSS}, ¿qué estructura exacta tiene el bloque final $\mathrm{EM}$ que se cifra con la clave privada RSA y qué comprobación de formato realiza el verificador al inicio?
+  \begin{opciones}
+    \item $\mathrm{EM} = \mathrm{maskedDB} \,\|\, H \,\|\, \hex{BC}$ (longitud $\mathrm{emLen} = \lceil(\mathrm{modBits}-1)/8\rceil$); el verificador comprueba que $\mathrm{emLen} \ge h\text{Len} + s\text{Len} + 2$, que el último byte derecho sea \hex{BC} y que los bits más a la izquierda de \texttt{maskedDB} sean cero.
+    \item $\mathrm{EM} = \hex{00} \| \hex{01} \| \hex{FF}\dots\hex{FF} \| T$; termina siempre en \hex{00}.
+    \item $\mathrm{EM} = M \| \mathrm{salt}$; no contiene ningún hash.
+    \item $\mathrm{EM}$ no se cifra con RSA, sino con AES-256-CBC.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Resume con exactitud los pasos 8 de generación y 2--5 de verificación de RSASSA-PSS (\cref{fig:t06-pss}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Corresponde a PKCS1-v1.5.
+  \textbf{C) y D)} Incorrectos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~6 · Función Generadora de Máscaras MGF1 (\S6.4)}
+  ¿Qué finalidad cumple la función \textbf{MGF (\emph{Mask Generation Function})} en RSASSA-PSS (y OAEP) y cómo construye una máscara de longitud arbitraria \texttt{maskLen} a partir de una función hash de salida fija $h\text{Len}$?
+  \begin{opciones}
+    \item Genera un resumen de longitud variable a partir de un hash de longitud fija concatenando $T = \mathrm{Hash}(X\|0) \| \mathrm{Hash}(X\|1) \| \dots \| \mathrm{Hash}(X\|k)$ con $k = \lceil \mathrm{maskLen}/h\text{Len}\rceil - 1$, y tomando los primeros \texttt{maskLen} bytes de $T$.
+    \item Trunca el mensaje original $M$ a 16 bytes para sustituir a la función hash.
+    \item Genera los dos primos seguros $p$ y $q$ del módulo RSA.
+    \item Repite el mismo valor $\mathrm{Hash}(X)$ sin contador hasta llenar \texttt{maskLen}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Reproducción exacta del algoritmo MGF1: bucle $C = 0 \dots k$ con $k = \lceil \mathrm{maskLen}/h\text{Len}\rceil - 1$ concatenando $\mathrm{Hash}(X\|C)$ y recortando a \texttt{maskLen} bytes.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Ajenos a MGF.
+  \textbf{D)} Repetir sin contador $C$ produciría bloques de máscara idénticos y periódicos (inseguro).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Por qué NO sirve el Método~1 Directo en RSASSA-PSS (\S6.4)}
+  A diferencia de RSASSA-PKCS1-v1.5, en \textbf{RSASSA-PSS} el verificador \textbf{no} puede simplemente re-codificar el mensaje recibido $M$ desde cero y comparar $\mathrm{EM}' \stackrel{?}{=} \mathrm{EM}'_R$. ¿Por qué?
+  \begin{opciones}
+    \item Porque RSASSA-PSS es probabilista y el verificador desconoce a priori el valor aleatorio \texttt{salt} usado por el firmante; primero debe desenmascarar $\mathrm{DB} = \mathrm{maskedDB} \XOR \mathrm{MGF}(H)$ para extraer el \texttt{salt}, recomponer $M' = \mathrm{pad1}\|\mathrm{Hash}(M)\|\mathrm{salt}$ y comprobar $\mathrm{Hash}(M') \stackrel{?}{=} H$.
+    \item Porque RSASSA-PSS no usa clave pública RSA para verificar.
+    \item Porque RSASSA-PSS destruye el mensaje $M$ al firmarlo.
+    \item Porque en RSASSA-PSS el hash $H$ nunca viaja dentro de $\mathrm{EM}$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} El verificador necesita extraer el \texttt{salt} que viaja enmascarado dentro de \texttt{maskedDB} para poder recomputar $H' = \mathrm{Hash}(\mathrm{pad1}\|\mathrm{mHash}\|\mathrm{salt})$ y cotejarlo con $H$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Falsos: PSS usa $K_{\text{pub}}$ RSA, conserva $M$ aparte (con anexo) e incluye $H$ explícitamente en $\mathrm{EM}$.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~6 · Tamaño de Firma RSA-2048 (\S6.4)}
+  Si se firma un archivo de $500\,\text{MB}$ utilizando \textbf{RSASSA-PSS} con una clave RSA de $2\,048$ bits, ¿cuál será el tamaño exacto en bytes de la firma digital $S$ resultante?
+  \begin{opciones}
+    \item $500\,\text{MB}$ (igual al tamaño del documento firmado).
+    \item \textbf{$256$ bytes} ($2\,048 / 8 = 256$ bytes, independiente del tamaño del archivo).
+    \item $32$ bytes (solo el hash SHA-256).
+    \item $64$ bytes (dos enteros de 256 bits como en DSA).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En RSA, la firma $S$ es un entero módulo $n$ convertido a cadena de bytes de la misma longitud que el módulo: $2\,048 / 8 = 256$ bytes, con independencia de si el archivo pesa $1\,\text{KB}$ o $500\,\text{MB}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden tamaño del archivo, tamaño del hash o tamaño de una firma DSA/ECDSA con el tamaño del módulo RSA.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~6 · Verificación de Cadena en Uso Elemental de un Certificado (\S6.1)}
+  Cuando Benito recibe de Alicia un mensaje firmado $M_A$ junto con el certificado digital $C_A$ emitido por una AC en la que Benito confía, ¿qué dos verificaciones criptográficas encadenadas debe realizar Benito?
+  \begin{opciones}
+    \item (1) Verificar la firma de la AC sobre $C_A$ usando la \textbf{clave pública de la AC} (comprobando vigencia y CRL) para confiar en la clave pública de Alicia contenida en $C_A$; y (2) verificar la firma de $M_A$ usando esa \textbf{clave pública de Alicia}.
+    \item (1) Descifrar $C_A$ con la clave privada de Benito; y (2) reenviar su clave privada a la AC.
+    \item (1) Comprobar únicamente que el nombre de Alicia aparece en el campo \texttt{Subject} sin verificar la firma de la AC.
+    \item (1) Recalcular la clave privada de la AC a partir del número de serie del certificado.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Reproduce exactamente el flujo de uso elemental de la diapositiva~10: primero se valida el certificado $C_A$ con $K_{\text{pub,AC}}$ (más validez/CRL) y solo entonces se extrae $K_{\text{pub},A}$ para validar la firma del mensaje $M_A$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Inseguros o criptográficamente imposibles (un atacante podría fabricar un certificado falso con cualquier \texttt{Subject} si no se verifica la firma de la AC).
+\end{soluciontest}
+
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t06-desarrollo}
+% =====================================================================
+
+\begin{preguntadesarrollo}[3 puntos]{Arquitectura PKI, Estructura X.509 v3, Ciclo de Vida y Formatos de Archivo}
+  Explique de forma estructurada: (a) por qué el cifrado de clave pública sin certificados es vulnerable a ataques \emph{Man-in-the-Middle} y qué papel desempeñan la AC, la AR y los repositorios en una PKI; (b) la evolución de los campos de X.509 v1, v2 y v3 (indicando cómo se indica la versión y cómo funciona la criticidad de las extensiones); (c) el ciclo de vida de un certificado, diferenciando revocación definitiva, suspensión temporal y listas CRL; y (d) las diferencias entre la notación ASN.1, las codificaciones BER/CER/DER, el formato PEM y los contenedores PKCS\#7 y PKCS\#12.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Motivar la necesidad de vincular identidad y clave pública (ataque MitM por sustitución de $K_{\text{pub}}$) y definir los tres pilares de la PKI: AC, AR y repositorios (0,75 pts).
+    \item Enumerar los campos base de X.509 v1, los identificadores únicos de v2 y las extensiones de v3 (codificación \texttt{v1=0, v2=1, v3=2} y bandera \texttt{critical}) (0,75 pts).
+    \item Describir las 4 fases del ciclo de vida, las causas de revocación, la diferencia entre revocación y suspensión, y el contenido/publicación de las CRL (0,75 pts).
+    \item Distinguir ASN.1 (esquema abstracto), BER/CER/DER (codificación binaria TLV y por qué DER es obligatorio al firmar), PEM (Base64 + cabeceras) y PKCS\#7 vs. PKCS\#12 (0,75 pts).
+  }
+
+  \textbf{(a) Problema de la autenticidad de claves públicas y arquitectura PKI.}
+  En criptografía asimétrica cualquiera puede generar un par $(K_{\text{pub}}, K_{\text{priv}})$ y publicarlo haciéndose pasar por otra entidad. Si un atacante intercepta el intercambio inicial y sustituye la clave pública legítima por la suya (ataque \emph{Man-in-the-Middle}), puede descifrar o suplantar toda la comunicación sin romper RSA ni DSA. Una \textbf{Infraestructura de Clave Pública (PKI)} resuelve este problema introduciendo un tercero de confianza:
+  \begin{itemize}
+    \item \textbf{Autoridad de Certificación (AC):} firma digitalmente el vínculo entre la identidad de un sujeto y su clave pública (emite certificados) y gestiona su revocación (CRL/OCSP).
+    \item \textbf{Autoridad de Registro (AR):} verifica presencial o documentalmente la identidad del solicitante antes de trasladar la petición de emisión o revocación a la AC.
+    \item \textbf{Repositorios (p. ej., LDAP/X.500 o HTTP):} almacenan y distribuyen públicamente los certificados vigentes y las listas de revocación.
+  \end{itemize}
+
+  \textbf{(b) Estructura y evolución de X.509 (v1, v2, v3).}
+  Un certificado X.509 contiene el bloque de datos a firmar (\texttt{tbsCertificate}), el identificador del algoritmo de firma y el valor de la firma de la AC. En \textbf{v1} incluye versión, número de serie (único dentro de la AC), algoritmo de firma, emisor (\texttt{Issuer}), periodo de validez (\texttt{notBefore}/\texttt{notAfter}), sujeto (\texttt{Subject}) e información de la clave pública (\texttt{SubjectPublicKeyInfo}). En \textbf{v2} se añaden dos campos opcionales (\texttt{issuerUniqueID} y \texttt{subjectUniqueID}) para evitar ambigüedad ante nombres reutilizados. En \textbf{v3} se incorpora el bloque de \textbf{extensiones} (\texttt{Key Usage}, \texttt{Extended Key Usage}, \texttt{Basic Constraints}, \texttt{Subject Alternative Name}, \texttt{CRL Distribution Points}, etc.). En la codificación ASN.1 la versión se indexa desde cero (\texttt{v1=0}, \texttt{v2=1}, \texttt{v3=2}). Cada extensión lleva un indicador booleano de \textbf{criticidad}: si es crítica y el verificador no la comprende, debe rechazar el certificado; si no es crítica, puede ignorarla.
+
+  \textbf{(c) Ciclo de vida, revocación frente a suspensión y CRL.}
+  El ciclo consta de cuatro fases: inicialización (registro en AR, generación de claves y emisión), emisión/distribución, uso activo (verificación encadenada contra la AC y consulta de estado) y fin de vida (expiración natural o terminación anticipada). Cuando ocurre un compromiso de clave privada, un cambio de afiliación o el cese de la AC antes de \texttt{notAfter}, el certificado debe invalidarse mediante:
+  \begin{itemize}
+    \item \textbf{Revocación:} invalidación \textbf{permanente e irreversible}.
+    \item \textbf{Suspensión (\texttt{certificateHold}):} invalidación \textbf{temporal y reversible} (p. ej., sospecha no confirmada o baja temporal del titular).
+  \end{itemize}
+  La AC difunde los números de serie revocados mediante \textbf{CRL (\emph{Certificate Revocation Lists})}, documentos firmados periódicamente por la AC que incluyen emisor, fechas \texttt{thisUpdate}/\texttt{nextUpdate} y la lista de números de serie revocados junto a su fecha y motivo de revocación.
+
+  \textbf{(d) ASN.1, BER/CER/DER, PEM y PKCS\#7 frente a PKCS\#12.}
+  \textbf{ASN.1} es un lenguaje independiente de arquitectura que define la estructura de los certificados, mientras que las reglas de codificación dictan su representación en bytes como tripletas \textbf{TLV} (\emph{Tag-Length-Value}). \textbf{BER} admite múltiples codificaciones equivalentes para un mismo dato (p. ej., longitud definida o indefinida); \textbf{CER} y \textbf{DER} son subconjuntos canónicos con representación única, siendo \textbf{DER} (siempre longitud definida) el estándar obligatorio para certificados X.509 porque garantiza un único flujo binario sobre el cual calcular el hash de la firma. \textbf{PEM} envuelve datos DER codificados en Base64 (expansión $\approx 4/3$) entre delimitadores ASCII (\texttt{-----BEGIN/END ...-----}). Por último, \textbf{PKCS\#7} (\texttt{.p7b}/\texttt{.p7c}) empaqueta certificados públicos y cadenas de certificación \textbf{sin clave privada}, mientras que \textbf{PKCS\#12} (\texttt{.p12}/\texttt{.pfx}) almacena el certificado junto con su \textbf{clave privada cifrada} bajo contraseña para copias de seguridad o migraciones seguras.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[3 puntos]{Fundamentos de la Firma Digital y Protocolo DSA (Incluyendo el Fallo de Reutilización de $K$)}
+  Desarrolle: (a) los seis problemas o ataques a los que está expuesto un documento electrónico que motivan la firma digital, los cinco requisitos de una firma segura y su clasificación según el vínculo con el mensaje y el determinismo; (b) la generación de parámetros y claves, el algoritmo de firma y el algoritmo de verificación del estándar \textbf{DSA}; y (c) la demostración matemática de cómo la reutilización del parámetro aleatorio efímero $K$ en dos firmas distintas permite a cualquier observador recuperar la clave privada $X$.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Citar los 6 ataques/problemas (divulgación, análisis de tráfico, suplantación, modificación de contenido, modificación de secuencia/temporización y repudio) y los 5 requisitos básicos de la firma digital (0,8 pts).
+    \item Clasificar esquemas: firma con anexo vs. con recuperación de mensaje, y deterministas vs. probabilistas (0,4 pts).
+    \item Escribir con precisión las fórmulas de generación de claves ($p, q, g, X, Y$), firma ($r, s$) y verificación ($w, u_1, u_2, v \stackrel{?}{=} r$) de DSA (1,0 pt).
+    \item Derivar explícitamente $K \equiv (z_1 - z_2)(s_1 - s_2)^{-1} \pmod q$ y $X \equiv (s_1 K - z_1) r^{-1} \pmod q$ cuando $r_1 = r_2$ (0,8 pts).
+  }
+
+  \textbf{(a) Problemas, requisitos y taxonomía de la firma digital.}
+  Frente a la comunicación en red, la firma digital responde a seis amenazas: (1) divulgación (resuelta mediante cifrado, no por la firma en sí), (2) análisis de tráfico, (3) \textbf{suplantación de identidad} (emisión fraudulenta), (4) \textbf{modificación de contenido}, (5) \textbf{modificación de secuencia o temporización} (reordenación, borrado o repetición) y (6) \textbf{repudio} (de origen o de destino). Para garantizar autenticidad, integridad y no repudio, una firma digital debe cumplir cinco requisitos: depender del mensaje firmado, usar información exclusiva del emisor, ser computacionalmente fácil de producir, fácil de verificar por terceros e inviable de falsificar (ni hallando un nuevo mensaje para una firma dada ni fabricando una firma válida para un mensaje dado), además de conservar una copia verificable.
+  Atendiendo a su diseño, se distinguen firmas \textbf{con anexo} (se firma el hash y la firma acompaña al mensaje completo, como DSA y RSA-PSS) frente a firmas \textbf{con recuperación de mensaje} (el propio texto se extrae al verificar, útil solo para mensajes muy cortos), así como esquemas \textbf{deterministas} (mismo mensaje y clave producen idéntica firma, p. ej., RSASSA-PKCS1-v1.5) frente a \textbf{probabilistas} (incorporan aleatoriedad fresca en cada firma, p. ej., DSA mediante $K$ y RSASSA-PSS mediante \texttt{salt}).
+
+  \textbf{(b) Algoritmo DSA (FIPS~186).}
+  DSA basa su seguridad en la dificultad del \textbf{logaritmo discreto} en el subgrupo multiplicativo de orden primo $q$ dentro de $\mathbb{Z}_p^*$:
+  \begin{enumerate}
+    \item \textbf{Parámetros globales y claves:} se elige un primo $q$ de $N$ bits y un primo $p$ de $L$ bits tal que $q \mid (p-1)$; se construye el generador $g = h^{(p-1)/q} \bmod p$ con $g > 1$. Cada usuario escoge una clave privada secreta $X \in \{1,\dots,q-1\}$ y publica $Y = g^X \bmod p$.
+    \item \textbf{Firma de $M$:} con $z = \mathrm{Hash}(M) \bmod q$ y un secreto efímero aleatorio $K \in \{1,\dots,q-1\}$ de un solo uso, se calcula:
+    \[
+      r = (g^K \bmod p) \bmod q, \qquad s = K^{-1}\,(z + X r) \bmod q.
+    \]
+    Si $r=0$ o $s=0$, se descarta $K$ y se repite. La firma es el par $(r, s)$.
+    \item \textbf{Verificación:} comprobado que $0 < r < q$ y $0 < s < q$, el verificador calcula:
+    \[
+      w = s^{-1} \bmod q, \quad u_1 = z w \bmod q, \quad u_2 = r w \bmod q, \quad v = \bigl(g^{u_1} Y^{u_2} \bmod p\bigr) \bmod q,
+    \]
+    y acepta la firma si y solo si $v = r$. (Se verifica porque $g^{u_1}Y^{u_2} \equiv g^{w(z+Xr)} \equiv g^{s^{-1}sK} \equiv g^K \pmod p$.)
+  \end{enumerate}
+
+  \textbf{(c) Catástrofe por reutilización del nonce $K$.}
+  Supóngase que el firmante usa el mismo $K$ para firmar dos mensajes distintos con resúmenes $z_1 \neq z_2 \pmod q$. Como $r = (g^K \bmod p) \bmod q$ depende únicamente de $K$, ambas firmas exhiben \textbf{el mismo valor $r$} (delatando públicamente el fallo):
+  \[
+    s_1 K \equiv z_1 + X r \pmod q, \qquad s_2 K \equiv z_2 + X r \pmod q.
+  \]
+  Restando ambas congruencias se elimina el término $Xr$ y se despeja $K$:
+  \[
+    (s_1 - s_2)\,K \equiv z_1 - z_2 \pmod q \implies K \equiv (z_1 - z_2)\,(s_1 - s_2)^{-1} \pmod q.
+  \]
+  Conocido $K$, basta sustituirlo en cualquiera de las dos ecuaciones para obtener la clave privada permanente $X$:
+  \[
+    X \equiv (s_1 K - z_1)\,r^{-1} \pmod q.
+  \]
+  Basta, por tanto, un único par de firmas con el mismo $K$ (debido a un PRNG defectuoso o a un valor fijo) para comprometer por completo la clave privada de firma.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2 puntos]{Comparativa Técnica entre RSASSA-PKCS1-v1.5 y RSASSA-PSS (y Papel de MGF1)}
+  Compare los dos esquemas de firma RSA estandarizados en PKCS\#1 v2.1/v2.2 (\textbf{RSASSA-PKCS1-v1.5} y \textbf{RSASSA-PSS}) detallando: (a) el formato exacto del bloque codificado $\mathrm{EM}$ en cada uno; (b) por qué PKCS1-v1.5 es determinista y admite verificación por comparación directa (Método~1), mientras que PSS es probabilista y exige desenmascaramiento; y (c) cómo opera internamente la función generadora de máscaras \textbf{MGF1} y qué ventaja de seguridad aporta PSS frente a PKCS1-v1.5.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Describir $\mathrm{EM} = \hex{00}\|\hex{01}\|\mathrm{PS}(\hex{FF})\|\hex{00}\|T$ en PKCS1-v1.5 (con $T=\texttt{DigestInfo}$) frente a $\mathrm{EM} = \mathrm{maskedDB}\|H\|\hex{BC}$ en PSS (0,7 pts).
+    \item Explicar el determinismo de PKCS1-v1.5 (Método~1 vs. Método~2) frente al carácter probabilista de PSS (\texttt{salt} embebido en \texttt{DB} que debe extraerse antes de recalcular $H'$) (0,7 pts).
+    \item Formular el bucle de MGF1 ($T = \mathrm{Hash}(X\|0)\|\dots\|\mathrm{Hash}(X\|k)$ recortado a \texttt{maskLen}) y señalar que PSS cuenta con demostración formal de seguridad y es la opción recomendada para aplicaciones nuevas (0,6 pts).
+  }
+
+  \textbf{(a) Formato del bloque codificado $\mathrm{EM}$.}
+  Ambos esquemas aplican primero una función de codificación $\mathrm{EMSA}$ para convertir el mensaje $M$ en un bloque $\mathrm{EM}$ del tamaño del módulo RSA (evitando ataques algebraicos contra RSA «de libro») y luego ejecutan la primitiva de firma $s = m^d \bmod n$:
+  \begin{itemize}
+    \item \textbf{RSASSA-PKCS1-v1.5:} construye $\mathrm{EM} = \hex{00} \| \hex{01} \| \mathrm{PS} \| \hex{00} \| T$, donde $T$ es la estructura ASN.1 DER \texttt{DigestInfo} (OID de la función hash y el resumen $\mathrm{Hash}(M)$) y $\mathrm{PS}$ es una secuencia determinista de al menos $8$ bytes de relleno fijo \hex{FF} (a diferencia del cifrado PKCS1-v1.5, que emplea bloque tipo \hex{02} y bytes aleatorios no nulos).
+    \item \textbf{RSASSA-PSS:} calcula $\mathrm{mHash} = \mathrm{Hash}(M)$, genera una semilla aleatoria \texttt{salt} de longitud $s\text{Len}$, computa $H = \mathrm{Hash}(\mathrm{pad1} \| \mathrm{mHash} \| \mathrm{salt})$ (con $\mathrm{pad1}$ igual a $8$ bytes \hex{00}), construye $\mathrm{DB} = \mathrm{pad2} \| \mathrm{salt}$ (ceros seguidos de \hex{01} y \texttt{salt}), enmascara $\mathrm{maskedDB} = \mathrm{DB} \XOR \mathrm{MGF}(H, \mathrm{emLen} - h\text{Len} - 1)$ (poniendo a cero los bits sobrantes de la izquierda) y ensambla $\mathrm{EM} = \mathrm{maskedDB} \| H \| \hex{BC}$.
+  \end{itemize}
+
+  \textbf{(b) Verificación: determinismo frente a aleatoriedad.}
+  Al no introducir ningún valor aleatorio, \textbf{RSASSA-PKCS1-v1.5} es \textbf{determinista}: el verificador recupera $\mathrm{EM}'$ mediante $s^e \bmod n$ y puede aplicar el \textbf{Método~1} (recomendado por el estándar), consistente en re-codificar el mensaje recibido $\mathrm{EM}'_R = \mathrm{EMSA\text{-}PKCS1\text{-}Encode}(M_R)$ y exigir igualdad exacta bit a bit ($\mathrm{EM}' = \mathrm{EM}'_R$), evitando fallos de parseo permisivo del Método~2.
+  Por el contrario, \textbf{RSASSA-PSS} es \textbf{probabilista}: firmar dos veces el mismo documento genera firmas distintas debido al \texttt{salt} aleatorio. Como el verificador no conoce el \texttt{salt} de antemano, no puede re-codificar $M_R$ directamente; primero verifica que el último byte de $\mathrm{EM}'$ sea \hex{BC} y los bits superiores sean cero, aplica $\mathrm{MGF}(H)$ sobre $\mathrm{maskedDB}$ para recuperar $\mathrm{DB} = \mathrm{pad2}\|\mathrm{salt}$, comprueba el prefijo de ceros y el separador \hex{01}, extrae el \texttt{salt}, reconstruye $M' = \mathrm{pad1}\|\mathrm{Hash}(M_R)\|\mathrm{salt}$ y acepta la firma solo si $\mathrm{Hash}(M') = H$.
+
+  \textbf{(c) Algoritmo MGF1 y ventajas de seguridad.}
+  La función generadora de máscaras \textbf{MGF1} transforma una función hash de salida fija ($h\text{Len}$ bytes) en un generador de máscara de longitud arbitraria \texttt{maskLen}: concatena $T = \mathrm{Hash}(X \| 0) \| \mathrm{Hash}(X \| 1) \| \dots \| \mathrm{Hash}(X \| k)$ con $k = \lceil \mathrm{maskLen} / h\text{Len}\rceil - 1$ (donde el contador de $4$ bytes evita repetición periódica) y devuelve los primeros \texttt{maskLen} bytes de $T$. Gracias al uso de \texttt{salt} aleatorio y al enmascaramiento con MGF1, RSASSA-PSS dispone de \textbf{demostración formal de seguridad} (reducción directa al problema RSA en el modelo de oráculo aleatorio) y es inmune a ataques de falsificación por parseo laxo de ASN.1 (como el ataque de Bleichenbacher con $e=3$ sobre implementaciones defectuosas de PKCS1-v1.5), motivo por el cual PKCS\#1 recomienda \textbf{PSS para toda aplicación nueva} y mantiene PKCS1-v1.5 únicamente por compatibilidad heredada.
+\end{respuestadesarrollo}
+
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t06-casos}
+% =====================================================================
+
+\begin{casoreal}[Criptografía Aplicada y Derecho Digital]{Caso 6.C1 · Disputa Legal de No Repudio, Cadena X.509 y Revocación en CRL}
+  \textbf{Escenario:} Una empresa de ingeniería recibe el 14 de marzo a las 10:15 una orden de compra de $180\,000\,\text{€}$ firmada digitalmente con el certificado X.509 v3 de un director de compras de un cliente (\texttt{Serial: 0x4A91}, validez \texttt{01/01/2025} a \texttt{01/01/2027}, emitido por la AC subordinada \texttt{AC-Corporativa}). El 20 de marzo el cliente \textbf{repudia} el pedido alegando que el director fue despedido el 10 de marzo y que su certificado estaba invalidado.
+
+  Al investigar los registros del sistema receptor se descubre que:
+  \begin{enumerate}
+    \item La aplicación receptora verificó correctamente la firma RSA sobre el documento usando la clave pública del certificado \texttt{0x4A91} y comprobó que la fecha del 14 de marzo estaba dentro de \texttt{notBefore}--\texttt{notAfter}, \textbf{pero no comprobó la CRL} ni verificó la extensión \texttt{Key Usage}.
+    \item La \texttt{CRL} publicada por \texttt{AC-Corporativa} el 11 de marzo a las 18:00 (\texttt{nextUpdate}: 18 de marzo) incluía el número de serie \texttt{0x4A91} con fecha de revocación \texttt{11/03 12:00} y motivo \texttt{affiliationChanged}.
+    \item Además, el certificado \texttt{0x4A91} tenía marcada como \textbf{crítica} la extensión \texttt{Key Usage} únicamente con el bit \texttt{keyEncipherment} (cifrado de claves), sin el bit \texttt{nonRepudiation}/\texttt{digitalSignature}.
+  \end{enumerate}
+
+  \textbf{Se pide:} Audite el fallo de verificación aplicando el ciclo de vida X.509, explique por qué la postura de no repudio del receptor no se sostiene jurídicamente ni técnicamente, distinga si la situación requería revocación o suspensión, y diseñe el procedimiento correcto de validación que debe implantar la empresa.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Verificación de cadena y certificado X.509 v3 (\cref{def:certificado-x509} y \S\ref{sec:t06-x509}), semántica de extensiones críticas (\texttt{Key Usage}) y ciclo de vida (revocación definitiva frente a suspensión y CRL).}
+
+  \textbf{1. Diagnóstico de los dos fallos críticos de validación.}
+  La firma matemática del documento podía ser válida respecto a la clave contenida en \texttt{0x4A91}, pero el software receptor incurrió en \textbf{dos incumplimientos graves} del estándar X.509 v3 que anulan el valor probatorio del no repudio:
+  \begin{itemize}
+    \item \textbf{Omisión de la comprobación de estado (CRL/OCSP):} comprobar únicamente el intervalo \texttt{notBefore}--\texttt{notAfter} es insuficiente. El certificado ya constaba como revocado desde el 11 de marzo a las 12:00 en la CRL vigente emitida ese mismo día a las 18:00 —tres días \emph{antes} de la recepción del pedido el 14 de marzo—. Por tanto, en el instante de la firma el certificado ya carecía de validez.
+    \item \textbf{Violación de una extensión crítica (\texttt{Key Usage}):} en X.509 v3, cuando una extensión lleva el indicador \texttt{critical = TRUE}, el verificador está obligado a procesarla y hacerla cumplir (o rechazar el certificado). Un certificado restringido exclusivamente a \texttt{keyEncipherment} \textbf{no autoriza firma digital ni no repudio}; aceptar una firma contractual realizada con él viola la política de uso de claves definida por la AC.
+  \end{itemize}
+
+  \textbf{2. Revocación definitiva frente a suspensión temporal.}
+  La decisión del cliente de solicitar la \textbf{revocación definitiva} (con motivo \texttt{affiliationChanged}) fue la adecuada: un despido extingue de forma permanente la relación de representación, por lo que no procede una suspensión temporal (\texttt{certificateHold}), reservada a incidencias reversibles (p. ej., extravío temporal de tarjeta o baja médica).
+
+  \textbf{3. Procedimiento correcto de validación para el sistema receptor.}
+  Antes de aceptar cualquier orden de compra firmada, el servidor debe ejecutar de forma automatizada y obligatoria los 5 pasos de la Herramienta~6.1: (i) reconstruir y verificar criptográficamente la cadena completa hasta una AC raíz de confianza (\texttt{Basic Constraints: CA=TRUE}); (ii) comprobar \texttt{notBefore} $\le t_{\text{firma}} \le$ \texttt{notAfter} (apoyado en sello de tiempo confiable si se requiere prueba a largo plazo); (iii) descargar y verificar la firma de la \textbf{CRL vigente} (o consultar OCSP) comprobando que el número de serie no figure revocado ni suspendido; (iv) exigir las extensiones críticas de uso adecuado (\texttt{digitalSignature} y \texttt{nonRepudiation}); y (v) solo entonces verificar la firma sobre el documento y archivar como evidencia el documento, la firma, la cadena de certificados y la CRL/respuesta OCSP vigente en ese instante.
+
+  \dictamencaso{La reclamación de no repudio del receptor \textbf{no prospera}: aceptó una firma emitida con un certificado que llevaba tres días revocado en la CRL oficial de la AC y que, además, prohibía explícitamente el uso para firma mediante una extensión crítica \texttt{Key Usage}. La empresa debe corregir de inmediato su validador X.509 para exigir verificación de cadena completa, estado en CRL/OCSP vigente y cumplimiento estricto de extensiones críticas.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Criptoanálisis Forense de Implementaciones]{Caso 6.C2 · Incidente Real por Reutilización del Nonce $K$ en DSA en Firmware Embebido}
+  \textbf{Escenario:} Un fabricante de dispositivos IoT industriales firma las actualizaciones de firmware con \textbf{DSA} (parámetros de dominio públicos $(p, q, g)$ y clave pública $Y$ incrustada en el gestor de arranque de millones de equipos). Para reducir el consumo de CPU en el servidor de compilación heredado, un desarrollador reemplazó la llamada al generador criptográfico de números aleatorios por una constante fija almacenada en un fichero de configuración al calcular el parámetro efímero $K$.
+
+  Tras publicar dos versiones consecutivas de firmware ($M_1$ y $M_2$), un investigador de seguridad observa que ambas firmas digitales $(r_1, s_1)$ y $(r_2, s_2)$ comparten \textbf{exactamente el mismo valor $r_1 = r_2 = r$}. (Un incidente análogo ocurrió históricamente en 2010 con la firma ECDSA de la consola PlayStation~3, donde el uso de un nonce constante permitió extraer la clave privada raíz.)
+
+  \textbf{Se pide:} (a) Demuestre paso a paso qué puede lograr un atacante que solo disponga de los dos paquetes de firmware públicos y sus firmas; (b) verifique qué impacto tiene esto sobre los dispositivos ya desplegados en campo; y (c) proponga dos medidas técnicas concretas para erradicar esta clase de vulnerabilidad en el nuevo proceso de firma.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Protocolo DSA y ataque algebraico por reutilización de $K$ (\cref{herr:protocolo-dsa} y \S\ref{sec:t06-dsa}), ciclo de vida/revocación de claves (\S\ref{sec:t06-x509}) y alternativas resistentes a fallos de entropía (RFC~6979 / RSASSA-PSS, \S\ref{sec:t06-rsassa}).}
+
+  \textbf{1. Explotación inmediata sin acceso al servidor.}
+  Como los paquetes de firmware $M_1, M_2$, la función hash, los parámetros $(p,q,g)$ y las firmas $(r, s_1), (r, s_2)$ son públicos, cualquier atacante calcula $z_1 = \mathrm{Hash}(M_1) \bmod q$ y $z_2 = \mathrm{Hash}(M_2) \bmod q$ y ejecuta dos operaciones aritméticas en $\mathbb{Z}_q$ (en microsegundos):
+  \[
+    K \equiv (z_1 - z_2)\,(s_1 - s_2)^{-1} \pmod q, \qquad
+    X \equiv (s_1 K - z_1)\,r^{-1} \pmod q.
+  \]
+  Una vez recuperada la clave privada $X$, el atacante puede generar firmas DSA completamente válidas (verificables con la clave pública $Y$ del gestor de arranque) para \textbf{cualquier firmware malicioso} de su elección.
+
+  \textbf{2. Impacto sobre la flota desplegada.}
+  El compromiso es total e irreversible respecto al par $(X, Y)$: los dispositivos en campo confían ciegamente en $Y$ (a menudo grabada en memoria ROM o fusibles OTP). Si el gestor de arranque no soporta actualización o revocación de la clave raíz de firma, el atacante mantiene la capacidad permanente de ejecutar código arbitrario firmado legítimamente en todos los equipos vulnerables.
+
+  \textbf{3. Contramedidas técnicas para el nuevo proceso de firma.}
+  \begin{enumerate}
+    \item \textbf{Revocación y rotación inmediata de claves en HSM:} revocar el certificado/clave comprometido $(X, Y)$, generar un nuevo par dentro de un módulo de seguridad hardware (\textbf{HSM}) con generador aleatorio certificado (CSPRNG/TRNG) del que la clave privada nunca salga en claro, y desplegar una actualización de emergencia que sustituya la clave pública de confianza en los dispositivos actualizables.
+    \item \textbf{Eliminar la dependencia de entropía externa en tiempo de firma:} adoptar generación determinista del nonce según \textbf{RFC~6979} (donde $K$ se deriva mediante HMAC a partir de la clave privada $X$ y el hash $z$, garantizando un $K$ único e impredecible para cada mensaje distinto incluso sin generador aleatorio) o migrar a \textbf{RSASSA-PSS} sobre HSM con comprobación automatizada en CI/CD que bloquee cualquier publicación si se repite $r$ o falla la prueba de salud del generador.
+  \end{enumerate}
+
+  \dictamencaso{Fijar el parámetro $K$ en DSA equivale a \textbf{publicar la clave privada $X$}: bastan dos firmwares públicos con el mismo $r$ para extraer $X$ mediante dos inversiones módulo $q$ y falsificar actualizaciones arbitrarias. Se dictamina revocación inmediata de la clave, migración de la operación de firma a un HSM y adopción de generación determinista de nonces (RFC~6979) o RSASSA-PSS auditado.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Arquitectura PKI y Migración Criptográfica]{Caso 6.C3 · Custodia de Certificados PKCS\#12 frente a PKCS\#7/PEM y Migración de RSASSA-PKCS1-v1.5 a RSASSA-PSS}
+  \textbf{Escenario:} Una administración pública va a renovar su plataforma de firma electrónica de resoluciones administrativas y debe tomar dos decisiones técnicas urgentes:
+  \begin{enumerate}
+    \item \textbf{Distribución y custodia de archivos:} el equipo de sistemas recibe peticiones de dos departamentos distintos: (i) el portal ciudadano necesita publicar la cadena de certificados de la AC emisora y la AC raíz para que los navegadores verifiquen las resoluciones; (ii) el departamento de tesorería necesita exportar el certificado de sello electrónico junto con su clave privada para importarlo en un segundo servidor de respaldo. Un técnico propone enviar a ambos departamentos el mismo fichero \texttt{.p12} sin contraseña para «simplificar el despliegue».
+    \item \textbf{Elección del esquema de firma RSA:} el proveedor del software propone seguir usando \textbf{RSASSA-PKCS1-v1.5} con clave RSA de $2\,048$ bits «porque es más sencillo y produce siempre la misma firma», mientras que el responsable de seguridad exige migrar a \textbf{RSASSA-PSS} con SHA-256 en las nuevas emisiones.
+  \end{enumerate}
+
+  \textbf{Se pide:} Evalúe el riesgo crítico de la propuesta del técnico sobre formatos de archivo, seleccione el formato correcto para cada departamento (PKCS\#7, PEM, DER o PKCS\#12) y redacte un dictamen técnico comparando RSASSA-PKCS1-v1.5 frente a RSASSA-PSS para justificar la arquitectura recomendada.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Mapa de contenedores PKCS y extensiones de archivo (\cref{herr:mapa-extensiones} y \cref{tab:t06-codificaciones}) y comparativa técnica RSASSA-PKCS1-v1.5 frente a RSASSA-PSS + MGF1 (\S\ref{sec:t06-rsassa} y \cref{fig:t06-pss}).}
+
+  \textbf{1. Auditoría de formatos de archivo y segregación de claves.}
+  La propuesta de distribuir un \texttt{.p12} sin contraseña a ambos departamentos constituye una \textbf{brecha crítica de seguridad}:
+  \begin{itemize}
+    \item \textbf{Portal ciudadano (cadena pública de AC):} nunca debe recibir un fichero PKCS\#12 ni ninguna clave privada. El formato correcto es \textbf{PKCS\#7} (\texttt{.p7b}/\texttt{.p7c}) —diseñado específicamente para empaquetar cadenas de certificados públicos sin clave privada— o un paquete de certificados en formato \textbf{PEM} (\texttt{.pem}/\texttt{.crt}) o \textbf{DER} (\texttt{.cer}/\texttt{.der}).
+    \item \textbf{Servidor de respaldo de tesorería (migración con clave privada):} aquí sí se requiere exportar el certificado junto con su clave privada, por lo que el formato apropiado es \textbf{PKCS\#12} (\texttt{.p12}/\texttt{.pfx}), pero \textbf{obligatoriamente cifrado con una contraseña robusta} transmitida por un canal separado y eliminado de forma segura tras la importación (idealmente reemplazando la exportación por replicación controlada entre HSMs).
+  \end{itemize}
+
+  \textbf{2. Dictamen sobre RSASSA-PKCS1-v1.5 frente a RSASSA-PSS.}
+  Ambos esquemas producen firmas del mismo tamaño con RSA-2048 ($256$ bytes) y emplean una carga computacional prácticamente equivalente (la exponenciación modular RSA domina sobre las llamadas adicionales a SHA-256 en MGF1). Sin embargo:
+  \begin{itemize}
+    \item \textbf{RSASSA-PKCS1-v1.5} es un esquema determinista heredado sin prueba formal de seguridad y sensible a errores de implementación en verificadores que utilicen decodificación laxa (Método~2 en lugar de comparación exacta Método~1). Solo debe mantenerse en modo de \textbf{verificación retrocompatible} para documentos históricos ya firmados.
+    \item \textbf{RSASSA-PSS} (con SHA-256, MGF1-SHA-256 y longitud de \texttt{salt} igual a $h\text{Len} = 32$ bytes) es un esquema probabilista con \textbf{demostración formal de seguridad} en PKCS\#1 v2.1/v2.2 y recomendado explícitamente para toda aplicación nueva. Su carácter probabilista (firmas distintas para el mismo mensaje) es una propiedad de seguridad, no un defecto, siempre que el verificador implemente el procedimiento estándar de desenmascaramiento.
+  \end{itemize}
+
+  \dictamencaso{Se rechaza de plano el uso de \texttt{.p12} sin contraseña: la cadena pública del portal ciudadano se publicará exclusivamente en \textbf{PKCS\#7 (\texttt{.p7b})} o \textbf{PEM}, mientras que el traspaso de tesorería empleará \textbf{PKCS\#12 cifrado con contraseña robusta} (con migración planificada a HSM). Para todas las nuevas firmas se adopta \textbf{RSASSA-PSS con SHA-256} (RSA $\ge 2\,048$ bits), manteniendo RSASSA-PKCS1-v1.5 únicamente en el módulo verificador para documentos históricos bajo el Método~1 de comparación estricta.}
+\end{resolucioncaso}

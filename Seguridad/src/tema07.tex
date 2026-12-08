@@ -1,0 +1,980 @@
+% =====================================================================
+% Seguridad/src/tema07.tex
+% Capítulo 7: Protocolos de Seguridad en Red: SSL/TLS y Wi-Fi (802.11i / 802.1X)
+% Fuentes: Tema3-1.pdf (21 p.) y Tema3-2.pdf (19 p.)
+% =====================================================================
+
+\chapter{Protocolos de Seguridad en Red: SSL/TLS y Wi-Fi (IEEE 802.11i / 802.1X)}
+\label{cap:tema07}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Distinguir los \textbf{cuatro enfoques arquitectónicos} para proteger comunicaciones en red (protocolo separado SSL/TLS, integrado en aplicación S-HTTP, integrado en red/transporte IPsec y paralelo Kerberos) y comprender por qué \textbf{HTTPS} no aporta la seguridad por sí mismo.
+  \item Dominar el protocolo \textbf{SSL/TLS}: evolución (SSL~1.0--3.0 a TLS~1.3, RFC~8446), roles asimétricos, máquina de 4 estados (\texttt{WRITE}/\texttt{READ} $\times$ \texttt{Pending}/\texttt{Active}), los 4 escenarios clásicos de \emph{handshake} (incluido \textbf{mTLS}), \emph{Record Layer}, \texttt{ClosureAlert} contra ataques por truncación, reutilización de sesiones y el \emph{handshake} 1-RTT de \textbf{TLS~1.3}.
+  \item Conocer la arquitectura \textbf{IEEE~802.11} (STA, AP, BSS, IBSS, DS, ESS), la división entre capas PHY, MAC (MSDU/MPDU, CRC, 48~bits) y LLC, y los 9 servicios del estándar ligados a la movilidad (Asociación, Reasociación y Desasociación).
+  \item Analizar la evolución de la seguridad inalámbrica desde WEP hasta \textbf{IEEE~802.11i (WPA2/WPA3)}, los modos Enterprise vs.\ Personal (PSK/SAE), las 5 fases RSN y el control de acceso por puertos \textbf{IEEE~802.1X} (Suplicante, Autenticador, AS/RADIUS; puerto NO controlado frente a puerto controlado).
+\end{itemize}
+
+% =====================================================================
+\section{Enfoques Arquitectónicos de Seguridad en Comunicaciones}
+\label{sec:t07-enfoques}
+% =====================================================================
+
+\begin{definicion}{Protocolo de Seguridad en Comunicaciones}{protocolo-seguridad}
+  Un \textbf{protocolo de seguridad} especifica el conjunto de mensajes, formatos y reglas temporales que dos o más entidades deben ejecutar, apoyándose en primitivas criptográficas, para intercambiar información de forma protegida sobre un canal inseguro. Todo protocolo de seguridad implementa al menos una de las cuatro funciones siguientes: (1) \textbf{acuerdo o establecimiento de claves}, (2) \textbf{autenticación de entidades}, (3) \textbf{cifrado de datos} y (4) \textbf{autenticación e integridad de mensajes}.
+\end{definicion}
+
+Al diseñar comunicaciones seguras sobre la pila TCP/IP existen \textbf{cuatro enfoques arquitectónicos básicos}, cuya elección determina el grado de transparencia para las aplicaciones y el nivel de control disponible (\cref{tab:t07-enfoques}):
+
+\begin{enumerate}
+  \item \textbf{Protocolo de seguridad separado (capa intermedia):} inserta una capa dedicada entre los protocolos de aplicación (HTTP, FTP, NNTP, SMTP\dots) y el transporte TCP/IP. El paradigma por excelencia es \textbf{SSL/TLS}. Para TCP, TLS actúa como un usuario más de sus servicios; para las aplicaciones, ofrece un canal seguro reutilizable por múltiples servicios sin rediseñar la criptografía en cada uno.
+  \begin{itemize}
+    \item \emph{Matiz clave sobre HTTPS:} cuando HTTP se ejecuta sobre TLS en lugar de directamente sobre TCP, se introduce una ligera adaptación denominada \textbf{HTTPS (\emph{HyperText Transfer Protocol Secure})}, que emplea el prefijo \texttt{https://} y el puerto por defecto \textbf{443} (frente a \texttt{http://} y el puerto \textbf{80} de HTTP). \textbf{HTTPS no proporciona la seguridad por sí mismo}: simplemente habilita y encapsula HTTP sobre el túnel provisto por SSL/TLS.
+  \end{itemize}
+
+  \item \textbf{Integrar la seguridad en el propio protocolo de aplicación:} extiende directamente un protocolo concreto con cabeceras y operaciones criptográficas nativas, creando un protocolo nuevo. Ejemplo histórico: \textbf{S-HTTP (\emph{Secure HyperText Transfer Protocol}, RFC~2660, 1999)}, diseñado por Rescorla y Schiffman en EIT. Aunque permitía proteger mensajes HTTP individuales de forma granular, quedó relegado a una difusión mínima frente a la versatilidad de HTTPS (HTTP sobre TLS).
+
+  \item \textbf{Integrar la seguridad en la capa de red/transporte:} incorpora los mecanismos de protección como extensión nativa de IP. El estándar de referencia es \textbf{IPsec} (RFCs~4301, 4309 y afines), concebido junto con IPv6 y retroportado a IPv4. Su ventaja decisiva es la \textbf{transparencia absoluta}: protege cualquier tráfico TCP o UDP sin modificar las aplicaciones; su contrapartida es que carece de granularidad a nivel de usuario o documento concreto.
+
+  \item \textbf{Usar un protocolo de seguridad paralelo:} ejecuta un servicio criptográfico en paralelo a la pila de red que actúa como \emph{toolkit} al que invocan otros protocolos para autenticarse y obtener credenciales de sesión. El ejemplo arquetípico es \textbf{Kerberos} (desarrollado por el MIT), que se estudiará en detalle en el Capítulo~8.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparativa de los cuatro enfoques arquitectónicos de seguridad en comunicaciones.}
+  \label{tab:t07-enfoques}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.0cm} p{2.7cm} X p{3.2cm}}
+    \toprule
+    Enfoque & Ejemplo típico & Ubicación en pila TCP/IP & Ventaja / limitación principal \\
+    \midrule
+    1. Protocolo separado & SSL/TLS (HTTPS, FTPS) & Entre Aplicación y TCP & Reutilizable por muchas apps; exige ligera adaptación (p. ej. puerto 443). \\
+    2. Integrado en aplicación & S-HTTP (RFC~2660) & Sustituye al protocolo de aplicación & Granularidad por mensaje; solo sirve para una aplicación (escasa adopción). \\
+    3. Integrado en red/transporte & IPsec (RFC~4301+) & Capa IP (nativo IPv6, ext.\ IPv4) & 100 \% transparente a aplicaciones; sin contexto de usuario/aplicación. \\
+    4. Protocolo paralelo & Kerberos (MIT) & En paralelo sobre TCP/UDP & \emph{Toolkit} centralizado de autenticación; requiere integrar clientes/servicios. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{herramienta}{Criterio de Selección de Capa de Seguridad en Red}{seleccion-capa}
+  \begin{enumerate}
+    \item \textbf{¿Necesitas proteger todo el tráfico entre dos sedes o subredes sin tocar aplicaciones heredadas?} $\longrightarrow$ \textbf{IPsec} (enfoque~3, capa de red).
+    \item \textbf{¿Necesitas asegurar conexiones cliente-servidor de aplicaciones estándar (web, APIs REST, correo, bases de datos) con certificados X.509?} $\longrightarrow$ \textbf{TLS~1.3} (enfoque~1, protocolo separado).
+    \item \textbf{¿Necesitas delegar autenticación centralizada de usuarios en un dominio corporativo para múltiples servicios?} $\longrightarrow$ \textbf{Kerberos} (enfoque~4, protocolo paralelo).
+    \item \textbf{¿Necesitas persistencia criptográfica del documento incluso tras almacenarlo en disco?} $\longrightarrow$ Seguridad a nivel de aplicación/documento (firma/cifrado CMS, PGP, XML-DSig).
+  \end{enumerate}
+\end{herramienta}
+
+
+% =====================================================================
+\section{El Protocolo SSL/TLS: De SSL~2.0 a TLS~1.3}
+\label{sec:t07-tls}
+% =====================================================================
+
+\subsection{Objetivos, Evolución Histórica y Roles Asimétricos}
+El protocolo \textbf{SSL/TLS (\emph{Secure Sockets Layer / Transport Layer Security})} persigue tres objetivos fundamentales: (1) establecer un \textbf{canal cifrado} (confidencial e íntegro) entre dos extremos; (2) \textbf{autenticar al servidor} ante el cliente; y (3) opcionalmente, \textbf{autenticar al cliente} ante el servidor (\emph{mutual TLS} o \textbf{mTLS}).
+
+Su evolución histórica marca el tránsito desde un diseño propietario de Netscape hasta el estándar abierto de la IETF:
+\begin{itemize}
+  \item \textbf{SSL~1.0:} diseño interno de Netscape que \textbf{nunca llegó a publicarse} por graves fallos de seguridad.
+  \item \textbf{SSL~2.0 (feb.\ 1995):} primera versión pública; contenía múltiples vulnerabilidades y fue sustituida con rapidez.
+  \item \textbf{SSL~3.0 (nov.\ 1996):} rediseño completo que estableció la arquitectura clásica de SSL (hoy obsoleto y prohibido).
+  \item \textbf{TLS~1.0 (ene.\ 1999, RFC~2246):} estandarización por la IETF; estructuralmente muy próximo a SSL~3.0 pero \textbf{no interoperable} directamente con él.
+  \item \textbf{TLS~1.1 (abr.\ 2006, RFC~4346):} endurece el manejo de vectores de inicialización (IV explícitos) y errores de relleno.
+  \item \textbf{TLS~1.2 (ago.\ 2008, RFC~5246):} primera versión ampliamente consolidada y operativa a gran escala (incorpora cifrados autenticados AEAD como AES-GCM y SHA-256).
+  \item \textbf{TLS~1.3 (ago.\ 2018, RFC~8446):} revisión profunda que elimina algoritmos heredados inseguros, cifra casi todo el \emph{handshake} y reduce la latencia a un único viaje de ida y vuelta (\textbf{1-RTT}).
+\end{itemize}
+
+\begin{conceptoclave}{Roles Asimétricos: El Cliente Propone, el Servidor Decide}
+  En toda sesión SSL/TLS existe estrictamente un \textbf{cliente} (quien inicia la negociación, p. ej., el navegador web) y un \textbf{servidor} (quien responde, p. ej., el servidor web). Sus comportamientos son asimétricos: el cliente propone una lista ordenada de versiones y suites criptográficas que soporta; \textbf{el servidor toma la decisión final}, pero \textbf{únicamente puede elegir entre las opciones propuestas por el cliente}.
+\end{conceptoclave}
+
+\subsection{Máquina de Estados de SSL/TLS}
+Para evitar que un extremo empiece a cifrar antes de que el otro sepa qué claves y algoritmos aplicar, cada extremo (cliente y servidor) mantiene \textbf{cuatro estados} resultantes de combinar dos direcciones (\texttt{WRITE} para tráfico saliente, \texttt{READ} para tráfico entrante) con dos vigencias:
+\begin{itemize}
+  \item \textbf{Estados \texttt{PENDING} (\texttt{WRITE Pending} y \texttt{READ Pending}):} almacenan los algoritmos y claves ya negociados y asignados durante el \emph{handshake}, pero cuya activación aún está pendiente.
+  \item \textbf{Estados \texttt{ACTIVE} (\texttt{WRITE Active} y \texttt{READ Active}):} definen los algoritmos y claves efectivamente activos en ese instante para cifrar/proteger lo que se envía y descifrar/verificar lo que se recibe.
+\end{itemize}
+Cuando un extremo envía el mensaje \texttt{ChangeCipherSpec}, promueve su estado \texttt{WRITE Pending} $\to$ \texttt{WRITE Active}; cuando recibe el \texttt{ChangeCipherSpec} del par, promueve \texttt{READ Pending} $\to$ \texttt{READ Active}. El mensaje inmediatamente posterior (\texttt{Finished}) es el primero cifrado y autenticado con el nuevo estado activo.
+
+\subsection{Los Cuatro Escenarios Clásicos de Handshake (SSL~3.0 / TLS~1.2)}
+Aunque el catálogo completo del protocolo contempla una docena de tipos de mensajes de negociación, \textbf{no todos se utilizan en todas las conexiones}. En función de los requisitos de autenticación se distinguen \textbf{cuatro escenarios clásicos}:
+
+\begin{enumerate}
+  \item \textbf{Solo comunicaciones cifradas (anónimo, 9 mensajes):}
+  \texttt{ClientHello} (1) $\to$ \texttt{ServerHello} (2), \texttt{ServerKeyExchange} (3), \texttt{ServerHelloDone} (4) $\to$ \texttt{ClientKeyExchange} (5), \texttt{ChangeCipherSpec} (6), \texttt{Finished} (7) $\to$ \texttt{ChangeCipherSpec} (8), \texttt{Finished} (9). Al no haber certificados, el canal queda cifrado pero es \textbf{totalmente vulnerable a ataques \emph{Man-in-the-Middle}}.
+
+  \item \textbf{Cifrado + autenticación del servidor con una misma clave pública (9 mensajes):}
+  El mensaje~3 pasa a ser \texttt{Certificate} (sustituyendo a \texttt{ServerKeyExchange}) y el mensaje~5 (\texttt{ClientKeyExchange}) cifra el secreto pre-maestro con la clave pública incluida en el certificado del servidor. La misma clave pública autentica al servidor y protege el establecimiento de la clave de sesión.
+
+  \item \textbf{Cifrado + autenticación del servidor con dos claves distintas (10 mensajes):}
+  El servidor envía \texttt{Certificate} (3) \textbf{y además} \texttt{ServerKeyExchange} (4) con una segunda clave pública específica para acordar la clave de sesión, desplazando \texttt{ServerHelloDone} al mensaje~5. Existen dos motivos técnicos clásicos para separar ambas claves: (i) el algoritmo del certificado solo sirve para firmar (p. ej., \textbf{DSA}, incapaz de cifrar), o (ii) políticas de tamaño de clave que exigen una clave larga para autenticar y otra distinta o efímera (p. ej., DHE/ECDHE) para el intercambio de claves.
+
+  \item \textbf{Cifrado + autenticación del servidor y del cliente — mTLS (12 mensajes):}
+  Sobre el escenario anterior se añaden \textbf{tres mensajes específicos para autenticar al cliente}: el servidor envía \texttt{CertificateRequest} (tras \texttt{Certificate} o \texttt{ServerKeyExchange} y antes de \texttt{ServerHelloDone}), y el cliente responde con su propio \texttt{Certificate} (antes de \texttt{ClientKeyExchange}) y con \texttt{CertificateVerify} (después de \texttt{ClientKeyExchange} y antes de \texttt{ChangeCipherSpec}), que firma el historial del \emph{handshake} con su clave privada para demostrar posesión real de la clave certificada.
+\end{enumerate}
+
+\begin{trampatest}{Tres Reglas Inviolables de la Autenticación Mutua (mTLS)}
+  En el escenario~4 (autenticación cliente+servidor): (1) \textbf{el servidor} decide si exige autenticación de cliente; (2) el cliente \textbf{no puede} autoinvitarse ni negarse si desea completar la conexión; y (3) \textbf{el servidor nunca puede solicitar la autenticación del cliente sin haberse autenticado él primero}. Esto protege la privacidad del cliente: valida con quién habla antes de exponer sus propias credenciales.
+\end{trampatest}
+
+\subsection{Capa de Registro (\emph{Record Layer}), Cierre Seguro y Reutilización de Sesiones}
+Una vez concluido el \emph{handshake}, el tráfico se fragmenta y encapsula en registros de la \textbf{Capa de Registro (\emph{Record Layer})}:
+\begin{itemize}
+  \item \textbf{Cabecera SSL/TLS (en claro):} identifica el protocolo superior (datos de aplicación, alerta, \emph{handshake}\dots), la versión SSL/TLS y la longitud del paquete.
+  \item \textbf{Carga protegida (cifrada):} primero se calcula un \textbf{MAC (\emph{Message Authentication Code})} basado en hash (MD5 en versiones antiguas, SHA-2 en TLS moderno) sobre los datos para garantizar integridad; a continuación se cifra conjuntamente el bloque formado por \texttt{Datos (o Mensajes SSL) $\|$ MAC $\|$ Relleno} (si el cifrador por bloques requiere múltiplo de su tamaño de bloque). En TLS~1.2/1.3 modernos, los modos AEAD (como AES-GCM) unifican cifrado y etiqueta de autenticación en una sola operación.
+\end{itemize}
+
+\textbf{Finalización de sesión y ataques por truncación:} SSL/TLS no obliga a un procedimiento de cierre rígido, pero permite que cualquier extremo envíe una alerta autenticada \texttt{ClosureAlert} (\texttt{close\_notify}) indicando que no transmitirá más datos (todo lo recibido tras ella debe ignorarse). Su función crítica es detectar \textbf{ataques por truncación}: si un emisor transmite \emph{«Cancela la transferencia salvo que confirme por teléfono antes de las 12:00»} y un interceptador corta abruptamente el flujo TCP tras las tres primeras palabras, un receptor que no aguarde \texttt{ClosureAlert} dará por válida la orden incompleta; si exige dicha alerta, advierte al instante que la transmisión fue cortada de forma anómala.
+
+\textbf{Reutilización de sesiones (\emph{Session Resumption}, 6 mensajes):} para evitar repetir los costosos cálculos asimétricos de un \emph{handshake} completo, cliente y servidor mantienen una \textbf{caché SSL} temporal con los parámetros negociados. En una nueva conexión, el cliente envía el identificador previo en el campo \texttt{SessionID} de \texttt{ClientHello} (en una sesión nueva se envía vacío). Si el servidor acepta reutilizarla, devuelve el \textbf{mismo} \texttt{SessionID} en \texttt{ServerHello} y ambos pasan directamente a \texttt{ChangeCipherSpec} y \texttt{Finished} (solo \textbf{6 mensajes}: \texttt{ClientHello} $\to$ \texttt{ServerHello}, \texttt{ChangeCipherSpec}, \texttt{Finished} $\to$ \texttt{ChangeCipherSpec}, \texttt{Finished}). Si la rechaza, devuelve un \texttt{SessionID} nuevo y fuerza un \emph{handshake} completo. Cuanto más tiempo permanezca una sesión en la caché SSL, mayor es la ventana de exposición y menor su seguridad.
+
+\subsection{El Salto de TLS~1.3 (RFC~8446)}
+TLS~1.3 simplifica drásticamente el \emph{handshake} (\cref{fig:t07-tls-handshake}): el cliente envía ya su parámetro de intercambio de claves efímero (\emph{key share}) en \texttt{ClientHello}; el servidor responde en un único vuelo con \texttt{ServerHello} (acordando las claves del \emph{handshake}) y cifra inmediatamente el resto de parámetros (\texttt{EncryptedExtensions}), su posible \texttt{CertificateRequest}, su \texttt{Certificate}, su \texttt{CertificateVerify} y su \texttt{Finished}. En el segundo vuelo el cliente completa su autenticación (si se solicitó) y envía su \texttt{Finished}, pudiendo intercambiar \texttt{ApplicationData} tras un único viaje de ida y vuelta (\textbf{1-RTT}). Además, elimina algoritmos obsoletos (RC4, 3DES, MD5, SHA-1, RSA estático sin \emph{Perfect Forward Secrecy} y modo CBC vulnerable) dejando únicamente suites AEAD con secreto perfecto hacia adelante.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.55cm,
+    actor/.style={rectangle, draw=cazul, fill=cazul!12, rounded corners=3pt, font=\bfseries\small, minimum width=2.4cm, minimum height=0.65cm},
+    msg/.style={->, >=Stealth, thick, draw=cazul!85!black},
+    msge/.style={->, >=Stealth, thick, draw=cverde!80!black},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt},
+    phase/.style={rectangle, draw=cgris!70, fill=cgris!10, rounded corners=2pt, font=\scriptsize\bfseries, align=center, text width=2.1cm}
+  ]
+    % --- Panel izquierdo: TLS 1.2 (mTLS, 12 mensajes) ---
+    \node[font=\bfseries\small, text=cazul] at (2.8, 0.75) {TLS 1.2 clásico (mTLS · 2-RTT)};
+    \node[actor] (c12) at (0,0) {Cliente};
+    \node[actor] (s12) at (5.6,0) {Servidor};
+    \draw[dashed, cgris] (c12.south) -- (0,-6.6);
+    \draw[dashed, cgris] (s12.south) -- (5.6,-6.6);
+
+    \draw[msg] (0,-0.7) -- node[lbl, above] {1. \texttt{ClientHello}} (5.6,-0.7);
+    \draw[msg] (5.6,-1.3) -- node[lbl, above] {2. \texttt{ServerHello}} (0,-1.3);
+    \draw[msg] (5.6,-1.9) -- node[lbl, above] {3. \texttt{Certificate} (+ \texttt{ServerKeyExch.})} (0,-1.9);
+    \draw[msg] (5.6,-2.5) -- node[lbl, above] {4--5. \texttt{CertRequest} + \texttt{ServerHelloDone}} (0,-2.5);
+    \draw[msg] (0,-3.2) -- node[lbl, above] {6--8. \texttt{Cert} + \texttt{ClientKeyExch} + \texttt{CertVerify}} (5.6,-3.2);
+    \draw[msg] (0,-3.9) -- node[lbl, above] {9. \texttt{ChangeCipherSpec}} (5.6,-3.9);
+    \draw[msge] (0,-4.5) -- node[lbl, above, text=cverde!70!black] {10. \texttt{Finished} (cifrado)} (5.6,-4.5);
+    \draw[msg] (5.6,-5.2) -- node[lbl, above] {11. \texttt{ChangeCipherSpec}} (0,-5.2);
+    \draw[msge] (5.6,-5.8) -- node[lbl, above, text=cverde!70!black] {12. \texttt{Finished} (cifrado)} (0,-5.8);
+    \draw[msge, <->] (0,-6.4) -- node[lbl, above, text=cverde!70!black] {\textbf{ApplicationData} (cifrado)} (5.6,-6.4);
+
+    % --- Separador ---
+    \draw[dotted, thick, cgris] (6.8, 0.9) -- (6.8, -6.7);
+
+    % --- Panel derecho: TLS 1.3 (RFC 8446, 1-RTT) ---
+    \node[font=\bfseries\small, text=cverde!75!black] at (10.8, 0.75) {TLS 1.3 (RFC~8446 · 1-RTT + cifrado temprano)};
+    \node[actor, draw=cverde!80!black, fill=cverde!12] (c13) at (8.0,0) {Cliente};
+    \node[actor, draw=cverde!80!black, fill=cverde!12] (s13) at (13.6,0) {Servidor};
+    \draw[dashed, cgris] (c13.south) -- (8.0,-6.6);
+    \draw[dashed, cgris] (s13.south) -- (13.6,-6.6);
+
+    \draw[msg] (8.0,-0.7) -- node[lbl, above] {1. \texttt{ClientHello} (+ \emph{key\_share})} (13.6,-0.7);
+    \draw[msg] (13.6,-1.4) -- node[lbl, above] {2. \texttt{ServerHello} (+ \emph{key\_share})} (8.0,-1.4);
+    \draw[msge] (13.6,-2.1) -- node[lbl, above, text=cverde!70!black] {3. \texttt{EncryptedExtensions} (cifrado)} (8.0,-2.1);
+    \draw[msge] (13.6,-2.7) -- node[lbl, above, text=cverde!70!black] {4. \texttt{CertificateRequest} (opcional, cifr.)} (8.0,-2.7);
+    \draw[msge] (13.6,-3.3) -- node[lbl, above, text=cverde!70!black] {5--6. \texttt{Certificate} + \texttt{CertificateVerify}} (8.0,-3.3);
+    \draw[msge] (13.6,-3.9) -- node[lbl, above, text=cverde!70!black] {7. \texttt{Finished} (cifrado)} (8.0,-3.9);
+    \draw[msge] (8.0,-4.7) -- node[lbl, above, text=cverde!70!black] {8--9. \texttt{Certificate} + \texttt{CertificateVerify}} (13.6,-4.7);
+    \draw[msge] (8.0,-5.3) -- node[lbl, above, text=cverde!70!black] {10. \texttt{Finished} (cifrado)} (13.6,-5.3);
+    \draw[msge, <->] (8.0,-6.2) -- node[lbl, above, text=cverde!70!black] {\textbf{ApplicationData} (tras 1-RTT)} (13.6,-6.2);
+
+    % Etiquetas de fase en TLS 1.3
+    \node[phase] at (15.1,-1.05) {Key Exchange};
+    \node[phase] at (15.1,-2.4) {Server Params};
+    \node[phase] at (15.1,-4.2) {Authentication};
+    \node[phase, draw=cverde!70, fill=cverde!10] at (15.1,-6.2) {App Data};
+  \end{tikzpicture}%
+  }
+  \caption{Comparativa estructural del \emph{handshake} TLS~1.2 clásico (mTLS, 2-RTT) frente a TLS~1.3 (RFC~8446, 1-RTT con cifrado desde el mensaje~3). Las flechas verdes indican mensajes ya cifrados.}
+  \label{fig:t07-tls-handshake}
+\end{figure}
+
+\begin{herramienta}{Lista de Auditoría Operativa para Despliegues TLS}{auditoria-tls}
+  \begin{enumerate}
+    \item \textbf{Versiones:} deshabilitar SSL~2.0, SSL~3.0, TLS~1.0 y TLS~1.1; habilitar \textbf{TLS~1.3} (preferente) y TLS~1.2 solo con suites AEAD + ECDHE (\emph{Forward Secrecy}).
+    \item \textbf{Autenticación:} prohibir suites anónimas (escenario~1); exigir certificado X.509 válido del servidor en tráfico público y activar \textbf{mTLS} (escenario~4) en comunicaciones internas críticas (microservicios, APIs B2B).
+    \item \textbf{Integridad de cierre y caché:} exigir \texttt{ClosureAlert} para prevenir ataques por truncación y acotar el tiempo de vida de la caché SSL / tickets de sesión.
+  \end{enumerate}
+\end{herramienta}
+
+
+% =====================================================================
+\section{Arquitectura y Servicios de Redes Locales Inalámbricas IEEE~802.11}
+\label{sec:t07-80211}
+% =====================================================================
+
+\subsection{Estandarización, Nomenclatura y Componentes WLAN}
+La inmensa mayoría de las redes locales inalámbricas (WLAN) actuales implementan la familia de estándares \textbf{IEEE~802.11}, cuya primera versión vio la luz en \textbf{1997} (IEEE~802.11-1997) y que ha evolucionado en revisiones consolidadas (1999, 2007, 2020 hasta \textbf{IEEE~802.11-2024}). Su nomenclatura sigue una regla sencilla:
+\begin{itemize}
+  \item Las \textbf{versiones consolidadas} añaden el \textbf{año} como sufijo (\texttt{802.11-2020}, \texttt{802.11-2024}) al integrar en el texto base las enmiendas previas.
+  \item Las \textbf{enmiendas (\emph{amendments})} añaden \textbf{una o dos letras} (\texttt{802.11i} para seguridad avanzada en 2004, \texttt{802.11n}, \texttt{802.11ac}, \texttt{802.11ax}, \texttt{802.11p}).
+\end{itemize}
+En paralelo, en 1999 nació \textbf{WECA (\emph{Wireless Ethernet Compatibility Alliance})}, rebautizada como \textbf{Wi-Fi Alliance (\emph{Wireless Fidelity Alliance})}, encargada de certificar la interoperabilidad comercial entre productos 802.11 de distintos fabricantes (bajo marcas como WPA2/WPA3 o Wi-Fi~6).
+
+Una arquitectura WLAN IEEE~802.11 se compone de seis bloques fundamentales:
+\begin{itemize}
+  \item \textbf{STA (\emph{Station}):} dispositivo terminal dotado de interfaz inalámbrica 802.11 (portátil, teléfono, sensor).
+  \item \textbf{AP (\emph{Access Point}):} estación especializada que actúa como puente entre las STAs inalámbricas y la red cableada.
+  \item \textbf{BSS (\emph{Basic Service Set}):} conjunto de estaciones que comparten el mismo protocolo MAC y compiten por el mismo medio radioeléctrico. En modo infraestructura, todas las STAs del BSS envían y reciben datos a través de su AP.
+  \item \textbf{IBSS (\emph{Independent BSS}):} un BSS \textbf{sin punto de acceso}, donde las estaciones se comunican directamente entre sí formando una red \emph{ad-hoc}.
+  \item \textbf{DS (\emph{Distribution System}):} infraestructura troncal (normalmente cableada Ethernet) que interconecta varios APs.
+  \item \textbf{ESS (\emph{Extended Service Set}):} unión de dos o más BSS interconectados mediante un DS; a nivel de capa LLC, todo el ESS se comporta como una \textbf{única LAN lógica}.
+\end{itemize}
+
+\subsection{Capas PHY, MAC y LLC}
+IEEE~802.11 especifica exclusivamente las \textbf{dos capas inferiores} del modelo ISO/OSI adaptadas al medio inalámbrico: la \textbf{capa Física (PHY)} y la subcapa de \textbf{Control de Acceso al Medio (MAC)} dentro del enlace de datos, dejando la subcapa superior \textbf{LLC (\emph{Logical Link Control}, IEEE~802.2)} común al resto de la familia IEEE~802:
+\begin{itemize}
+  \item \textbf{Capa LLC:} supervisa qué tramas han llegado correctamente y gestiona la \textbf{retransmisión} de las faltantes; no obstante, la \textbf{detección de errores} se ejecuta en la capa MAC.
+  \item \textbf{Capa MAC:} recibe de la capa superior bloques de datos llamados \textbf{MSDU (\emph{MAC Service Data Unit})}. En transmisión los encapsula en tramas \textbf{MPDU (\emph{MAC Protocol Data Unit})} añadiendo cabecera MAC (control MAC, dirección MAC destino, dirección MAC origen) y cola MAC con el código detector de errores \textbf{CRC}; en recepción desensambla tramas, verifica direcciones y detecta errores, gestionando además el acceso al medio compartido. Emplea \textbf{direcciones MAC de 48 bits} (6 pares hexadecimales), igual que Ethernet o Bluetooth.
+  \item \textbf{Capa PHY:} define la codificación de bits, las bandas de frecuencia y la modulación en el aire en modo \textbf{\emph{half-duplex}}.
+  \begin{itemize}
+    \item \emph{Bandas y canales:} \textbf{2,4~GHz} ($2{,}400$--$2{,}500\,\text{GHz}$, 14 canales de $20/22\,\text{MHz}$, con solapamiento salvo canales no adyacentes como 1, 6 y 11) y \textbf{5~GHz} ($4{,}915$--$5{,}825\,\text{GHz}$, 13 canales básicos de $20\,\text{MHz}$).
+    \item \emph{Combinación de canales (\emph{channel bonding}):} \textbf{802.11n} combina 2 canales de $20\,\text{MHz}$ en uno de $40\,\text{MHz}$; \textbf{802.11ac} combina 2, 4 u 8 canales para lograr $40$, $80$ o $160\,\text{MHz}$ (duplicar el ancho de banda duplica aproximadamente la velocidad).
+    \item \emph{Antenas MIMO y modulación:} frente al flujo único de 802.11a/b/g, \textbf{802.11n} introduce \textbf{MIMO} (hasta 4 antenas / 4 flujos) y \textbf{802.11ac} incorpora \textbf{Multiuser-MIMO (MU-MIMO)} (hasta 8 antenas / 8 flujos simultáneos para usuarios distintos). La modulación dominante es \textbf{OFDM} (codificación en múltiples subportadoras ortogonales); la enmienda \textbf{802.11p} adapta 802.11 a comunicaciones vehiculares \textbf{DSRC}.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Los Nueve Servicios IEEE~802.11 y la Movilidad}
+El estándar IEEE~802.11 define exactamente \textbf{9 servicios}: \textbf{6 de transferencia de datos} y \textbf{3 de seguridad} (autenticación, desautenticación y confidencialidad/privacidad). Los 6 servicios de transferencia de datos se dividen en dos grupos:
+\begin{enumerate}
+  \item \textbf{Entrega de datos (3 servicios):} \emph{MSDU Delivery} (envío básico de datos), \emph{Distribution Service} (comunicación entre STAs de distintos BSS dentro de un mismo ESS a través del DS) e \emph{Integration Service} (pasarela entre una LAN 802.11 y otra LAN 802.xx distinta, p. ej., Ethernet).
+  \item \textbf{Gestión de asociaciones (3 servicios, provistos por el DS):} antes de cursar datos, toda STA debe estar asociada a un AP. En un instante dado, \textbf{una STA solo puede asociarse a un único AP}, mientras que \textbf{un AP puede atender a muchas STAs}. Estos servicios dan soporte a tres niveles de movilidad:
+  \begin{itemize}
+    \item \textbf{Asociación:} establece el vínculo inicial STA--AP. Es \textbf{suficiente} para operar \emph{Sin Transición} (STA estática o moviéndose dentro de un único BSS), pero necesaria y \textbf{no suficiente} para transiciones entre BSS.
+    \item \textbf{Reasociación:} transfiere la asociación cuando una STA se desplaza de un BSS a otro dentro del mismo ESS (\textbf{Transición BSS}), manteniendo la conectividad de nivel superior.
+    \item \textbf{Desasociación:} elimina una asociación existente (cuando la STA abandona la red o el AP se apaga). \textbf{Es una notificación, no una solicitud}, por lo que \textbf{no puede ser rechazada} por ningún participante. (Nota: el salto entre dos ESS distintos —\textbf{Transición ESS}— suele interrumpir las sesiones activas de capas superiores.)
+  \end{itemize}
+\end{enumerate}
+
+
+% =====================================================================
+\section{Seguridad Wi-Fi: De WEP a IEEE~802.11i (WPA2/WPA3) e IEEE~802.1X}
+\label{sec:t07-8021x}
+% =====================================================================
+
+\subsection{Evolución Histórica: WEP, WPA, WPA2 y WPA3}
+Dado que el medio radioeléctrico es compartido y accesible a cualquiera dentro del alcance físico, la seguridad en capa de enlace es crítica. Su evolución comprende cuatro generaciones:
+\begin{itemize}
+  \item \textbf{WEP (\emph{Wired Equivalent Privacy}, sep.\ 1999):} primer mecanismo integrado en 802.11. Basado en RC4 con vectores de inicialización (IV) demasiado cortos y gestión estática de claves, presentó vulnerabilidades criptográficas fatales que permiten romperlo en minutos.
+  \item \textbf{WPA (\emph{Wi-Fi Protected Access}, 2003):} solución interina lanzada por la Wi-Fi Alliance adelantándose al estándar definitivo, por lo que se conoce como \textbf{\emph{Draft IEEE~802.11i}}.
+  \item \textbf{WPA2 = IEEE~802.11i (jun.\ 2004):} estándar final y completo del comité IEEE (integrado actualmente en la Sección~12 de IEEE~802.11-2020), basado en AES-CCMP.
+  \item \textbf{WPA3 (abr.\ 2018):} evolución de la Wi-Fi Alliance que refuerza el cifrado y sustituye el intercambio PSK vulnerable a diccionario offline por \textbf{SAE (\emph{Simultaneous Authentication of Equals})}.
+\end{itemize}
+
+\begin{conceptoclave}{Modos Enterprise frente a Modos Personal}
+  WPA, WPA2 y WPA3 se diseñaron originalmente para operar con un \textbf{Servidor de Autenticación (AS)} mediante \textbf{IEEE~802.1X}, distribuyendo \textbf{claves dinámicas distintas a cada usuario/estación} (\textbf{WPA/WPA2/WPA3-Enterprise}). Para hogares y pequeñas oficinas existe una variante menos robusta sin servidor de autenticación (\textbf{WPA/WPA2/WPA3-Personal}): WPA y WPA2 utilizan una \textbf{clave precompartida (PSK)} común a todos los usuarios, mientras que \textbf{WPA3-Personal} reemplaza PSK por \textbf{SAE}.
+\end{conceptoclave}
+
+\subsection{Las Cinco Fases de Operación de IEEE~802.11i (RSN)}
+El estándar IEEE~802.11i define una \textbf{RSN (\emph{Robust Security Network})} que proporciona dos servicios esenciales —control de acceso mediante autenticación y confidencialidad/integridad de tramas— a lo largo de \textbf{cinco fases secuenciales} entre la STA, el AP y el AS:
+\begin{enumerate}
+  \item \textbf{Fase~1 — Descubrimiento (\emph{Discovery}):} el AP anuncia sus capacidades de seguridad y la STA selecciona y negocia las políticas de cifrado y autenticación soportadas.
+  \item \textbf{Fase~2 — Autenticación (\emph{Authentication}):} la STA y el Servidor de Autenticación (AS) se autentican mutuamente empleando \textbf{IEEE~802.1X} (el AP actúa meramente como pasarela de reenvío).
+  \item \textbf{Fase~3 — Gestión de Claves (\emph{Key Management}):} se generan y distribuyen las claves criptográficas temporales de sesión (únicas por estación y sesión) entre AS, AP y STA (mediante el \emph{4-Way Handshake}).
+  \item \textbf{Fase~4 — Transferencia de Datos Protegida (\emph{Protected Data Transfer}):} todas las tramas de datos entre la STA y el AP circulan cifradas e íntegras (p. ej., con AES-CCMP).
+  \item \textbf{Fase~5 — Terminación de Conexión (\emph{Connection Termination}):} al finalizar la sesión, la conexión segura se cierra y las claves temporales se destruyen.
+\end{enumerate}
+
+\subsection{Control de Acceso Basado en Puertos: Protocolo IEEE~802.1X}
+\textbf{IEEE~802.1X} proporciona \textbf{control de acceso a la red basado en puertos (\emph{Port-Based Network Access Control})}, donde un \textbf{puerto} es un \emph{canal lógico} de comunicación mapeado sobre un enlace físico (cableado o radioeléctrico). Intervienen exactamente \textbf{tres entidades}:
+\begin{itemize}
+  \item \textbf{Suplicante (\emph{Supplicant}):} el dispositivo cliente (STA) que solicita acceso a la red.
+  \item \textbf{Autenticador (\emph{Authenticator}):} el punto de acceso (AP en Wi-Fi, o conmutador en Ethernet) que hace cumplir el control de acceso bloqueando o abriendo el tráfico.
+  \item \textbf{Servidor de Autenticación (\emph{Authentication Server}, AS):} habitualmente un servidor \textbf{RADIUS} que verifica las credenciales del suplicante (contraseñas, certificados X.509) y decide si autoriza el acceso.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    ent/.style={rectangle, draw=cazul, fill=cazul!10, rounded corners=4pt, font=\bfseries\small, align=center, minimum width=2.8cm, minimum height=2.2cm},
+    port/.style={rectangle, rounded corners=2pt, font=\scriptsize\bfseries, align=center, minimum width=2.7cm, minimum height=0.65cm},
+    ctrl/.style={<->, >=Stealth, thick, draw=cambar!90!black},
+    data/.style={<->, >=Stealth, thick, draw=cverde!80!black}
+  ]
+    % Entidades
+    \node[ent] (sup) at (0,0) {Suplicante\\(STA)\\{\scriptsize\mdseries Cliente Wi-Fi}};
+    \node[ent, minimum width=4.4cm, minimum height=3.1cm, fill=cgris!8] (auth) at (5.6,0) {};
+    \node[font=\bfseries\small, text=cazul] at (5.6, 1.25) {Autenticador (AP)};
+    \node[ent, draw=cambar!80!black, fill=cambar!10] (as) at (11.5, 0.8) {Servidor de\\Autenticación (AS)\\{\scriptsize\mdseries RADIUS}};
+    \node[ent, draw=cverde!80!black, fill=cverde!10, minimum height=1.2cm] (lan) at (11.5, -1.0) {Red Corporativa\\{\scriptsize\mdseries Servicios / Internet}};
+
+    % Puertos dentro del Autenticador
+    \node[port, draw=cambar!85!black, fill=cambar!18] (pnc) at (5.6, 0.45) {Puerto NO Controlado\\{\tiny (Canal de Control — Siempre abierto)}};
+    \node[port, draw=crosa!80!black, fill=crosa!12] (pc) at (5.6, -0.85) {Puerto Controlado\\{\tiny (Canal de Datos — Bloqueado / Abierto)}};
+
+    % Flechas Canal de Control
+    \draw[ctrl] (sup.east |- pnc.west) -- node[above, font=\scriptsize, text=cambar!85!black] {EAPOL / Auth} (pnc.west);
+    \draw[ctrl] (pnc.east) -- node[above, font=\scriptsize, text=cambar!85!black] {RADIUS (EAP)} (as.west |- pnc.east);
+
+    % Flechas Canal de Datos
+    \draw[data, dashed] (sup.east |- pc.west) -- node[below, font=\scriptsize, text=crosa!80!black] {Bloqueado hasta auth + claves} (pc.west);
+    \draw[data] (pc.east) -- node[below, font=\scriptsize, text=cverde!80!black] {Solo tras autorizar} (lan.west |- pc.east);
+  \end{tikzpicture}%
+  }
+  \caption{Arquitectura de doble puerto lógico de IEEE~802.1X. Antes de la autenticación, el AP solo cursa tráfico de autenticación por el puerto NO controlado; una vez autenticado el suplicante e instaladas las claves, desbloquea el puerto controlado de datos.}
+  \label{fig:t07-8021x}
+\end{figure}
+
+El mecanismo de \textbf{bloqueo de puertos} (\cref{fig:t07-8021x}) opera mediante dos canales lógicos bien diferenciados:
+\begin{itemize}
+  \item \textbf{Puerto NO controlado (Canal de control):} permanece abierto con independencia del estado de autenticación del suplicante, pero \textbf{restringe el tráfico exclusivamente al diálogo de control y validación} cursado hacia el servidor de autenticación (AS) a través del AP.
+  \item \textbf{Puerto controlado (Canal de datos):} \textbf{permanece bloqueado} antes de la autenticación, impidiendo que una estación no autorizada acceda a la red interna. \textbf{Solo después} de que el suplicante supera la autenticación ante el AS y se instalan las claves de sesión, el autenticador (AP) desbloquea el puerto controlado y permite cursar tramas de datos hacia el resto de la red.
+\end{itemize}
+
+\begin{herramienta}{Diseño de Despliegues WLAN Seguros (IEEE~802.11i + 802.1X)}{diseno-wlan}
+  \begin{enumerate}
+    \item \textbf{Entorno corporativo/universitario:} desplegar \textbf{WPA2/WPA3-Enterprise} con \textbf{IEEE~802.1X + RADIUS}. Cada usuario recibe credenciales individuales (idealmente certificados X.509 con EAP-TLS) y claves de sesión únicas; al revocar una cuenta o certificado, el acceso queda cortado sin cambiar claves a toda la organización.
+    \item \textbf{Entorno doméstico/SOHO:} prohibir WEP y WPA; usar \textbf{WPA3-Personal (SAE)} (o WPA2-Personal con frase de paso larga y aleatoria solo si existen equipos heredados incompatibles).
+    \item \textbf{Planificación radio y segmentación:} usar canales no solapados en 2,4/5~GHz y aislar en VLANs separadas la red corporativa 802.1X, la red de invitados y los dispositivos IoT.
+  \end{enumerate}
+\end{herramienta}
+
+
+% =====================================================================
+\section{Síntesis del Capítulo}
+\label{sec:t07-sintesis}
+% =====================================================================
+
+\begin{sintesis}{Mapa de Referencia Rápida — SSL/TLS y Wi-Fi (802.11i / 802.1X)}
+  \begin{itemize}
+    \item \textbf{4 enfoques de seguridad en red:} (1) separado (SSL/TLS; HTTPS = HTTP sobre TLS, puerto 443); (2) integrado en aplicación (S-HTTP, RFC~2660); (3) integrado en red/transporte (IPsec, RFC~4301+, transparente); (4) paralelo (Kerberos, MIT).
+    \item \textbf{SSL/TLS:} cliente propone, servidor elige solo entre sus opciones. 4 estados (\texttt{WRITE}/\texttt{READ} $\times$ \texttt{Pending}/\texttt{Active}). 4 escenarios de handshake (9, 9, 10 y 12 mensajes); en mTLS el servidor exige auth cliente solo tras autenticarse él. Record Layer cifra \texttt{Datos $\|$ MAC $\|$ Relleno}; \texttt{ClosureAlert} frena truncación; reutilización de sesión en 6 mensajes con \texttt{SessionID}; \textbf{TLS~1.3 (RFC~8446)} logra 1-RTT y cifra desde \texttt{EncryptedExtensions}.
+    \item \textbf{IEEE~802.11:} versiones por año, enmiendas por letras (\texttt{802.11i}); componentes STA, AP, BSS, IBSS (\emph{ad-hoc}), DS, ESS. Capas PHY (2,4/5~GHz, bonding 802.11n/ac, MIMO/MU-MIMO, OFDM) y MAC (MSDU $\to$ MPDU + CRC, direcciones 48~b; LLC retransmite, MAC detecta errores). 9 servicios (6 datos + 3 seguridad); Desasociación es notificación no rechazable.
+    \item \textbf{Seguridad Wi-Fi:} WEP (1999, roto) $\to$ WPA (2003, Draft 802.11i) $\to$ WPA2/802.11i (2004) $\to$ WPA3 (2018, SAE en Personal). Enterprise (AS + 802.1X, claves únicas por estación) vs. Personal (PSK/SAE). 5 fases RSN. \textbf{IEEE~802.1X:} Suplicante, Autenticador (AP) y AS (RADIUS) con \textbf{Puerto NO controlado} (control/auth) y \textbf{Puerto controlado} (datos, desbloqueado solo tras autenticar e instalar claves).
+  \end{itemize}
+\end{sintesis}
+
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test (28 Preguntas)}
+\label{sec:t07-tests}
+% =====================================================================
+
+\begin{preguntatest}[Básico]{Cap.~7 · Los Cuatro Enfoques de Seguridad en Comunicaciones (\S\ref{sec:t07-enfoques})}
+  ¿Cuál de las siguientes correspondencias entre enfoque arquitectónico de seguridad en comunicaciones y protocolo de ejemplo es \textbf{exacta}?
+  \begin{opciones}
+    \item Separado: SSL/TLS \quad|\quad Integrado en aplicación: S-HTTP \quad|\quad Integrado en red/transporte: IPsec \quad|\quad Paralelo: Kerberos.
+    \item Separado: IPsec \quad|\quad Integrado en aplicación: Kerberos \quad|\quad Integrado en red: SSL/TLS \quad|\quad Paralelo: S-HTTP.
+    \item Separado: S-HTTP \quad|\quad Integrado en aplicación: SSL/TLS \quad|\quad Integrado en red: Kerberos \quad|\quad Paralelo: IPsec.
+    \item Separado: Kerberos \quad|\quad Integrado en aplicación: IPsec \quad|\quad Integrado en red: HTTPS \quad|\quad Paralelo: SSL/TLS.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Correspondencia exacta de la \cref{tab:t07-enfoques}: SSL/TLS se inserta entre aplicación y TCP; S-HTTP (RFC~2660) integra seguridad en HTTP; IPsec opera en capa IP; Kerberos corre en paralelo como \emph{toolkit}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Permutan erróneamente los cuatro protocolos entre los cuatro enfoques.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Naturaleza del Protocolo HTTPS (\S\ref{sec:t07-enfoques})}
+  Respecto a la relación entre \textbf{HTTP}, \textbf{HTTPS} y \textbf{SSL/TLS}, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item HTTPS incorpora sus propios algoritmos de cifrado AES y RSA sin necesidad de SSL/TLS.
+    \item HTTPS \textbf{no proporciona la seguridad por sí mismo}: es una ligera adaptación de HTTP (prefijo \texttt{https://}, puerto por defecto \textbf{443} frente al \textbf{80} de HTTP) que permite utilizar la capa SSL/TLS, la cual provee realmente la seguridad.
+    \item SSL/TLS solo puede proteger tráfico HTTP y no sirve para FTP ni NNTP.
+    \item HTTPS sustituye a TCP utilizando exclusivamente UDP en el puerto 80.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} HTTPS únicamente adapta HTTP para invocarse sobre la capa SSL/TLS (puerto 443 en vez de 80); toda la criptografía recae en SSL/TLS.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde HTTPS con S-HTTP (enfoque integrado en aplicación).
+  \textbf{C)} SSL/TLS es independiente de HTTP y protege múltiples protocolos de aplicación (FTP, NNTP, SMTP\dots).
+  \textbf{D)} HTTPS sigue operando sobre TCP (en TLS tradicional) y en el puerto 443.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Ventaja Principal de IPsec frente a SSL/TLS (\S\ref{sec:t07-enfoques})}
+  ¿Cuál es la gran ventaja arquitectónica de \textbf{IPsec} (enfoque integrado en capa de red/transporte, RFCs~4301 y 4309)?
+  \begin{opciones}
+    \item Que solo funciona sobre HTTP y no requiere soporte del sistema operativo.
+    \item Que es \textbf{independiente y transparente para las aplicaciones}, protegiendo todo el tráfico IP sin necesidad de modificar el software de nivel superior.
+    \item Que no emplea criptografía simétrica ni asimétrica.
+    \item Que fue diseñado exclusivamente para redes Wi-Fi \emph{ad-hoc}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Al residir en la capa IP (nativo en IPv6 y extensión en IPv4), IPsec protege cualquier aplicación superior de forma transparente.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Al contrario, IPsec opera en el núcleo/pila IP del sistema operativo y protege todos los protocolos, no solo HTTP.
+  \textbf{C)} Usa cifrado simétrico, MAC e intercambio de claves (IKE).
+  \textbf{D)} No está limitado a Wi-Fi \emph{ad-hoc}.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Evolución Histórica y RFCs de SSL/TLS (\S\ref{sec:t07-tls})}
+  Señale la afirmación \textbf{correcta} sobre la historia y estandarización de SSL y TLS:
+  \begin{opciones}
+    \item SSL~1.0 fue el estándar oficial de la IETF en 1999 y es totalmente interoperable con TLS~1.3.
+    \item TLS~1.0 (RFC~2246, 1999) es estructuralmente muy similar a SSL~3.0 (1996), pero \textbf{no son interoperables entre sí}; TLS~1.2 se especificó en RFC~5246 (2008) y TLS~1.3 en \textbf{RFC~8446} (2018).
+    \item SSL~3.0 fue publicado por la IETF en 2018 como sucesor de TLS~1.2.
+    \item TLS~1.1 (RFC~4346) eliminó la necesidad de certificados digitales en la web.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge con exactitud los hitos y RFCs clave del protocolo (SSL~1.0 nunca se publicó; TLS~1.0 no interopera con SSL~3.0; TLS~1.2 = RFC~5246; TLS~1.3 = RFC~8446).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} SSL~1.0 fue interno de Netscape y nunca llegó a publicarse.
+  \textbf{C)} Invierte el orden cronológico por más de dos décadas.
+  \textbf{D)} TLS~1.1 sigue basándose en certificados X.509.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Roles Cliente y Servidor en SSL/TLS (\S\ref{sec:t07-tls})}
+  En el establecimiento de parámetros durante una negociación SSL/TLS, ¿cómo se reparten las responsabilidades entre cliente y servidor?
+  \begin{opciones}
+    \item El servidor envía primero su catálogo completo y el cliente elige cualquiera, incluso una que el servidor no soporte.
+    \item \textbf{El cliente propone} un conjunto de opciones soportadas y \textbf{el servidor toma la decisión final}, pero únicamente eligiendo entre las opciones propuestas por el cliente.
+    \item Ambos negocian siempre como pares simétricos sin distinción de rol.
+    \item Una Autoridad de Certificación elige en tiempo real la suite criptográfica de cada paquete.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En SSL/TLS los roles son estrictamente asimétricos: el cliente inicia y propone opciones en \texttt{ClientHello}; el servidor selecciona una de ellas en \texttt{ServerHello}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte quién inicia y quién selecciona.
+  \textbf{C)} Los comportamientos de cliente y servidor son deliberadamente distintos.
+  \textbf{D)} La AC emite certificados previamente, no interviene en tiempo real eligiendo suites.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Los Cuatro Estados de SSL/TLS (\S\ref{sec:t07-tls})}
+  ¿Cuántos estados criptográficos mantiene cada extremo (cliente o servidor) en SSL/TLS clásico y qué representa el estado \texttt{WRITE Pending}?
+  \begin{opciones}
+    \item 2 estados (\texttt{OPEN} y \texttt{CLOSED}); \texttt{WRITE Pending} indica que el socket TCP está cerrado.
+    \item \textbf{4 estados} (\texttt{WRITE Pending}, \texttt{WRITE Active}, \texttt{READ Pending} y \texttt{READ Active}); \texttt{WRITE Pending} contiene los algoritmos y claves ya asignados para cifrar datos salientes, pero cuya activación aún está pendiente (hasta enviar \texttt{ChangeCipherSpec}).
+    \item 4 estados, donde \texttt{WRITE Pending} define los algoritmos ya activos para descifrar lo que se recibe.
+    \item 8 estados, uno por cada mensaje del \emph{handshake}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cada extremo mantiene 2 direcciones (\texttt{WRITE}/\texttt{READ}) $\times$ 2 vigencias (\texttt{Pending}/\texttt{Active}) = 4 estados. \texttt{WRITE Pending} almacena los parámetros salientes pendientes de activarse con \texttt{ChangeCipherSpec}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y D)} Conteos y definiciones incorrectas.
+  \textbf{C)} Confunde \texttt{WRITE} con \texttt{READ} y \texttt{Pending} con \texttt{Active}.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Escenario~1 vs. Escenario~2 de Handshake SSL/TLS (\S\ref{sec:t07-tls})}
+  Al pasar del Escenario~1 (\emph{solo comunicaciones cifradas}) al Escenario~2 (\emph{cifrado + autenticación del servidor usando la misma clave pública para autenticar y cifrar la clave de sesión}), ¿qué cambia exactamente en el \emph{handshake}?
+  \begin{opciones}
+    \item Se duplica el número de mensajes de 9 a 18.
+    \item Sigue habiendo 9 mensajes, pero el mensaje~3 (\texttt{ServerKeyExchange}) se sustituye por \textbf{\texttt{Certificate}} y el mensaje~5 (\texttt{ClientKeyExchange}) cifra la clave de sesión con la clave pública incluida en dicho certificado.
+    \item Se elimina \texttt{ChangeCipherSpec} porque ya hay certificado.
+    \item El cliente envía obligatoriamente su certificado antes de \texttt{ClientHello}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En el escenario~2 (9 mensajes), \texttt{Certificate} reemplaza a \texttt{ServerKeyExchange} como mensaje~3 y la clave pública certificada del servidor se reutiliza en \texttt{ClientKeyExchange} (mensaje~5).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Ambos escenarios constan de 9 mensajes.
+  \textbf{C)} \texttt{ChangeCipherSpec} sigue siendo obligatorio en SSL/TLS clásico.
+  \textbf{D)} El escenario~2 solo autentica al servidor, no al cliente.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Escenario~3: Cuándo Coexisten \texttt{Certificate} y \texttt{ServerKeyExchange} (\S\ref{sec:t07-tls})}
+  En SSL/TLS clásico, ¿por qué en el Escenario~3 (10 mensajes) el servidor envía \textbf{tanto \texttt{Certificate} como \texttt{ServerKeyExchange}}?
+  \begin{opciones}
+    \item Porque se utiliza una clave pública distinta para autenticar al servidor (en \texttt{Certificate}) y otra para acordar/cifrar la clave de sesión (en \texttt{ServerKeyExchange}), por ejemplo cuando el certificado usa \textbf{DSA} (que solo firma y no cifra) o cuando se separan claves largas de autenticación y claves distintas/efímeras de cifrado.
+    \item Porque el mensaje \texttt{Certificate} se pierde sistemáticamente y debe retransmitirse con otro nombre.
+    \item Porque el servidor quiere autenticar al cliente sin enviar \texttt{CertificateRequest}.
+    \item Porque solo así puede utilizarse el puerto 443.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Cuando la clave del certificado no puede o no debe usarse para cifrar la clave de sesión (caso clásico de DSA o claves de distinto tamaño/efímeras), el servidor envía además \texttt{ServerKeyExchange} (mensaje~4).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Afirmaciones falsas sobre el propósito de \texttt{ServerKeyExchange}.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Reglas de Autenticación Mutua (mTLS, Escenario~4) (\S\ref{sec:t07-tls})}
+  En el Escenario~4 de SSL/TLS (cifrado + autenticación del servidor y del cliente, 12 mensajes), ¿cuáles son los \textbf{3 mensajes adicionales} dedicados a autenticar al cliente y qué regla de precedencia impone el protocolo?
+  \begin{opciones}
+    \item \texttt{ClientHello}, \texttt{ServerHello} y \texttt{Finished}; el cliente puede exigir autenticarse aunque el servidor no lo pida.
+    \item \texttt{CertificateRequest} (servidor $\to$ cliente), \texttt{Certificate} del cliente y \texttt{CertificateVerify} (cliente $\to$ servidor); \textbf{el servidor decide} si pide autenticación al cliente, el cliente no puede rechazarla y \textbf{el servidor no puede pedirla sin autenticarse él primero}.
+    \item \texttt{ClosureAlert}, \texttt{ChangeCipherSpec} y \texttt{SessionID}; el cliente se autentica antes de saber quién es el servidor.
+    \item \texttt{ServerKeyExchange}, \texttt{ClientKeyExchange} y \texttt{ServerHelloDone}; ambos pueden saltarse los certificados.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los 3 mensajes son \texttt{CertificateRequest}, \texttt{Certificate} (cliente) y \texttt{CertificateVerify}. Exigir que el servidor se autentique antes garantiza que el cliente conoce la identidad del servidor antes de revelarle la suya.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden mensajes básicos con los de autenticación de cliente o violan la regla de precedencia del protocolo.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Formato de Paquetes en la Capa de Registro (Record Layer) (\S\ref{sec:t07-tls})}
+  Una vez establecida la sesión SSL/TLS, ¿qué elementos viajan \textbf{cifrados} dentro de un registro de la \emph{Record Layer} y cuáles permanecen en la cabecera?
+  \begin{opciones}
+    \item Se cifra únicamente la cabecera (versión y longitud); los datos y el MAC viajan en claro.
+    \item La cabecera (\emph{Record Layer}: protocolo superior, versión SSL/TLS y longitud) viaja en claro, mientras que \textbf{se cifra conjuntamente el bloque formado por los Datos (o mensajes SSL), el MAC (hash de integridad) y el posible relleno}.
+    \item Solo se cifra el MAC; los datos se comprimen en Base64 sin cifrar.
+    \item No existe MAC en SSL/TLS; la integridad se delega exclusivamente en el CRC de TCP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El flujo clásico de la \emph{Record Layer} calcula el MAC (MD5/SHA) sobre los datos y luego cifra \texttt{Datos $\|$ MAC $\|$ Relleno}, anteponiendo la cabecera SSL/TLS en claro para que el receptor pueda delimitar y demultiplexar el registro.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Dejarían los datos en claro sin confidencialidad.
+  \textbf{D)} El checksum de TCP no es criptográfico y puede ser falsificado fácilmente por un atacante.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · \texttt{ClosureAlert} y Ataques por Truncación (\S\ref{sec:t07-tls})}
+  ¿Qué ataque concreto permite detectar el mensaje \texttt{ClosureAlert} en SSL/TLS?
+  \begin{opciones}
+    \item Ataques de fuerza bruta sobre el módulo RSA.
+    \item \textbf{Ataques por truncación}, en los que un atacante cierra prematuramente la conexión para suprimir la parte final de un mensaje y alterar su significado; si el receptor exige recibir \texttt{ClosureAlert}, detecta que falta información.
+    \item Ataques de colisión de cumpleaños sobre SHA-256.
+    \item Ataques de interferencia radioeléctrica en la banda de 2,4~GHz.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} \texttt{ClosureAlert} notifica de forma autenticada que el emisor no enviará más datos; si la conexión TCP se corta sin haber recibido \texttt{ClosureAlert}, el receptor detecta una posible truncación maliciosa.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} No tienen relación con el cierre autenticado de la sesión TLS.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Reutilización de Sesiones SSL/TLS (\texttt{SessionID}) (\S\ref{sec:t07-tls})}
+  ¿Cuántos mensajes requiere la reutilización de una sesión SSL/TLS en caché y cómo indica el servidor en \texttt{ServerHello} que \textbf{rechaza} la reutilización propuesta por el cliente?
+  \begin{opciones}
+    \item Requiere \textbf{6 mensajes}; si el servidor rechaza la reutilización, incluye en \texttt{ServerHello} un \textbf{nuevo \texttt{SessionID}} (distinto del propuesto por el cliente), forzando una negociación completa.
+    \item Requiere 12 mensajes; si el servidor rechaza la reutilización, devuelve el mismo \texttt{SessionID}.
+    \item Requiere 2 mensajes; si el cliente quiere iniciar una sesión nueva, envía el \texttt{SessionID} más antiguo de su caché.
+    \item La reutilización de sesiones es tanto más segura cuanto más meses permanezca guardada en la caché SSL.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} El \emph{handshake} abreviado consta de 6 mensajes (\texttt{ClientHello}, \texttt{ServerHello}, \texttt{ChangeCipherSpec}, \texttt{Finished}, \texttt{ChangeCipherSpec}, \texttt{Finished}). Devolver el mismo \texttt{SessionID} acepta la reutilización; devolver uno nuevo la rechaza.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte el significado de devolver el mismo \texttt{SessionID} y duplica el conteo de mensajes.
+  \textbf{C)} Para una sesión nueva el cliente deja \texttt{SessionID} vacío.
+  \textbf{D)} Al contrario: cuanto más tiempo permanece una sesión en caché, más insegura resulta su reutilización.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Novedades del Handshake en TLS~1.3 (RFC~8446) (\S\ref{sec:t07-tls})}
+  Observando el intercambio del \emph{handshake} de \textbf{TLS~1.3 (RFC~8446)} (\cref{fig:t07-tls-handshake}), ¿qué característica clave lo distingue de TLS~1.2?
+  \begin{opciones}
+    \item Requiere al menos 3 viajes de ida y vuelta (3-RTT) antes de enviar \texttt{ApplicationData}.
+    \item Tras \texttt{ClientHello} y \texttt{ServerHello} (fase \emph{Key Exchange}), los mensajes de parámetros y autenticación del servidor (\texttt{EncryptedExtensions}, \texttt{CertificateRequest}, \texttt{Certificate}, \texttt{CertificateVerify}, \texttt{Finished}) ya viajan \textbf{cifrados}, permitiendo iniciar \texttt{ApplicationData} tras \textbf{1-RTT}.
+    \item Elimina por completo los mensajes \texttt{Certificate} y \texttt{Finished}.
+    \item Obliga a usar RC4 y MD5 para reducir la latencia.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} TLS~1.3 adelanta el intercambio de claves a los dos primeros mensajes, cifra desde \texttt{EncryptedExtensions} en adelante (incluyendo los certificados) y reduce el establecimiento completo a 1-RTT.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Reduce la latencia a 1-RTT (no la aumenta a 3-RTT).
+  \textbf{C)} Mantiene \texttt{Certificate}, \texttt{CertificateVerify} y \texttt{Finished}.
+  \textbf{D)} TLS~1.3 elimina explícitamente algoritmos débiles como RC4 y MD5.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · ¿Por qué el Escenario~1 de SSL/TLS es Inseguro en Internet? (\S\ref{sec:t07-tls})}
+  Un desarrollador configura un servidor TLS en el Escenario~1 (solo cifrado, sin certificados). ¿Qué amenaza fundamental queda completamente desprotegida?
+  \begin{opciones}
+    \item Que el tráfico viaje en texto plano sin cifrar.
+    \item Un ataque \textbf{\emph{Man-in-the-Middle} (MitM)}, ya que el cliente cifra la clave de sesión con una clave pública recibida sin certificar y no tiene ninguna garantía de estar hablando con el servidor legítimo.
+    \item Que TCP no pueda dividir los paquetes en segmentos.
+    \item Que el puerto 443 quede bloqueado por el protocolo ARP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Sin autenticación mediante certificado X.509, un intermediario puede suplantar al servidor, negociar dos túneles cifrados independientes (cliente--atacante y atacante--servidor) y leer o modificar toda la comunicación.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} El tráfico sí va cifrado, pero con una clave potencialmente acordada con el atacante.
+  \textbf{C) y D)} Ajenos al problema de autenticación criptográfica.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Nomenclatura IEEE~802.11 y Wi-Fi Alliance (\S\ref{sec:t07-80211})}
+  ¿Cómo distingue el comité IEEE~802.11 entre una \textbf{versión consolidada} del estándar y una \textbf{enmienda (\emph{amendment})}, y qué papel desempeña la \textbf{Wi-Fi Alliance}?
+  \begin{opciones}
+    \item Las versiones llevan una letra (\texttt{802.11i}) y las enmiendas llevan el año (\texttt{802.11-2024}); la Wi-Fi Alliance redacta las RFCs de Internet.
+    \item Las \textbf{versiones} llevan como sufijo el \textbf{año} (\texttt{802.11-2020}, \texttt{802.11-2024}) y las \textbf{enmiendas} llevan \textbf{una o dos letras} (\texttt{802.11i}, \texttt{802.11ac}); la \textbf{Wi-Fi Alliance} (antes WECA, 1999) certifica la interoperabilidad entre productos de distintos fabricantes.
+    \item Ambos sufijos se asignan al azar; la Wi-Fi Alliance es un organismo de la ONU que asigna direcciones IP.
+    \item IEEE~802.11 únicamente cubre redes cableadas de fibra óptica.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Regla oficial de nomenclatura IEEE~802.11 y propósito exacto de WECA/Wi-Fi Alliance.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte años y letras, y confunde la Wi-Fi Alliance con la IETF.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Componentes WLAN: BSS, IBSS, DS y ESS (\S\ref{sec:t07-80211})}
+  ¿Cuál es la diferencia exacta entre un \textbf{BSS}, un \textbf{IBSS} y un \textbf{ESS} en IEEE~802.11?
+  \begin{opciones}
+    \item Un \textbf{BSS} es un conjunto de estaciones que comparten el mismo medio y protocolo MAC (en infraestructura, todas comunican a través de un AP); un \textbf{IBSS} es un BSS \textbf{sin punto de acceso} (red \emph{ad-hoc}); y un \textbf{ESS} interconecta dos o más BSS mediante un \textbf{Sistema de Distribución (DS)}, comportándose como una única LAN a nivel LLC.
+    \item Un IBSS es una red con al menos tres puntos de acceso y un ESS es una red \emph{ad-hoc} sin AP.
+    \item Un BSS opera en capa de aplicación y un ESS en capa de transporte TCP.
+    \item En un BSS con punto de acceso, las estaciones se envían datos directamente sin pasar nunca por el AP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Define con precisión los tres bloques arquitectónicos de IEEE~802.11.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte IBSS y ESS.
+  \textbf{C)} IEEE~802.11 opera exclusivamente en las capas PHY y MAC.
+  \textbf{D)} En un BSS de infraestructura, cada estación siempre envía y recibe datos a través del AP.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Reparto de Funciones entre Capas LLC, MAC y PHY en 802.11 (\S\ref{sec:t07-80211})}
+  En la pila IEEE~802.11, ¿qué dos capas especifica directamente el estándar 802.11 y dónde se realiza la \textbf{detección de errores (CRC)} frente a la \textbf{retransmisión de tramas faltantes}?
+  \begin{opciones}
+    \item 802.11 especifica las capas de Red y Transporte; la detección de errores se hace en PHY.
+    \item 802.11 especifica \textbf{PHY y MAC}; la \textbf{detección de errores (CRC)} se realiza en la \textbf{capa MAC} (que encapsula MSDU en MPDU con direcciones MAC de 48~bits), mientras que el control de tramas recibidas/faltantes y su retransmisión lógica corresponde a \textbf{LLC}.
+    \item 802.11 especifica únicamente LLC; las direcciones MAC tienen 128~bits.
+    \item La capa MAC no añade cabecera ni cola; transmite directamente el MSDU sin CRC.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Distinción clásica de examen: 802.11 abarca PHY y MAC; MAC ensambla MSDU $\to$ MPDU (cabecera con direcciones MAC de 48~bits + MSDU + cola CRC) y detecta errores; LLC supervisa las tramas faltantes y su retransmisión.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden capas OSI, tamaño de dirección MAC (48~bits, 6 pares hex) o formato de MPDU.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Capa PHY: Bandas, Combinación de Canales, MIMO y Modulación (\S\ref{sec:t07-80211})}
+  Señale la afirmación \textbf{correcta} sobre la capa física (PHY) de IEEE~802.11:
+  \begin{opciones}
+    \item Las transmisiones en el aire son \emph{full-duplex} simultáneas y 802.11n permite combinar 8 canales de 20~MHz para formar 160~MHz.
+    \item La transmisión en el aire es \textbf{\emph{half-duplex}}; 2,4~GHz define 14 canales ($20/22\,\text{MHz}$) y 5~GHz define 13 canales ($20\,\text{MHz}$); \textbf{802.11n} introduce combinación a $40\,\text{MHz}$ y \textbf{MIMO} (hasta 4 antenas/flujos), mientras que \textbf{802.11ac} alcanza $40/80/160\,\text{MHz}$ y \textbf{MU-MIMO} (hasta 8 antenas/flujos simultáneos de distintos usuarios), usando casi siempre modulación \textbf{OFDM}.
+    \item 802.11a/b/g ya soportaban MU-MIMO de 8 antenas.
+    \item 802.11p está dedicado exclusivamente a redes domésticas de 60~GHz.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Resume con exactitud los parámetros de PHY de 802.11, 802.11n y 802.11ac.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} El medio radioeléctrico es \emph{half-duplex} y los $160\,\text{MHz}$ son de 802.11ac (802.11n llega a $40\,\text{MHz}$).
+  \textbf{C)} 802.11a/b/g solo soportan 1 antena y 1 flujo.
+  \textbf{D)} 802.11p se emplea en redes vehiculares DSRC.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Los 9 Servicios IEEE~802.11: Distribution vs. Integration (\S\ref{sec:t07-80211})}
+  De los 9 servicios especificados por IEEE~802.11 (6 de transferencia de datos y 3 de seguridad), ¿en qué se diferencian \textbf{\emph{Distribution Service}} e \textbf{\emph{Integration Service}}?
+  \begin{opciones}
+    \item \emph{Distribution Service} envía datos entre una STA de un BSS y otra STA de otro BSS dentro del mismo ESS usando el DS; \emph{Integration Service} transfiere datos entre una LAN 802.11 y otra LAN distinta de la familia 802.xx (p. ej., Ethernet).
+    \item \emph{Distribution Service} cifra las tramas con AES y \emph{Integration Service} autentica al usuario en RADIUS.
+    \item Ambos sirven exclusivamente para redes IBSS (\emph{ad-hoc}) sin punto de acceso.
+    \item \emph{Integration Service} sustituye a la capa IP en los enrutadores de Internet.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de ambos servicios de transferencia de datos en IEEE~802.11.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Confunde servicios de transferencia de datos con los 3 servicios de seguridad.
+  \textbf{C) y D)} Falsos: dependen del Sistema de Distribución (DS) y operan en capa de enlace.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Asociación, Reasociación, Desasociación y Tipos de Transición (\S\ref{sec:t07-80211})}
+  Respecto a los servicios de asociación de IEEE~802.11 y la movilidad de las estaciones, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item Una STA puede estar asociada simultáneamente a tres APs distintos y puede rechazar una desasociación enviada por su AP.
+    \item En un instante dado, \textbf{una STA solo puede asociarse a un AP} (aunque un AP atiende a muchas STAs); la \textbf{Asociación} basta para operar \emph{Sin Transición}, la \textbf{Reasociación} soporta \emph{Transiciones BSS} dentro de un ESS, y la \textbf{Desasociación} es una \textbf{notificación no rechazable}.
+    \item La Transición ESS garantiza siempre el mantenimiento transparente de todas las conexiones TCP de alto nivel.
+    \item Los servicios de asociación, reasociación y desasociación son proporcionados por la capa de aplicación HTTP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge las cuatro reglas fundamentales de asociación y movilidad en IEEE~802.11 (cardinalidad 1:N, suficiencia de Asociación/Reasociación y carácter no rechazable de Desasociación).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Contradice la cardinalidad 1:N y el hecho de que la desasociación es una notificación que ningún extremo puede rechazar.
+  \textbf{C)} En una Transición ESS generalmente no se pueden mantener las conexiones de alto nivel.
+  \textbf{D)} Los proporciona el Sistema de Distribución (DS).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Evolución de Estándares de Seguridad Wi-Fi (\S\ref{sec:t07-8021x})}
+  ¿Cuál es la relación cronológica y técnica correcta entre \textbf{WEP}, \textbf{WPA}, \textbf{WPA2} y \textbf{WPA3}?
+  \begin{opciones}
+    \item WEP (1999, vulnerable) $\to$ \textbf{WPA} (2003, \emph{Draft IEEE~802.11i} propuesto por la Wi-Fi Alliance) $\to$ \textbf{WPA2} (2004, estándar final \textbf{IEEE~802.11i}) $\to$ \textbf{WPA3} (2018, mejora de la Wi-Fi Alliance con SAE).
+    \item WPA3 (1999) $\to$ WPA2 (2003) $\to$ WEP (2004, estándar final IEEE~802.11i) $\to$ WPA (2018).
+    \item WEP y WPA2 son exactamente el mismo algoritmo basado en RC4.
+    \item WPA fue el estándar final del IEEE en 2004 y WPA2 fue solo un borrador provisional.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Secuencia histórica exacta: WPA se adelantó al estándar completo (\emph{Draft 802.11i}) y WPA2 corresponde al estándar IEEE~802.11i definitivo (integrado hoy en la Sec.~12 de 802.11-2020).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Invierten el orden cronológico o confunden qué versión fue borrador y cuál estándar final.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · WPA2/WPA3-Enterprise frente a WPA2/WPA3-Personal (PSK vs. SAE) (\S\ref{sec:t07-8021x})}
+  ¿Qué diferencia estructural existe entre los modos \textbf{Enterprise} y \textbf{Personal} de WPA2/WPA3, y qué introduce específicamente \textbf{WPA3-Personal}?
+  \begin{opciones}
+    \item Los modos \textbf{Enterprise} usan un \textbf{Servidor de Autenticación} mediante \textbf{IEEE~802.1X} que distribuye claves diferentes a cada usuario/estación; los modos \textbf{Personal} prescinden del servidor: WPA/WPA2-Personal usan clave precompartida (\textbf{PSK}), mientras que \textbf{WPA3-Personal} sustituye PSK por \textbf{SAE (\emph{Simultaneous Authentication of Equals})}.
+    \item Los modos Personal requieren un servidor RADIUS obligatorio y los Enterprise usan una única clave compartida para toda la empresa.
+    \item WPA3-Personal vuelve a utilizar WEP por motivos de compatibilidad.
+    \item No existe ninguna diferencia técnica entre Enterprise y Personal, solo cambia el nombre comercial.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Diferencia clave entre despliegue corporativo con AS/802.1X y despliegue doméstico/SOHO con PSK o SAE en WPA3.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte completamente Enterprise y Personal.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Las Cinco Fases de Operación de IEEE~802.11i (RSN) (\S\ref{sec:t07-8021x})}
+  ¿Cuál es el orden secuencial correcto de las \textbf{5 fases} de operación de una red segura IEEE~802.11i (RSN)?
+  \begin{opciones}
+    \item Transferencia de datos $\to$ Descubrimiento $\to$ Terminación $\to$ Gestión de claves $\to$ Autenticación.
+    \item \textbf{Fase~1: Descubrimiento} (\emph{Discovery}) $\to$ \textbf{Fase~2: Autenticación} (\emph{Authentication}) $\to$ \textbf{Fase~3: Gestión de claves} (\emph{Key Management}) $\to$ \textbf{Fase~4: Transferencia protegida de datos} (\emph{Protected Data Transfer}) $\to$ \textbf{Fase~5: Terminación de conexión} (\emph{Connection Termination}).
+    \item Autenticación $\to$ Descubrimiento $\to$ Transferencia de datos $\to$ Gestión de claves $\to$ Terminación.
+    \item Descubrimiento $\to$ Gestión de claves $\to$ Transferencia en claro $\to$ Autenticación $\to$ Terminación.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Secuencia exacta del ciclo RSN de IEEE~802.11i (Stallings): primero se descubren capacidades, luego se autentica la estación, después se acuerdan/instalan las claves, se cursan datos cifrados y finalmente se termina la conexión.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Alteran dependencias causales (no se pueden proteger datos antes de autenticar y generar claves).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~7 · Las Tres Entidades de IEEE~802.1X (\S\ref{sec:t07-8021x})}
+  En el protocolo \textbf{IEEE~802.1X} aplicado a una red Wi-Fi empresarial, ¿qué tres entidades intervienen y a qué dispositivo corresponde habitualmente cada una?
+  \begin{opciones}
+    \item \textbf{Suplicante} (estación cliente STA), \textbf{Autenticador} (punto de acceso AP) y \textbf{Servidor de Autenticación} (AS, típicamente un servidor RADIUS).
+    \item Cliente HTTP, servidor DNS y cortafuegos perimetral.
+    \item Emisor DSA, Autoridad de Registro y repositorio LDAP.
+    \item Suplicante (el AP), Autenticador (el portátil del usuario) y Servidor de Autenticación (el cable Ethernet).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Mapeo estándar de los tres roles de IEEE~802.1X en WLAN: STA = Suplicante, AP = Autenticador, RADIUS = Servidor de Autenticación.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Corresponden a otros subsistemas (DNS/web o PKI).
+  \textbf{D)} Invierte Suplicante y Autenticador.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~7 · Puerto NO Controlado frente a Puerto Controlado en IEEE~802.1X (\S\ref{sec:t07-8021x})}
+  En IEEE~802.1X, ¿qué es un «puerto» y qué tráfico puede cursar el \textbf{Puerto NO controlado} frente al \textbf{Puerto controlado} \emph{antes} de que el suplicante sea autenticado?
+  \begin{opciones}
+    \item Un puerto es un puerto TCP/UDP (80 o 443); el puerto NO controlado permite navegar libremente por Internet sin autenticarse.
+    \item Un puerto es un \textbf{canal lógico} mapeado a una conexión física; antes de autenticar, el \textbf{Puerto NO controlado (canal de control)} permite únicamente intercambiar mensajes de autenticación y control entre el suplicante y el AS (vía el AP), mientras el \textbf{Puerto controlado (canal de datos)} permanece \textbf{bloqueado}.
+    \item Antes de autenticar, el Puerto controlado está abierto y el Puerto NO controlado está bloqueado.
+    \item Ambos puertos permanecen cerrados hasta que el usuario introduce una clave WEP manual.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Es el núcleo del bloqueo de puertos de IEEE~802.1X (\cref{fig:t07-8021x}): el puerto NO controlado nunca se bloquea pero solo transporta tráfico de control/autenticación hacia el AS; el puerto controlado (datos de red) permanece cerrado hasta superar la autenticación e instalar las claves.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde puerto lógico de capa 2 (802.1X) con puerto TCP/UDP de capa 4 y malinterpreta el sentido de «no controlado».
+  \textbf{C)} Invierte los dos puertos.
+  \textbf{D)} Si el puerto de control estuviera cerrado, el suplicante jamás podría autenticarse.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Condición de Desbloqueo del Canal de Datos en 802.1X (\S\ref{sec:t07-8021x})}
+  ¿En qué momento exacto desbloquea el Autenticador (AP) el \textbf{puerto controlado (canal de datos)} para una estación Wi-Fi en IEEE~802.1X / 802.11i?
+  \begin{opciones}
+    \item En cuanto la estación detecta la baliza (\emph{beacon}) del AP en la Fase~1.
+    \item \textbf{Después de que el suplicante ha sido autenticado con éxito ante el AS y se han instalado las claves criptográficas de sesión}, habilitando así el paso de tramas de datos hacia el resto de la red.
+    \item Cuando la estación envía una trama de Desasociación.
+    \item Únicamente cuando se desactiva el cifrado en el AP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El canal de datos solo se abre tras completar la autenticación con el AS y la instalación de claves de sesión (Fases~2 y 3 de 802.11i).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} En la Fase~1 no ha habido autenticación alguna.
+  \textbf{C)} La desasociación cierra la conexión, no la abre.
+  \textbf{D)} Contradice el propósito mismo de una RSN.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Riesgo Operativo de WPA2-Personal (PSK) en una Universidad (\S\ref{sec:t07-8021x})}
+  Una facultad despliega una red Wi-Fi con \textbf{WPA2-Personal (PSK)} compartida entre 2\,000 estudiantes y profesores. ¿Por qué es una arquitectura inadecuada frente a \textbf{WPA2/WPA3-Enterprise (802.1X)}?
+  \begin{opciones}
+    \item Porque WPA2-Personal no cifra el tráfico inalámbrico en absoluto.
+    \item Porque todos los usuarios comparten el mismo secreto precompartido: si un usuario abandona la facultad o filtra la clave, no existe trazabilidad individual ni revocación selectiva y habría que reconfigurar manualmente los 2\,000 dispositivos; con 802.1X cada usuario tiene credenciales propias y claves dinámicas únicas revocables al instante en el AS.
+    \item Porque WPA2-Personal solo funciona en redes cableadas Ethernet.
+    \item Porque WPA2-Personal impide el uso de direcciones MAC de 48~bits.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El principal problema de PSK en entornos multiusuario es la ausencia de identidad individual, de revocación por usuario y de aislamiento criptográfico real ante filtración de la clave compartida.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} WPA2-Personal sí cifra (AES-CCMP), pero derivando desde un secreto compartido por todos.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~7 · Defensa en Profundidad: ¿Sustituye WPA3 a TLS? (\S\ref{sec:t07-enfoques}, \S\ref{sec:t07-8021x})}
+  Un empleado se conecta desde una cafetería a la banca electrónica de su empresa usando una red Wi-Fi protegida con \textbf{WPA3}. ¿Hace esto innecesario utilizar \textbf{HTTPS (TLS~1.3)}?
+  \begin{opciones}
+    \item Sí, porque WPA3 cifra extremo a extremo desde el navegador hasta el servidor bancario en Internet.
+    \item \textbf{No}: WPA3 (capa~2, IEEE~802.11i) protege únicamente el tramo inalámbrico entre la STA y el AP de la cafetería; una vez en el AP y en todo el recorrido por Internet el tráfico viajaría en claro si no existiera \textbf{TLS} (extremo a extremo entre navegador y servidor bancario).
+    \item Sí, siempre que el AP use canales de 5~GHz y modulación OFDM.
+    \item No, pero solo porque WPA3 únicamente protege tráfico UDP y no TCP.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Ilustra a la perfección la complementariedad por capas: IEEE~802.11i protege el salto radioeléctrico STA--AP (capa de enlace), mientras que TLS protege la sesión extremo a extremo entre cliente y servidor web a través de toda la red.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} WPA3 termina en el punto de acceso (AP), no en el servidor remoto.
+  \textbf{C) y D)} Confunden parámetros de capa PHY o protocolos de transporte con el alcance criptográfico de capa~2.
+\end{soluciontest}
+
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t07-desarrollo}
+% =====================================================================
+
+\begin{preguntadesarrollo}[2,5 puntos]{Los Cuatro Enfoques de Seguridad en Comunicaciones y la Relación HTTP/HTTPS/TLS}
+  Explique los cuatro enfoques básicos para dotar de seguridad a las comunicaciones en red, indicando para cada uno su ubicación en la pila TCP/IP, un protocolo representativo (SSL/TLS, S-HTTP, IPsec y Kerberos), sus ventajas e inconvenientes principales, y aclare de forma precisa por qué se afirma que \textbf{HTTPS no proporciona la seguridad por sí mismo}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir qué es un protocolo de seguridad y enumerar sus cuatro funciones posibles (acuerdo de claves, autenticación de entidades, cifrado y autenticación de mensajes) (0,5 pts).
+    \item Describir los 4 enfoques con su ejemplo y posición en la pila TCP/IP: separado (SSL/TLS), integrado en aplicación (S-HTTP, RFC~2660), integrado en red/transporte (IPsec, RFC~4301+) y paralelo (Kerberos, MIT) (1,5 pts).
+    \item Explicar la diferencia entre HTTP (puerto 80, \texttt{http://}) y HTTPS (puerto 443, \texttt{https://}), destacando que HTTPS es una adaptación ligera para invocar SSL/TLS (0,5 pts).
+  }
+
+  Un \textbf{protocolo de seguridad} define la secuencia de mensajes y operaciones criptográficas necesarias para ofrecer al menos una de cuatro funciones sobre un canal inseguro: establecimiento de claves, autenticación de entidades, cifrado de datos y autenticación de mensajes. Existen cuatro formas de integrarlo en la pila TCP/IP:
+  \begin{enumerate}
+    \item \textbf{Protocolo separado (SSL/TLS):} se inserta entre la capa de aplicación y TCP. Actúa como usuario de TCP y ofrece sus servicios a múltiples aplicaciones (HTTP, FTP, NNTP, SMTP) sin duplicar lógica criptográfica. En el caso de la web, las diferencias de invocación entre TCP y TLS motivaron una ligera adaptación llamada \textbf{HTTPS} (\texttt{https://}, puerto 443 frente a \texttt{http://} y puerto 80). \textbf{HTTPS no cifra ni autentica por sí mismo}: simplemente habilita el transporte de HTTP sobre la capa SSL/TLS, que es quien ejecuta la criptografía.
+    \item \textbf{Integrado en el protocolo de aplicación (S-HTTP, RFC~2660):} añade funciones criptográficas directamente a un protocolo concreto, generando un protocolo distinto. Ofrece granularidad a nivel de mensaje individual, pero no es reutilizable por otras aplicaciones y tuvo una adopción mínima frente a HTTPS.
+    \item \textbf{Integrado en la capa de red/transporte (IPsec, RFC~4301 y afines):} incorporado de forma nativa en IPv6 y como extensión en IPv4. Su gran fortaleza es la \textbf{transparencia total para las aplicaciones}, que quedan protegidas sin modificarse; su limitación es no disponer de contexto de usuario o transacción de aplicación.
+    \item \textbf{Protocolo paralelo (Kerberos, MIT):} opera en paralelo sobre TCP/UDP como un \emph{toolkit} de seguridad al que recurren otros protocolos o servicios para autenticar usuarios y obtener credenciales de sesión.
+  \end{enumerate}
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[3 puntos]{Protocolo SSL/TLS: Estados, Escenarios de Handshake, Record Layer, \texttt{ClosureAlert} y TLS~1.3}
+  Desarrolle de forma ordenada: (a) los roles asimétricos cliente/servidor y los cuatro estados de la máquina SSL/TLS; (b) la comparación entre los cuatro escenarios clásicos de \emph{handshake} (indicando qué cambia entre los escenarios 1, 2, 3 y 4 y las tres reglas de la autenticación mutua); (c) el formato de la \emph{Record Layer}, el papel de \texttt{ClosureAlert} frente a ataques por truncación y la reutilización de sesiones con \texttt{SessionID}; y (d) las mejoras estructurales del \emph{handshake} de \textbf{TLS~1.3 (RFC~8446)}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Explicar asimetría cliente/servidor (cliente propone, servidor elige solo entre las propuestas) y los 4 estados (\texttt{WRITE}/\texttt{READ} $\times$ \texttt{Pending}/\texttt{Active}) con transición \texttt{ChangeCipherSpec} (0,7 pts).
+    \item Diferenciar los 4 escenarios clásicos (9, 9, 10 y 12 mensajes): anónimo, auth servidor misma clave, auth servidor dos claves (p. ej. DSA) y mTLS con sus 3 mensajes extra y 3 reglas (1,0 pt).
+    \item Detallar la \emph{Record Layer} (cabecera en claro + cifrado de Datos$\|$MAC$\|$Relleno), \texttt{ClosureAlert} contra truncación y reutilización de sesión en 6 mensajes (0,7 pts).
+    \item Resumir las mejoras de TLS~1.3: 1-RTT, cifrado temprano tras \texttt{ServerHello} (\texttt{EncryptedExtensions}, certificados cifrados) y eliminación de algoritmos débiles (0,6 pts).
+  }
+
+  \textbf{(a) Roles y máquina de 4 estados.} En SSL/TLS el cliente inicia la conexión proponiendo versiones y suites criptográficas, y el servidor toma la decisión final eligiendo exclusivamente entre las opciones propuestas por el cliente. Cada extremo mantiene cuatro estados: \texttt{WRITE Pending}, \texttt{WRITE Active}, \texttt{READ Pending} y \texttt{READ Active}. Los estados \texttt{Pending} guardan las claves y algoritmos recién negociados; al enviar \texttt{ChangeCipherSpec} se promueve \texttt{WRITE Pending} $\to$ \texttt{WRITE Active}, y al recibirlo se promueve \texttt{READ Pending} $\to$ \texttt{READ Active}, cifrando ya el mensaje \texttt{Finished} siguiente.
+
+  \textbf{(b) Los cuatro escenarios clásicos de handshake.}
+  (1) \emph{Solo cifrado (9 mensajes):} usa \texttt{ServerKeyExchange} sin certificados; vulnerable a ataques MitM.
+  (2) \emph{Cifrado + autenticación del servidor con una misma clave (9 mensajes):} \texttt{Certificate} sustituye a \texttt{ServerKeyExchange} (mensaje~3) y \texttt{ClientKeyExchange} cifra la clave de sesión con la clave pública del certificado.
+  (3) \emph{Cifrado + autenticación del servidor con dos claves distintas (10 mensajes):} coexisten \texttt{Certificate} (3) y \texttt{ServerKeyExchange} (4), necesario cuando el certificado usa un algoritmo solo de firma (como DSA) o cuando se separan claves largas de autenticación y claves distintas/efímeras de cifrado.
+  (4) \emph{Autenticación mutua mTLS (12 mensajes):} añade \texttt{CertificateRequest} (servidor), \texttt{Certificate} (cliente) y \texttt{CertificateVerify} (cliente). Rigen tres reglas: solo el servidor decide si solicita autenticación de cliente; el cliente no puede rechazarla si desea continuar; y el servidor no puede pedirla sin haberse autenticado antes él mismo.
+
+  \textbf{(c) Record Layer, \texttt{ClosureAlert} y reutilización de sesiones.}
+  La \emph{Record Layer} antepone una cabecera en claro (protocolo superior, versión, longitud) a un bloque cifrado que encapsula \texttt{Datos (o mensajes SSL) $\|$ MAC $\|$ Relleno}. Para evitar \textbf{ataques por truncación} (corte prematuro de la conexión TCP que mutila el sentido de un mensaje), cualquier extremo envía \texttt{ClosureAlert}; si el receptor exige esta alerta, detecta inmediatamente cortes anómalos. Para ahorrar cálculos asimétricos en reconexiones, la \textbf{reutilización de sesiones} reduce la negociación a \textbf{6 mensajes}: el cliente envía un \texttt{SessionID} almacenado en caché SSL; si el servidor devuelve el mismo \texttt{SessionID}, se reutilizan parámetros; si devuelve uno nuevo, se fuerza una negociación completa (recordando que cuanto más tiempo permanece una sesión en caché, menos segura es su reutilización).
+
+  \textbf{(d) TLS~1.3 (RFC~8446).} Adelanta el intercambio de claves efímeras a \texttt{ClientHello} y \texttt{ServerHello}, cifra inmediatamente el resto del \emph{handshake} desde \texttt{EncryptedExtensions} (protegiendo incluso la identidad de los certificados), alcanza \textbf{1-RTT} antes de enviar \texttt{ApplicationData} y suprime algoritmos heredados inseguros imponiendo suites AEAD con secreto perfecto hacia adelante.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2 puntos]{Arquitectura IEEE~802.11: Componentes, Capas PHY/MAC/LLC y los Nueve Servicios}
+  Explique la arquitectura de una red local inalámbrica \textbf{IEEE~802.11} detallando: (a) el papel de STA, AP, BSS, IBSS, DS y ESS; (b) la división de responsabilidades entre PHY, MAC (MSDU $\to$ MPDU, CRC, direcciones de 48~bits) y LLC, incluyendo las mejoras de PHY en 802.11n/ac (canales, MIMO y OFDM); y (c) los 9 servicios del estándar, relacionando Asociación, Reasociación y Desasociación con los tres tipos de transición.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir STA, AP, BSS, IBSS (ad-hoc sin AP), DS y ESS (múltiples BSS vistos como una sola LAN en LLC) (0,6 pts).
+    \item Explicar el alcance de 802.11 (PHY y MAC), la encapsulación MSDU $\to$ MPDU con CRC en MAC frente a retransmisión en LLC, y las características PHY (half-duplex, 2,4/5~GHz, bonding 40/80/160~MHz, MIMO/MU-MIMO, OFDM) (0,7 pts).
+    \item Enumerar los 9 servicios (6 de datos + 3 de seguridad) y detallar Asociación (Sin Transición), Reasociación (Transición BSS) y Desasociación (notificación no rechazable), más Transición ESS (0,7 pts).
+  }
+
+  \textbf{(a) Componentes WLAN.} Las estaciones (\textbf{STA}) se agrupan en conjuntos de servicio básico (\textbf{BSS}) compartiendo medio y protocolo MAC. Si no hay punto de acceso (\textbf{AP}), forman un \textbf{IBSS} (\emph{ad-hoc}) comunicándose directamente; en modo infraestructura, todo el tráfico de un BSS pasa por su AP. Al interconectar dos o más BSS mediante un Sistema de Distribución (\textbf{DS}) se forma un \textbf{ESS}, que ante la capa LLC se comporta como una única LAN.
+
+  \textbf{(b) Capas PHY, MAC y LLC.} IEEE~802.11 especifica únicamente las capas \textbf{PHY} y \textbf{MAC}. La capa \textbf{MAC} toma un bloque \textbf{MSDU} de la capa superior y lo encapsula en una trama \textbf{MPDU} añadiendo cabecera MAC (control y direcciones MAC origen/destino de 48~bits en 6 pares hexadecimales) y cola \textbf{CRC} para detectar errores; la subcapa superior \textbf{LLC} controla las tramas recibidas y ordena la retransmisión de las faltantes. La capa \textbf{PHY} opera en modo \emph{half-duplex} en bandas de 2,4~GHz (14 canales de 20/22~MHz) y 5~GHz (13 canales de 20~MHz), empleando habitualmente modulación \textbf{OFDM}; \textbf{802.11n} introduce combinación de canales a 40~MHz y \textbf{MIMO} (hasta 4 antenas/flujos), y \textbf{802.11ac} amplía el ancho de banda a 40/80/160~MHz con \textbf{MU-MIMO} (hasta 8 antenas/usuarios simultáneos).
+
+  \textbf{(c) Los 9 servicios y la movilidad.} Son 3 servicios de seguridad y 6 de transferencia de datos: \emph{MSDU Delivery} (envío básico), \emph{Distribution Service} (entre BSS distintos del mismo ESS vía DS), \emph{Integration Service} (entre 802.11 y otra LAN 802.xx como Ethernet) y tres servicios de asociación prestados por el DS. Una STA solo puede asociarse a un AP a la vez (un AP atiende a muchas STAs): la \textbf{Asociación} establece el vínculo inicial (suficiente para operar \emph{Sin Transición}); la \textbf{Reasociación} soporta la \emph{Transición BSS} dentro de un mismo ESS; y la \textbf{Desasociación} elimina la asociación mediante una \textbf{notificación que no puede ser rechazada}. En la \emph{Transición ESS} (cambio entre dos ESS) generalmente no se preservan las sesiones de alto nivel.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Seguridad Wi-Fi: Evolución a IEEE~802.11i (WPA2/WPA3), Fases RSN y Control de Acceso IEEE~802.1X}
+  Analice la arquitectura moderna de seguridad en redes Wi-Fi explicando: (a) la evolución desde WEP hasta WPA, WPA2 (IEEE~802.11i) y WPA3, contrastando los modos \emph{Enterprise} y \emph{Personal} (PSK frente a SAE); (b) las cinco fases secuenciales de una RSN IEEE~802.11i; y (c) el funcionamiento completo del protocolo \textbf{IEEE~802.1X} (las tres entidades y el mecanismo de bloqueo de puertos lógicos antes y después de la autenticación).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Trazar la evolución WEP (1999) $\to$ WPA (2003, Draft 802.11i) $\to$ WPA2 (2004, IEEE~802.11i final) $\to$ WPA3 (2018, SAE) y distinguir Enterprise (AS + 802.1X, clave única por estación) de Personal (PSK/SAE) (0,8 pts).
+    \item Describir ordenadamente las 5 fases RSN: Descubrimiento, Autenticación, Gestión de claves, Transferencia protegida de datos y Terminación (0,7 pts).
+    \item Explicar IEEE~802.1X: concepto de puerto lógico, entidades (Suplicante, Autenticador, AS/RADIUS) y comportamiento del Puerto NO controlado (canal de control) vs. Puerto controlado (canal de datos) antes y después de autenticar e instalar claves (1,0 pt).
+  }
+
+  \textbf{(a) Evolución y modos Enterprise vs. Personal.} Tras el fracaso criptográfico de \textbf{WEP} (1999), la Wi-Fi Alliance lanzó \textbf{WPA} (2003) como borrador interino (\emph{Draft IEEE~802.11i}) antes de la ratificación definitiva de \textbf{WPA2 = IEEE~802.11i} (2004, hoy Sección~12 de 802.11-2020). En 2018 \textbf{WPA3} reforzó la protección sustituyendo la clave precompartida PSK del modo doméstico por \textbf{SAE (\emph{Simultaneous Authentication of Equals})}. En todos ellos, el modo \textbf{Enterprise} emplea un Servidor de Autenticación mediante IEEE~802.1X para asignar claves distintas a cada estación, mientras que el modo \textbf{Personal} prescinde de servidor y se orienta a hogares y pequeñas oficinas.
+
+  \textbf{(b) Las cinco fases RSN de IEEE~802.11i.} (1) \emph{Discovery}: anuncio y negociación de capacidades de seguridad entre AP y STA; (2) \emph{Authentication}: autenticación mutua entre STA y AS vía IEEE~802.1X; (3) \emph{Key Management}: generación e instalación de claves temporales de sesión entre AS, AP y STA; (4) \emph{Protected Data Transfer}: intercambio de tramas cifradas e íntegras; y (5) \emph{Connection Termination}: cierre seguro y destrucción de claves.
+
+  \textbf{(c) Protocolo IEEE~802.1X y bloqueo de puertos.} IEEE~802.1X realiza control de acceso a la red basado en puertos, entendiendo por \textbf{puerto} un canal lógico sobre una conexión física. Participan el \textbf{Suplicante} (STA), el \textbf{Autenticador} (AP) y el \textbf{Servidor de Autenticación} (AS/RADIUS). El autenticador separa dos canales lógicos: el \textbf{Puerto NO controlado (canal de control)}, siempre abierto pero restringido exclusivamente a mensajes de autenticación entre suplicante y AS; y el \textbf{Puerto controlado (canal de datos)}, bloqueado inicialmente. Solo cuando el AS confirma la autenticación del suplicante y se instalan las claves de sesión, el AP desbloquea el puerto controlado permitiendo cursar tráfico de datos hacia la red corporativa.
+\end{respuestadesarrollo}
+
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t07-casos}
+% =====================================================================
+
+\begin{casoreal}[Seguridad en Arquitecturas Cloud y Microservicios]{Caso 7.C1 · Diagnóstico de TLS Mal Configurado en Microservicios y Diseño de mTLS con TLS~1.3}
+  \textbf{Escenario:} Una plataforma financiera basada en microservicios expone una API interna de transferencias entre el servicio \texttt{Gateway-Pagos} y el servicio \texttt{Core-Bancario}. Durante una auditoría de tráfico interno se detectan cuatro hallazgos alarmantes:
+  \begin{enumerate}
+    \item La conexión entre microservicios utiliza TLS~1.0 en \textbf{Escenario~1} (suite anónima sin certificados) «para ahorrar gestión de certificados internos».
+    \item El \texttt{Core-Bancario} solo valida al servidor pero \textbf{no autentica al cliente}, de modo que cualquier contenedor comprometido en la red interna puede invocar transferencias directamente.
+    \item La aplicación receptora procesa peticiones en lotes al detectar el cierre TCP \texttt{FIN} \textbf{sin exigir \texttt{ClosureAlert}}, y mantiene sesiones en la caché SSL durante 30 días.
+  \end{enumerate}
+
+  \textbf{Se pide:} Identifique la vulnerabilidad exacta de cada hallazgo aplicando el modelo de protocolos SSL/TLS, diseñe la arquitectura objetivo basada en \textbf{TLS~1.3 + mTLS} detallando los mensajes clave del \emph{handshake} y las reglas de autenticación mutua, y establezca la configuración de cierre y caché SSL.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Lista de auditoría operativa para despliegues TLS (\cref{herr:auditoria-tls}), escenarios clásicos vs. TLS~1.3 (\cref{fig:t07-tls-handshake}) y mecanismos \texttt{ClosureAlert} y caché SSL (\S\ref{sec:t07-tls}).}
+
+  \textbf{1. Diagnóstico de vulnerabilidades.}
+  \begin{itemize}
+    \item \textbf{TLS~1.0 + Escenario~1 (anónimo):} TLS~1.0 (RFC~2246) está obsoleto y prohibido por normativas de seguridad. Más grave aún, operar sin certificados deja la comunicación expuesta a un ataque \textbf{\emph{Man-in-the-Middle} trivial}: un atacante en la red interna puede interceptar \texttt{ServerKeyExchange}, suplantar a \texttt{Core-Bancario} y alterar importes o cuentas destino pese a existir cifrado.
+    \item \textbf{Ausencia de autenticación de cliente:} sin mTLS (Escenario~4), cualquier proceso no autorizado con conectividad IP hacia \texttt{Core-Bancario} puede iniciar sesiones válidas; la autenticación unidireccional protege frente a suplantación del servidor, pero no impide clientes ilegítimos.
+    \item \textbf{Omisión de \texttt{ClosureAlert} y caché SSL de 30 días:} aceptar cierres TCP sin \texttt{ClosureAlert} abre la puerta a \textbf{ataques por truncación} sobre lotes de transferencias. Mantener parámetros en caché SSL durante 30 días amplía peligrosamente la ventana de compromiso si se filtra material de sesión.
+  \end{itemize}
+
+  \textbf{2. Arquitectura objetivo: TLS~1.3 (RFC~8446) con mTLS.}
+  Se exige \textbf{TLS~1.3 exclusivo} con autenticación mutua mediante certificados X.509 v3 emitidos por una AC interna corporativa:
+  \begin{enumerate}
+    \item \texttt{Gateway-Pagos} (cliente) envía \texttt{ClientHello} con su \emph{key share} efímero.
+    \item \texttt{Core-Bancario} (servidor) responde con \texttt{ServerHello} y, ya \textbf{cifrado}, envía \texttt{EncryptedExtensions}, \texttt{CertificateRequest} (ejerciendo su facultad exclusiva de exigir identidad al cliente tras autenticarse él primero), su \texttt{Certificate}, \texttt{CertificateVerify} y \texttt{Finished}.
+    \item \texttt{Gateway-Pagos} verifica el certificado del servidor contra la AC interna y responde (cifrado) con su \texttt{Certificate}, \texttt{CertificateVerify} (demostrando posesión de su clave privada) y \texttt{Finished}, iniciando \texttt{ApplicationData} tras \textbf{1-RTT}.
+  \end{enumerate}
+
+  \textbf{3. Endurecimiento de cierre y caché.} Se configura el servidor y el cliente para rechazar cualquier lote cuya conexión termine sin recibir \texttt{ClosureAlert} autenticado, y se reduce el tiempo de vida de la reanudación de sesiones/tickets de 30 días a un máximo de unas pocas horas con rotación periódica de claves de ticket.
+
+  \dictamencaso{Se dictamina la retirada inmediata de TLS~1.0 y de las suites anónimas, la implantación obligatoria de \textbf{TLS~1.3 con mTLS} mediante PKI interna (garantizando autenticación bilateral en 1-RTT y secreto perfecto hacia adelante), la verificación estricta de \texttt{ClosureAlert} contra ataques por truncación y la reducción drástica del tiempo de vida de la caché de sesiones.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Ingeniería de Redes Inalámbricas Seguras]{Caso 7.C2 · Migración de Red Wi-Fi Hospitalaria desde WPA2-Personal (PSK) a WPA2/WPA3-Enterprise con IEEE~802.1X}
+  \textbf{Escenario:} Un hospital universitario cuenta con 45 puntos de acceso distribuidos en 5 plantas (formando un único ESS) y 1\,800 profesionales sanitarios. Actualmente la red corporativa emplea \textbf{WPA2-Personal} con una única clave precompartida (PSK) anotada en carteles de las salas de enfermería. Tras detectarse la conexión de dispositivos externos no autorizados y la salida de varios contratistas, la dirección exige rediseñar la seguridad Wi-Fi sin interrumpir la movilidad de las tabletas clínicas entre plantas.
+
+  \textbf{Se pide:} (a) Justifique técnicamente por qué WPA2-Personal (PSK) es inviable en este escenario; (b) diseñe la arquitectura objetivo con \textbf{WPA2/WPA3-Enterprise + IEEE~802.1X + RADIUS} identificando las tres entidades, el comportamiento del puerto NO controlado frente al puerto controlado y las 5 fases RSN; y (c) explique qué servicios 802.11 garantizan la movilidad fluida entre los 45 APs del hospital.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Diseño de despliegues WLAN seguros (\cref{herr:diseno-wlan}), arquitectura de doble puerto IEEE~802.1X (\cref{fig:t07-8021x}), fases RSN 802.11i (\S\ref{sec:t07-8021x}) y servicios de movilidad IEEE~802.11 (\S\ref{sec:t07-80211}).}
+
+  \textbf{1. Inviabilidad de WPA2-Personal (PSK).}
+  Con una PSK compartida por 1\,800 personas no existe identidad individual ni revocación selectiva: cuando un contratista cesa su relación o alguien fotografía la contraseña, todos los atacantes conocen la clave y la única mitigación sería cambiar la PSK manualmente en 1\,800 dispositivos y 45 APs, provocando una parada operativa inaceptable. Además, la clave compartida impide atribuir tráfico a un usuario concreto ante una auditoría clínica.
+
+  \textbf{2. Arquitectura objetivo: WPA2/WPA3-Enterprise con IEEE~802.1X.}
+  \begin{itemize}
+    \item \textbf{Entidades 802.1X:} cada tableta clínica actúa como \textbf{Suplicante (STA)}; los 45 puntos de acceso actúan como \textbf{Autenticadores (AP)}; y un clúster redundante \textbf{RADIUS} conectado al directorio de personal y a la PKI del hospital actúa como \textbf{Servidor de Autenticación (AS)}.
+    \item \textbf{Bloqueo de puertos lógicos:} al conectarse una tableta, el AP mantiene \textbf{bloqueado su Puerto controlado (canal de datos)} impidiendo cualquier acceso a la red hospitalaria; solo permite cursar tráfico de autenticación hacia el servidor RADIUS por el \textbf{Puerto NO controlado (canal de control)}. Únicamente tras validar las credenciales individuales (p. ej., certificado X.509 por dispositivo/usuario) e instalar claves dinámicas únicas de sesión (Fases~1 a 3 de 802.11i), el AP desbloquea el puerto controlado para la Fase~4 (\emph{Protected Data Transfer}). Al dar de baja a un contratista en el directorio/PKI, su acceso se revoca al instante sin afectar al resto del personal.
+    \item \textbf{Segmentación complementaria:} se separa la red clínica 802.1X en una VLAN aislada respecto a la Wi-Fi de pacientes/visitantes y a los sensores biomédicos IoT, planificando canales no solapados en 5~GHz (802.11ac/ax).
+  \end{itemize}
+
+  \textbf{3. Movilidad fluida entre plantas.}
+  Al estar los 45 APs integrados en un único \textbf{ESS} unido por el Sistema de Distribución cableado (DS), cuando un médico camina de un BSS a otro se ejecuta una \textbf{Transición BSS} soportada por el servicio de \textbf{Reasociación} (y \emph{Distribution Service}), manteniendo activas las sesiones de la historia clínica electrónica. Al apagar o retirar una tableta, el servicio de \textbf{Desasociación} (notificación no rechazable) y la Fase~5 de 802.11i cierran la sesión y destruyen sus claves temporales.
+
+  \dictamencaso{Se aprueba la migración integral a \textbf{WPA2/WPA3-Enterprise con IEEE~802.1X y RADIUS redundante} sobre el ESS hospitalario existente, asignando credenciales individuales y claves únicas por sesión, aislando mediante bloqueo de puerto controlado cualquier terminal no autenticado y garantizando itinerancia sin cortes entre plantas mediante el servicio de Reasociación.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Arquitectura de Comunicaciones Corporativas]{Caso 7.C3 · Selección Justificada de Capa de Seguridad (IPsec vs. TLS vs. Kerberos / Aplicación) en Tres Escenarios}
+  \textbf{Escenario:} El arquitecto de seguridad de un grupo industrial debe diseñar la protección de comunicaciones para tres proyectos simultáneos:
+  \begin{itemize}
+    \item \textbf{Proyecto~A (Interconexión de fábricas):} unir la red local de una planta en Asturias con el centro de datos central en Madrid a través de Internet, protegiendo 15 aplicaciones industriales heredadas (TCP y UDP) cuyo código fuente no puede modificarse.
+    \item \textbf{Proyecto~B (Portal web de clientes y API REST):} exponer en Internet una aplicación web de pedidos y facturación accesible desde cualquier navegador estándar en el mundo sin instalar software VPN.
+    \item \textbf{Proyecto~C (Autenticación interna de 4\,000 puestos en intranet):} proporcionar un servicio centralizado de identificación segura para que los empleados accedan a múltiples servidores internos (ficheros, terminales, correo) sin reintroducir credenciales ni reenviar contraseñas en claro.
+  \end{itemize}
+
+  \textbf{Se pide:} Seleccione y justifique el enfoque arquitectónico y protocolo óptimo para cada proyecto usando la taxonomía de los cuatro enfoques (\cref{tab:t07-enfoques} y \cref{herr:seleccion-capa}), explicando por qué descartar las demás alternativas en cada caso.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Taxonomía de los cuatro enfoques de seguridad en comunicaciones (\cref{tab:t07-enfoques}) y criterio de selección de capa (\cref{herr:seleccion-capa}, \S\ref{sec:t07-enfoques}).}
+
+  \textbf{1. Proyecto~A (Interconexión de fábricas con 15 apps heredadas TCP/UDP) $\longrightarrow$ IPsec (Enfoque~3: capa de red).}
+  Al ser imposible modificar las 15 aplicaciones heredadas y existir tráfico tanto TCP como UDP, la transparencia absoluta es el requisito decisivo. \textbf{IPsec} (en túnel sitio a sitio entre pasarelas) cifra y autentica todo el tráfico IP entre Asturias y Madrid sin tocar una sola línea de software de aplicación. Se descarta TLS porque exigiría adaptar cada aplicación y no protege de forma nativa tráfico UDP arbitrario sin rediseño; y se descarta S-HTTP por ser exclusivo de HTTP.
+
+  \textbf{2. Proyecto~B (Portal web público y API REST) $\longrightarrow$ HTTPS sobre TLS~1.3 (Enfoque~1: protocolo separado).}
+  Cualquier navegador del mercado soporta nativamente \textbf{HTTPS} (HTTP sobre \textbf{TLS~1.3}, puerto 443) y valida certificados X.509 de ACs públicas sin instalar clientes adicionales. Se descarta IPsec porque obligaría a desplegar clientes VPN y gestión de claves de red en millones de usuarios externos anónimos; se descarta S-HTTP por su falta de soporte comercial; y se descarta Kerberos porque presupone un dominio compartido bajo control del mismo centro de distribución de claves.
+
+  \textbf{3. Proyecto~C (Autenticación centralizada en intranet) $\longrightarrow$ Kerberos (Enfoque~4: protocolo paralelo).}
+  \textbf{Kerberos} opera en paralelo a la pila TCP/UDP como \emph{toolkit} centralizado de autenticación (que se detallará en el Capítulo~8), permitiendo que múltiples servicios internos verifiquen la identidad del empleado mediante tickets cifrados sin que su contraseña viaje en claro ni deba replicarse en cada servidor. (Además, el tráfico de cada servicio puede complementarse en capa de transporte con TLS para defensa en profundidad.)
+
+  \dictamencaso{Cada enfoque resuelve un problema distinto en la pila: \textbf{Proyecto~A} se implementa con \textbf{IPsec} (máxima transparencia para apps heredadas TCP/UDP); \textbf{Proyecto~B} con \textbf{HTTPS / TLS~1.3} (estándar universal en navegadores y APIs); y \textbf{Proyecto~C} con \textbf{Kerberos} (protocolo paralelo de autenticación centralizada en intranet).}
+\end{resolucioncaso}

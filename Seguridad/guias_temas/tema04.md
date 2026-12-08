@@ -1,0 +1,15 @@
+# Guía del Capítulo 4 — Criptografía Asimétrica y el Algoritmo RSA
+
+## 1. Fuentes
+* `apuntes/Tema2-2.pdf` (22 págs.): Funcionamiento asimétrico (clave pública/privada, el emisor no puede descifrar lo que cifra para B, gestión sencilla vs. lentitud), panorama histórico (Diffie-Hellman 1976, RSA 1977/1978 dominio público desde sept. 2000, ElGamal 1984 logaritmo discreto, DSA 1991, variantes de Curvas Elípticas), RSA y PKCS#1 v2.2 (RFC 8017), generación de claves ($p, q, n, \varphi(n), e, d$ vía Euclides extendido), cifrado/descifrado modular, funciones unidireccionales con trampa y factorización, ataque estándar (factorizar $n \to \varphi(n) \to d$), elección de parámetros (RSA-250 de 829 bits factorizado en feb. 2020, $n$ de 1024–2048 bits, primos seguros $p=2R+1, q=2R'+1$, $\gcd(p-1,q-1)$ pequeño, NIST SP 800-78 Rev.4 $e \ge 65\,537 = F_4$, cota de ataque de Wiener $d < n^{1/4}/3$ con $q<p<2q$), esquemas de relleno contra análisis de frecuencias (PKCS#1 v1.5 `00||02||PS||00||M` desaconsejado vs. OAEP con `lHash`, `PS`, `01`, `M`, `seed` y `MGF`), el gran problema de rendimiento y criptosistemas híbridos (intercambio de clave simétrica / Diffie-Hellman), operación inversa para autenticación y firma digital con hash, y por qué el cifrado local con RSA es inútil (100–1000 veces más lento que simétrica).
+
+## 2. Errata detectada en diapositiva 19
+* En `Tema2-2.pdf` pág. 19 aparece `K = DA9Fh = 55.969d`; en realidad $\hex{DA9F} = 55\,967_{10}$ (mientras que $55\,969_{10} = \hex{DAA1}$). El cálculo modular posterior con $55\,969$ ($55\,969^{35} \bmod 65\,669 = 45\,213$ y $45\,213^{53\,771} \bmod 65\,669 = 55\,969$) sí es exacto. Se añadirá una breve `\begin{nota}` aclaratoria si se menciona el ejemplo.
+
+## 3. Orden de Secciones en `src/tema04.tex`
+1. **Principios de la Criptografía Asimétrica y Panorama Histórico** (Funcionamiento con par de claves pública/privada, ventaja en gestión de claves frente a lentitud, Diffie-Hellman, RSA, ElGamal, DSA y Curvas Elípticas).
+2. **El Algoritmo RSA: Generación de Claves, Cifrado y Seguridad** (Pasos 1–5 de generación, Euclides extendido, cifrado $C=M^e\bmod n$ y descifrado $M=C^d\bmod n$, funciones unidireccionales con trampa, ataque estándar por factorización y criterios estrictos de selección de parámetros: primos seguros, NIST SP 800-78 $e \ge F_4 = 65\,537$, cota de Wiener).
+3. **Esquemas de Relleno: Del RSA Determinista a PKCS\#1 v1.5 y OAEP** (Por qué falla RSA letra a letra por análisis de frecuencias, restricción $M < n$, estructura de `EM` en PKCS#1 v1.5 y arquitectura completa con diagrama `TikZ` de **OAEP** con `lHash`, `seed` y `MGF`).
+4. **El Gran Problema de RSA y sus Tres Aplicaciones Reales (y la Inútil)** (Rendimiento $100\text{--}1\,000\times$ inferior a simétrica $\implies$ **criptosistema híbrido** e intercambio de claves, operación inversa para **autenticación y firma digital sobre hash**, e inutilidad del cifrado local con clave pública propia).
+5. **Síntesis y Errores Frecuentes.**
+6. **5 Problemas Verificados en Python**, **22 Preguntas Tipo Test**, **2 Preguntas de Desarrollo** y **2 Casos Prácticos Reales**.

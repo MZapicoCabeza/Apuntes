@@ -10,14 +10,14 @@
 | Cap. | Parte / Bloque | Título del Capítulo | Fuentes Base (`apuntes/`) | Estado | Evaluación Planificada (Tests · Problemas/Desarr. · Casos) | Verificación |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **01** | Parte I (T1) | Fundamentos de Seguridad, SGSI, Normativa ISO 27000 y Políticas | `Tema1-1`, `Tema1-2`, `Tema1-3` (39 p.) | `cerrado` | 25 Tests · 4 Desarrollo · 3 Casos reales | Auditoría + Dual LaTeX OK (2026-12-08) |
-| **02** | Parte I (T1) | Análisis y Gestión de Riesgos de Seguridad | `Tema1-4`, `Tema1-Problema` (26 p.) | `en curso` | 25 Tests · 6 Problemas cuantitativos + 2 Desarr. · 3 Casos reales | Python (`riesgos`) + Anti-copia |
-| **03** | Parte II (T2) | Criptografía Simétrica: Modos de Operación y Estándar AES | `Tema2-1` (34 p.) | `pendiente` | 25 Tests · 5 Problemas AES/Modos + 2 Desarr. · 2 Casos reales | Python (`GF(2^8)`/AES) + Anti-copia |
-| **04** | Parte II (T2) | Criptografía Asimétrica y el Algoritmo RSA | `Tema2-2` (22 p.) | `pendiente` | 22 Tests · 5 Problemas RSA/OAEP + 2 Desarr. · 2 Casos reales | Python (modular/RSA) + Anti-copia |
-| **05** | Parte II (T2) | Funciones Resumen (Hash) e Integridad: MD y Familia SHA | `Tema2-3` (18 p.) | `pendiente` | 20 Tests · 3 Problemas Hash/Colisiones + 2 Desarr. · 2 Casos reales | Python (`hashlib`/rondas) + Anti-copia |
-| **06** | Parte II (T2) | Certificados Digitales X.509 y Firma Digital (DSA y RSA-PSS) | `Tema2-4`, `Tema2-5` (43 p.) | `pendiente` | 28 Tests · 5 Problemas DSA/PSS + 3 Desarr. · 3 Casos reales | Python (DSA/PSS) + Anti-copia |
-| **07** | Parte III (T3) | Protocolos de Seguridad en Red: SSL/TLS y Wi-Fi (802.11i / 802.1X) | `Tema3-1`, `Tema3-2` (40 p.) | `pendiente` | 28 Tests · 4 Desarrollo · 3 Casos reales | Documental + Anti-copia |
-| **08** | Parte III (T3) | Autenticación de Usuarios: Local, Kerberos y Federación (SAML, OpenID, OAuth 2.0) | `Tema3-3`, `Tema3-4` (41 p.) | `pendiente` | 28 Tests · 3 Problemas Entropía/Biometría + 4 Desarr. · 3 Casos reales | Python (entropía/FAR-FRR) + Anti-copia |
-| **09** | Parte IV (T4) | Monitorización de Seguridad (ENS, SIEM, IDS/IPS) y Auditoría Técnica | `Tema4-1`, `Tema4-2` (38 p.) | `pendiente` | 25 Tests · 4 Desarrollo · 3 Casos reales | Documental + Anti-copia |
+| **02** | Parte I (T1) | Análisis y Gestión de Riesgos de Seguridad | `Tema1-4`, `Tema1-Problema` (26 p.) | `cerrado` | 25 Tests · 6 Problemas cuantitativos + 2 Desarr. · 3 Casos reales | Python 39/39 + Dual LaTeX OK (2026-12-08) |
+| **03** | Parte II (T2) | Criptografía Simétrica: Modos de Operación y Estándar AES | `Tema2-1` (34 p.) | `cerrado` | 25 Tests · 5 Problemas AES/Modos + 2 Desarr. · 2 Casos reales | Python 28/28 + Dual LaTeX OK (2026-12-08) |
+| **04** | Parte II (T2) | Criptografía Asimétrica y el Algoritmo RSA | `Tema2-2` (22 p.) | `cerrado` | 22 Tests · 5 Problemas RSA/OAEP + 2 Desarr. · 2 Casos reales | Python 31/31 + Dual LaTeX OK (2026-12-08) |
+| **05** | Parte II (T2) | Funciones Resumen (Hash) e Integridad: MD y Familia SHA | `Tema2-3` (18 p.) | `cerrado` | 20 Tests · 3 Problemas Hash/Colisiones + 2 Desarr. · 2 Casos reales | Python 13/13 + Dual LaTeX OK (2026-12-08) |
+| **06** | Parte II (T2) | Certificados Digitales X.509 y Firma Digital (DSA y RSA-PSS) | `Tema2-4`, `Tema2-5` (43 p.) | `cerrado` | 28 Tests · 5 Problemas DSA/PSS + 3 Desarr. · 3 Casos reales | Python 18/18 + Dual LaTeX OK (2026-12-08) |
+| **07** | Parte III (T3) | Protocolos de Seguridad en Red: SSL/TLS y Wi-Fi (802.11i / 802.1X) | `Tema3-1`, `Tema3-2` (40 p.) | `cerrado` | 28 Tests · 4 Desarrollo · 3 Casos reales | Auditoría + Dual LaTeX OK (2026-12-08) |
+| **08** | Parte III (T3) | Autenticación de Usuarios: Local, Kerberos y Federación (SAML, OpenID, OAuth 2.0) | `Tema3-3`, `Tema3-4` (41 p.) | `cerrado` | 28 Tests · 3 Problemas Entropía/Biometría + 4 Desarr. · 3 Casos reales | Python 12/12 + Dual LaTeX OK (2026-12-08) |
+| **09** | Parte IV (T4) | Monitorización de Seguridad (ENS, SIEM, IDS/IPS) y Auditoría Técnica | `Tema4-1`, `Tema4-2` (38 p.) | `cerrado` | 25 Tests · 4 Desarrollo · 3 Casos reales | Auditoría + Dual LaTeX OK (2026-12-08) |
 
 **Volumen global estimado del libro:** **9 capítulos** estructurados en las **4 Partes oficiales del curso**, cubriendo el 100 % de las 301 diapositivas + **~226 preguntas tipo test con refutación de distractores** + **~27 problemas cuantitativos/algorítmicos verificados con Python** + **~27 preguntas de desarrollo con guion de puntuación máxima** + **~24 casos prácticos reales resueltos con la caja de herramientas de cada tema**.
 

@@ -1,0 +1,939 @@
+% =====================================================================
+% Seguridad/src/tema08.tex — Capítulo 8
+% Autenticación de Usuarios: Local, Kerberos e Identidad Federada
+% Fuentes: apuntes/Tema3-3.pdf (17 p.) y Tema3-4.pdf (24 p.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Autenticación de Usuarios: Local, Kerberos e Identidad Federada}
+\label{cap:tema08}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Dominar los fundamentos de la \textbf{autenticación de usuarios} (identificación frente a verificación y los cuatro factores), el almacenamiento seguro de contraseñas con \textbf{funciones hash + \emph{salt}} (\texttt{MD5} iterado y \texttt{bcrypt}), los ataques clásicos y las contramedidas de \textbf{ISO/IEC~27002} (comprobación reactiva frente a proactiva).
+  \item Analizar la autenticación mediante \textbf{tokens} (estáticos, desafío-respuesta y dinámicos), \textbf{tarjetas inteligentes} (normas ISO/IEC 7810, 7816, 14443 y arquitectura en tres zonas del \textbf{DNIe}) y \textbf{sistemas biométricos} (enrolamiento, verificación, identificación y compromiso \textbf{FAR / FRR / CER}).
+  \item Comprender la autenticación distribuida en red mediante \textbf{Kerberos} (AS, TGS, 6 mensajes, frecuencias, \emph{realms} y \emph{principals}), así como los modelos \textbf{SSO}, \textbf{Web-SSO} y \textbf{E-SSO}.
+  \item Diferenciar la \textbf{gestión de identidades corporativas, globales y federadas} y dominar los tres grandes estándares abiertos web: \textbf{SAML~2.0} (OASIS, XML), \textbf{OpenID / OpenID Connect} y \textbf{OAuth~2.0} (RFC~6749, roles, clientes confidenciales/públicos y los cuatro flujos de concesión).
+\end{itemize}
+
+% =====================================================================
+\section{Fundamentos de Autenticación Local y Contraseñas}
+\label{sec:t08-contrasenas}
+% =====================================================================
+
+\begin{definicion}{Autenticación, Fases y Cuatro Factores}{autenticacion}
+  La \textbf{autenticación} es el proceso mediante el cual un sistema comprueba que la identidad reclamada por una entidad es legítima. Consta de dos etapas: (1) \textbf{fase de identificación} (la entidad declara quién afirma ser, p. ej., un nombre de usuario) y (2) \textbf{fase de verificación} (aporta pruebas vinculadas a dicha identidad). Dichas pruebas se clasifican en \textbf{cuatro factores}:
+  \begin{enumerate}
+    \item \emph{Algo que el usuario conoce} (contraseña, PIN, respuesta secreta).
+    \item \emph{Algo que el usuario posee} (tarjeta inteligente, DNIe, llave hardware, móvil con app OTP).
+    \item \emph{Algo que el usuario es} (biometría estática: huella dactilar, iris, geometría facial).
+    \item \emph{Algo que el usuario hace} (biometría dinámica/conductual: dinámica de tecleo, firma manuscrita, cadencia de voz).
+  \end{enumerate}
+  La combinación de dos o más factores de categorías distintas constituye la \textbf{autenticación multifactor (MFA)}.
+\end{definicion}
+
+\subsection{Almacenamiento Seguro con Hash + \emph{Salt}}
+Almacenar contraseñas en claro es inaceptable: cualquier lectura no autorizada de la base de datos comprometería de inmediato todas las cuentas. En su lugar, los sistemas modernos almacenan el resultado de aplicar una función resumen criptográfica junto con un valor aleatorio único por usuario denominado \textbf{\emph{salt}} (sal). Cuando el usuario inicia sesión, el sistema recupera su \emph{salt} almacenado, recalcula el resumen de la contraseña introducida concatenada con ese \emph{salt} y compara el resultado con el valor guardado.
+
+\begin{itemize}
+  \item \textbf{Esquema UNIX clásico moderno (Linux, Solaris, FreeBSD):} combina la contraseña de longitud arbitraria con un \emph{salt} (históricamente de $\le 12$ bits en DES-crypt y ampliado en esquemas posteriores) aplicando una función basada en \textbf{MD5 iterada $1\,000$ veces} para generar un resumen de \textbf{128 bits} (hoy sustituido en distribuciones actuales por SHA-512-crypt o yescrypt).
+  \item \textbf{Esquema UNIX endurecido (OpenBSD \texttt{bcrypt}):} recibe contraseñas de hasta \textbf{55 caracteres} junto con un \emph{salt} aleatorio de \textbf{128 bits} y ejecuta la función adaptativa \textbf{\texttt{bcrypt()}} (basada en el cifrador por bloques \textbf{Blowfish}), produciendo un resumen de \textbf{192 bits} con un coste computacional configurable que frena drásticamente los ataques por fuerza bruta en GPU.
+\end{itemize}
+
+\begin{conceptoclave}{¿Qué Problema Resuelve Exactamente el \emph{Salt}?}
+  Un \emph{salt} aleatorio único por cuenta cumple tres objetivos decisivos: (1) impide que dos usuarios con la misma contraseña produzcan el mismo hash (ocultando duplicados); (2) inutiliza las \textbf{tablas arco iris (\emph{Rainbow Tables})} precalculadas, pues habría que construir una tabla diferente por cada posible valor de \emph{salt} ($2^{128}$ en \texttt{bcrypt}); y (3) \textbf{multiplica por el número de usuarios $U$ el coste de un ataque de diccionario}, obligando al atacante a recalcular el resumen de cada palabra del diccionario específicamente para cada cuenta.
+\end{conceptoclave}
+
+\subsection{Taxonomía de Ataques y Políticas de Contraseñas (ISO/IEC~27002)}
+Los ataques contra contraseñas adoptan seis modalidades principales, cada una con su contramedida específica:
+\begin{enumerate}
+  \item \textbf{Ataque de diccionario / \emph{Rainbow Tables} (offline):} tras robar el fichero de hashes, el atacante resume un diccionario masivo y busca coincidencias. \emph{Contramedidas:} proteger estrictamente el acceso al fichero de contraseñas (\texttt{/etc/shadow}), usar \emph{salt} único y funciones lentas (\texttt{bcrypt}/Argon2).
+  \item \textbf{Ataque de contraseña popular (\emph{password spraying}):} probar una misma contraseña muy común contra todos los identificadores de usuario. \emph{Contramedida:} bloquear contraseñas débiles o filtradas.
+  \item \textbf{Adivinación dirigida a un usuario concreto:} explotar datos personales (fecha de nacimiento, teléfono, código postal). \emph{Contramedida:} política de contraseñas robustas.
+  \item \textbf{Explotación de errores humanos:} anotaciones en papel, compartición o ingeniería social. \emph{Contramedida:} concienciación y gestores/generadores de contraseñas.
+  \item \textbf{Reutilización en múltiples servicios (\emph{credential stuffing}):} comprometer una cuenta externa para probar la misma clave en la empresa. \emph{Contramedida:} prohibir reutilizar credenciales entre dispositivos o servicios y activar MFA.
+  \item \textbf{Ataque a una cuenta específica (online):} probar claves sucesivas sobre un único usuario. \emph{Contramedida:} limitar los intentos fallidos consecutivos (bloqueo temporal o retardo exponencial).
+\end{enumerate}
+
+De acuerdo con el control \textbf{5.17 (\emph{Información de Autenticación}) de ISO/IEC~27002}, una política eficaz busca un equilibrio entre memorabilidad y un espacio de búsqueda gigantesco (longitud mínima recomendada de \textbf{10 caracteres}, combinación de mayúsculas, minúsculas, dígitos y símbolos, ausencia de palabras de diccionario y sin datos personales). Para hacerla cumplir existen cuatro técnicas complementarias: formación del usuario, generación asistida por computador, \textbf{comprobación reactiva} (auditoría periódica ejecutada por el administrador con herramientas de crackeo como \textbf{\emph{John the Ripper}} o \textbf{\emph{Hash Suite}} para detectar y forzar el cambio de claves débiles ya existentes) y \textbf{comprobación proactiva} (validación en el momento de alta en dos pasos: comprobar reglas de sintaxis y verificar que el propio motor no pueda adivinarla en diccionarios o filtros).
+
+
+% =====================================================================
+\section{Tokens, Tarjetas Inteligentes (DNIe) y Biometría}
+\label{sec:t08-tokens-biometria}
+% =====================================================================
+
+\subsection{Tokens y Tarjetas Inteligentes}
+Un \textbf{token} es un objeto físico o lógico que posee el usuario (segundo factor de autenticación) en tres formatos: \textbf{hardware} (llavero generador o llave USB), \textbf{software} (código generado o recibido en una aplicación móvil) o \textbf{tarjeta inteligente}. Según su interacción con el equipo pueden ser \textbf{sin conexión} (el usuario teclea el código mostrado en pantalla) o \textbf{con conexión} (USB, lector de tarjetas o NFC). Emplean tres mecanismos: \emph{contraseña estática}, \emph{desafío-respuesta (\emph{Challenge-Response})} y \emph{contraseña dinámica (OTP)}, generada bien de forma \textbf{síncrona} (sincronizada por reloj, TOTP) o \textbf{asíncrona} (basada en contador o algoritmo matemático ante evento/reto, HOTP).
+
+Las tarjetas se dividen en \textbf{tarjetas de memoria} (almacenan datos sin capacidad de cómputo criptográfico propio) y \textbf{tarjetas inteligentes (\emph{smart cards})}, dotadas de microprocesador y memoria protegida:
+\begin{itemize}
+  \item \textbf{ISO/IEC~7810:2003:} dimensiones y características físicas de la tarjeta.
+  \item \textbf{ISO/IEC~7816 (partes 1 a 15):} tarjetas inteligentes \textbf{con contactos} (características eléctricas, protocolo de transmisión a nivel de caracteres \texttt{T=0} o de bloques \texttt{T=1} y funcionalidad).
+  \item \textbf{ISO/IEC~14443 (partes 1 a 4):} tarjetas inteligentes \textbf{sin contactos} (proximidad/NFC).
+\end{itemize}
+
+\begin{herramienta}{Arquitectura en Tres Zonas del DNI Electrónico (DNIe)}{zonas-dnie}
+  El chip criptográfico del \textbf{DNIe} (p. ej., \texttt{ST19WL34}, SO DNIe~v1.1, $34\,\text{KB}$ de EEPROM; ubicado en el reverso desde el DNIe~3.0 con interfaz NFC) divide su memoria en \textbf{tres zonas} con políticas de acceso estrictas:
+  \begin{enumerate}
+    \item \textbf{Zona Pública} (\emph{lectura libre sin PIN}): aloja el certificado X.509 de componente, las claves de intercambio Diffie-Hellman y el certificado de la autoridad emisora intermedia.
+    \item \textbf{Zona Privada} (\emph{accesible únicamente por el titular mediante PIN}): custodia los \textbf{certificados de autenticación y de firma} (sus claves privadas jamás abandonan el chip).
+    \item \textbf{Zona de Seguridad} (\emph{accesible por el titular solo en los Puntos de Actualización del DNIe}): almacena los datos de filiación del soporte físico, la fotografía digitalizada y el trazo de la firma manuscrita.
+  \end{enumerate}
+\end{herramienta}
+
+\subsection{Autenticación Biométrica y Compromiso FAR / FRR / CER}
+La \textbf{biometría} autentica a un individuo a partir de rasgos \textbf{estáticos} (fisiológicos: huella, iris, retina, rostro) o \textbf{dinámicos} (conductuales: voz, firma, tecleo), existiendo una relación directa entre precisión y coste del sensor. Todo sistema biométrico opera en tres modos:
+\begin{enumerate}
+  \item \textbf{Enrolamiento (\emph{Enrollment}):} el sensor captura la muestra biométrica del usuario, el extractor obtiene un vector de características (\emph{template}) y lo almacena asociado a su identificador.
+  \item \textbf{Verificación (1:1):} el usuario declara su identidad (nombre/PIN) y el comparador (\emph{matcher}) coteja la muestra viva \textbf{únicamente contra su plantilla almacenada}.
+  \item \textbf{Identificación (1:N):} el usuario no declara identidad; el comparador busca coincidencias frente a las $N$ plantillas de toda la base de datos para determinar quién es o declararlo «no identificado».
+\end{enumerate}
+
+A diferencia de una contraseña (coincidencia exacta bit a bit), una lectura biométrica nunca es idéntica dos veces debido a ruido ambiental o físico. El comparador calcula una \textbf{puntuación de similitud (\emph{matching score} $s$)} y la contrasta con un \textbf{umbral de decisión $\tau$}:
+\begin{itemize}
+  \item \textbf{FAR (\emph{False Acceptance Rate} / \emph{False Match Rate}):} probabilidad de que un impostor supere el umbral ($s \ge \tau$) y sea aceptado erróneamente.
+  \item \textbf{FRR (\emph{False Rejection Rate} / \emph{False Nonmatch Rate}):} probabilidad de que un usuario legítimo obtenga $s < \tau$ y sea rechazado injustamente.
+  \item \textbf{CER / EER (\emph{Crossover / Equal Error Rate}):} punto de equilibrio donde $\mathrm{FAR} = \mathrm{FRR}$; cuanto menor es el EER de un sistema biométrico, mayor es su calidad discriminatoria.
+\end{itemize}
+
+\begin{trampatest}{Ajuste del Umbral Biométrico según el Perfil de Aplicación}
+  Subir el umbral $\tau$ (hacerlo más estricto) \textbf{reduce la FAR} (menos intrusos) pero \textbf{aumenta la FRR} (más molestias a legítimos): es la región de \textbf{aplicaciones de alta seguridad} (cámara acorazada, centro nuclear). Bajar el umbral $\tau$ \textbf{reduce la FRR} pero \textbf{aumenta la FAR}: es la región de \textbf{aplicaciones forenses} (no perder ningún posible sospechoso en una búsqueda 1:N), situándose las \textbf{aplicaciones civiles} (control de acceso a campus o comedor) en una zona intermedia próxima al equilibrio.
+\end{trampatest}
+
+
+% =====================================================================
+\section{Autenticación Distribuida: Kerberos, SSO y Web-SSO}
+\label{sec:t08-kerberos}
+% =====================================================================
+
+En entornos conectados conviene distinguir tres escenarios distintos: (1) \textbf{autenticación local en dominio} (el usuario inicia sesión en su puesto contra \emph{Active Directory}); (2) \textbf{acceso remoto a una máquina} (\textbf{SSH} + PuTTY en UNIX o \textbf{RDP} en Windows); y (3) \textbf{autenticación en sistemas distribuidos}, donde el usuario se autentica una sola vez y accede a múltiples servicios en red sin gestionar contraseñas independientes en cada servidor.
+
+\subsection{Protocolo Kerberos (MIT · RFC~1510 / RFC~4120)}
+Desarrollado en el MIT para el proyecto \emph{Athena} (versiones 1--3 en 1983--1991, versión~4 en 1988 y \textbf{versión~5} en 1993 con \textbf{RFC~1510}, actualizada en 2005 en \textbf{RFC~4120}), \textbf{Kerberos} centraliza la autenticación mutua mediante criptografía simétrica y tickets temporales emitidos por un \emph{Key Distribution Center (KDC)} dividido en dos servidores lógicos: el \textbf{AS (\emph{Authentication Server})} y el \textbf{TGS (\emph{Ticket-Granting Server})}.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    ent/.style={rectangle, draw=cazul, fill=cazul!10, rounded corners=4pt, font=\bfseries\small, align=center, minimum width=2.8cm, minimum height=0.8cm},
+    msg/.style={->, >=Stealth, thick, draw=cazul!85!black},
+    msgt/.style={->, >=Stealth, thick, draw=cambar!90!black},
+    msgs/.style={->, >=Stealth, thick, draw=cverde!80!black},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt},
+    freq/.style={rectangle, draw=cgris!70, fill=cgris!10, rounded corners=2pt, font=\scriptsize\bfseries, align=center, text width=2.7cm}
+  ]
+    \node[ent] (cli) at (0,0) {Cliente (C)};
+    \node[ent, draw=cazul!85!black, fill=cazul!15] (as) at (4.4,0) {AS\\{\scriptsize Auth Server}};
+    \node[ent, draw=cambar!85!black, fill=cambar!15] (tgs) at (8.8,0) {TGS\\{\scriptsize Ticket-Granting}};
+    \node[ent, draw=cverde!80!black, fill=cverde!15] (srv) at (13.2,0) {Servidor (V)\\{\scriptsize Servicio}};
+
+    \draw[dashed, cgris] (cli.south) -- (0,-5.3);
+    \draw[dashed, cgris] (as.south) -- (4.4,-5.3);
+    \draw[dashed, cgris] (tgs.south) -- (8.8,-5.3);
+    \draw[dashed, cgris] (srv.south) -- (13.2,-5.3);
+
+    % Paso 1-2: AS
+    \draw[msg] (0,-0.8) -- node[lbl, above] {(1) Solicita $\mathrm{Ticket}_{\text{TGS}}$} (4.4,-0.8);
+    \draw[msg] (4.4,-1.5) -- node[lbl, above] {(2) $\mathrm{Ticket}_{\text{TGS}} + K_{C,\text{TGS}}$} (0,-1.5);
+    \node[freq, draw=cazul!60, fill=cazul!6] at (-2.4,-1.15) {Una vez por\\inicio de sesión};
+
+    % Paso 3-4: TGS
+    \draw[msgt] (0,-2.4) -- node[lbl, above] {(3) Solicita $\mathrm{Ticket}_V$ (presenta $\mathrm{Ticket}_{\text{TGS}}$)} (8.8,-2.4);
+    \draw[msgt] (8.8,-3.1) -- node[lbl, above] {(4) $\mathrm{Ticket}_V + K_{C,V}$} (0,-3.1);
+    \node[freq, draw=cambar!70, fill=cambar!8] at (-2.4,-2.75) {Una vez por cada\\tipo de servicio};
+
+    % Paso 5-6: Servidor V
+    \draw[msgs] (0,-4.0) -- node[lbl, above] {(5) Solicita acceso al servicio ($\mathrm{Ticket}_V$ + autenticador)} (13.2,-4.0);
+    \draw[msgs] (13.2,-4.8) -- node[lbl, above] {(6) Autenticación mutua del servidor (opcional)} (0,-4.8);
+    \node[freq, draw=cverde!70, fill=cverde!8] at (-2.4,-4.4) {Una vez por cada\\sesión de servicio};
+  \end{tikzpicture}%
+  }
+  \caption{Flujo de los 6 mensajes de Kerberos v5 y sus tres frecuencias de ejecución (inicio de sesión, por tipo de servicio y por sesión de servicio).}
+  \label{fig:t08-kerberos}
+\end{figure}
+
+Como ilustra la \cref{fig:t08-kerberos}, el intercambio completo consta de \textbf{6 mensajes agrupados en tres frecuencias}: (1--2) intercambio con el \textbf{AS} (\emph{una vez por inicio de sesión}) para obtener el \texttt{TicketTGS} (TGT) y la clave de sesión $K_{C,\text{TGS}}$; (3--4) intercambio con el \textbf{TGS} (\emph{una vez por cada tipo de servicio}) para recibir el \texttt{TicketV} y la clave de sesión $K_{C,V}$; y (5--6) intercambio con el \textbf{Servidor $V$} (\emph{una vez por cada sesión de servicio}) para acceder al recurso y, opcionalmente, autenticar al servidor ante el cliente.
+
+Un \textbf{dominio Kerberos (\emph{Kerberos realm})} agrupa los nodos administrados por un mismo servidor Kerberos, y un \textbf{principal} identifica de forma única a cualquier usuario o servicio combinando \texttt{Principal + Dominio}. Para la \textbf{autenticación entre dominios}, los servidores Kerberos de distintos \emph{realms} se registran mutuamente y comparten una clave secreta inter-dominio que permite validar tickets emitidos por el dominio vecino.
+
+\subsection{SSO, \emph{Single-Sign-Off}, Web-SSO y E-SSO}
+El \textbf{Inicio de Sesión Único (\emph{Single Sign-On}, SSO)} permite que un usuario acceda a múltiples sistemas autenticándose una sola vez (acompañado idealmente de \textbf{\emph{Single Sign-Off}}, que cierra todas las sesiones al terminar). Sus \textbf{beneficios} son evidentes: elimina la fatiga de contraseñas (\emph{password fatigue}), ahorra tiempo y reduce incidencias de soporte. Sin embargo, introduce \textbf{dos riesgos críticos}: (1) el robo de la credencial maestra SSO abre la puerta a todos los recursos integrados (exige MFA obligatoria), y (2) el servidor SSO se convierte en un \textbf{punto único de fallo} cuya caída bloquea toda la organización (exige alta disponibilidad).
+
+Cuando SSO se aplica a aplicaciones accesibles mediante navegador web (utilizando redirecciones automáticas al servidor de autenticación central y una \emph{cookie}/token de sesión aceptada por los distintos sitios) se denomina \textbf{Web-SSO}; por contraste, el control de acceso centralizado a servicios no web (como Kerberos puro en intranet) pasa a denominarse \textbf{Enterprise SSO (E-SSO)} o \emph{Legacy SSO}.
+
+
+% =====================================================================
+\section{Gestión de Identidades, Federación y Estándares Web (SAML, OpenID y OAuth~2.0)}
+\label{sec:t08-federacion}
+% =====================================================================
+
+\subsection{IdM, Proveedores Corporativos vs. Globales y Federación}
+La \textbf{Gestión de Identidades (\emph{Identity Management}, IdM)} administra el ciclo de vida de la información de entidades (usuarios, dispositivos, aplicaciones): credenciales de autenticación, atributos/roles de autorización, datos descriptivos y quién puede modificarlos.
+\begin{itemize}
+  \item \textbf{Proveedores de Identidad Corporativos:} gestionan centralizadamente identidades y roles laborales mediante servicios de directorio (\textbf{X.500 + LDAP}, \textbf{Active Directory} o, en su defecto, la propia base de usuarios de Kerberos).
+  \item \textbf{Proveedores de Identidad Globales (\emph{Social Login / Social Sign-in}):} grandes plataformas de Internet y redes sociales que ofrecen autenticación a terceros sitios web pequeños. Su limitación esencial en entornos corporativos es que \textbf{solo aportan autenticación básica, pero carecen de atributos y roles laborales internos} para gestionar autorización fina.
+  \item \textbf{Gestión de Identidades Federadas (\emph{Federated Identity Management}):} permite portar identidades, atributos y derechos entre \textbf{múltiples dominios de seguridad autónomos} (donde no cabe un control centralizado único) mediante estándares abiertos y acuerdos de confianza mutua, de modo que un empleado autenticado en su organización accede sin re-autenticarse a servicios de una organización socia.
+\end{itemize}
+
+\subsection{Estándar SAML~2.0 (OASIS · XML)}
+\textbf{SAML (\emph{Security Assertion Markup Language})}, mantenido por el consorcio \textbf{OASIS}, emplea documentos \textbf{XML} para transferir información de autenticación y autorización desde un \textbf{Proveedor de Identidad (IdP)} hacia un \textbf{Proveedor de Servicios (SP)} (versiones v1.0 en 2002, v1.1 en 2003 y \textbf{v2.0 en 2005}; v1.1 y v2.0 son \textbf{incompatibles}). Se articula en cuatro pilares: \textbf{Aserciones} (declaraciones XML emitidas por el IdP sobre el usuario), \textbf{Protocolos} (mensajes XML de solicitud/respuesta), \textbf{Bindings} (transporte sobre HTTP o SOAP) y \textbf{Perfiles} (casos de uso completos, como el célebre \textbf{\emph{Web Browser SSO Profile}}, donde el usuario vía \emph{User Agent} pide un recurso al SP, este lo redirige al IdP para autenticarse y el IdP devuelve una aserción firmada al SP).
+
+\subsection{Estándar OpenID y OpenID Connect}
+\textbf{OpenID} (v2.0 final en dic.\ 2007, OpenID Foundation) es un estándar abierto y \textbf{descentralizado} de Web-SSO en Internet (ninguna autoridad central aprueba proveedores y el usuario conserva su identificador si cambia de proveedor). Intervienen cuatro entidades: \textbf{End User}, \textbf{User Agent (UA)}, \textbf{Relying Party (RP)} (sitio que verifica la identidad) y \textbf{OpenID Provider (OP)}. No impone un mecanismo concreto de autenticación (admite contraseña, token o biometría) y emplea identificadores \textbf{URL} (p. ej., \texttt{https://usuario.myprov.com}) o \textbf{XRI}. El protocolo OpenID~2.0 clásico ha quedado en desuso en favor de \textbf{OpenID Connect (OIDC)}, construido como capa de identidad directamente sobre \textbf{OAuth~2.0}.
+
+\subsection{Estándar OAuth~2.0 (IETF · RFC~6749)}
+\textbf{OAuth~2.0} (\textbf{RFC~6749}, oct.\ 2012; uso de \emph{Bearer Tokens} en RFC~6750; dispositivos en RFC~8628; \textbf{incompatible} con OAuth~1.0 de RFC~5849) es un estándar abierto de \textbf{autorización delegada} (no de autenticación por sí solo): permite que una aplicación cliente acceda a recursos protegidos de un usuario en un servidor \textbf{sin que el usuario entregue jamás su contraseña al cliente}. Intervienen \textbf{cuatro roles}: \textbf{Resource Owner} (propietario del recurso), \textbf{Client} (aplicación que solicita acceso), \textbf{Authorization Server} (emite tokens tras obtener consentimiento) y \textbf{Resource Server} (aloja el recurso y valida el \emph{Access Token}).
+
+Antes de operar, el cliente se registra en el servidor de autorización indicando su \textbf{URI de redirección} y su \textbf{tipo} según su capacidad para custodiar secretos:
+\begin{itemize}
+  \item \textbf{Cliente Confidencial:} capaz de mantener en secreto sus credenciales de cliente (p. ej., una \textbf{aplicación web} en servidor); emplea el flujo \textbf{\emph{Authorization Code Grant}} (\cref{fig:t08-oauth}).
+  \item \textbf{Cliente Público:} incapaz de proteger secretos porque su código se ejecuta en el dispositivo del usuario. En RFC~6749 comprende dos perfiles: \textbf{aplicaciones basadas en navegador/JS} (asociadas originalmente al \emph{Implicit Grant}, donde el \emph{Access Token} viaja en el fragmento de la URI) y \textbf{aplicaciones nativas/móviles} (donde las diapositivas de RFC~6749 citan el flujo \emph{Resource Owner Password Credentials}; en la práctica moderna se recomienda \emph{Authorization Code + PKCE}).
+\end{itemize}
+Además, RFC~6749 define un cuarto flujo: \textbf{\emph{Client Credentials Grant}} (Sec.~4.4), donde la aplicación cliente se autentica directamente con sus propias credenciales ante el servidor de autorización para acceder a recursos propios (comunicación máquina a máquina sin usuario final).
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    ent/.style={rectangle, draw=cazul, fill=cazul!10, rounded corners=4pt, font=\bfseries\small, align=center, minimum width=2.7cm, minimum height=0.8cm},
+    msg/.style={->, >=Stealth, thick, draw=cazul!85!black},
+    msgt/.style={->, >=Stealth, thick, draw=cverde!80!black},
+    msga/.style={->, >=Stealth, thick, draw=cambar!90!black},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
+  ]
+    \node[ent] (ro) at (0,0) {Resource Owner\\{\scriptsize + User Agent}};
+    \node[ent, draw=cvioleta, fill=cvioleta!12] (cli) at (4.5,0) {Client\\{\scriptsize (App Web Confid.)}};
+    \node[ent, draw=cambar!85!black, fill=cambar!12] (as) at (9.0,0) {Authorization\\Server};
+    \node[ent, draw=cverde!80!black, fill=cverde!12] (rs) at (13.5,0) {Resource\\Server};
+
+    \draw[dashed, cgris] (ro.south) -- (0,-5.4);
+    \draw[dashed, cgris] (cli.south) -- (4.5,-5.4);
+    \draw[dashed, cgris] (as.south) -- (9.0,-5.4);
+    \draw[dashed, cgris] (rs.south) -- (13.5,-5.4);
+
+    \draw[msg] (4.5,-0.8) -- node[lbl, above] {(A) Redirige con \texttt{client\_id} + \texttt{redirect\_uri}} (0,-0.8);
+    \draw[msga] (0,-1.5) -- node[lbl, above] {(B) Usuario se autentica y autoriza (sin dar clave al Client)} (9.0,-1.5);
+    \draw[msga] (9.0,-2.2) -- node[lbl, above] {(C) Redirige con \textbf{Authorization Code}} (0,-2.2);
+    \draw[msg] (0,-2.8) -- node[lbl, above] {(C') Entrega \texttt{code} al Client} (4.5,-2.8);
+    \draw[msgt] (4.5,-3.5) -- node[lbl, above] {(D) \texttt{code} + \texttt{redirect\_uri} + credenciales Client} (9.0,-3.5);
+    \draw[msgt] (9.0,-4.2) -- node[lbl, above] {(E) \textbf{Access Token} (+ Refresh Token opcional)} (4.5,-4.2);
+    \draw[msgt, <->] (4.5,-5.0) -- node[lbl, above] {(F) Acceso al \textbf{Protected Resource} con Access Token} (13.5,-5.0);
+  \end{tikzpicture}%
+  }
+  \caption{Flujo \textbf{OAuth~2.0 Authorization Code Grant} (RFC~6749 Sec.~4.1) para clientes confidenciales. El secreto del propietario nunca pasa por el cliente y el \emph{Access Token} se intercambia por canal trasero (\emph{back-channel}) autenticado.}
+  \label{fig:t08-oauth}
+\end{figure}
+
+\begin{herramienta}{Matriz de Decisión: Kerberos vs. SAML~2.0 vs. OpenID Connect vs. OAuth~2.0}{matriz-identidad}
+  \begin{itemize}
+    \item \textbf{Intranet / dominio corporativo interno (servicios no web y Active Directory):} \textbf{Kerberos v5} (E-SSO).
+    \item \textbf{Federación Web-SSO empresarial B2B (intercambio de identidad + roles entre organizaciones):} \textbf{SAML~2.0} (XML) o \textbf{OpenID Connect}.
+    \item \textbf{Autenticación web abierta en Internet (identidad descentralizada / \emph{Social Login}):} \textbf{OpenID Connect} (evolución de OpenID sobre OAuth~2.0).
+    \item \textbf{Autorización delegada de acceso a APIs sin compartir contraseñas:} \textbf{OAuth~2.0} (flujo \emph{Authorization Code} para apps web confidenciales y \emph{Client Credentials} para máquina a máquina).
+  \end{itemize}
+\end{herramienta}
+
+
+% =====================================================================
+\section{Síntesis del Capítulo}
+\label{sec:t08-sintesis}
+% =====================================================================
+
+\begin{sintesis}{Mapa de Referencia Rápida — Autenticación, Kerberos e Identidad Federada}
+  \begin{itemize}
+    \item \textbf{Autenticación local:} 2 fases (identificación + verificación); 4 factores (conoce, posee, es, hace). Hash + \textbf{\emph{salt}} único (MD5 $\times 1000$ en UNIX clásico; \texttt{bcrypt} sobre Blowfish con salt 128~b y resumen 192~b en OpenBSD) frena \emph{Rainbow Tables} y multiplica por $U$ el coste de diccionario. ISO~27002 (control 5.17): longitud $\ge 10$, comprobación \textbf{reactiva} (\emph{John the Ripper}) y \textbf{proactiva}.
+    \item \textbf{Tokens, DNIe y Biometría:} tokens sin/con conexión (estáticos, desafío-respuesta, OTP síncrono/asíncrono). Tarjetas ISO~7810 / 7816 (T=0, T=1) / 14443 (NFC). \textbf{DNIe:} 3 zonas (Pública, Privada con PIN [firma y autenticación], Seguridad en PAD). \textbf{Biometría:} enrolamiento, verificación (1:1) e identificación (1:N); compromiso \textbf{FAR / FRR / EER}.
+    \item \textbf{Kerberos y SSO:} AS (inicio de sesión $\to$ TGT) + TGS (por tipo de servicio $\to$ TicketV) + Servidor $V$ (por sesión); 6 mensajes; \emph{realms} y \emph{principals}. SSO ahorra fatiga pero crea riesgo de credencial maestra y punto único de fallo. Web-SSO (navegador/cookie) vs. E-SSO.
+    \item \textbf{Federación y Web:} \textbf{SAML~2.0} (OASIS, XML: Aserciones, Protocolos, Bindings, Perfiles; IdP/SP). \textbf{OpenID} (descentralizado: RP/OP/UA; hoy OIDC). \textbf{OAuth~2.0} (RFC~6749, \textbf{autorización} delegada: 4 roles, clientes confidenciales vs. públicos y 4 flujos: \emph{Authorization Code}, \emph{Implicit}, \emph{ROPC} y \emph{Client Credentials}).
+  \end{itemize}
+\end{sintesis}
+
+
+% =====================================================================
+\section{Ejercicios Cuantitativos Resueltos (Verificados en Python)}
+\label{sec:t08-ejercicios}
+% =====================================================================
+
+\begin{ejercicio}[Entropía y Tiempo de Fuerza Bruta: Política Débil frente a Política Robusta + \texttt{bcrypt}]
+  Compare cuantitativamente dos contraseñas elegidas al azar de forma uniforme:
+  \begin{itemize}
+    \item \textbf{Contraseña débil ($P_1$):} 6 letras minúsculas inglesas ($|\Sigma_1| = 26$).
+    \item \textbf{Contraseña conforme a política segura ($P_2$):} 10 caracteres sobre el alfabeto ASCII imprimible completo ($|\Sigma_2| = 94$: mayúsculas, minúsculas, dígitos y símbolos).
+  \end{itemize}
+  Calcule para ambas: (a) el tamaño del espacio de claves $N$ y la entropía $H = \log_2 N$ en bits; (b) el tiempo medio de ataque por fuerza bruta ($t_{\text{medio}} = N/(2R)$) suponiendo una GPU capaz de evaluar $R = 10^{10}\,\text{hashes/s}$ sobre un hash rápido sin KDF; y (c) el tiempo medio para $P_2$ si el servidor almacena la contraseña con \textbf{\texttt{bcrypt}} limitando la velocidad del atacante a $R_{\text{bcrypt}} = 10^4\,\text{hashes/s}$.
+\end{ejercicio}
+\begin{solucion}
+  \begin{enumerate}
+    \item \textbf{Espacio de claves y entropía:}
+    \[
+      N_1 = 26^6 = 308\,915\,776 \implies H_1 = \log_2(26^6) = 6 \log_2 26 \approx \mathbf{28{,}20\,\text{bits}},
+    \]
+    \[
+      N_2 = 94^{10} \approx 5{,}386 \times 10^{19} \implies H_2 = \log_2(94^{10}) = 10 \log_2 94 \approx \mathbf{65{,}55\,\text{bits}}.
+    \]
+    \item \textbf{Tiempo medio de fuerza bruta con hash rápido ($R = 10^{10}\,\text{H/s}$):}
+    \[
+      t_1 = \frac{308\,915\,776}{2 \times 10^{10}} \approx 0{,}01545\,\text{s} = \mathbf{15{,}45\,\text{ms}} \quad (\text{instantáneo}),
+    \]
+    \[
+      t_2 = \frac{94^{10}}{2 \times 10^{10}} \approx 2{,}693 \times 10^9\,\text{s} \approx \mathbf{85{,}34\,\text{años}} \quad (1\,\text{año} = 365{,}25 \times 86\,400\,\text{s}).
+    \]
+    \item \textbf{Tiempo medio para $P_2$ con \texttt{bcrypt} ($R_{\text{bcrypt}} = 10^4\,\text{H/s}$):}
+    Al reducir la velocidad del atacante en un factor de $10^6$, el tiempo medio asciende a:
+    \[
+      t_{2,\text{bcrypt}} = 85{,}34 \times 10^6\,\text{años} \approx \mathbf{85{,}34\,\text{millones de años}}.
+    \]
+  \end{enumerate}
+  \emph{Conclusión:} Cumplir la política de longitud $\ge 10$ con alfabeto completo junto con una función lenta como \texttt{bcrypt} transforma un ataque de milisegundos en computacionalmente inviable.
+\end{solucion}
+
+\begin{ejercicio}[Efecto Cuantitativo del \emph{Salt} frente a Ataques de Diccionario y \emph{Rainbow Tables}]
+  Un atacante sustrae el fichero de contraseñas resumidas de una universidad con $U = 50\,000$ usuarios y lanza un ataque offline con un diccionario de $D = 10^7$ contraseñas probables a una velocidad de $R = 10^8\,\text{hashes/s}$. Calcule el número total de evaluaciones hash y el tiempo necesario para probar el diccionario contra \textbf{todos} los usuarios: (a) si el sistema \textbf{no usa \emph{salt}}; y (b) si cada usuario tiene un \textbf{\emph{salt} único de 128 bits}. Explique además por qué las \emph{Rainbow Tables} fallan en el caso (b).
+\end{ejercicio}
+\begin{solucion}
+  \begin{enumerate}
+    \item \textbf{Sin \emph{salt}:} el atacante resume cada palabra del diccionario una única vez y compara los $10^7$ hashes resultantes contra los $50\,000$ registros almacenados en memoria:
+    \[
+      \text{Evaluaciones} = D = \mathbf{10^7\,\text{hashes}}, \qquad
+      t_{\text{sin salt}} = \frac{10^7}{10^8} = \mathbf{0{,}10\,\text{s}}.
+    \]
+    \item \textbf{Con \emph{salt} único de 128 bits por usuario:} cada palabra debe resumirse combinada con el \emph{salt} distinto de cada uno de los $U = 50\,000$ usuarios:
+    \[
+      \text{Evaluaciones} = U \times D = 50\,000 \times 10^7 = \mathbf{5 \times 10^{11}\,\text{hashes}},
+    \]
+    \[
+      t_{\text{con salt}} = \frac{5 \times 10^{11}}{10^8} = 5\,000\,\text{s} \approx \mathbf{1{,}39\,\text{horas}} \quad (\text{factor multiplicador } \mathbf{\times 50\,000}).
+    \]
+    \item \textbf{Inutilización de \emph{Rainbow Tables}:} precalcular tablas arco iris requeriría construir $2^{128}$ tablas independientes (una por cada posible \emph{salt}), lo cual supera por decenas de órdenes de magnitud la capacidad de almacenamiento del planeta.
+  \end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Dimensionamiento de Umbrales Biométricos: FAR, FRR y Punto CER/EER]
+  En un lector biométrico de huella dactilar, las puntuaciones de similitud $s \in [0,1]$ siguen distribuciones normales con desviación típica común $\sigma = 0{,}10$: para impostores $\mathcal{N}(\mu_{\text{imp}} = 0{,}30,\, 0{,}10^2)$ y para usuarios genuinos $\mathcal{N}(\mu_{\text{gen}} = 0{,}70,\, 0{,}10^2)$. Utilizando la distribución normal estándar $\Phi(\cdot)$, calcule:
+  \begin{enumerate}
+    \item El umbral de equilibrio $\tau^*$ y el valor de la tasa de error igual (\textbf{CER / EER}).
+    \item La \textbf{FAR} y la \textbf{FRR} si se configura un umbral estricto de \textbf{alta seguridad} $\tau_{\text{alta}} = 0{,}65$.
+    \item La \textbf{FAR} y la \textbf{FRR} si se configura un umbral permisivo de \textbf{búsqueda forense} $\tau_{\text{baja}} = 0{,}40$.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  Por definición, $\mathrm{FAR}(\tau) = P(S_{\text{imp}} \ge \tau) = 1 - \Phi\bigl((\tau - 0{,}30)/0{,}10\bigr)$ y $\mathrm{FRR}(\tau) = P(S_{\text{gen}} < \tau) = \Phi\bigl((\tau - 0{,}70)/0{,}10\bigr)$:
+  \begin{enumerate}
+    \item \textbf{Punto de equilibrio CER/EER:} por simetría (misma $\sigma$), $\mathrm{FAR} = \mathrm{FRR}$ ocurre en el punto medio $\tau^* = (0{,}30 + 0{,}70)/2 = \mathbf{0{,}50}$:
+    \[
+      \mathrm{CER} = \mathrm{FAR}(0{,}50) = \mathrm{FRR}(0{,}50) = 1 - \Phi(2{,}0) = \Phi(-2{,}0) \approx \mathbf{2{,}275\%}.
+    \]
+    \item \textbf{Umbral de alta seguridad ($\tau_{\text{alta}} = 0{,}65$):}
+    \[
+      \mathrm{FAR} = 1 - \Phi(3{,}5) \approx \mathbf{0{,}0233\%} \;(\text{solo } 2{,}3 \text{ de cada } 10\,000 \text{ impostores}),
+    \]
+    \[
+      \mathrm{FRR} = \Phi(-0{,}5) \approx \mathbf{30{,}85\%} \;(\text{casi } 1 \text{ de cada } 3 \text{ intentos legítimos debe repetirse}).
+    \]
+    \item \textbf{Umbral forense ($\tau_{\text{baja}} = 0{,}40$):}
+    \[
+      \mathrm{FAR} = 1 - \Phi(1{,}0) \approx \mathbf{15{,}87\%}, \qquad
+      \mathrm{FRR} = \Phi(-3{,}0) \approx \mathbf{0{,}135\%} \;(\text{prácticamente no se escapa ningún genuino}).
+    \]
+  \end{enumerate}
+\end{solucion}
+
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test (28 Preguntas)}
+\label{sec:t08-tests}
+% =====================================================================
+
+\begin{preguntatest}[Básico]{Cap.~8 · Fases y Cuatro Factores de Autenticación (\S\ref{sec:t08-contrasenas})}
+  ¿Cuáles son las dos fases de la autenticación y qué cuatro factores (medios) reconoce la seguridad informática?
+  \begin{opciones}
+    \item Fases: cifrado y descifrado; factores: AES, RSA, SHA y DSA.
+    \item Fases: \textbf{identificación} y \textbf{verificación}; factores: algo que el usuario \textbf{conoce}, algo que \textbf{posee}, algo que \textbf{es} (biometría estática) y algo que \textbf{hace} (biometría dinámica).
+    \item Fases: autorización y auditoría; factores: solo contraseña y PIN.
+    \item Fases: registro y revocación; factores: IP, MAC, puerto y dominio.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Definición estándar de autenticación (\cref{def:autenticacion}): primero se declara la identidad (identificación) y luego se aporta prueba mediante uno o varios de los cuatro factores.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden autenticación con primitivas criptográficas, parámetros de red o autorización.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Esquema UNIX Clásico frente a OpenBSD \texttt{bcrypt} (\S\ref{sec:t08-contrasenas})}
+  Al comparar el almacenamiento de contraseñas resumidas en UNIX clásico (Linux/Solaris/FreeBSD con MD5) frente a \textbf{OpenBSD (\texttt{bcrypt})}, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item UNIX clásico usa MD5 una sola vez sin \emph{salt}, y OpenBSD usa AES-128 sin \emph{salt}.
+    \item UNIX clásico aplica una función basada en \textbf{MD5 iterada $1\,000$ veces} produciendo un resumen de \textbf{128 bits}; OpenBSD emplea \textbf{\texttt{bcrypt()}} (basada en \textbf{Blowfish}) con contraseñas de hasta 55 caracteres, un \emph{salt} de \textbf{128 bits} y un resumen de \textbf{192 bits}.
+    \item OpenBSD almacena las contraseñas en texto plano en un fichero público.
+    \item \texttt{bcrypt} está diseñada para ejecutarse lo más rápido posible en GPUs.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge los parámetros exactos de ambos esquemas UNIX expuestos en \S\ref{sec:t08-contrasenas} (MD5 $\times 1000$ $\to$ 128~b; \texttt{bcrypt}/Blowfish, $\le 55$ chars, salt 128~b $\to$ 192~b).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Falsos: ambos emplean \emph{salt} y resumen irreversible.
+  \textbf{D)} Al contrario: \texttt{bcrypt} es deliberadamente lenta/costosa para frenar ataques offline.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Efecto del \emph{Salt} sobre Ataques de Diccionario y \emph{Rainbow Tables} (\S\ref{sec:t08-contrasenas})}
+  ¿Por qué es imprescindible añadir un \textbf{\emph{salt} aleatorio único por usuario} al calcular el hash de cada contraseña almacenada?
+  \begin{opciones}
+    \item Porque permite descifrar la contraseña original cuando el usuario la olvida.
+    \item Porque obliga al atacante a resumir cada palabra del diccionario \textbf{específicamente para cada usuario} (multiplicando el trabajo por el número de cuentas), oculta contraseñas repetidas e inutiliza las \textbf{\emph{Rainbow Tables}} precalculadas.
+    \item Porque reduce el tamaño del hash a 8 bits para ahorrar disco.
+    \item Porque impide que un atacante realice ataques de ingeniería social.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Al variar el \emph{salt} en cada fila de la tabla, un diccionario precalculado o una \emph{Rainbow Table} genérica no sirve: hay que recalcular todos los hashes de nuevo para cada usuario.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Las funciones hash con \emph{salt} siguen siendo irreversibles (no descifrables).
+  \textbf{C) y D)} Incorrectos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Ataque a una Cuenta Específica frente a Contraseña Popular (\S\ref{sec:t08-contrasenas})}
+  ¿Cuál es la contramedida más directa frente a un \textbf{ataque a una cuenta específica} (probar contraseñas sucesivas sobre un mismo usuario) frente a un \textbf{ataque de contraseña popular}?
+  \begin{opciones}
+    \item Frente a cuenta específica: \textbf{limitar el número de intentos fallidos consecutivos}; frente a contraseña popular: \textbf{impedir que los usuarios elijan contraseñas débiles o fáciles de adivinar}.
+    \item Frente a cuenta específica: desactivar el \emph{salt}; frente a contraseña popular: compartir la misma clave en todos los dispositivos.
+    \item Ambos ataques se resuelven exclusivamente acortando las contraseñas a 4 caracteres.
+    \item Ninguno de los dos ataques tiene contramedida técnica.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Correspondencia directa entre cada tipo de ataque y su contramedida específica (\S\ref{sec:t08-contrasenas}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Agravan la vulnerabilidad en lugar de mitigarla.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Comprobación Reactiva frente a Proactiva de Contraseñas (\S\ref{sec:t08-contrasenas})}
+  ¿En qué se diferencian la \textbf{comprobación reactiva} y la \textbf{comprobación proactiva} de contraseñas?
+  \begin{opciones}
+    \item La comprobación \textbf{reactiva} ejecuta periódicamente un crackeador (como \textbf{\emph{John the Ripper}} o \textbf{\emph{Hash Suite}}) sobre las contraseñas ya almacenadas para detectar las débiles; la \textbf{proactiva} evalúa la contraseña \emph{en el momento en que el usuario la elige} (paso~1: reglas de complejidad; paso~2: comprobar si es fácilmente adivinable).
+    \item La reactiva ocurre antes de crear la cuenta y la proactiva solo tras sufrir un ciberataque.
+    \item La comprobación proactiva consiste en enviar la contraseña por correo en claro al administrador.
+    \item \emph{John the Ripper} es un estándar de tarjetas inteligentes sin contacto.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Distinción exacta entre auditoría periódica a posteriori (reactiva) y filtrado preventivo en el alta/cambio de contraseña (proactiva).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte reactiva y proactiva.
+  \textbf{C) y D)} Afirmaciones falsas.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Políticas ISO/IEC~27002 (Control 5.17) (\S\ref{sec:t08-contrasenas})}
+  Según las directrices de contraseñas seguras del tema (control 5.17 de ISO/IEC~27002), ¿qué conjunto de requisitos caracteriza a una \textbf{contraseña segura}?
+  \begin{opciones}
+    \item Longitud máxima de 6 caracteres basada en la fecha de nacimiento del usuario.
+    \item Longitud mínima de \textbf{10 caracteres}, mezcla de mayúsculas, minúsculas, números y caracteres especiales, ausente de diccionarios y no deducible a partir de datos personales del usuario.
+    \item Una sola palabra del diccionario en minúsculas repetida en todos los servicios.
+    \item Cuatro dígitos numéricos iguales al código postal.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cumple las cinco características elementales de una contraseña robusta recogidas en la política del curso.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Corresponden precisamente a patrones vulnerables a diccionario y adivinación dirigida.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Tokens y Métodos de Autenticación (\S\ref{sec:t08-tokens-biometria})}
+  Respecto a los \textbf{tokens de autenticación} (factor de posesión), ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item Solo existen en formato hardware y nunca en formato software.
+    \item Pueden ser hardware, software (p. ej., código en móvil) o tarjeta inteligente, operar con o sin conexión, y emplear contraseña estática, \textbf{desafío-respuesta} o \textbf{contraseña dinámica} (generada \textbf{síncronamente} por reloj o \textbf{asíncronamente} por algoritmo matemático).
+    \item Un token siempre sustituye a la identificación del usuario y no aporta 2FA.
+    \item Los tokens sin conexión se enchufan obligatoriamente por cable USB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Clasificación completa de formatos, conectividad y métodos de los tokens de autenticación.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Existen tokens software y tarjetas inteligentes.
+  \textbf{C)} Combinar token (posesión) + PIN/contraseña (conocimiento) proporciona precisamente 2FA.
+  \textbf{D)} Los tokens sin conexión no se conectan físicamente al equipo (el usuario teclea el código).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Estándares de Tarjetas Inteligentes (ISO/IEC~7810, 7816 y 14443) (\S\ref{sec:t08-tokens-biometria})}
+  ¿Qué estándar regula las \textbf{tarjetas inteligentes con contactos} (protocolos de transmisión \texttt{T=0} por caracteres y \texttt{T=1} por bloques) y cuál regula las \textbf{tarjetas inteligentes sin contactos}?
+  \begin{opciones}
+    \item Con contactos: \textbf{ISO/IEC~7816} (partes 1--15); sin contactos: \textbf{ISO/IEC~14443} (partes 1--4); dimensiones físicas generales: \textbf{ISO/IEC~7810:2003}.
+    \item Con contactos: RFC~6749; sin contactos: RFC~4120.
+    \item Con contactos: ISO/IEC~14443; sin contactos: ISO/IEC~7816.
+    \item Todas las tarjetas inteligentes se rigen únicamente por IEEE~802.11i.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Mapeo exacto de los tres estándares ISO/IEC de tarjetas inteligentes.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y D)} Citan RFCs de OAuth/Kerberos o estándares Wi-Fi.
+  \textbf{C)} Invierte 7816 (contactos) y 14443 (sin contactos).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Las Tres Zonas del Microchip del DNI Electrónico (DNIe) (\S\ref{sec:t08-tokens-biometria})}
+  En el microchip del \textbf{DNIe} (\cref{herr:zonas-dnie}), ¿en qué zona se almacenan los \textbf{certificados de Firma y de Autenticación} y cómo accede el ciudadano a la \textbf{Zona de Seguridad}?
+  \begin{opciones}
+    \item Los certificados de Firma y Autenticación están en la \textbf{Zona Pública} sin PIN; la Zona de Seguridad se lee libremente desde cualquier web.
+    \item Los certificados de Firma y Autenticación residen en la \textbf{Zona Privada} (accesible mediante el \textbf{PIN}), mientras que la \textbf{Zona de Seguridad} (datos de filiación, fotografía y firma manuscrita) solo es accesible por el ciudadano en los \textbf{Puntos de Actualización del DNIe}.
+    \item Los certificados de Firma y Autenticación están en la Zona de Seguridad y las claves Diffie-Hellman requieren presencia policial.
+    \item El DNIe carece de zonas diferenciadas: toda la EEPROM de 34~KB es de lectura pública.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Reproduce fielmente la partición en tres zonas del DNIe: Pública (CA intermedia, DH, cert. componente), Privada con PIN (cert. Firma y Autenticación) y Seguridad en PAD (filiación, foto y firma manuscrita).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Mezclan los contenidos o condiciones de acceso de las tres zonas.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Biometría: Enrolamiento, Verificación (1:1) e Identificación (1:N) (\S\ref{sec:t08-tokens-biometria})}
+  ¿Cuál es la diferencia fundamental entre el modo de \textbf{Verificación} y el modo de \textbf{Identificación} en un sistema biométrico?
+  \begin{opciones}
+    \item En \textbf{Verificación (1:1)} el usuario proporciona su identificador (nombre/PIN) y el sistema compara su muestra únicamente con su plantilla almacenada; en \textbf{Identificación (1:N)} no se aporta identificador y el comparador busca entre las $N$ plantillas de toda la base de datos.
+    \item Verificación e Identificación son sinónimos exactos.
+    \item La Identificación solo requiere una comparación 1:1 y nunca usa base de datos de plantillas.
+    \item El Enrolamiento se ejecuta cada vez que el usuario intenta abrir una puerta.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Distinción clásica 1:1 (verificar identidad reclamada) frente a 1:N (descubrir quién es entre $N$ usuarios inscritos).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Confunden 1:1 con 1:N.
+  \textbf{D)} El enrolamiento (inscripción) se realiza una sola vez al dar de alta al usuario.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Compromiso FAR, FRR y Punto CER/EER en Biometría (\S\ref{sec:t08-tokens-biometria})}
+  Si en un lector biométrico \textbf{aumentamos el umbral de decisión $\tau$} para exigir una coincidencia mucho más estricta, ¿qué ocurre con las tasas de error \textbf{FAR} y \textbf{FRR}, y para qué tipo de aplicación resulta apropiado?
+  \begin{opciones}
+    \item Aumentan tanto la FAR como la FRR; adecuado para aplicaciones civiles.
+    \item \textbf{Disminuye la FAR} (aceptación de impostores) y \textbf{aumenta la FRR} (rechazo de usuarios legítimos); es la configuración propia de \textbf{aplicaciones de alta seguridad}.
+    \item Aumenta la FAR y disminuye la FRR; es la configuración propia de alta seguridad.
+    \item Ambas tasas caen simultáneamente a cero independientemente del sensor.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Al elevar $\tau$, menos impostores superan el umbral ($\mathrm{FAR}\downarrow$), pero más usuarios legítimos son rechazados por variaciones normales ($\mathrm{FRR}\uparrow$); este compromiso es el deseado en alta seguridad (ver Ejercicio~8.3).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y D)} Ignoran el compromiso inverso fundamental entre FAR y FRR.
+  \textbf{C)} Describe el efecto de \emph{bajar} $\tau$ (aplicaciones forenses), no de subirlo.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Conexión Remota frente a Autenticación Distribuida (\S\ref{sec:t08-kerberos})}
+  ¿Qué tecnologías son características de la \textbf{autenticación remota en un computador} en UNIX y en Windows, frente a la \textbf{autenticación distribuida} para acceder a múltiples recursos en red?
+  \begin{opciones}
+    \item Remota en UNIX: \textbf{SSH} (p. ej., con PuTTY); remota en Windows: \textbf{RDP} (\emph{Remote Desktop Protocol}); distribuida en red: \textbf{Kerberos}.
+    \item Remota en UNIX: RDP; remota en Windows: SAML; distribuida: WEP.
+    \item Remota en UNIX: OAuth~2.0; remota en Windows: OpenID; distribuida: PuTTY.
+    \item Todas emplean exactamente el mismo protocolo de escritorio remoto.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Diferenciación directa de los tres conceptos: login local en dominio (Active Directory), acceso remoto a máquina (SSH/PuTTY en UNIX, RDP en Windows) y sistemas distribuidos (Kerberos).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Mezclan protocolos de acceso remoto, Wi-Fi y federación web.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Origen y Estándares de Kerberos (\S\ref{sec:t08-kerberos})}
+  ¿Dónde se originó el protocolo \textbf{Kerberos} y qué RFCs especifican su \textbf{versión~5}?
+  \begin{opciones}
+    \item En Netscape (1995), especificado en RFC~8446.
+    \item En el \textbf{MIT} (proyecto \emph{Athena}, 1983--1991); la versión~5 se publicó en 1993 (\textbf{RFC~1510}) y se actualizó en 2005 (\textbf{RFC~4120}).
+    \item En OASIS (2005), basado en aserciones XML.
+    \item En la Wi-Fi Alliance (2018), como sustituto de WPA3.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Hitos históricos y normativos exactos de Kerberos (MIT Athena; v5 = RFC~1510 / RFC~4120).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Corresponde a SSL/TLS~1.3.
+  \textbf{C)} Corresponde a SAML~2.0.
+  \textbf{D)} Corresponde a WPA3.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Frecuencias de los 6 Mensajes de Kerberos (\S\ref{sec:t08-kerberos})}
+  En el funcionamiento normal de \textbf{Kerberos} (\cref{fig:t08-kerberos}), ¿con qué frecuencia se ejecutan los intercambios con el \textbf{AS}, con el \textbf{TGS} y con el \textbf{Servidor de Servicio ($V$)}?
+  \begin{opciones}
+    \item AS: una vez por paquete IP; TGS: una vez al año; Servidor $V$: nunca.
+    \item \textbf{AS (mensajes 1--2, $\mathrm{Ticket}_{\text{TGS}}$):} una vez por cada \textbf{inicio de sesión}; \textbf{TGS (mensajes 3--4, $\mathrm{Ticket}_V$):} una vez por cada \textbf{tipo de servicio}; \textbf{Servidor $V$ (mensajes 5--6):} una vez por cada \textbf{sesión de servicio}.
+    \item AS: una vez por cada sesión de servicio; TGS: una vez por inicio de sesión; Servidor $V$: una vez por año.
+    \item Los 6 mensajes se ejecutan únicamente con el servidor de aplicaciones sin contactar al AS ni al TGS.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La arquitectura en dos etapas (AS + TGS) minimiza el uso de la contraseña maestra: el TGT se obtiene al iniciar sesión, cada $\mathrm{Ticket}_V$ una vez por tipo de servicio y el acceso al servidor $V$ en cada sesión de servicio.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Invierten las frecuencias o eliminan el KDC (AS/TGS).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Dominios (\emph{Realms}), \emph{Principals} y Autenticación Inter-Dominios en Kerberos (\S\ref{sec:t08-kerberos})}
+  En Kerberos, ¿qué es un \textbf{\emph{realm}}, qué es un \textbf{\emph{principal}} y qué requisito permite la \textbf{autenticación entre dos dominios Kerberos distintos}?
+  \begin{opciones}
+    \item Un \emph{realm} es el conjunto de nodos gestionados por un mismo servidor Kerberos; un \emph{principal} es cualquier usuario o servicio conocido (identificado combinando \texttt{Principal + Dominio}); y la autenticación entre dominios requiere que cada servidor Kerberos esté \textbf{registrado} y \textbf{comparta una clave secreta} con los otros servidores Kerberos.
+    \item Un \emph{realm} es un certificado X.509 y Kerberos no soporta autenticación entre dominios.
+    \item Un \emph{principal} es únicamente el administrador raíz y los servidores Kerberos se comunican en claro sin claves.
+    \item Un \emph{realm} equivale a un canal de 20~MHz en Wi-Fi 5~GHz.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de \emph{realm}, \emph{principal} y relación de confianza inter-dominio mediante clave secreta compartida entre servidores Kerberos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Falsos: Kerberos sí soporta autenticación inter-dominios mediante claves compartidas entre KDCs.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Beneficios y Riesgos Críticos del Inicio de Sesión Único (SSO) (\S\ref{sec:t08-kerberos})}
+  ¿Cuáles son los \textbf{dos problemas o riesgos críticos} inherentes a implantar un sistema de \textbf{Inicio de Sesión Único (SSO)}?
+  \begin{opciones}
+    \item Que aumenta la fatiga de contraseñas y multiplica las llamadas a soporte técnico.
+    \item (1) El \textbf{robo de la credencial maestra SSO} concede acceso inmediato a todos los sistemas integrados (exige protección extrema/MFA); y (2) la \textbf{indisponibilidad del servidor SSO} bloquea el acceso a todos los sistemas que dependen de él (punto único de fallo crítico).
+    \item Que impide utilizar el concepto de \emph{Single Sign-Off}.
+    \item Que solo funciona sin conexión a red.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge los dos riesgos centrales de SSO (compromiso masivo ante robo de credenciales y disponibilidad crítica del servidor central).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Es exactamente lo contrario: SSO \emph{reduce} la fatiga de contraseñas y los costes de soporte.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Web-SSO frente a Enterprise SSO (E-SSO) (\S\ref{sec:t08-kerberos})}
+  ¿Cómo opera \textbf{Web-SSO} y cómo se denomina, por contraposición, el control de acceso centralizado a servicios \textbf{no web}?
+  \begin{opciones}
+    \item En \textbf{Web-SSO} el usuario se autentica en un servidor web central (al que es redirigido si no está autenticado) y obtiene una \textbf{cookie/token} aceptada por múltiples sitios web; el SSO para servicios no web se denomina \textbf{Enterprise SSO (E-SSO)} o \emph{Legacy SSO}.
+    \item Web-SSO solo utiliza cables serie RS-232 y E-SSO solo funciona en redes sociales.
+    \item Web-SSO elimina por completo el uso de navegadores web.
+    \item No existe diferencia entre Web-SSO y \emph{Single Sign-Off}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Define correctamente la mecánica de Web-SSO (redirección + cookie/token en navegador) y la terminología E-SSO / Legacy SSO para aplicaciones no web.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Incorrectos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Proveedores de Identidad Corporativos frente a Globales (\emph{Social Login}) (\S\ref{sec:t08-federacion})}
+  ¿Cuál es la principal limitación de los \textbf{Proveedores de Identidad Globales} (\emph{Social Login / Social Sign-in}) frente a los \textbf{Proveedores de Identidad Corporativos} (X.500+LDAP, Active Directory)?
+  \begin{opciones}
+    \item Los proveedores globales no pueden autenticar usuarios mediante navegadores web.
+    \item Los proveedores globales proveen fundamentalmente \textbf{autenticación}, pero \textbf{carecen de atributos y roles laborales internos} del usuario para gestionar de forma detallada la autorización de acceso a recursos corporativos.
+    \item Los proveedores corporativos nunca utilizan directorios ni bases de usuarios.
+    \item Los proveedores globales exigen instalar un servidor Kerberos en el domicilio de cada usuario.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Un proveedor global confirma quién es el usuario en Internet, pero no conoce su departamento, categoría ni roles corporativos necesarios para políticas de autorización fina.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Falsos: los globales se usan precisamente vía web y los corporativos se apoyan en LDAP/AD/Kerberos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Gestión de Identidades Federadas (\S\ref{sec:t08-federacion})}
+  ¿Por qué las organizaciones recurren a la \textbf{Gestión de Identidades Federadas} en lugar de un único servidor SSO centralizado cuando colaboran entre sí?
+  \begin{opciones}
+    \item Porque se trata de \textbf{dominios de seguridad autónomos e independientes} en los que no es posible imponer un control centralizado único; la federación se basa en \textbf{estándares abiertos y acuerdos de confianza mutua} para portar identidades, atributos y derechos sin re-autenticación.
+    \item Porque la federación elimina cualquier necesidad de confianza mutua entre organizaciones.
+    \item Porque en una federación cada empleado debe crear una contraseña distinta en cada empresa socia.
+    \item Porque los estándares federados prohíben el acceso a servicios web.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} La razón de ser de la federación es interoperar entre dominios autónomos sin ceder el control de su directorio interno a un tercero único.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Contradicen la definición y propósito de la identidad federada.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Estándar SAML: Organismo, Formato, Incompatibilidad y Cuatro Componentes (\S\ref{sec:t08-federacion})}
+  Respecto al estándar \textbf{SAML (\emph{Security Assertion Markup Language})}, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item Fue creado por el MIT en formato binario ASN.1, y SAML~1.1 es totalmente compatible con SAML~2.0.
+    \item Fue diseñado por \textbf{OASIS}, se basa en \textbf{XML} para intercambiar datos de autenticación y autorización entre un \textbf{IdP} y un \textbf{SP}, \textbf{SAML~1.1 y SAML~2.0 son incompatibles}, y se estructura en \textbf{Aserciones, Protocolos, Bindings (HTTP/SOAP) y Perfiles} (como \emph{Web Browser SSO}).
+    \item SAML solo permite transportar contraseñas en texto plano sobre UDP.
+    \item SAML es un algoritmo de cifrado simétrico por bloques de 128 bits.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Sintetiza con precisión organismo (OASIS), formato (XML), incompatibilidad v1.1/v2.0 y los cuatro bloques arquitectónicos de SAML.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Falsos en organismo, formato y compatibilidad.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~8 · Entidades en el Perfil \emph{Web Browser SSO} de SAML~2.0 (\S\ref{sec:t08-federacion})}
+  En el perfil \textbf{\emph{Web Browser SSO}} de SAML~2.0, un usuario solicita un recurso web mediante su navegador. ¿Qué tres entidades intervienen y cuál autentica finalmente al usuario?
+  \begin{opciones}
+    \item \textbf{User Agent} (navegador), \textbf{Service Provider (SP)} (que aloja el recurso) e \textbf{Identity Provider (IdP)}, que es quien autentica al usuario y emite la aserción SAML para el SP.
+    \item Suplicante, Autenticador y Punto de Acceso Wi-Fi.
+    \item Cliente SMTP, servidor DNS y repositorio CRL.
+    \item El Service Provider autentica al usuario sin contactar nunca al Identity Provider.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En SAML Web Browser SSO, el SP delega la autenticación en el IdP a través del User Agent del usuario.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Pertenecen a 802.1X o PKI/correo.
+  \textbf{D)} Contradice el rol del IdP.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · OpenID: Descentralización, Entidades y Evolución a OpenID Connect (\S\ref{sec:t08-federacion})}
+  Señale la afirmación \textbf{correcta} sobre el estándar \textbf{OpenID}:
+  \begin{opciones}
+    \item Exige que una autoridad central apruebe cada proveedor y obliga a usar exclusivamente contraseñas de 8 dígitos.
+    \item Es un estándar \textbf{descentralizado} de Web-SSO en Internet entre \textbf{End User, User Agent (UA), Relying Party (RP) y OpenID Provider (OP)}, que no impone mecanismo concreto de autenticación, usa identificadores \textbf{URL o XRI}, y cuyo protocolo original ha sido sustituido por \textbf{OpenID Connect} (basado en OAuth).
+    \item Los sitios web (Relying Parties) deben almacenar una copia local de todas las contraseñas del usuario.
+    \item OpenID es un estándar cerrado exclusivo de tarjetas inteligentes ISO~7816.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge todas las propiedades clave de OpenID (descentralización, 4 entidades, independencia del mecanismo de autenticación, URL/XRI y transición a OpenID Connect sobre OAuth).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Contradicen la descentralización y el propósito de no duplicar cuentas en cada RP.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Propósito de OAuth~2.0 frente a OpenID (\S\ref{sec:t08-federacion})}
+  ¿Cuál es la diferencia esencial de propósito entre \textbf{OAuth~2.0 (RFC~6749)} y \textbf{OpenID}?
+  \begin{opciones}
+    \item \textbf{OAuth~2.0} es un estándar abierto de \textbf{autorización delegada} (permite a una aplicación acceder a recursos del usuario en un servidor sin compartir su contraseña), mientras que \textbf{OpenID} es un estándar de \textbf{autenticación} de usuarios; son distintos pero pueden complementarse (como en OpenID Connect).
+    \item OAuth~2.0 y OAuth~1.0 (RFC~5849) son totalmente retrocompatibles y sirven únicamente para cifrar discos duros.
+    \item OAuth~2.0 obliga al propietario del recurso a entregar su usuario y contraseña a todas las aplicaciones clientes.
+    \item OAuth~2.0 es un protocolo de capa física Wi-Fi.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Distinción clásica de examen: OAuth~2.0 = autorización delegada (acceso a recursos mediante tokens sin compartir credenciales); OpenID = autenticación. Además, OAuth~1.0 y 2.0 son incompatibles.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Falsos (OAuth~1.0 y 2.0 son incompatibles y el objetivo de OAuth es precisamente \emph{evitar} compartir contraseñas).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Los Cuatro Roles de OAuth~2.0 (RFC~6749 Sec.~1.2) (\S\ref{sec:t08-federacion})}
+  En el flujo genérico de \textbf{OAuth~2.0}, ¿qué cuatro roles intervienen y qué credencial entrega el \textbf{Authorization Server} al cliente para que este acceda al \textbf{Resource Server}?
+  \begin{opciones}
+    \item Roles: \textbf{Resource Owner}, \textbf{Client}, \textbf{Authorization Server} y \textbf{Resource Server}; el Authorization Server valida el \emph{Authorization Grant} y emite un \textbf{\emph{Access Token}} que el Client presenta al Resource Server para obtener el recurso protegido.
+    \item Roles: AS, TGS, KDC y Principal; se entrega un TicketTGS.
+    \item Roles: Suplicante, Autenticador, RADIUS y AP; se entrega una clave WEP.
+    \item Roles: Cliente, Servidor, AC y AR; se entrega una CRL.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Reproduce exactamente las 6 interacciones (A--F) de RFC~6749 Sec.~1.2: concesión (\emph{Authorization Grant}) $\to$ \emph{Access Token} $\to$ \emph{Protected Resource}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Corresponden a Kerberos, IEEE~802.1X y PKI X.509 respectivamente.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Clientes Confidenciales frente a Clientes Públicos en OAuth~2.0 (\S\ref{sec:t08-federacion})}
+  Según la Sección~2 de RFC~6749, ¿con qué criterio clasifica OAuth~2.0 a las aplicaciones cliente en \textbf{Confidenciales} y \textbf{Públicas}, y qué dato obligatorio debe declararse en el registro?
+  \begin{opciones}
+    \item Según su capacidad para \textbf{mantener la confidencialidad de sus credenciales de cliente} registradas en el servidor de autorización (p. ej., una aplicación web en servidor es confidencial; una app móvil nativa o JS en navegador es pública); al registrarse debe especificar el \textbf{tipo de cliente} y sus \textbf{URIs de redirección}.
+    \item Según si la empresa es estatal (pública) o privada (confidencial).
+    \item Según si utilizan HTTP o FTP; el registro no requiere URIs de redirección.
+    \item Todos los clientes OAuth~2.0 son confidenciales porque el navegador oculta el código JavaScript al usuario.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} El criterio técnico de RFC~6749 es si el cliente puede custodiar de forma segura su secreto registrado sin que el usuario final u otros procesos puedan inspeccionarlo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Malinterpretan el término «público» y omiten el requisito obligatorio de registrar las URIs de redirección.
+  \textbf{D)} Al contrario: en el navegador el usuario puede inspeccionar el código JS y los mensajes del protocolo.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~8 · Los Cuatro Flujos de OAuth~2.0 y sus Perfiles en RFC~6749 (\S\ref{sec:t08-federacion})}
+  En la especificación clásica de RFC~6749 vista en el curso, ¿qué flujo de concesión corresponde a una \textbf{aplicación web en servidor} (cliente confidencial) frente a una \textbf{comunicación máquina a máquina} donde el cliente accede a sus propios recursos?
+  \begin{opciones}
+    \item Aplicación web confidencial: \textbf{\emph{Authorization Code Flow}} (Sec.~4.1); comunicación máquina a máquina (sin usuario final): \textbf{\emph{Client Credentials Flow}} (Sec.~4.4).
+    \item Aplicación web confidencial: \emph{Implicit Grant}; máquina a máquina: \emph{Resource Owner Password Credentials}.
+    \item Ambos escenarios utilizan exclusivamente \emph{Implicit Grant} pasando el token en el fragmento URL.
+    \item OAuth~2.0 solo define un único flujo universal para todos los perfiles.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} \emph{Authorization Code} (Sec.~4.1) protege el intercambio del \emph{Access Token} por canal trasero autenticado para apps web confidenciales; \emph{Client Credentials} (Sec.~4.4) autentica directamente al cliente para acceder a recursos propios.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden los cuatro flujos de RFC~6749.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Diferencia Clave entre \emph{Authorization Code} e \emph{Implicit Grant} (\S\ref{sec:t08-federacion})}
+  ¿Cuál es la diferencia técnica principal entre el flujo \textbf{\emph{Authorization Code}} (Sec.~4.1) y el flujo \textbf{\emph{Implicit Grant}} (Sec.~4.2) de OAuth~2.0?
+  \begin{opciones}
+    \item En \emph{Authorization Code}, el servidor devuelve primero un \textbf{código de autorización} intermedio que el cliente confidencial canjea directamente con el Authorization Server (canal trasero) por el \emph{Access Token}; en \emph{Implicit Grant}, el \textbf{\emph{Access Token} se devuelve directamente} al navegador dentro del \textbf{fragmento} de la URI de redirección.
+    \item En \emph{Implicit Grant} el servidor nunca devuelve ningún token de acceso.
+    \item En \emph{Authorization Code} el usuario debe teclear su contraseña directamente dentro de la aplicación cliente.
+    \item No existe diferencia: ambos flujos tienen exactamente los mismos pasos y mensajes.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Comparativa exacta entre las Figuras de Sec.~4.1 (\cref{fig:t08-oauth}) y Sec.~4.2 de RFC~6749.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y D)} Falsos.
+  \textbf{C)} Describe \emph{Resource Owner Password Credentials} (Sec.~4.3), no \emph{Authorization Code}.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~8 · Entropía y Combinación de Política + Función Lenta (\S\ref{sec:t08-contrasenas}, \S\ref{sec:t08-ejercicios})}
+  A la vista del Ejercicio~8.1, una contraseña aleatoria de 10 caracteres sobre 94 símbolos posee una entropía de $\approx 65{,}55$ bits. ¿Qué logra añadir \textbf{\texttt{bcrypt}} (frente a un hash rápido sin KDF) sobre esa misma contraseña?
+  \begin{opciones}
+    \item Reduce la entropía de la contraseña a la mitad para acelerar el inicio de sesión.
+    \item Mantiene la entropía de la contraseña pero reduce drásticamente el número de intentos por segundo que puede evaluar un atacante offline (p. ej., en un factor de $10^6$), elevando el tiempo medio de crackeo de decenas de años a \textbf{decenas de millones de años}.
+    \item Permite que el servidor omita el uso de \emph{salt}.
+    \item Convierte automáticamente la autenticación en biometría dinámica.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Como se verificó en el Ejercicio~8.1, pasar de $10^{10}\,\text{H/s}$ a $10^4\,\text{H/s}$ con \texttt{bcrypt} multiplica por $10^6$ el tiempo de ataque (de $\approx 85{,}3$ años a $\approx 85{,}3$ millones de años) sin cambiar la contraseña del usuario.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Falsos (\texttt{bcrypt} exige además un \emph{salt} de 128 bits).
+\end{soluciontest}
+
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t08-desarrollo}
+% =====================================================================
+
+\begin{preguntadesarrollo}[2,5 puntos]{Almacenamiento Seguro de Contraseñas, Ataques y Comprobación Reactiva vs. Proactiva}
+  Explique de forma rigurosa: (a) las dos fases y los cuatro factores de autenticación; (b) cómo funciona el almacenamiento de contraseñas con \textbf{hash + \emph{salt}}, comparando el esquema UNIX clásico (MD5 $\times 1000$) frente a OpenBSD (\texttt{bcrypt}); (c) por qué el \emph{salt} frena los ataques de diccionario y las \emph{Rainbow Tables}; y (d) qué diferencia a la \textbf{comprobación reactiva} de la \textbf{comprobación proactiva} según ISO/IEC~27002 (control 5.17).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir fases (identificación y verificación) y los 4 factores (conoce, posee, es, hace) + concepto de MFA (0,5 pts).
+    \item Contrastar UNIX clásico (MD5 iterado $1\,000$ veces, resumen 128~b) frente a OpenBSD (\texttt{bcrypt} sobre Blowfish, $\le 55$ chars, salt 128~b, resumen 192~b) (0,7 pts).
+    \item Explicar el papel exacto del \emph{salt} frente a diccionario (multiplicar coste por $U$ usuarios) y \emph{Rainbow Tables} (tablas precalculadas inutilizadas) (0,7 pts).
+    \item Detallar las 5 reglas de una contraseña robusta y distinguir comprobación reactiva (\emph{John the Ripper} / \emph{Hash Suite}) de proactiva en 2 pasos (0,6 pts).
+  }
+
+  \textbf{(a) Fases y factores.} La autenticación comprueba la identidad reclamada en dos fases: \emph{identificación} (declarar quién soy) y \emph{verificación} (aportar prueba). Los cuatro factores posibles son: algo que se conoce (contraseña/PIN), algo que se posee (token/tarjeta), algo que se es (biometría estática) y algo que se hace (biometría dinámica). Combinar dos o más categorías distintas proporciona MFA.
+
+  \textbf{(b) Hash + \emph{salt}: UNIX clásico frente a OpenBSD \texttt{bcrypt}.} Nunca se guarda la contraseña en claro, sino el resumen de concatenarla con un \emph{salt} aleatorio único por cuenta. En el esquema UNIX clásico se aplica una función basada en MD5 iterada $1\,000$ veces generando un resumen de 128 bits. En OpenBSD se emplea \texttt{bcrypt()} (basado en el cifrador Blowfish, contraseñas de hasta 55 caracteres) con un \emph{salt} de 128 bits que produce un resumen de 192 bits con coste computacional adaptativo elevado.
+
+  \textbf{(c) Efecto del \emph{salt} frente a ataques.} Sin \emph{salt}, un atacante que robe el fichero de hashes solo resume su diccionario una vez o consulta \emph{Rainbow Tables} precalculadas para romper múltiples cuentas simultáneamente. Con un \emph{salt} único de 128 bits por cuenta, dos contraseñas iguales generan hashes distintos, las tablas precalculadas quedan inservibles ($2^{128}$ combinaciones de sal) y el atacante debe recalcular todo el diccionario de forma independiente para cada usuario (factor multiplicador $U$).
+
+  \textbf{(d) Políticas ISO/IEC~27002 (5.17) y comprobación reactiva vs. proactiva.} Una contraseña segura tiene al menos 10 caracteres, combina mayúsculas, minúsculas, dígitos y símbolos, evita palabras de diccionario y no depende de datos personales. Para hacer cumplir la política, la \textbf{comprobación reactiva} ejecuta periódicamente auditores como \emph{John the Ripper} o \emph{Hash Suite} sobre los hashes ya guardados para detectar y revocar claves débiles; la \textbf{comprobación proactiva} valida la clave en el instante en que el usuario la elige en dos pasos: comprobar reglas sintácticas y comprobar que no sea adivinable mediante diccionarios o heurísticas.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Tokens, Arquitectura del DNIe y Compromiso FAR / FRR / CER en Biometría}
+  Desarrolle: (a) la taxonomía de tokens de autenticación y los estándares de tarjetas inteligentes (ISO/IEC~7810, 7816 y 14443); (b) la división en \textbf{tres zonas} de la memoria del microchip del \textbf{DNIe} con sus contenidos y condiciones de acceso; y (c) los tres modos de operación de un sistema biométrico y cómo se ajusta el umbral de decisión $\tau$ atendiendo al compromiso \textbf{FAR / FRR / CER} en aplicaciones de alta seguridad, civiles y forenses.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Clasificar tokens (hardware, software, tarjeta inteligente; con/sin conexión; estática, desafío-respuesta, dinámica síncrona/asíncrona) y citar ISO~7810, 7816 (T=0, T=1) y 14443 (0,7 pts).
+    \item Describir con precisión las 3 zonas del DNIe: Pública, Privada (PIN) y Seguridad (PAD) (0,9 pts).
+    \item Diferenciar Enrolamiento, Verificación (1:1) e Identificación (1:N) y explicar el compromiso inverso FAR/FRR, el punto CER/EER y las tres regiones de aplicación (0,9 pts).
+  }
+
+  \textbf{(a) Tokens y tarjetas inteligentes.} Un token (factor de posesión) puede ser hardware, software (app móvil) o tarjeta inteligente, operar con o sin conexión y autenticarse mediante contraseña estática, desafío-respuesta o contraseña dinámica (síncrona por reloj o asíncrona por algoritmo). Las tarjetas inteligentes incorporan microprocesador criptográfico y se rigen por ISO/IEC~7810:2003 (dimensiones físicas), ISO/IEC~7816 partes 1--15 (con contactos, transmisión por caracteres \texttt{T=0} o bloques \texttt{T=1}) e ISO/IEC~14443 partes 1--4 (sin contactos/NFC).
+
+  \textbf{(b) Las tres zonas del DNIe.} El chip criptográfico del DNIe (34~KB de EEPROM, ubicado en el reverso desde el DNIe~3.0) segrega su información en: (1) \textbf{Zona Pública} (lectura libre sin PIN): certificado de CA intermedia emisora, claves Diffie-Hellman y certificado X.509 de componente; (2) \textbf{Zona Privada} (acceso del ciudadano mediante PIN): certificado de firma y certificado de autenticación; y (3) \textbf{Zona de Seguridad} (lectura por el ciudadano solo en Puntos de Actualización del DNIe): datos de filiación, fotografía y firma manuscrita.
+
+  \textbf{(c) Biometría y compromiso FAR/FRR/CER.} Un sistema biométrico (estático o dinámico) opera en tres modos: \emph{enrolamiento} (captura y almacenamiento de plantilla), \emph{verificación} (cotejo 1:1 frente a la identidad declarada) e \emph{identificación} (búsqueda 1:N en toda la base). Al variar el umbral de similitud $\tau$ surge un compromiso inverso entre \textbf{FAR} (aceptación de impostores) y \textbf{FRR} (rechazo de legítimos), cuyo punto de cruce es el \textbf{CER/EER}. En \textbf{alta seguridad} se eleva $\tau$ (FAR mínima asumiendo mayor FRR); en \textbf{aplicaciones forenses} se baja $\tau$ (FRR mínima para no perder sospechosos, tolerando mayor FAR); y en \textbf{aplicaciones civiles} se opera cerca del equilibrio.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Protocolo Kerberos v5, Dominios Inter-Realm y Arquitectura SSO / Web-SSO}
+  Explique: (a) el problema que resuelve \textbf{Kerberos} en sistemas distribuidos y el intercambio completo de sus \textbf{6 mensajes} indicando qué entidad participa y con qué frecuencia se ejecuta cada pareja de mensajes; (b) los conceptos de \emph{realm}, \emph{principal} y autenticación entre dominios Kerberos; y (c) los beneficios, los dos riesgos críticos y la distinción entre \textbf{SSO}, \textbf{Single-Sign-Off}, \textbf{Web-SSO} y \textbf{E-SSO}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Motivar Kerberos (evitar gestión $N \times M$ independiente en sistemas distribuidos; MIT, RFC~1510/4120) y detallar los 6 mensajes con AS, TGS y Servidor $V$ y sus tres frecuencias (1,2 pts).
+    \item Definir \emph{realm}, \emph{principal} (\texttt{Principal+Dominio}) y cómo se federan dos servidores Kerberos (registro mutuo + clave secreta compartida) (0,6 pts).
+    \item Explicar SSO / Single-Sign-Off, beneficios, los 2 riesgos críticos (credencial maestra y disponibilidad) y Web-SSO vs. E-SSO (0,7 pts).
+  }
+
+  \textbf{(a) Kerberos y sus 6 mensajes.} En un sistema distribuido con múltiples estaciones y servidores, gestionar credenciales independientes en cada servicio resulta inviable. Kerberos (MIT, v5 en RFC~1510 / RFC~4120) centraliza la confianza en un AS y un TGS mediante 6 mensajes en tres frecuencias: (1--2) cliente $\leftrightarrow$ \textbf{AS} (\emph{una vez por inicio de sesión}): obtiene el \texttt{TicketTGS} y la clave de sesión $K_{C,\text{TGS}}$; (3--4) cliente $\leftrightarrow$ \textbf{TGS} (\emph{una vez por cada tipo de servicio}): presenta el TGT y obtiene el \texttt{TicketV} y la clave $K_{C,V}$; (5--6) cliente $\leftrightarrow$ \textbf{Servidor $V$} (\emph{una vez por cada sesión de servicio}): solicita acceso al recurso y recibe opcionalmente autenticación mutua del servidor.
+
+  \textbf{(b) \emph{Realms}, \emph{principals} e inter-dominios.} Un \emph{Kerberos realm} es el conjunto de clientes y servidores administrados por un mismo servidor Kerberos; un \emph{principal} es cada usuario o servicio conocido, identificado mediante \texttt{Principal + Dominio}. Para autenticar usuarios entre dominios distintos, los servidores Kerberos se registran entre sí y comparten una clave secreta inter-dominio.
+
+  \textbf{(c) SSO, Web-SSO y E-SSO.} \textbf{SSO} permite autenticarse una sola vez para acceder a múltiples recursos (y \textbf{\emph{Single-Sign-Off}} revoca el acceso a todos al cerrar sesión), reduciendo la fatiga de contraseñas y costes de soporte. Sus dos riesgos críticos son el impacto masivo del robo de una credencial maestra y la dependencia de disponibilidad del servidor central. Cuando SSO opera sobre navegadores mediante redirección y cookies/tokens se denomina \textbf{Web-SSO}, reservándose \textbf{E-SSO / Legacy SSO} para el acceso centralizado a servicios no web.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Identidad Federada y Estándares Web: SAML~2.0, OpenID y OAuth~2.0 (RFC~6749)}
+  Compare los tres grandes estándares abiertos web estudiados en el capítulo: (a) \textbf{SAML~2.0} (organismo, formato, los 4 componentes y el perfil \emph{Web Browser SSO}); (b) \textbf{OpenID} (descentralización, entidades, identificadores URL/XRI y transición a OpenID Connect); y (c) \textbf{OAuth~2.0 (RFC~6749)}, aclarando su propósito de \textbf{autorización} frente a autenticación, sus 4 roles, la clasificación de clientes (confidenciales vs. públicos) y sus \textbf{4 flujos de concesión}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Explicar SAML (OASIS, XML, incompatibilidad v1.1/v2.0, Aserciones/Protocolos/Bindings/Perfiles, flujo UA--SP--IdP) (0,8 pts).
+    \item Explicar OpenID (descentralizado, End User/UA/RP/OP, URL/XRI, hoy OpenID Connect sobre OAuth) (0,7 pts).
+    \item Explicar OAuth~2.0 (RFC~6749, autorización delegada sin compartir contraseñas, 4 roles, clientes confidenciales vs. públicos y los 4 flujos: Authorization Code, Implicit, ROPC y Client Credentials) (1,0 pt).
+  }
+
+  \textbf{(a) SAML~2.0 (OASIS).} Estándar abierto en \textbf{XML} (v2.0 de 2005, incompatible con v1.1) que intercambia datos de autenticación y autorización entre un \textbf{IdP} y un \textbf{SP} mediante cuatro piezas: \emph{Aserciones} (declaraciones XML), \emph{Protocolos} (solicitud/respuesta), \emph{Bindings} (transporte HTTP/SOAP) y \emph{Perfiles}. En el perfil \emph{Web Browser SSO}, el navegador (UA) pide un recurso al SP, este delega la autenticación en el IdP y acepta la aserción firmada devuelta por el IdP.
+
+  \textbf{(b) OpenID y OpenID Connect.} OpenID (v2.0, 2007) resuelve el Web-SSO en Internet de forma \textbf{descentralizada} entre \emph{End User}, \emph{User Agent (UA)}, \emph{Relying Party (RP)} y \emph{OpenID Provider (OP)}, sin imponer mecanismo de autenticación y usando identificadores URL o XRI (que el usuario puede conservar al cambiar de proveedor). Actualmente ha sido reemplazado por \textbf{OpenID Connect (OIDC)}, construido sobre OAuth~2.0.
+
+  \textbf{(c) OAuth~2.0 (RFC~6749).} A diferencia de OpenID, OAuth~2.0 es un marco de \textbf{autorización delegada} (incompatible con OAuth~1.0) que permite a un \textbf{Client} acceder a un recurso alojado en un \textbf{Resource Server} en nombre del \textbf{Resource Owner} mediante un \textbf{\emph{Access Token}} emitido por un \textbf{Authorization Server}, sin revelar jamás las credenciales del usuario al cliente. Clasifica a los clientes en \textbf{confidenciales} (apps web en servidor capaces de proteger secretos) y \textbf{públicos} (apps JS en navegador o nativas en móvil) y define cuatro flujos: \emph{Authorization Code} (Sec.~4.1, apps web confidenciales con intercambio por canal trasero), \emph{Implicit Grant} (Sec.~4.2, apps JS en navegador recibiendo token en el fragmento URI), \emph{Resource Owner Password Credentials} (Sec.~4.3, apps nativas de confianza) y \emph{Client Credentials} (Sec.~4.4, autenticación directa del cliente máquina a máquina).
+\end{respuestadesarrollo}
+
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t08-casos}
+% =====================================================================
+
+\begin{casoreal}[Respuesta a Incidentes de Credenciales]{Caso 8.C1 · Respuesta y Rediseño tras Robo de una Tabla de Hashes sin \emph{Salt}}
+  \textbf{Escenario:} Una plataforma de comercio electrónico con $50\,000$ clientes sufre una inyección SQL que permite a un atacante descargar por completo la tabla \texttt{usuarios(email, hash\_password)}. El análisis forense revela que el desarrollador original almacenó las contraseñas aplicando una única pasada de \texttt{MD5(password)} \textbf{sin \emph{salt}}, permitió contraseñas de 6 letras minúsculas y jamás realizó comprobación proactiva ni reactiva.
+
+  \textbf{Se pide:} (a) Cuantifique el riesgo real inmediato apoyándose en los resultados verificados de los Ejercicios~8.1 y 8.2 (ataque de diccionario, \emph{Rainbow Tables} y reutilización de contraseñas); (b) redacte el plan de contención inmediata; y (c) diseñe la nueva arquitectura de almacenamiento y verificación conforme a OpenBSD/\texttt{bcrypt} y el control 5.17 de ISO/IEC~27002.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Esquemas de almacenamiento hash + \emph{salt} (\texttt{bcrypt}), taxonomía de ataques a contraseñas y control 5.17 de ISO/IEC~27002 (\S\ref{sec:t08-contrasenas}, Ejercicios~8.1 y 8.2).}
+
+  \textbf{1. Cuantificación de la gravedad.}
+  Al carecer de \emph{salt} y usar MD5 simple, un atacante con GPU puede evaluar un diccionario de $10^7$ palabras contra los $50\,000$ usuarios en \textbf{$0{,}10$ segundos} (Ejercicio~8.2), usar \emph{Rainbow Tables} instantáneamente, identificar qué usuarios comparten la misma clave y agotar todas las claves de 6 minúsculas en apenas \textbf{$15{,}45\,\text{ms}$} (Ejercicio~8.1). Además, por el efecto de \emph{uso múltiple de contraseñas}, los atacantes probarán las credenciales recuperadas en otros servicios externos (\emph{credential stuffing}).
+
+  \textbf{2. Contención inmediata.}
+  Corregir la vulnerabilidad SQL, invalidar de inmediato todas las sesiones activas, forzar el restablecimiento obligatorio de contraseña a los $50\,000$ usuarios y notificarles el incidente recomendando cambiar dicha clave en cualquier otro servicio donde la reutilizaran.
+
+  \textbf{3. Rediseño definitivo.}
+  \begin{itemize}
+    \item \textbf{Almacenamiento criptográfico:} migrar a \textbf{\texttt{bcrypt}} (o Argon2id) con un \textbf{\emph{salt} aleatorio único de 128 bits por cuenta} y coste computacional alto, multiplicando el coste de diccionario por $U = 50\,000$, inutilizando las \emph{Rainbow Tables} y elevando el tiempo de fuerza bruta en un factor de $10^6$ (Ejercicio~8.1).
+    \item \textbf{Política ISO~27002 (5.17) + comprobación proactiva y reactiva:} exigir longitud mínima de \textbf{10 caracteres} con complejidad completa, implantar \textbf{comprobación proactiva} en el formulario de cambio (reglas + bloqueo de diccionarios y datos personales), programar auditorías \textbf{reactivas} periódicas en entorno controlado (p. ej., \emph{John the Ripper}), limitar intentos fallidos consecutivos contra cuentas específicas y ofrecer MFA mediante token OTP.
+  \end{itemize}
+
+  \dictamencaso{Las $50\,000$ contraseñas deben considerarse \textbf{totalmente comprometidas} (rompibles en décimas de segundo sin \emph{salt}). Se ordena reseteo forzado global, migración a \texttt{bcrypt} con \emph{salt} único de 128 bits por usuario, comprobación proactiva de contraseñas $\ge 10$ caracteres, bloqueo de intentos fallidos y despliegue de MFA.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Ingeniería de Biometría Aplicada]{Caso 8.C2 · Selección de Umbral Biométrico: Cámara Acorazada frente a Comedor Universitario}
+  \textbf{Escenario:} Una empresa instala el mismo modelo de lector biométrico (con distribuciones de similitud idénticas a las del Ejercicio~8.3: impostores $\mathcal{N}(0{,}30,\, 0{,}10^2)$ y genuinos $\mathcal{N}(0{,}70,\, 0{,}10^2)$, $\mathrm{CER} = 2{,}275\%$ en $\tau^* = 0{,}50$) en dos entornos opuestos:
+  \begin{itemize}
+    \item \textbf{Entorno~A:} acceso a una \textbf{cámara acorazada bancaria} (20 directivos autorizados).
+    \item \textbf{Entorno~B:} tornos de acceso ágil al \textbf{comedor universitario} ($3\,000$ estudiantes en 45 minutos).
+  \end{itemize}
+  El instalador propone configurar el umbral por defecto $\tau = 0{,}40$ en ambos lugares «para que no haya colas».
+
+  \textbf{Se pide:} Evalúe cuantitativamente el error de aplicar $\tau = 0{,}40$ en la cámara acorazada, seleccione el modo de operación (1:1 vs. 1:N) y el umbral óptimo para cada entorno justificando el compromiso FAR/FRR, y proponga qué segundo factor añadir en el Entorno~A.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Modos biométricos (verificación 1:1 vs. identificación 1:N) y compromiso FAR / FRR / CER (\S\ref{sec:t08-tokens-biometria} y Ejercicio~8.3).}
+
+  \textbf{1. Evaluación del error en la cámara acorazada (Entorno~A).}
+  Configurar $\tau = 0{,}40$ en una cámara acorazada es catastrófico: según el Ejercicio~8.3, produce una $\mathrm{FAR} = \mathbf{15{,}87\%}$ (casi 1 de cada 6 impostores entraría en la bóveda).
+  \begin{itemize}
+    \item \textbf{Configuración correcta Entorno~A:} operar en modo \textbf{Verificación (1:1)} elevando el umbral a la región de \textbf{alta seguridad} ($\tau_{\text{alta}} = 0{,}65$ o superior), reduciendo la FAR a $\mathbf{0{,}0233\%}$. Aunque la FRR suba al $30{,}85\%$ (obligando a algún directivo a reintentar la lectura), con solo 20 usuarios la molestia es mínima y la seguridad es prioritaria.
+    \item \textbf{MFA obligatorio:} combinar el lector biométrico (factor \emph{es}) con una \textbf{tarjeta inteligente ISO~7816} (factor \emph{posee}) y \textbf{PIN} (factor \emph{conoce}), logrando autenticación de 3 factores.
+  \end{itemize}
+
+  \textbf{2. Configuración óptima en el comedor universitario (Entorno~B).}
+  En el comedor el activo protegido es de impacto bajo (un menú subvencionado) pero la \textbf{disponibilidad y fluidez} son críticas ($3\,000$ accesos en 45 min): un umbral estricto con $\mathrm{FRR} = 30{,}85\%$ provocaría $\approx 925$ rechazos falsos y colapsaría las colas. Aquí corresponde la región de \textbf{aplicación civil} en modo Verificación 1:1 (pasando el carné universitario + huella) en torno al equilibrio $\tau^* = \mathbf{0{,}50}$ ($\mathrm{FAR} = \mathrm{FRR} = 2{,}275\%$), logrando menos de 70 reintentos rápidos entre $3\,000$ alumnos sin abrir la puerta a fraudes masivos.
+
+  \dictamencaso{Se rechaza unificar el umbral en $\tau = 0{,}40$. La \textbf{cámara acorazada} exige modo 1:1 con umbral estricto ($\tau \ge 0{,}65$, $\mathrm{FAR} \le 0{,}023\%$) reforzado con MFA (tarjeta inteligente + PIN); el \textbf{comedor universitario} debe operar cerca del equilibrio civil ($\tau \approx 0{,}50$, $\mathrm{FAR}=\mathrm{FRR}=2{,}28\%$) para evitar colapsos por falsos rechazos.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Arquitectura Integral de Identidad Corporativa]{Caso 8.C3 · Diseño Conjunto: Kerberos Interno + Federación SAML~2.0 B2B + API Móvil con OAuth~2.0}
+  \textbf{Escenario:} Una corporación energética con 6\,000 empleados en Active Directory necesita integrar tres casos de uso sin duplicar contraseñas ni exponer credenciales:
+  \begin{enumerate}
+    \item \textbf{Intranet corporativa:} acceso transparente de los empleados desde sus puestos Windows a servidores internos de ficheros, bases de datos y aplicaciones no web.
+    \item \textbf{Portal web de compras compartido con una empresa proveedora socia:} los empleados de la corporación deben acceder desde el navegador al portal web de la proveedora usando su identidad y rol laboral («Aprobador de Compras»), sin crear cuentas nuevas ni compartir el directorio interno.
+    \item \textbf{Aplicación web de terceros de analítica de consumo:} los clientes externos desean autorizar a una aplicación web de terceros (alojada en servidor) a leer sus facturas en la API de la corporación \textbf{sin darle su contraseña}.
+  \end{enumerate}
+
+  \textbf{Se pide:} Diseñe la arquitectura de identidad completa asignando el protocolo exacto a cada escenario (\cref{herr:matriz-identidad}), especificando las entidades participantes, el flujo OAuth~2.0 correspondiente y las medidas de mitigación frente a los dos riesgos críticos del SSO.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Matriz de decisión de estándares de identidad (\cref{herr:matriz-identidad}), flujos Kerberos (\cref{fig:t08-kerberos}), SAML~2.0 Web Browser SSO y OAuth~2.0 Authorization Code (\cref{fig:t08-oauth}, \S\ref{sec:t08-kerberos}--\S\ref{sec:t08-federacion}).}
+
+  \textbf{1. Intranet corporativa $\longrightarrow$ Kerberos v5 (E-SSO sobre Active Directory).}
+  Active Directory actúa como KDC (\textbf{AS + TGS}) del \emph{realm} corporativo. Al iniciar sesión en su puesto, el empleado obtiene un \texttt{TicketTGS} (una vez por sesión) y solicita \texttt{TicketV} transparentemente para cada servidor de ficheros o base de datos, evitando gestionar credenciales independientes por servicio.
+
+  \textbf{2. Portal web con empresa proveedora socia $\longrightarrow$ Federación Web-SSO con SAML~2.0.}
+  Al tratarse de dos dominios autónomos que necesitan intercambiar tanto identidad como \textbf{atributos/roles laborales} («Aprobador de Compras») —algo que el \emph{Social Login} global no proporciona—, se establece una federación \textbf{SAML~2.0 (perfil \emph{Web Browser SSO})}: el directorio corporativo actúa como \textbf{Identity Provider (IdP)} y el portal de la proveedora como \textbf{Service Provider (SP)}. El navegador (UA) redirige al empleado a su IdP corporativo, que emite una \textbf{aserción XML firmada} con su identidad y rol para el SP.
+
+  \textbf{3. App web de terceros accediendo a la API de facturas $\longrightarrow$ OAuth~2.0 (\emph{Authorization Code Grant}).}
+  Aquí el requisito es \textbf{autorización delegada sin compartir contraseñas}. Como la app de terceros se ejecuta en un servidor web capaz de proteger sus credenciales registradas, es un \textbf{Cliente Confidencial} y debe emplear \textbf{OAuth~2.0 \emph{Authorization Code Flow} (RFC~6749 Sec.~4.1)}: el cliente externo (\emph{Resource Owner}) se autentica directamente ante el \emph{Authorization Server} de la corporación y otorga consentimiento; este devuelve un código temporal que la app canjea por canal trasero autenticado por un \textbf{\emph{Access Token}} de alcance limitado (\emph{solo lectura de facturas}), presentándolo al \emph{Resource Server} de la API.
+
+  \textbf{4. Mitigación de los dos riesgos críticos de SSO.}
+  (i) Frente al riesgo de \textbf{robo de credencial maestra}: exigir \textbf{MFA} (token OTP o tarjeta inteligente) y \emph{Single-Sign-Off} al cerrar sesión; (ii) frente al riesgo de \textbf{indisponibilidad (punto único de fallo)}: desplegar el KDC de Kerberos, el IdP SAML y el Authorization Server OAuth en clúster de alta disponibilidad multi-zona.
+
+  \dictamencaso{La arquitectura óptima combina \textbf{Kerberos v5} en intranet (E-SSO), \textbf{SAML~2.0 Web Browser SSO} para la federación B2B con atributos laborales hacia la proveedora, y \textbf{OAuth~2.0 \emph{Authorization Code Grant}} para la autorización delegada de la app web de terceros sobre la API de facturas, blindando el núcleo SSO con MFA y alta disponibilidad.}
+\end{resolucioncaso}

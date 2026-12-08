@@ -1,0 +1,995 @@
+% =====================================================================
+% Seguridad/src/tema03.tex — Capítulo 3
+% Criptografía Simétrica: Modos de Operación y Estándar AES
+% Fuentes: apuntes/Tema2-1.pdf (34 págs.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Criptografía Simétrica: Modos de Operación y Estándar AES}
+\label{cap:tema03}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Dominar la terminología fundacional de la disciplina (\textbf{criptología, criptografía y criptoanálisis}), el principio de publicidad del algoritmo (\emph{Kerckhoffs}) y las dos operaciones elementales de todo cifrador (\textbf{sustitución} y \textbf{transposición}).
+  \item Evaluar las ventajas de velocidad y el problema cuadrático de gestión de claves $\frac{n(n-1)}{2}$ propios de los sistemas simétricos ($K_1 = K_2$), distinguiendo cifradores de \textbf{flujo} (síncronos frente a auto-sincronizables) y cifradores de \textbf{bloque}.
+  \item Comparar con rigor arquitectónico los cuatro modos clásicos de operación de bloques (\textbf{ECB, CBC, CFB y OFB}) en cuanto a ocultación de patrones, paralelismo de cifrado/descifrado, propagación de errores en transmisión, precomputación y necesidad de función inversa $D_K$.
+  \item Ejecutar y verificar paso a paso las transformaciones internas del estándar \textbf{AES (Rijndael, FIPS-197)}: matriz de estado $4\times 4$ por columnas, expansión de clave, \texttt{Byte\_Sub} (S-Box y \emph{confusión}), \texttt{Shift\_Row} (\emph{difusión}), \texttt{Mix\_Columns} en el cuerpo finito $\GF{2^8}$, \texttt{Add\_Round\_Key} y descifrado inverso.
+\end{itemize}
+
+% =====================================================================
+\section{Fundamentos de Criptología y Criptografía Simétrica}
+\label{sec:t03-fundamentos}
+
+\subsection{Criptología, modelo formal y principio de algoritmo público}
+
+La palabra \emph{criptografía} deriva de las raíces griegas \emph{kryptos} (oculto) y \emph{grafos} (escritura), designando la ciencia que concibe técnicas matemáticas para cifrar información. Su disciplina gemela es el \textbf{criptoanálisis}, consagrado al estudio de métodos y ataques capaces de quebrantar dichos cifrados sin conocer el secreto. La disciplina global que engloba tanto el diseño defensivo como el ataque analítico recibe el nombre de \textbf{criptología}.
+
+Todo sistema criptográfico se articula en torno a dos transformaciones parametrizadas por claves: una función de cifrado $E_{K_1}$ que transforma un mensaje en claro (\emph{texto plano}, $M$) en un mensaje ininteligible (\emph{texto cifrado}, $C$), y una función de descifrado $D_{K_2}$ que recupera el original:
+\[
+  \destacar{ C = E_{K_1}(M), \qquad M = D_{K_2}(C). }
+\]
+
+\begin{conceptoclave}{Principio de algoritmo público y clasificación por claves}{kerckhoffs-claves}
+  \begin{itemize}
+    \item \textbf{Publicidad del algoritmo (recomendación moderna):} Los algoritmos de cifrado y descifrado \textbf{deben ser públicos y estar documentados abiertamente}. Mantener secreto el algoritmo («seguridad por oscuridad») impide que la comunidad criptográfica internacional audite sus debilidades. Si el algoritmo es robusto, conocer al detalle su código no permite descifrar nada sin poseer la \textbf{clave secreta}, única pieza que determina el resultado final.
+    \item \textbf{Sistemas simétricos (clave privada o secreta):} Utilizan \textbf{exactamente la misma clave} para cifrar y descifrar ($K_1 = K_2 = K$).
+    \item \textbf{Sistemas asimétricos (clave pública):} Emplean dos claves distintas matemáticamente vinculadas ($K_1 \neq K_2$), una de difusión pública y otra estrictamente privada (objeto del Capítulo~4).
+  \end{itemize}
+\end{conceptoclave}
+
+\subsection{Sustitución, transposición y el problema de gestión de claves simétricas}
+
+Desde los cifradores clásicos hasta las redes modernas de sustitución-permutación como AES, las transformaciones criptográficas sobre los símbolos de un mensaje combinan dos mecanismos complementarios:
+\begin{itemize}
+  \item \textbf{Sustitución:} Reemplaza cada símbolo (o bloque de bits) por otro distinto según una regla o tabla dependiente de la clave, ocultando la correspondencia estadística entre texto claro y cifrado (\emph{confusión}).
+  \item \textbf{Transposición (permutación):} Conserva los símbolos pero altera su orden posicional dentro del mensaje o bloque, dispersando la influencia de cada símbolo (\emph{difusión}).
+\end{itemize}
+
+La gran \textbf{ventaja operativa} de la criptografía simétrica es su \textbf{altísima velocidad de cifrado y descifrado} (especialmente con aceleración por hardware), lo que la convierte en la única opción práctica para cifrar grandes volúmenes de datos, discos enteros o flujos de red. Sin embargo, adolece de un grave \textbf{problema de gestión de claves} con dos vertientes:
+\begin{enumerate}
+  \item \textbf{Distribución segura previa:} Emisor y receptor deben acordar e intercambiar la clave secreta $K$ por un canal seguro antes de comunicarse (paradoja que resolverá el intercambio híbrido asimétrico del Capítulo~4).
+  \item \textbf{Explosión cuadrática del número de claves:} En una red con $n$ usuarios donde cada pareja de interlocutores necesita comunicarse confidencialmente mediante una clave simétrica exclusiva, el número total de claves distintas que hay que generar, repartir y custodiar crece cuadráticamente como:
+  \[
+    \destacar{ N_{\text{claves}}(n) = \binom{n}{2} = \frac{n(n-1)}{2}. }
+  \]
+\end{enumerate}
+
+% =====================================================================
+\section{Cifradores de Flujo y Modos de Operación de Bloques}
+\label{sec:t03-modos}
+
+\subsection{Cifradores de flujo (\emph{Stream Ciphers}): síncronos frente a auto-sincronizables}
+
+Un \textbf{cifrador de flujo} cifra el mensaje elemento a elemento (en la práctica, bit a bit o byte a byte) combinando el texto plano $P_t$ con una secuencia pseudoaleatoria de cifrado denominada \textbf{\emph{keystream}} ($KS_t$) mediante la operación o-exclusiva ($\XOR$):
+\[
+  C_t = P_t \XOR KS_t \quad \Longleftrightarrow \quad P_t = C_t \XOR KS_t,
+\]
+aprovechando la propiedad involutiva del XOR ($A \XOR B \XOR B = A$). Existen dos arquitecturas diferenciadas:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{3.0cm} X X}
+  \toprule
+  Propiedad & Cifrador de flujo \textbf{Síncrono} & Cifrador de flujo \textbf{Auto-sincronizable} \\
+  \midrule
+  Generación del \emph{keystream} & Independiente tanto del texto plano como del texto cifrado (solo depende de la clave y del estado interno). & Depende de los \textbf{$N$ dígitos anteriores del texto cifrado} transmitido. \\
+  \addlinespace[3pt]
+  Efecto de corromper 1 bit en tránsito & \textbf{Sin propagación:} afecta únicamente al bit correspondiente en el texto descifrado. & \textbf{Propagación acotada:} daña el bit actual y los $N$ dígitos siguientes hasta que el bit erróneo sale del registro. \\
+  \addlinespace[3pt]
+  Pérdida o inserción de bits en el canal & \textbf{Pérdida total de sincronización:} todo el descifrado posterior resulta basura hasta resincronizar externamente. & \textbf{Recuperación automática:} el receptor vuelve a sincronizarse solo tras recibir $N$ dígitos íntegros de texto cifrado. \\
+  \bottomrule
+\end{tabularx}
+\caption{Comparativa técnica entre cifradores de flujo síncronos y auto-sincronizables.}
+\label{tab:t03-flujo}
+\end{table}
+
+\subsection{Cifradores de bloque y los cuatro modos clásicos: ECB, CBC, CFB y OFB}
+
+Un \textbf{cifrador de bloques} (\emph{block cipher}) procesa bloques de longitud fija de $N$ bits (por ejemplo, $N = 128$ bits en AES), transformando cada bloque de texto plano $P_i$ en un bloque cifrado $C_i$ de idéntica longitud. Cuando el mensaje supera el tamaño de un bloque, debe decidirse cómo encadenar el cifrado de bloques sucesivos mediante un \textbf{modo de operación}.
+
+\begin{enumerate}
+  \item \textbf{Modo ECB (\emph{Electronic CodeBook} -- Libro electrónico de códigos):} Cada bloque $P_i$ se cifra de manera totalmente independiente con la misma clave: $C_i = E_K(P_i)$ y $P_i = D_K(C_i)$.
+  \begin{itemize}
+    \item \emph{Fallo criptográfico grave:} \textbf{Bloques de texto plano idénticos producen siempre exactamente el mismo bloque cifrado.} En imágenes sin comprimir o bases de datos estructuradas, ECB deja visibles los contornos y repeticiones estadísticas del original.
+    \item \emph{Paralelismo:} Tanto el cifrado como el descifrado son $100\%$ paralelizables y un error en $C_i$ solo arruina el bloque $P_i$.
+  \end{itemize}
+
+  \item \textbf{Modo CBC (\emph{Cipher Block Chaining} -- Encadenamiento de bloques):} Antes de entrar al cifrador, cada bloque plano $P_i$ se combina mediante $\XOR$ con el bloque cifrado inmediatamente anterior $C_{i-1}$. Para el primer bloque $P_1$ se inyecta un \textbf{Vector de Inicialización (\textnormal{IV})} aleatorio (no secreto, pero impredecible/único):
+  \[
+    C_i = E_K(P_i \XOR C_{i-1}), \qquad P_i = D_K(C_i) \XOR C_{i-1}, \qquad C_0 = \mathrm{IV}.
+  \]
+  \begin{itemize}
+    \item Aleatoriza cada entrada y \textbf{elimina los patrones repetitivos} (dos bloques planos iguales generan criptogramas distintos).
+    \item \emph{Paralelismo:} El \textbf{cifrado NO es paralelizable} (para calcular $C_i$ se necesita $C_{i-1}$), pero el \textbf{descifrado SÍ es paralelizable} (una vez recibidos todos los bloques $C_i$, cada $P_i$ solo requiere $C_i$ y $C_{i-1}$).
+    \item \emph{Propagación:} Alterar 1 bit en el texto plano $P_i$ cambia todos los bloques cifrados desde $C_i$ en adelante; alterar 1 bit en tránsito en $C_i$ destruye completamente el bloque descifrado $P_i$ y voltea exactamente el mismo bit en $P_{i+1}$.
+  \end{itemize}
+
+  \item \textbf{Modo CFB (\emph{Cipher FeedBack} -- Realimentación de texto cifrado):} Convierte un cifrador de bloques en un \textbf{cifrador de flujo auto-sincronizable} (trabajando con trozos o bloques completos). El cifrador $E_K$ no cifra directamente el texto plano, sino el bloque cifrado previo $C_{i-1}$ para fabricar el \emph{keystream}:
+  \[
+    C_i = P_i \XOR E_K(C_{i-1}), \qquad P_i = C_i \XOR E_K(C_{i-1}), \qquad C_0 = \mathrm{IV}.
+  \]
+  \begin{itemize}
+    \item \textbf{No utiliza jamás el algoritmo descifrador $D_K$:} tanto el emisor como el receptor ejecutan exactamente la función de cifrado $E_K$, intercambiando únicamente los roles de $P_i$ y $C_i$ en el $\XOR$ de salida.
+    \item \emph{Paralelismo:} Cifrado \textbf{NO paralelizable}; descifrado \textbf{SÍ paralelizable} (dado que al descifrar ya se dispone de todos los $C_{i-1}$).
+  \end{itemize}
+
+  \item \textbf{Modo OFB (\emph{Output FeedBack} -- Realimentación de la salida):} Convierte un cifrador de bloques en un \textbf{cifrador de flujo síncrono}. La entrada al cifrador $E_K$ en cada etapa es la \emph{salida directa del cifrador anterior} $O_{i-1}$ (antes del $\XOR$), con total independencia de $P_i$ y $C_i$:
+  \[
+    O_i = E_K(O_{i-1}) \quad (O_0 = \mathrm{IV}), \qquad C_i = P_i \XOR O_i, \qquad P_i = C_i \XOR O_i.
+  \]
+  \begin{itemize}
+    \item \textbf{Solo usa $E_K$ en cifrado y descifrado} (como CFB).
+    \item \emph{Paralelismo y precomputación:} Generar la cadena $O_1, O_2, \dots$ \textbf{NO es paralelizable} ni al cifrar ni al descifrar; \emph{sin embargo}, como $O_i$ no depende del mensaje, \textbf{todo el \emph{keystream} puede precalcularse a priori}, y una vez llega el mensaje el paso final de $\XOR$ sí se ejecuta en paralelo a máxima velocidad.
+    \item \emph{Propagación de errores:} Al igual que un cifrador de flujo síncrono, un bit erróneo en tránsito en $C_i$ solo corrompe \textbf{ese único bit} en $P_i$ (sin propagación).
+  \end{itemize}
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+  enc/.style={rectangle, draw=cazul!80, fill=cazul!8, rounded corners=2pt, minimum width=12mm, minimum height=7mm, align=center, font=\scriptsize\bfseries},
+  xorn/.style={circle, draw=crosa!85, fill=crosa!8, inner sep=1pt, font=\scriptsize\bfseries}]
+
+  % --- CBC ---
+  \node[font=\footnotesize\bfseries, text=cazul] at (1.8, 3.0) {Modo CBC (cifrado)};
+  \node (iv1) at (-0.6, 2.2) {IV};
+  \node[xorn] (x1) at (0.6, 2.2) {$\XOR$};
+  \node[above=4mm of x1] (p1) {$P_1$};
+  \node[enc, below=4mm of x1] (e1) {$E_K$};
+  \node[below=4mm of e1] (c1) {$C_1$};
+
+  \node[xorn] (x2) at (3.2, 2.2) {$\XOR$};
+  \node[above=4mm of x2] (p2) {$P_2$};
+  \node[enc, below=4mm of x2] (e2) {$E_K$};
+  \node[below=4mm of e2] (c2) {$C_2$};
+
+  \draw[-Latex] (iv1) -- (x1); \draw[-Latex] (p1) -- (x1); \draw[-Latex] (x1) -- (e1); \draw[-Latex] (e1) -- (c1);
+  \draw[-Latex] (e1.south) -- ++(0,-0.25) -| (1.9, 2.2) -- (x2);
+  \draw[-Latex] (p2) -- (x2); \draw[-Latex] (x2) -- (e2); \draw[-Latex] (e2) -- (c2);
+
+  % --- CFB ---
+  \node[font=\footnotesize\bfseries, text=cteal!85!black] at (7.3, 3.0) {Modo CFB (flujo auto-sinc.)};
+  \node (iv2) at (5.8, 2.4) {IV};
+  \node[enc, below=3mm of iv2] (e3) {$E_K$};
+  \node[xorn, below=4mm of e3] (x3) {$\XOR$};
+  \node[left=4mm of x3] (p3) {$P_1$};
+  \node[below=3.5mm of x3] (c3) {$C_1$};
+
+  \node[enc] (e4) at (8.5, 1.55) {$E_K$};
+  \node[xorn, below=4mm of e4] (x4) {$\XOR$};
+  \node[left=4mm of x4] (p4) {$P_2$};
+  \node[below=3.5mm of x4] (c4) {$C_2$};
+
+  \draw[-Latex] (iv2) -- (e3); \draw[-Latex] (e3) -- (x3); \draw[-Latex] (p3) -- (x3); \draw[-Latex] (x3) -- (c3);
+  \draw[-Latex] (x3.south) -- ++(0,-0.22) -- ++(1.3,0) |- (8.5, 2.35) -- (e4.north);
+  \draw[-Latex] (e4) -- (x4); \draw[-Latex] (p4) -- (x4); \draw[-Latex] (x4) -- (c4);
+
+  % --- OFB ---
+  \node[font=\footnotesize\bfseries, text=cvioleta] at (12.8, 3.0) {Modo OFB (flujo síncrono)};
+  \node (iv3) at (11.3, 2.4) {IV};
+  \node[enc, below=3mm of iv3] (e5) {$E_K$};
+  \node[xorn, below=4mm of e5] (x5) {$\XOR$};
+  \node[left=4mm of x5] (p5) {$P_1$};
+  \node[below=3.5mm of x5] (c5) {$C_1$};
+
+  \node[enc] (e6) at (14.0, 1.55) {$E_K$};
+  \node[xorn, below=4mm of e6] (x6) {$\XOR$};
+  \node[left=4mm of x6] (p6) {$P_2$};
+  \node[below=3.5mm of x6] (c6) {$C_2$};
+
+  \draw[-Latex] (iv3) -- (e5); \draw[-Latex] (e5) -- (x5); \draw[-Latex] (p5) -- (x5); \draw[-Latex] (x5) -- (c5);
+  \draw[-Latex] (e5.south) -- ++(0,-0.18) -- ++(1.3,0) |- (14.0, 2.35) -- (e6.north);
+  \draw[-Latex] (e6) -- (x6); \draw[-Latex] (p6) -- (x6); \draw[-Latex] (x6) -- (c6);
+\end{tikzpicture}%
+}
+\caption{Comparación estructural de los modos CBC, CFB y OFB: obsérvese cómo en CFB se realimenta la salida \emph{después} del XOR ($C_1$), mientras que en OFB se realimenta la salida \emph{antes} del XOR ($O_1 = E_K(\mathrm{IV})$).}
+\label{fig:t03-modos}
+\end{figure}
+
+\begin{herramienta}{Matriz de Selección de Modo de Operación (ECB / CBC / CFB / OFB)}{selector-modos}
+  \textbf{Cuándo aplicarla:} Al diseñar un protocolo de almacenamiento o transmisión simétrica o al auditar fallos de confidencialidad y tolerancia a ruido en un sistema existente.
+  \begin{center}
+  \scriptsize
+  \begin{tabularx}{\linewidth}{>{\bfseries}l c c c c X}
+    \toprule
+    Modo & Oculta patrones & Cifrado paral. & Descif. paral. & ¿Usa $D_K$? & Comportamiento ante error / Nota clave \\
+    \midrule
+    \textcolor{crosa}{ECB} & \textbf{No} & Sí & Sí & Sí & Solo para 1 bloque aislado; inseguro en mensajes multibloque. \\
+    \textcolor{cazul}{CBC} & Sí (con IV) & No & Sí & Sí & 1 bit erróneo en $C_i$ arruina $P_i$ entero y 1 bit de $P_{i+1}$. \\
+    \textcolor{cteal!85!black}{CFB} & Sí (con IV) & No & Sí & \textbf{No} & Flujo auto-sincronizable; solo implementa $E_K$. \\
+    \textcolor{cvioleta}{OFB} & Sí (con IV) & No* & No* & \textbf{No} & Flujo síncrono; 1 bit erróneo $\to$ 1 bit. *Keystream precalculable y XOR paralelo. \\
+    \bottomrule
+  \end{tabularx}
+  \end{center}
+\end{herramienta}
+
+\begin{trampatest}[Trampas clásicas sobre modos de operación]
+  \begin{itemize}
+    \item \textbf{«¿CFB y OFB necesitan implementar el circuito descifrador $D_K$?»} \textbf{NO.} Tanto CFB como OFB emplean únicamente la función de cifrado $E_K$ en ambos extremos; para descifrar basta con cambiar el papel de $P_i$ y $C_i$ en el $\XOR$ de salida.
+    \item \textbf{Paralelismo asimétrico:} En \textbf{CBC} y \textbf{CFB}, el cifrado es secuencial (no paralelizable), pero el \textbf{descifrado SÍ es paralelizable}. En \textbf{OFB} la generación de la secuencia $O_i$ es estrictamente secuencial, pero al poderse precalcular antes de recibir los datos, la operación final $\XOR$ sí es paralelizable.
+  \end{itemize}
+\end{trampatest}
+
+\subsection{Panorama histórico de algoritmos simétricos}
+
+Los principales hitos de la criptografía simétrica moderna incluyen: \textbf{DES} (1976, FIPS~46, ya obsoleto por su clave de 56 bits), \textbf{RC2} y \textbf{RC4} (1987; nótese que \textbf{RC4 es cifrador de flujo}, mientras el resto de la lista son de bloque), \textbf{IDEA} (1991), \textbf{Blowfish} (1993), \textbf{RC5} (1994), \textbf{CAST-128/256} (1996/1998), \textbf{Triple DES / TDEA} (1998, FIPS~46-3), \textbf{RC6} y \textbf{Twofish} (1998) y el estándar vigente \textbf{AES} (seleccionado en octubre de 2000 y promulgado en mayo de 2002 como \textbf{NIST FIPS-197}).
+
+% =====================================================================
+\section{El Estándar AES (Rijndael · FIPS-197) Paso a Paso}
+\label{sec:t03-aes}
+
+\subsection{Origen, matriz de estado y estructura de rondas}
+
+El concurso abierto organizado por el NIST (1997--2000) evaluó 15 candidatos internacionales hasta elegir cinco finalistas (\textbf{MARS, RC6, Rijndael, Serpent y Twofish}), proclamando ganador al algoritmo \textbf{Rijndael}, diseñado por los criptógrafos belgas \textbf{Joan Daemen y Vincent Rijmen} (Universidad de Lovaina).
+
+AES es una \textbf{red de sustitución-permutación} que opera siempre sobre bloques fijos de \textbf{128 bits (16 bytes)} dispuestos en una \textbf{matriz de estado de $4 \times 4$ bytes rellenada por columnas sucesivas}: los 4 primeros bytes forman la columna 0 (de arriba abajo), los 4 siguientes la columna 1, y así sucesivamente. La longitud de clave puede ser de \textbf{128, 192 o 256 bits}, lo que determina el número de rondas intermedias:
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l c c c X}
+  \toprule
+  Variante & Bloque & Clave & Rondas interm. & Rondas totales y subclaves \\
+  \midrule
+  \textbf{AES-128} & 128 bits (16 B) & 128 bits & \textbf{9} & 10 rondas ($K_0,\dots,K_{10}$: 11 subclaves) \\
+  \textbf{AES-192} & 128 bits (16 B) & 192 bits & \textbf{11} & 12 rondas ($K_0,\dots,K_{12}$: 13 subclaves) \\
+  \textbf{AES-256} & 128 bits (16 B) & 256 bits & \textbf{13} & 14 rondas ($K_0,\dots,K_{14}$: 15 subclaves) \\
+  \bottomrule
+\end{tabularx}
+\caption{Parámetros estructurales de AES: siempre 1 ronda inicial (\texttt{Add\_Round\_Key}), 9/11/13 rondas intermedias completas y 1 ronda final sin \texttt{Mix\_Columns}.}
+\label{tab:t03-aes-rondas}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 8mm, font=\scriptsize]
+  \node[nododetalle, fill=fondo, text width=26mm, align=center] (in) {\textbf{Texto Plano}\\128 bits ($4\times 4$ B)};
+  \node[nodoconcepto, text width=28mm, right=7mm of in] (ini) {\textbf{Ronda Inicial}\\{\scriptsize\texttt{Add\_Round\_Key} ($K_0$)}};
+  \node[nodoclave, text width=38mm, right=8mm of ini] (mid) {\textbf{Rondas Intermedias}\\{\scriptsize($9, 11 \text{ o } 13$ repeticiones)}\\1.\ \texttt{Byte\_Sub} (S-Box)\\2.\ \texttt{Shift\_Row}\\3.\ \texttt{Mix\_Columns}\\4.\ \texttt{Add\_Round\_Key} ($K_i$)};
+  \node[nodoconcepto, fill=cteal!8, draw=cteal!75, text width=31mm, right=8mm of mid] (fin) {\textbf{Ronda Final}\\1.\ \texttt{Byte\_Sub}\\2.\ \texttt{Shift\_Row}\\3.\ \texttt{Add\_Round\_Key} ($K_r$)\\{\scriptsize(\emph{sin \texttt{Mix\_Columns}})}};
+  \node[nododetalle, fill=crosa!8, draw=crosa!60, text width=24mm, align=center, right=7mm of fin] (out) {\textbf{Texto Cifrado}\\128 bits};
+
+  \draw[flechaconcepto] (in) -- (ini);
+  \draw[flechaconcepto] (ini) -- (mid);
+  \draw[flechaconcepto] (mid) -- (fin);
+  \draw[flechaconcepto] (fin) -- (out);
+\end{tikzpicture}%
+}
+\caption{Pipeline completo de cifrado AES: el descifrado recorre el esquema en sentido inverso (comenzando por la inversa de la ronda final y acabando en la ronda inicial) aplicando las transformaciones inversas.}
+\label{fig:t03-aes-pipeline}
+\end{figure}
+
+\subsection{Las cuatro transformaciones de ronda y la expansión de clave}
+
+\begin{enumerate}
+  \item \textbf{\texttt{Add\_Round\_Key} (Ronda inicial y cierre de cada ronda):} Combina mediante $\XOR$ bit a bit cada byte $s_{r,c}$ de la matriz de estado con el byte homólogo $k_{r,c}$ de la subclave de ronda $K_i$. Es la única operación que introduce la clave secreta y resulta autoinversa ($A \XOR K \XOR K = A$).
+
+  \item \textbf{\texttt{Byte\_Sub} (\emph{SubBytes} -- introduce \emph{confusión}):} Sustituye cada byte del estado de forma no lineal e independiente mediante una tabla fija de $16\times 16$ posiciones denominada \textbf{S-Box} (\emph{Substitution Box}), construida matemáticamente como el inverso multiplicativo en $\GF{2^8}$ seguido de una transformación afín. El cuarteto superior del byte en hexadecimal selecciona la fila y el inferior la columna (por ejemplo, \hex{58} $\to$ \hex{6A}; \hex{5A} $\to$ \hex{BE}).
+
+  \item \textbf{\texttt{Shift\_Row} (\emph{ShiftRows} -- introduce \emph{difusión}):} Desplaza cíclicamente hacia la izquierda cada fila $r \in \{0,1,2,3\}$ del estado exactamente $r$ bytes:
+  \begin{itemize}
+    \item Fila 0: $0$ bytes (no cambia); Fila 1: $1$ byte a la izquierda; Fila 2: $2$ bytes; Fila 3: $3$ bytes.
+  \end{itemize}
+  De este modo, los bytes que pertenecían a una misma columna se reparten entre las cuatro columnas distintas.
+
+  \item \textbf{\texttt{Mix\_Columns} (\emph{MixColumns} -- introduce \emph{más difusión}):} Opera de manera independiente sobre cada columna de 4 bytes $(a_0, a_1, a_2, a_3)^T$ sin interacción entre columnas distintas, pero haciendo que \textbf{cada byte de entrada influya sobre los cuatro bytes de salida de su columna} mediante multiplicación matricial en el cuerpo finito $\GF{2^8}$ con polinomio irreducible $m(x) = x^8 + x^4 + x^3 + x + 1$ (constante de reducción \hex{1B}):
+  \[
+    \destacar{
+    \begin{pmatrix} b_0 \\ b_1 \\ b_2 \\ b_3 \end{pmatrix}
+    =
+    \begin{pmatrix}
+      \hex{02} & \hex{03} & \hex{01} & \hex{01} \\
+      \hex{01} & \hex{02} & \hex{03} & \hex{01} \\
+      \hex{01} & \hex{01} & \hex{02} & \hex{03} \\
+      \hex{03} & \hex{01} & \hex{01} & \hex{02}
+    \end{pmatrix}
+    \begin{pmatrix} a_0 \\ a_1 \\ a_2 \\ a_3 \end{pmatrix}
+    \quad \text{en } \GF{2^8}.
+    }
+  \]
+  \textbf{Regla práctica exacta en $\GF{2^8}$:} La suma es $\XOR$ bit a bit; multiplicar por \hex{01} deja el byte igual; multiplicar por \hex{02} equivale a desplazar el byte $1$ bit a la izquierda (\texttt{a << 1}) descartando el noveno bit y, \emph{solo si el bit más significativo original (bit 7) era $1$}, aplicar $\XOR$ con \hex{1B}; multiplicar por \hex{03} equivale a $(\hex{02} \cdot a) \XOR a$.
+
+  \item \textbf{Expansión de clave (\emph{Key Expansion} en AES-128):} A partir de la clave inicial $K_0 = [w_0, w_1, w_2, w_3]$ (cuatro columnas de 4 bytes), cada nueva subclave $K_i$ se genera en dos pasos:
+  \begin{itemize}
+    \item \emph{Primera columna de $K_i$:} Se toma la última columna de $K_{i-1}$, se rota cíclicamente 1 byte hacia arriba (\texttt{RotWord}), se sustituye cada byte con la S-Box (\texttt{SubWord}), se hace $\XOR$ con la constante de ronda $\mathrm{Rcon}_i = (\mathrm{rc}_i, \hex{00}, \hex{00}, \hex{00})^T$ (con $\mathrm{rc}_1 = \hex{01}, \mathrm{rc}_2 = \hex{02}, \mathrm{rc}_3 = \hex{04}, \dots$) y finalmente se hace $\XOR$ con la primera columna de $K_{i-1}$.
+    \item \emph{Columnas 2, 3 y 4 de $K_i$:} Cada columna $c \in \{1,2,3\}$ es simplemente el $\XOR$ de la columna recién calculada $c-1$ de $K_i$ con la columna homóloga $c$ de $K_{i-1}$.
+  \end{itemize}
+\end{enumerate}
+
+\begin{herramienta}{Protocolo de Traza Manual de una Ronda de AES-128}{traza-aes}
+  \textbf{Cuándo aplicarla:} En ejercicios o exámenes donde se pide calcular a mano el resultado hexadecimal de \texttt{Add\_Round\_Key}, \texttt{Byte\_Sub}, \texttt{Shift\_Row}, \texttt{Mix\_Columns} o expansión de clave.\\
+  \textbf{Procedimiento paso a paso:}
+  \begin{enumerate}
+    \item Escribir los 16 bytes de entrada y de clave en matrices $4\times 4$ \textbf{rellenando por columnas}.
+    \item \texttt{Add\_Round\_Key}: $\XOR$ byte a byte en binario/hexadecimal.
+    \item \texttt{Byte\_Sub}: consultar fila (nibble alto) y columna (nibble bajo) en la S-Box.
+    \item \texttt{Shift\_Row}: rotar a la izquierda $0, 1, 2, 3$ posiciones las filas $0, 1, 2, 3$.
+    \item \texttt{Mix\_Columns}: calcular cada fila de salida con la regla $\hex{02}\cdot a = (a\ll 1)\XOR [\text{si MSB}=1\to \hex{1B}]$ y $\hex{03}\cdot a = (\hex{02}\cdot a)\XOR a$, combinando los 4 términos con $\XOR$.
+  \end{enumerate}
+\end{herramienta}
+
+\begin{ejemplo}{Verificación de la Ronda 1 del bloque oficial de las diapositivas}{aes-diapos}
+  Para el bloque ASCII \texttt{"ATTACK AT DAWN!\textbackslash x01"} y la clave \texttt{"SOME 128 BIT KEY"}:
+  \begin{itemize}
+    \item \emph{Ronda inicial (\texttt{Add\_Round\_Key}):} El primer byte es \texttt{'A'} (\hex{41} = \texttt{0100\,0001}) $\XOR$ \texttt{'S'} (\hex{53} = \texttt{0101\,0011}) = \texttt{0001\,0010} = \hex{12}.
+    \item \emph{Tras \texttt{Byte\_Sub} y \texttt{Shift\_Row}:} La primera columna resultante es $(\hex{C9}, \hex{DA}, \hex{D7}, \hex{6A})^T$.
+    \item \emph{Primer byte de \texttt{Mix\_Columns} ($b_{0,0}$):}
+      \begin{align*}
+        \hex{02}\cdot \hex{C9} &= (\texttt{1100\,1001} \ll 1) \XOR \hex{1B} = \texttt{1001\,0010} \XOR \texttt{0001\,1011} = \texttt{1000\,1001}\;(\hex{89}), \\
+        \hex{03}\cdot \hex{DA} &= \bigl((\texttt{1101\,1010} \ll 1) \XOR \hex{1B}\bigr) \XOR \hex{DA} = \hex{AF} \XOR \hex{DA} = \texttt{0111\,0101}\;(\hex{75}), \\
+        b_{0,0} &= \hex{89} \XOR \hex{75} \XOR \hex{D7} \XOR \hex{6A} = \texttt{0100\,0001} = \hex{41}.
+      \end{align*}
+    \item \emph{Cierre de Ronda 1 (\texttt{Add\_Round\_Key} con $K_1$):} La primera columna de $K_1$ expandida es $(\hex{E1}, \hex{21}, \hex{86}, \hex{F2})^T$, luego $\hex{41} \XOR \hex{E1} = \hex{A0}$, y la columna completa al término de la Ronda~1 es $(\hex{A0}, \hex{4F}, \hex{9E}, \hex{6B})^T$.
+  \end{itemize}
+\end{ejemplo}
+
+\subsection{Descifrado en AES}
+
+Para descifrar en AES el orden macroscópico se invierte por completo: \textbf{se comienza deshaciendo la ronda final} (usando $K_r$), se ejecutan a continuación las $9, 11$ o $13$ rondas intermedias inversas con las subclaves en orden decreciente ($K_{r-1}, \dots, K_1$) y \textbf{se termina aplicando la ronda inicial} ($K_0$). Dentro de cada ronda, las operaciones se invierten tanto en orden como matemáticamente: \texttt{Add\_Round\_Key} (autoinversa), \texttt{Inv\_Mix\_Columns} (ausente en la ronda final inversa), \texttt{Inv\_Shift\_Row} (desplazamiento cíclico a la \emph{derecha}) e \texttt{Inv\_Byte\_Sub} (S-Box inversa).
+
+% =====================================================================
+\section{Síntesis y Errores Frecuentes}
+\label{sec:t03-sintesis}
+
+\begin{sintesis}[Puntos clave del Capítulo 3]
+  \begin{itemize}
+    \item \textbf{Simétrica ($K_1 = K_2$):} Alta velocidad; gestión cuadrática $n(n-1)/2$ claves y distribución segura previa.
+    \item \textbf{Flujo vs.\ Bloque:} Síncrono (1 bit dañado $\to$ 1 bit, pierde sincronía si falta 1 bit) vs.\ auto-sincronizable (se resincroniza tras $N$ dígitos). Modos de bloque: \textbf{ECB} filtra patrones; \textbf{CBC} encadena y solo paraleliza descifrado; \textbf{CFB} = flujo auto-sincronizable (solo $E_K$, descifrado paralelo); \textbf{OFB} = flujo síncrono (solo $E_K$, keystream precalculable y XOR paralelo).
+    \item \textbf{AES (FIPS-197):} Bloque fijo 128 bits ($4\times 4$ bytes \textbf{por columnas}); claves 128/192/256 bits $\implies$ 9/11/13 rondas intermedias + 1 inicial + 1 final (sin \texttt{Mix\_Columns}). \texttt{Byte\_Sub} = confusión; \texttt{Shift\_Row} y \texttt{Mix\_Columns} = difusión.
+  \end{itemize}
+\end{sintesis}
+
+\subsection*{Errores frecuentes que debes evitar}
+\begin{itemize}
+  \item \textbf{Rellenar la matriz de estado AES por filas:} En FIPS-197 y en las diapositivas del curso, tanto el texto plano como la clave se cargan \textbf{por columnas sucesivas}.
+  \item \textbf{Olvidar el XOR con \hex{1B} (o aplicarlo siempre) en $\GF{2^8}$:} Al multiplicar un byte $a$ por \hex{02}, el XOR con \hex{1B} se aplica \emph{únicamente} cuando el bit más significativo (bit 7) de $a$ vale $1$ (es decir, si $a \ge \hex{80}$).
+  \item \textbf{Incluir \texttt{Mix\_Columns} en la ronda final de AES:} La ronda final ejecuta solo tres pasos (\texttt{Byte\_Sub}, \texttt{Shift\_Row} y \texttt{Add\_Round\_Key}); omitir \texttt{Mix\_Columns} hace simétrica la estructura entre cifrado y descifrado.
+\end{itemize}
+
+% =====================================================================
+\section{Problemas Técnicos Resueltos (Verificados en Python)}
+\label{sec:t03-ejercicios}
+
+\begin{ejercicio}[Básico]{Escalabilidad de claves simétricas en una organización}
+  Una plataforma corporativa emplea exclusivamente criptografía simétrica con una clave distinta por cada pareja de usuarios que necesiten intercambiar mensajes confidenciales.
+  \begin{enumerate}
+    \item Calcule cuántas claves distintas deben generarse y distribuirse cuando la organización tiene $n = 10$, $n = 100$ y $n = 500$ usuarios.
+    \item ¿Cuántas claves nuevas hay que crear y repartir al incorporar un único empleado adicional a una plantilla existente de $100$ personas?
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} Aplicando $N_{\text{claves}}(n) = \frac{n(n-1)}{2}$:
+  \begin{align*}
+    N_{\text{claves}}(10)  &= \frac{10 \cdot 9}{2} = \boxed{45\text{ claves}}, \\
+    N_{\text{claves}}(100) &= \frac{100 \cdot 99}{2} = \boxed{4\,950\text{ claves}}, \\
+    N_{\text{claves}}(500) &= \frac{500 \cdot 499}{2} = \boxed{124\,750\text{ claves}}.
+  \end{align*}
+  \textbf{2.} Al incorporar el usuario $101$, necesita compartir una clave independiente con cada uno de los $100$ usuarios ya existentes:
+  \[
+    N_{\text{claves}}(101) - N_{\text{claves}}(100) = \frac{101 \cdot 100}{2} - 4\,950 = 5\,050 - 4\,950 = \boxed{100\text{ claves nuevas}}.
+  \]
+  Esto evidencia por qué la criptografía simétrica pura no escala sin un centro de distribución (como Kerberos, Cap.~8) o un intercambio asimétrico (Cap.~4).
+\end{solucion}
+
+\begin{ejercicio}[Básico]{Sustitución, transposición y propagación de error en cifrador de flujo síncrono}
+  \begin{enumerate}
+    \item Aplique sobre la palabra \texttt{seguridad} (alfabeto inglés de 26 letras \texttt{a..z}) una \emph{sustitución} desplazando cada letra 2 posiciones hacia delante y, sobre el resultado, una \emph{transposición} por bloques de 3 caracteres que lleva la 3.\textsuperscript{a} posición a la 1.\textsuperscript{a}, la 1.\textsuperscript{a} a la 2.\textsuperscript{a} y la 2.\textsuperscript{a} a la 3.\textsuperscript{a}.
+    \item Un cifrador de flujo síncrono cifra el octeto plano $P = \texttt{10110110}_2$ usando el \emph{keystream} $KS = \texttt{01101011}_2$. Obtenga el octeto cifrado $C$ y compruebe cuántos bits del texto descifrado se ven afectados si el ruido del canal invierte el bit de peso $2^3$ (máscara \texttt{00001000}) durante la transmisión.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} Sustitución ($+2$ en \texttt{a..z}):
+  \texttt{s}$\to$\texttt{u}, \texttt{e}$\to$\texttt{g}, \texttt{g}$\to$\texttt{i}, \texttt{u}$\to$\texttt{w}, \texttt{r}$\to$\texttt{t}, \texttt{i}$\to$\texttt{k}, \texttt{d}$\to$\texttt{f}, \texttt{a}$\to$\texttt{c}, \texttt{d}$\to$\texttt{f} $\implies$ \boxed{\texttt{ugiwtkfcf}}.\\
+  Dividiendo en bloques de 3 (\texttt{ugi} | \texttt{wtk} | \texttt{fcf}) y permutando $(1,2,3) \mapsto (3,1,2)$:
+  \texttt{ugi}$\to$\texttt{iug}, \texttt{wtk}$\to$\texttt{kwt}, \texttt{fcf}$\to$\texttt{ffc} $\implies$ \boxed{\texttt{iugkwtffc}}.
+
+  \textbf{2.} Cifrado de flujo mediante $\XOR$:
+  \[
+    C = P \XOR KS = \texttt{10110110}_2 \XOR \texttt{01101011}_2 = \boxed{\texttt{11011101}_2}.
+  \]
+  Si el ruido invierte el bit de peso $2^3$, el receptor recibe $C' = C \XOR \texttt{00001000}_2 = \texttt{11010101}_2$. Al descifrar con el mismo \emph{keystream} sincronizado:
+  \[
+    P' = C' \XOR KS = \texttt{11010101}_2 \XOR \texttt{01101011}_2 = \texttt{10111110}_2.
+  \]
+  Comparando $P = \texttt{10110110}_2$ con $P' = \texttt{10111110}_2$, únicamente difiere \boxed{1\text{ bit}} (el mismo bit corrupto en tránsito), confirmando la ausencia de propagación de errores en flujo síncrono.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Aritmética en $\GF{2^8}$ y cálculo completo de una columna en \texttt{Mix\_Columns}}
+  Considere el vector de prueba oficial de FIPS-197 para una columna de estado antes de \texttt{Mix\_Columns}: $a = (\hex{D4},\; \hex{BF},\; \hex{5D},\; \hex{30})^T$.
+  \begin{enumerate}
+    \item Calcule paso a paso en binario $\hex{02} \cdot \hex{D4}$ y $\hex{03} \cdot \hex{BF}$ en $\GF{2^8}$ (polinomio irreducible \hex{1B}).
+    \item Obtenga el vector completo de salida $b = (b_0, b_1, b_2, b_3)^T$ tras aplicar \texttt{Mix\_Columns} a la columna $a$.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1. Productos elementales en $\GF{2^8}$:}
+  \begin{itemize}
+    \item $\hex{D4} = \texttt{1101\,0100}_2$ tiene bit más significativo igual a $1$. Desplazando 1 bit a la izquierda queda $\texttt{1010\,1000}_2$ (\hex{A8}) y aplicamos $\XOR$ con $\hex{1B} = \texttt{0001\,1011}_2$:
+    \[
+      \hex{02} \cdot \hex{D4} = \texttt{1010\,1000}_2 \XOR \texttt{0001\,1011}_2 = \texttt{1011\,0011}_2 = \boxed{\hex{B3}}.
+    \]
+    \item $\hex{BF} = \texttt{1011\,1111}_2$ (MSB $= 1$): $\hex{02}\cdot \hex{BF} = \texttt{0111\,1110}_2 \XOR \texttt{0001\,1011}_2 = \texttt{0110\,0101}_2 = \hex{65}$. Luego:
+    \[
+      \hex{03} \cdot \hex{BF} = (\hex{02}\cdot \hex{BF}) \XOR \hex{BF} = \hex{65} \XOR \hex{BF} = \texttt{0110\,0101}_2 \XOR \texttt{1011\,1111}_2 = \texttt{1101\,1010}_2 = \boxed{\hex{DA}}.
+    \]
+  \end{itemize}
+  \textbf{2. Los cuatro bytes de salida de \texttt{Mix\_Columns}:}
+  Análogamente, como $\hex{5D} = \texttt{0101\,1101}_2$ y $\hex{30} = \texttt{0011\,0000}_2$ tienen MSB $= 0$, no requieren reducción con \hex{1B}: $\hex{02}\cdot\hex{5D} = \hex{BA}$, $\hex{03}\cdot\hex{5D} = \hex{BA}\XOR\hex{5D} = \hex{E7}$, $\hex{02}\cdot\hex{30} = \hex{60}$, $\hex{03}\cdot\hex{30} = \hex{50}$, y $\hex{03}\cdot\hex{D4} = \hex{B3}\XOR\hex{D4} = \hex{67}$. Sustituyendo en la matriz:
+  \begin{align*}
+    b_0 &= (\hex{02}\cdot\hex{D4}) \XOR (\hex{03}\cdot\hex{BF}) \XOR \hex{5D} \XOR \hex{30} = \hex{B3} \XOR \hex{DA} \XOR \hex{5D} \XOR \hex{30} = \boxed{\hex{04}}, \\
+    b_1 &= \hex{D4} \XOR (\hex{02}\cdot\hex{BF}) \XOR (\hex{03}\cdot\hex{5D}) \XOR \hex{30} = \hex{D4} \XOR \hex{65} \XOR \hex{E7} \XOR \hex{30} = \boxed{\hex{66}}, \\
+    b_2 &= \hex{D4} \XOR \hex{BF} \XOR (\hex{02}\cdot\hex{5D}) \XOR (\hex{03}\cdot\hex{30}) = \hex{D4} \XOR \hex{BF} \XOR \hex{BA} \XOR \hex{50} = \boxed{\hex{81}}, \\
+    b_3 &= (\hex{03}\cdot\hex{D4}) \XOR \hex{BF} \XOR \hex{5D} \XOR (\hex{02}\cdot\hex{30}) = \hex{67} \XOR \hex{BF} \XOR \hex{5D} \XOR \hex{60} = \boxed{\hex{E5}}.
+  \end{align*}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Traza de \texttt{Add\_Round\_Key}, \texttt{Byte\_Sub} y \texttt{Shift\_Row} en AES}
+  Un bloque plano de 16 bytes cuyas dos primeras filas (ya cargado por columnas) son $P_{\text{fila }0} = [\hex{00}, \hex{01}, \hex{02}, \hex{03}]$ y $P_{\text{fila }1} = [\hex{10}, \hex{11}, \hex{12}, \hex{13}]$ se combina con una subclave $K_0$ cuyas dos primeras filas son $[\hex{10}, \hex{20}, \hex{30}, \hex{40}]$ y $[\hex{10}, \hex{20}, \hex{30}, \hex{40}]$. Empleando los valores de la S-Box oficial ($\mathrm{S}(\hex{10})=\hex{CA}$, $\mathrm{S}(\hex{21})=\hex{FD}$, $\mathrm{S}(\hex{32})=\hex{23}$, $\mathrm{S}(\hex{43})=\hex{1A}$, $\mathrm{S}(\hex{00})=\hex{63}$, $\mathrm{S}(\hex{31})=\hex{C7}$, $\mathrm{S}(\hex{22})=\hex{93}$, $\mathrm{S}(\hex{53})=\hex{ED}$), determine el contenido exacto de las filas 0 y 1 tras ejecutar sucesivamente \texttt{Add\_Round\_Key}, \texttt{Byte\_Sub} y \texttt{Shift\_Row}.
+\end{ejercicio}
+\begin{solucion}
+  \begin{enumerate}
+    \item \textbf{\texttt{Add\_Round\_Key} ($\XOR$ elemento a elemento):}
+    \begin{align*}
+      \text{Fila 0:}\quad & [\hex{00}\XOR\hex{10},\;\; \hex{01}\XOR\hex{20},\;\; \hex{02}\XOR\hex{30},\;\; \hex{03}\XOR\hex{40}] = [\hex{10},\; \hex{21},\; \hex{32},\; \hex{43}], \\
+      \text{Fila 1:}\quad & [\hex{10}\XOR\hex{10},\;\; \hex{11}\XOR\hex{20},\;\; \hex{12}\XOR\hex{30},\;\; \hex{13}\XOR\hex{40}] = [\hex{00},\; \hex{31},\; \hex{22},\; \hex{53}].
+    \end{align*}
+    \item \textbf{\texttt{Byte\_Sub} (sustitución en S-Box):}
+    \[
+      \text{Fila 0: } [\hex{CA},\; \hex{FD},\; \hex{23},\; \hex{1A}], \qquad
+      \text{Fila 1: } [\hex{63},\; \hex{C7},\; \hex{93},\; \hex{ED}].
+    \]
+    \item \textbf{\texttt{Shift\_Row} (fila 0 rota 0 bytes; fila 1 rota 1 byte a la izquierda):}
+    \[
+      \text{Fila 0: } \boxed{[\hex{CA},\; \hex{FD},\; \hex{23},\; \hex{1A}]}, \qquad
+      \text{Fila 1: } \boxed{[\hex{C7},\; \hex{93},\; \hex{ED},\; \hex{63}]}.
+    \]
+  \end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Expansión completa de la primera subclave $K_1$ de AES-128}
+  Dada la clave inicial de 128 bits del vector estándar FIPS-197 (cargada por columnas):
+  \[
+    K_0 = \bigl[\, w_0 = (\hex{2B},\hex{7E},\hex{15},\hex{16})^T,\;\; w_1 = (\hex{28},\hex{AE},\hex{D2},\hex{A6})^T,\;\; w_2 = (\hex{AB},\hex{F7},\hex{15},\hex{88})^T,\;\; w_3 = (\hex{09},\hex{CF},\hex{4F},\hex{3C})^T \,\bigr],
+  \]
+  y sabiendo que $\mathrm{S}(\hex{CF})=\hex{8A}$, $\mathrm{S}(\hex{4F})=\hex{84}$, $\mathrm{S}(\hex{3C})=\hex{EB}$, $\mathrm{S}(\hex{09})=\hex{01}$ y $\mathrm{Rcon}_1 = (\hex{01},\hex{00},\hex{00},\hex{00})^T$, calcule las cuatro columnas de la primera subclave expandida $K_1 = [w_4, w_5, w_6, w_7]$.
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1. Obtención de la 1.\textsuperscript{a} columna $w_4$:}
+  \begin{itemize}
+    \item \texttt{RotWord}($w_3$): rotamos $(\hex{09},\hex{CF},\hex{4F},\hex{3C})^T$ un byte hacia arriba $\to (\hex{CF},\hex{4F},\hex{3C},\hex{09})^T$.
+    \item \texttt{SubWord}: aplicamos la S-Box a cada byte $\to (\hex{8A},\hex{84},\hex{EB},\hex{01})^T$.
+    \item $\XOR$ con $\mathrm{Rcon}_1 = (\hex{01},\hex{00},\hex{00},\hex{00})^T \to (\hex{8B},\hex{84},\hex{EB},\hex{01})^T$.
+    \item $\XOR$ con la primera columna previa $w_0 = (\hex{2B},\hex{7E},\hex{15},\hex{16})^T$:
+    \[
+      w_4 = (\hex{8B}\XOR\hex{2B},\;\; \hex{84}\XOR\hex{7E},\;\; \hex{EB}\XOR\hex{15},\;\; \hex{01}\XOR\hex{16})^T = \boxed{(\hex{A0},\; \hex{FA},\; \hex{FE},\; \hex{17})^T}.
+    \]
+  \end{itemize}
+  \textbf{2. Obtención encadenada de las columnas restantes ($w_c = w_{c-1} \XOR w_{c-4}$):}
+  \begin{align*}
+    w_5 &= w_4 \XOR w_1 = (\hex{A0},\hex{FA},\hex{FE},\hex{17})^T \XOR (\hex{28},\hex{AE},\hex{D2},\hex{A6})^T = \boxed{(\hex{88},\; \hex{54},\; \hex{2C},\; \hex{B1})^T}, \\
+    w_6 &= w_5 \XOR w_2 = (\hex{88},\hex{54},\hex{2C},\hex{B1})^T \XOR (\hex{AB},\hex{F7},\hex{15},\hex{88})^T = \boxed{(\hex{23},\; \hex{A3},\; \hex{39},\; \hex{39})^T}, \\
+    w_7 &= w_6 \XOR w_3 = (\hex{23},\hex{A3},\hex{39},\hex{39})^T \XOR (\hex{09},\hex{CF},\hex{4F},\hex{3C})^T = \boxed{(\hex{2A},\; \hex{6C},\; \hex{76},\; \hex{05})^T}.
+  \end{align*}
+\end{solucion}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t03-tests}
+
+% --- Bloque 1: Fundamentos y Flujo (Tests 1 a 7) ---------------------
+\begin{preguntatest}[Básico]{Cap.~3 · Criptología y Algoritmo Público (\S3.1)}
+  ¿Por qué la recomendación actual en criptografía exige que el algoritmo de cifrado sea público y esté bien documentado?
+  \begin{opciones}
+    \item Porque así cualquier usuario puede descifrar los mensajes sin necesitar ninguna clave.
+    \item Porque permite que expertos independientes en criptoanálisis auditen su robustez y detecten debilidades; si el algoritmo es sólido, sin la clave secreta sigue siendo imposible descifrar la información.
+    \item Porque las leyes prohíben utilizar claves secretas en algoritmos simétricos.
+    \item Porque solo los algoritmos secretos son compatibles con el modo ECB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Corresponde al principio moderno de diseño criptográfico (\cref{conc:kerckhoffs-claves}): la seguridad debe descansar exclusivamente en mantener secreta la clave, mientras que la exposición pública del algoritmo garantiza el escrutinio riguroso de la comunidad científica.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde conocer el algoritmo con poseer la clave secreta.
+  \textbf{C) y D)} Afirmaciones falsas y ajenas al diseño criptográfico.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Criptología, Criptografía y Criptoanálisis (\S3.1)}
+  ¿Cuál es la relación correcta entre los términos \emph{criptología}, \emph{criptografía} y \emph{criptoanálisis}?
+  \begin{opciones}
+    \item La criptología engloba tanto la criptografía (diseño de sistemas para cifrar información) como el criptoanálisis (estudio de técnicas para romper esos sistemas).
+    \item La criptografía se encarga de romper cifrados y el criptoanálisis de diseñar algoritmos simétricos.
+    \item Criptología designa únicamente algoritmos asimétricos y criptografía únicamente algoritmos simétricos.
+    \item Son tres sinónimos exactos de la operación XOR.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de partida: \emph{Criptología} = \emph{Criptografía} (ocultar) + \emph{Criptoanálisis} (desbaratar cifrados).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte criptografía y criptoanálisis.
+  \textbf{C) y D)} Restringidos y erróneos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Problema de Gestión de Claves Simétricas (\S3.1)}
+  En una red corporativa de $n = 20$ empleados que se comunican en parejas confidenciales empleando únicamente criptografía simétrica con claves independientes por par, ¿cuántas claves distintas deben gestionarse en total?
+  \begin{opciones}
+    \item $20$ claves.
+    \item $40$ claves.
+    \item $190$ claves.
+    \item $380$ claves.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Aplicando $N_{\text{claves}}(n) = \frac{n(n-1)}{2} = \frac{20 \cdot 19}{2} = 190$ claves.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde claves por pareja con número de usuarios ($n$).
+  \textbf{B)} Corresponde al número de claves ($2n$, pública y privada por usuario) de un sistema \emph{asimétrico}, no simétrico.
+  \textbf{D)} Olvida dividir entre $2$, contando cada pareja $(A,B)$ y $(B,A)$ por duplicado.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Sustitución vs. Transposición (\S3.1)}
+  ¿Qué diferencia a una operación de \emph{sustitución} frente a una de \emph{transposición} en un algoritmo criptográfico?
+  \begin{opciones}
+    \item La sustitución cambia el orden posicional de los símbolos originales sin alterarlos, mientras que la transposición reemplaza cada símbolo por otro.
+    \item La sustitución reemplaza unos símbolos por otros (introduciendo confusión), mientras que la transposición cambia el orden de los símbolos dentro del bloque o mensaje (introduciendo difusión).
+    \item AES utiliza únicamente transposiciones y jamás emplea tablas de sustitución.
+    \item La transposición solo existe en cifradores de flujo síncronos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Sustituir = cambiar el símbolo por otro (p.~ej., desplazamiento alfabético o S-Box en AES); transponer = reordenar las posiciones de los símbolos (p.~ej., transposición por bloques o \texttt{Shift\_Row}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte ambas definiciones.
+  \textbf{C)} AES es precisamente una red de \emph{sustitución-permutación} (\texttt{Byte\_Sub} + \texttt{Shift\_Row}/\texttt{Mix\_Columns}).
+  \textbf{D)} Falso: la transposición es una primitiva clásica y central en cifradores de bloque.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Cifradores de Flujo Síncronos (\S3.2)}
+  En un \textbf{cifrador de flujo síncrono}, ¿qué ocurre respectivamente si durante la transmisión por red (I) se invierte (corrompe) un único bit del texto cifrado, frente a (II) se pierde o elimina un bit del flujo transmitido?
+  \begin{opciones}
+    \item En (I) el error se propaga a todo el resto del mensaje; en (II) solo falla 1 bit.
+    \item En (I) solo se corrompe ese único bit en el texto descifrado sin propagación a otros dígitos; en (II) se pierde la sincronización entre emisor y receptor arruinando todo el descifrado posterior.
+    \item En ambos casos el receptor se resincroniza automáticamente tras recibir $N$ dígitos de texto cifrado.
+    \item Ninguno de los dos eventos afecta al descifrado porque el XOR corrige errores automáticamente.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Tal como recoge la \cref{tab:t03-flujo}, en un cifrador síncrono el \emph{keystream} no depende del texto cifrado: alterar un bit solo afecta a ese bit, pero perder o insertar un bit desplaza toda la alineación temporal entre $C_t$ y $KS_t$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte exactamente ambos efectos.
+  \textbf{C)} La recuperación automática tras $N$ dígitos es propiedad de los cifradores de flujo \emph{auto-sincronizables}, no de los síncronos.
+  \textbf{D)} El XOR no es un código corrector de errores.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Cifradores de Flujo Auto-sincronizables (\S3.2)}
+  ¿Cómo logra un \textbf{cifrador de flujo auto-sincronizable} recuperar por sí mismo la sincronización tras sufrir la pérdida de un dígito en el canal?
+  \begin{opciones}
+    \item Generando el \emph{keystream} con total independencia de los textos plano y cifrado.
+    \item Utilizando los $N$ dígitos previos del \emph{texto cifrado} para generar el siguiente dígito de \emph{keystream}, de modo que tras recibir $N$ dígitos íntegros vuelve a quedar sincronizado con el transmisor.
+    \item Reenviando la clave secreta $K$ en claro cada 16 bytes.
+    \item Convirtiendo automáticamente el algoritmo en modo ECB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Al alimentarse de una ventana de $N$ dígitos previos de texto cifrado, cualquier desfase desaparece en cuanto esa ventana vuelve a llenarse con $N$ dígitos intactos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Describe el cifrador \emph{síncrono}, no el auto-sincronizable.
+  \textbf{C) y D)} Prácticas inseguras e inexistentes en la definición.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Panorama de Algoritmos Simétricos (\S3.2)}
+  ¿Cuál de los siguientes algoritmos simétricos históricos citados en la asignatura es un \textbf{cifrador de flujo} (\emph{stream cipher}) en lugar de un cifrador de bloque?
+  \begin{opciones}
+    \item AES (Rijndael).
+    \item RC4 (\emph{Rivest Cipher 4}).
+    \item Triple DES (TDEA / 3DES).
+    \item IDEA (\emph{International Data Encryption Algorithm}).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Dentro del catálogo histórico del curso, \textbf{RC4} (1987) es el cifrador de flujo por excelencia, mientras que DES, 3DES, IDEA, Blowfish, RC2, RC5, RC6, CAST, Twofish y AES son cifradores de bloque.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Son todos cifradores de bloque.
+\end{soluciontest}
+
+% --- Bloque 2: Modos de Operación ECB, CBC, CFB, OFB (Tests 8 a 14) --
+\begin{preguntatest}[Básico]{Cap.~3 · Debilidad del Modo ECB (\S3.2)}
+  ¿Por qué resulta criptográficamente inseguro cifrar una imagen bitmap o una tabla repetitiva con AES en modo \textbf{ECB} (\emph{Electronic CodeBook})?
+  \begin{opciones}
+    \item Porque ECB reduce la clave de AES de 128 bits a 56 bits.
+    \item Porque cada bloque se cifra de forma independiente con la misma clave, de manera que bloques de texto plano iguales producen siempre exactamente el mismo bloque cifrado, preservando patrones visibles.
+    \item Porque ECB requiere un vector de inicialización (IV) distinto para cada bloque y eso corrompe la imagen.
+    \item Porque ECB no puede paralelizarse en procesadores multinúcleo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} ECB actúa como un diccionario determinista de bloques: dos bloques planos idénticos originan criptogramas idénticos, dejando al descubierto siluetas y frecuencias de datos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} El modo de operación no acorta la longitud de clave de AES.
+  \textbf{C)} ECB precisamente \emph{no usa} IV.
+  \textbf{D)} Al contrario, ECB es totalmente paralelizable tanto en cifrado como en descifrado.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~3 · Propiedades del Modo CBC (\S3.2)}
+  Respecto al modo \textbf{CBC} (\emph{Cipher Block Chaining}), señale la proposición \textbf{correcta}:
+  \begin{opciones}
+    \item Tanto la encriptación como la desencriptación son totalmente paralelizables.
+    \item La encriptación \textbf{NO} es paralelizable, la desencriptación \textbf{SÍ} es paralelizable, y alterar un bit del texto plano $P_1$ afecta a todos los bloques cifrados siguientes.
+    \item CBC no necesita vector de inicialización (IV) porque cifra el primer bloque en modo ECB puro.
+    \item CBC no utiliza nunca el algoritmo descifrador $D_K$ al descifrar.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En CBC, $C_i = E_K(P_i \XOR C_{i-1})$ encadena el cifrado secuencialmente (no paralelizable; un bit en $P_1$ cambia $C_1, C_2, \dots$), mientras que al descifrar $P_i = D_K(C_i) \XOR C_{i-1}$ todos los bloques $C_i$ ya están disponibles en paralelo (\cref{herr:selector-modos}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Falla en el cifrado (secuencial).
+  \textbf{C)} El primer bloque $P_1$ se combina mediante $\XOR$ con un IV para aleatorizar la entrada.
+  \textbf{D)} CBC sí requiere $D_K$; los modos que prescinden de $D_K$ son CFB y OFB.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~3 · Modos CFB y OFB: Uso de $E_K$ y Analogía de Flujo (\S3.2)}
+  ¿Qué tienen en común los modos \textbf{CFB} y \textbf{OFB}, y en qué se diferencian fundamentalmente respecto a su analogía con los cifradores de flujo?
+  \begin{opciones}
+    \item Ambos utilizan únicamente la función de cifrado $E_K$ tanto para cifrar como para descifrar (intercambiando $P_i$ y $C_i$ en el XOR); \textbf{CFB} equivale a un cifrador de flujo \emph{auto-sincronizable} y \textbf{OFB} equivale a un cifrador de flujo \emph{síncrono}.
+    \item Ambos utilizan la función inversa $D_K$ para cifrar; CFB equivale a flujo síncrono y OFB a ECB.
+    \item En ambos modos la encriptación es totalmente paralelizable pero la desencriptación nunca puede precalcularse.
+    \item Ninguno de los dos emplea vector de inicialización (IV).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En CFB se realimenta $C_i$ (después del XOR $\implies$ auto-sincronizable); en OFB se realimenta $O_i = E_K(O_{i-1})$ (antes del XOR $\implies$ síncrono). En ambos casos, cifrar y descifrar solo requieren $E_K$ (\cref{fig:t03-modos}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte la analogía de flujo e inventa el uso de $D_K$.
+  \textbf{C)} En ninguno es paralelizable el cifrado en bloque; en OFB sí puede precalcularse toda la serie $O_i$ a priori.
+  \textbf{D)} Ambos arrancan cifrando el IV.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Precomputación y Paralelismo en OFB (\S3.2)}
+  En el modo \textbf{OFB} (\emph{Output FeedBack}), aunque la generación en cadena de los bloques $O_i = E_K(O_{i-1})$ no es paralelizable, ¿qué ventaja de rendimiento ofrece en tiempo real?
+  \begin{opciones}
+    \item Permite suprimir el paso de \texttt{Byte\_Sub} dentro de AES.
+    \item Permite precalcular a priori toda la serie de cifrado $O_1, O_2, \dots$ antes de que llegue el mensaje, de modo que el paso final de cifrado o descifrado ($\XOR$) sí puede ejecutarse en paralelo nada más disponer del texto.
+    \item Permite prescindir de clave secreta tras el primer bloque.
+    \item Permite recuperar bloques perdidos sin retransmitirlos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Puesto que $O_i$ solo depende de $K$ y del IV, el hardware puede pregenerar el \emph{keystream} en reposo y aplicar el $\XOR$ en paralelo sobre todo el mensaje en cuanto llega.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden optimización de \emph{keystream} con recortar rondas de AES o corregir paquetes perdidos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Paralelismo en Descifrado de CFB (\S3.2)}
+  Respecto al paralelismo en el modo \textbf{CFB} (\emph{Cipher FeedBack}):
+  \begin{opciones}
+    \item Ni la encriptación ni la desencriptación son paralelizables.
+    \item La encriptación \textbf{NO} es paralelizable, pero la desencriptación \textbf{SÍ} es paralelizable.
+    \item La encriptación \textbf{SÍ} es paralelizable, pero la desencriptación \textbf{NO}.
+    \item Tanto la encriptación como la desencriptación son paralelizables como en ECB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Al cifrar, $C_i = P_i \XOR E_K(C_{i-1})$ exige haber calculado antes $C_{i-1}$ (secuencial). Al descifrar, el receptor ya posee todos los $C_0, C_1, \dots, C_m$ y puede evaluar $P_i = C_i \XOR E_K(C_{i-1})$ para todos los índices $i$ en paralelo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Contradicen la dependencia de datos de $C_i$ en CFB.
+\end{soluciontest}
+
+% --- Bloque 3: Estándar AES paso a paso (Tests 13 a 25) --------------
+\begin{preguntatest}[Básico]{Cap.~3 · Origen y Finalistas de AES (\S3.3)}
+  El estándar \textbf{AES} (NIST FIPS-197) fue seleccionado a partir del algoritmo \textbf{Rijndael}. ¿Quiénes fueron sus diseñadores y entre cuántos finalistas resultó elegido en el concurso del NIST?
+  \begin{opciones}
+    \item Rivest, Shamir y Adleman, entre 3 finalistas.
+    \item Joan Daemen y Vincent Rijmen (Universidad de Lovaina, Bélgica), elegido entre 5 finalistas (MARS, RC6, Rijndael, Serpent y Twofish) de los 15 candidatos iniciales.
+    \item Whitfield Diffie y Martin Hellman, elegido entre 2 finalistas.
+    \item El comité ISO/IEC 27003, sin concurso público previo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Datos históricos exactos del concurso NIST (1997--2000, estándar en mayo de 2002): 15 candidatos $\to$ 5 finalistas (MARS, RC6, Rijndael, Serpent, Twofish) $\to$ Rijndael (Daemen y Rijmen).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} RSA es asimétrico (Cap.~4).
+  \textbf{C)} Diffie-Hellman es intercambio asimétrico de claves.
+  \textbf{D)} ISO 27003 trata de directrices para SGSI/políticas (Cap.~1).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Tamaño de Bloque y Rondas Intermedias en AES (\S3.3)}
+  ¿Qué tamaño de bloque fijo utiliza AES en todas sus variantes, y cuántas \textbf{rondas intermedias (estándar)} ejecuta respectivamente para claves de 128, 192 y 256 bits?
+  \begin{opciones}
+    \item Bloque de 64 bits; 8, 10 y 12 rondas intermedias.
+    \item Bloque fijo de \textbf{128 bits} ($4\times 4$ bytes); \textbf{9, 11 y 13 rondas intermedias} (más 1 ronda inicial y 1 ronda final).
+    \item Bloque variable igual al tamaño de clave (128, 192 o 256 bits); siempre 10 rondas intermedias.
+    \item Bloque fijo de 256 bits; 10, 12 y 14 rondas intermedias.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Según la \cref{tab:t03-aes-rondas}, en FIPS-197 el bloque es \emph{siempre} de 128 bits (16 bytes en matriz $4\times 4$), y las repeticiones de la ronda intermedia son \textbf{9} (AES-128), \textbf{11} (AES-192) y \textbf{13} (AES-256), completadas con la ronda inicial y la ronda final (total 10, 12 y 14 rondas).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} 64 bits era el bloque de DES/3DES.
+  \textbf{C)} Aunque Rijndael original admitía bloques mayores, el estándar AES fijó el bloque exclusivamente en 128 bits.
+  \textbf{D)} Confunde rondas totales (10/12/14) con rondas intermedias (9/11/13) y duplica el tamaño de bloque.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Organización de la Matriz de Estado AES (\S3.3)}
+  Al cargar un bloque de entrada de 16 bytes $b_0, b_1, b_2, b_3, b_4, \dots, b_{15}$ en la matriz de estado $4\times 4$ de AES, ¿cómo se disponen los cuatro primeros bytes $b_0, b_1, b_2, b_3$?
+  \begin{opciones}
+    \item Formando la primera fila de izquierda a derecha.
+    \item Formando la \textbf{primera columna} de arriba abajo (organización por columnas sucesivas).
+    \item A lo largo de la diagonal principal.
+    \item En orden inverso empezando por la esquina inferior derecha.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Tanto el texto de entrada como la clave se organizan en AES en matrices $4\times 4$ rellenadas \textbf{por columnas sucesivas} (columna 0 = $b_0..b_3$, columna 1 = $b_4..b_7$, etc.).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Cargar por filas alteraría por completo el resultado de \texttt{Shift\_Row} y \texttt{Mix\_Columns}.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Orden de Operaciones en una Ronda Intermedia de AES (\S3.3)}
+  ¿Cuál es la secuencia exacta de las cuatro transformaciones en una \textbf{ronda intermedia (estándar)} de cifrado AES?
+  \begin{opciones}
+    \item \texttt{Add\_Round\_Key} $\to$ \texttt{Mix\_Columns} $\to$ \texttt{Shift\_Row} $\to$ \texttt{Byte\_Sub}.
+    \item \texttt{Byte\_Sub} $\to$ \texttt{Shift\_Row} $\to$ \texttt{Mix\_Columns} $\to$ \texttt{Add\_Round\_Key}.
+    \item \texttt{Shift\_Row} $\to$ \texttt{Byte\_Sub} $\to$ \texttt{Add\_Round\_Key} $\to$ \texttt{Mix\_Columns}.
+    \item \texttt{Byte\_Sub} $\to$ \texttt{Add\_Round\_Key} $\to$ \texttt{Byte\_Sub} $\to$ \texttt{Shift\_Row}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cada ronda estándar ejecuta exactamente: (1) \texttt{Byte\_Sub}, (2) \texttt{Shift\_Row}, (3) \texttt{Mix\_Columns} y (4) \texttt{Add\_Round\_Key} (\cref{fig:t03-aes-pipeline}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Alteran la secuencia oficial o repiten transformaciones indebidamente.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Diferencia de la Ronda Final de AES (\S3.3)}
+  ¿Qué transformación de la ronda estándar \textbf{se omite} en la \textbf{ronda final} de cifrado AES?
+  \begin{opciones}
+    \item \texttt{Byte\_Sub}.
+    \item \texttt{Shift\_Row}.
+    \item \texttt{Mix\_Columns}.
+    \item \texttt{Add\_Round\_Key}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} La ronda final ejecuta únicamente \texttt{Byte\_Sub} $\to$ \texttt{Shift\_Row} $\to$ \texttt{Add\_Round\_Key}, prescindiendo de \texttt{Mix\_Columns}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), B) y D)} Las tres sí se ejecutan en la ronda final.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Confusión y Difusión en AES (\S3.3)}
+  Asocie correctamente cada transformación interna de AES con la propiedad criptográfica principal que persigue:
+  \begin{opciones}
+    \item \texttt{Byte\_Sub} (S-Box): \textbf{confusión}; \texttt{Shift\_Row} y \texttt{Mix\_Columns}: \textbf{difusión}.
+    \item \texttt{Byte\_Sub}: difusión entre columnas; \texttt{Shift\_Row}: confusión no lineal.
+    \item \texttt{Mix\_Columns}: confusión mediante la clave secreta $K_i$; \texttt{Add\_Round\_Key}: permutación de filas.
+    \item Ninguna de las tres introduce difusión; la difusión solo la aporta el modo ECB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} \texttt{Byte\_Sub} introduce \emph{confusión} ocultando la relación entre mensaje original y cifrado mediante la S-Box; \texttt{Shift\_Row} introduce \emph{difusión} dispersando bytes entre columnas y \texttt{Mix\_Columns} introduce \emph{más difusión} mezclando los 4 bytes de cada columna.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Intercambian los objetivos de cada transformación.
+  \textbf{D)} ECB no aporta difusión entre bloques.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Operación \texttt{Shift\_Row} (\S3.3)}
+  Si la fila 2 (tercera fila, numerando desde 0) del estado AES antes de \texttt{Shift\_Row} contiene los bytes $[\hex{D4},\; \hex{C9},\; \hex{D7},\; \hex{43}]$, ¿qué contenido tendrá tras aplicar \texttt{Shift\_Row}?
+  \begin{opciones}
+    \item $[\hex{D4},\; \hex{C9},\; \hex{D7},\; \hex{43}]$ (sin cambios).
+    \item $[\hex{C9},\; \hex{D7},\; \hex{43},\; \hex{D4}]$ (desplazada 1 byte).
+    \item $[\hex{D7},\; \hex{43},\; \hex{D4},\; \hex{C9}]$ (desplazada cíclicamente 2 bytes a la izquierda).
+    \item $[\hex{43},\; \hex{D4},\; \hex{C9},\; \hex{D7}]$ (desplazada 3 bytes a la izquierda).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} En \texttt{Shift\_Row}, la fila $F \in \{0,1,2,3\}$ se desplaza cíclicamente $F$ bytes a la izquierda. Para $F=2$, los dos primeros bytes (\hex{D4}, \hex{C9}) pasan al final $\implies [\hex{D7},\; \hex{43},\; \hex{D4},\; \hex{C9}]$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), B) y D)} Aplican desplazamientos de 0, 1 o 3 bytes (correspondientes a las filas 0, 1 y 3).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~3 · Propiedad de Independencia de Columnas en \texttt{Mix\_Columns} (\S3.3)}
+  Respecto a la transformación \texttt{Mix\_Columns} de AES, indique la afirmación \textbf{exacta}:
+  \begin{opciones}
+    \item Mezcla los 16 bytes del estado a la vez haciendo interactuar todas las columnas entre sí en un solo paso.
+    \item Opera sobre cada columna de 4 bytes de forma independiente (\textbf{sin interacción entre columnas}), pero dentro de cada columna cada byte de entrada afecta a los cuatro bytes de salida.
+    \item Sustituye cada byte consultando directamente la S-Box sin operaciones en $\GF{2^8}$.
+    \item Solo modifica la columna 0 y deja las columnas 1, 2 y 3 intactas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Durante \texttt{Mix\_Columns} no existe interacción entre columnas distintas (cada columna se multiplica por la matriz $4\times 4$ fija), pero los 4 bytes de cada columna se combinan entre sí de modo que cada byte de entrada afecta a los 4 bytes de salida de su columna.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} La interacción entre columnas distintas la produjo previamente \texttt{Shift\_Row}, no \texttt{Mix\_Columns}.
+  \textbf{C)} Confunde \texttt{Mix\_Columns} con \texttt{Byte\_Sub}.
+  \textbf{D)} Se aplica a las cuatro columnas del estado.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~3 · Cálculo Rápido en $\GF{2^8}$ (\S3.3)}
+  En la aritmética de \texttt{Mix\_Columns} en $\GF{2^8}$ (polinomio irreducible \hex{1B}), ¿cuál es el resultado exacto de multiplicar $\hex{02} \cdot \hex{81}$?
+  \begin{opciones}
+    \item $\hex{02}$ (solo desplazamiento sin XOR con \hex{1B}).
+    \item $\hex{19}$ (desplazamiento a la izquierda $\to \hex{02}$, y XOR con \hex{1B} porque el bit más significativo de \hex{81} es 1).
+    \item $\hex{83}$ (suma aritmética ordinaria).
+    \item $\hex{9A}$ (XOR con \hex{1B} sin desplazar antes).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} $\hex{81} = \texttt{1000\,0001}_2$ tiene MSB $= 1$. Desplazando 1 bit a la izquierda (descartando el 9.\textsuperscript{o} bit) obtenemos $\texttt{0000\,0010}_2 = \hex{02}$. Como MSB era $1$, aplicamos $\XOR$ con $\hex{1B} = \texttt{0001\,1011}_2$: $\texttt{0000\,0010}_2 \XOR \texttt{0001\,1011}_2 = \texttt{0001\,1001}_2 = \hex{19}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Olvida la reducción modular $\XOR\,\hex{1B}$ obligatoria cuando MSB $= 1$.
+  \textbf{C)} Aplica aritmética entera en lugar de cuerpo finito $\GF{2^8}$.
+  \textbf{D)} Omite el desplazamiento a la izquierda.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Expansión de Clave en AES-128 (\S3.3)}
+  En la expansión de clave de AES-128 para obtener la siguiente subclave $K_i$ a partir de $K_{i-1}$, ¿cómo se calculan las columnas 2.\textsuperscript{a}, 3.\textsuperscript{a} y 4.\textsuperscript{a} una vez obtenida la 1.\textsuperscript{a} columna de $K_i$?
+  \begin{opciones}
+    \item Aplicando de nuevo rotación, S-Box y constante de ronda a cada una de ellas.
+    \item Mediante el $\XOR$ directo entre la columna anterior recién calculada de $K_i$ y la columna correspondiente de $K_{i-1}$.
+    \item Copiando sin cambios las columnas de la clave inicial $K_0$.
+    \item Multiplicándolas por la matriz de \texttt{Mix\_Columns}.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Solo la 1.\textsuperscript{a} columna de cada nueva subclave requiere rotación cíclica, S-Box y constante de ronda; las tres columnas restantes se obtienen encadenando un simple $\XOR$ ($w_c = w_{c-1} \XOR w_{c-4}$), como comprobamos en el Ejercicio~3.5.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Sobredimensiona erróneamente el paso no lineal a todas las columnas.
+  \textbf{C) y D)} Ajenos al algoritmo oficial de expansión de clave.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~3 · Operación \texttt{Add\_Round\_Key} (\S3.3)}
+  Si un byte del estado es \texttt{'A'} ($\hex{41} = \texttt{0100\,0001}_2$) y el byte correspondiente de la clave de ronda $K_0$ es \texttt{'S'} ($\hex{53} = \texttt{0101\,0011}_2$), ¿qué byte produce \texttt{Add\_Round\_Key}?
+  \begin{opciones}
+    \item $\hex{94}$ (suma entera con acarreo).
+    \item $\hex{12}$ ($\texttt{0001\,0010}_2$, resultado de $\hex{41} \XOR \hex{53}$).
+    \item $\hex{41}$ (AND bit a bit).
+    \item $\hex{53}$ (OR bit a bit).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} \texttt{Add\_Round\_Key} aplica $\XOR$ bit a bit: $\texttt{0100\,0001}_2 \XOR \texttt{0101\,0011}_2 = \texttt{0001\,0010}_2 = \hex{12}$ (ejemplo directo de las diapositivas).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Utilizan suma entera, AND u OR en lugar de XOR.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~3 · Estructura de Descifrado en AES (\S3.3)}
+  Al descifrar un bloque con AES, ¿en qué orden se ejecutan las rondas y qué transformaciones se aplican?
+  \begin{opciones}
+    \item Se ejecuta exactamente el mismo circuito y en el mismo orden de subclaves ($K_0 \to K_r$) que al cifrar, igual que en un cifrador de flujo.
+    \item Se invierte el orden completo: la inversa de la \textbf{ronda final} se ejecuta al principio (con $K_r$), seguida de las 9, 11 o 13 rondas intermedias inversas y terminando con la \textbf{ronda inicial} ($K_0$), usando las operaciones inversas en orden inverso.
+    \item Se omite \texttt{Add\_Round\_Key} porque la clave solo hace falta para cifrar.
+    \item Se duplica el número de rondas intermedias (18, 22 y 26 rondas).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El descifrado AES deshace las rondas en orden inverso (de $K_r$ hasta $K_0$) aplicando en orden inverso las transformaciones inversas (\texttt{Add\_Round\_Key}, \texttt{Inv\_Mix\_Columns}, \texttt{Inv\_Shift\_Row}, \texttt{Inv\_Byte\_Sub}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde AES directo (en ECB/CBC) con modos de flujo (CFB/OFB) que sí reutilizan $E_K$.
+  \textbf{C) y D)} Técnicamente falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~3 · Elección de Modo ante Canal Ruidoso sin Propagación (\S3.2)}
+  Un satélite envía telemetría en tiempo real por un canal radioeléctrico donde ocasionalmente se invierte algún bit aislado (sin pérdida ni inserción de bits), y se exige que un bit corrupto en tránsito \textbf{no arruine los 128 bits completos del bloque descifrado} ni se propague al bloque siguiente, pudiendo además precalcular la secuencia de cifrado en el procesador de a bordo. ¿Qué modo de AES cumple simultáneamente ambos requisitos?
+  \begin{opciones}
+    \item AES-ECB.
+    \item AES-CBC.
+    \item AES-CFB.
+    \item AES-OFB.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{D}
+  \textbf{Justificación (D):} \textbf{OFB} opera como un cifrador de flujo síncrono: (1) un bit invertido en $C_i$ solo corrompe exactamente 1 bit en $P_i$ sin destruir el resto del bloque ni propagarse, y (2) la cadena $O_i = E_K(O_{i-1})$ puede precalcularse por adelantado antes de recibir la telemetría.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} ECB destruye el bloque entero de 128 bits ante 1 bit erróneo y filtra patrones.
+  \textbf{B)} CBC destruye el bloque $P_i$ completo y altera 1 bit en $P_{i+1}$.
+  \textbf{C)} CFB altera 1 bit en $P_i$ pero propaga corrupción total al bloque siguiente $P_{i+1}$ (al realimentar $C_i$ corrupto en $E_K$) y no permite precalcular el \emph{keystream}.
+\end{soluciontest}
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t03-desarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Modos de Operación de Cifradores de Bloque}
+  Compare sistemáticamente los cuatro modos de operación clásicos de un cifrador de bloque (\textbf{ECB, CBC, CFB y OFB}), escribiendo sus ecuaciones de cifrado y descifrado y contrastando: (a) ocultación de patrones e IV, (b) paralelismo en cifrado y descifrado, (c) necesidad de implementar el circuito descifrador $D_K$, y (d) analogía con cifradores de flujo y propagación de errores.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Plantear el problema: cómo cifrar mensajes mayores que el tamaño de bloque $N$ sin filtrar estructura.
+    \item Escribir las ecuaciones exactas de cifrado y descifrado de ECB, CBC, CFB y OFB (indicando el papel del IV).
+    \item Contrastar paralelismo (ECB ambos; CBC y CFB solo descifrado; OFB generación secuencial pero precalculable con XOR paralelo) y uso exclusivo de $E_K$ en CFB/OFB.
+    \item Relacionar CFB (flujo auto-sincronizable) y OFB (flujo síncrono) con el comportamiento frente a errores de bit en el canal.
+  }
+  Un cifrador de bloque como AES transforma bloques de longitud fija ($128$ bits). Para proteger mensajes extensos existen cuatro modos clásicos cuyas ecuaciones y compromisos operativos determinan su idoneidad:
+  \begin{enumerate}
+    \item \textbf{ECB ($C_i = E_K(P_i)$, $P_i = D_K(C_i)$):} Cifra cada bloque independientemente sin vector de inicialización. Aunque es paralelizable en ambos sentidos y un error de transmisión queda confinado a un bloque, \emph{dos bloques planos iguales generan siempre idéntico criptograma}, filtrando patrones estructurales (como contornos de imágenes o campos repetidos), por lo que resulta inaceptable en mensajes multibloque.
+    \item \textbf{CBC ($C_i = E_K(P_i \XOR C_{i-1})$, $P_i = D_K(C_i) \XOR C_{i-1}$, con $C_0 = \mathrm{IV}$):} El encadenamiento con el criptograma anterior y el IV aleatoriza las entradas y oculta los patrones. El cifrado es estrictamente secuencial (no paralelizable; alterar 1 bit en $P_i$ modifica todos los $C_j$ posteriores), pero el \emph{descifrado sí es paralelizable}. Un bit corrupto en tránsito en $C_i$ destruye completamente $P_i$ y voltea el mismo bit en $P_{i+1}$. Requiere implementar tanto $E_K$ como $D_K$.
+    \item \textbf{CFB ($C_i = P_i \XOR E_K(C_{i-1})$, $P_i = C_i \XOR E_K(C_{i-1})$, con $C_0 = \mathrm{IV}$):} Convierte el cifrador de bloque en un \emph{cifrador de flujo auto-sincronizable}. Su gran ventaja de implementación es que \textbf{solo emplea $E_K$ en ambos extremos} (no necesita $D_K$). Al igual que CBC, el cifrado no es paralelizable pero el descifrado sí lo es.
+    \item \textbf{OFB ($O_i = E_K(O_{i-1})$ con $O_0 = \mathrm{IV}$, $C_i = P_i \XOR O_i$, $P_i = C_i \XOR O_i$):} Convierte el cifrador en un \emph{cifrador de flujo síncrono} que también usa únicamente $E_K$. Aunque la cadena $O_i$ es secuencial en ambos sentidos, al no depender de los datos \textbf{puede precalcularse a priori}, permitiendo ejecutar el $\XOR$ final en paralelo. Un bit invertido en tránsito daña exclusivamente ese bit sin propagarse al resto del bloque ni a bloques sucesivos, aunque perder sincronía (borrado de bits) arruina el resto del flujo.
+  \end{enumerate}
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Arquitectura Interna del Estándar AES (FIPS-197)}
+  Describa la arquitectura completa del estándar \textbf{AES (Rijndael)}: tamaño de bloque y disposición de la matriz de estado, relación entre tamaño de clave y número de rondas, función criptográfica (\emph{confusión} vs.\ \emph{difusión}) y mecánica exacta de cada una de las cuatro operaciones de ronda (\texttt{Byte\_Sub}, \texttt{Shift\_Row}, \texttt{Mix\_Columns} en $\GF{2^8}$ y \texttt{Add\_Round\_Key}), expansión de clave y esquema de descifrado.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Indicar contexto (FIPS-197, Rijndael de Daemen y Rijmen), bloque fijo de 128 bits en matriz $4\times 4$ cargada \emph{por columnas}, y tabla 128/192/256 bits $\to$ 9/11/13 rondas intermedias + 1 inicial + 1 final.
+    \item Explicar el rol y mecánica exacta de \texttt{Add\_Round\_Key}, \texttt{Byte\_Sub} (S-Box, confusión), \texttt{Shift\_Row} (desplazamientos $0,1,2,3$ a la izquierda, difusión) y \texttt{Mix\_Columns} (independencia entre columnas, multiplicación en $\GF{2^8}$ con \hex{1B}, más difusión).
+    \item Detallar la omisión de \texttt{Mix\_Columns} en la ronda final y cómo se genera $K_i$ en la expansión de clave.
+    \item Explicar la estructura simétrica invertida del descifrado (de la ronda final hacia la inicial con transformaciones inversas).
+  }
+  \textbf{AES} (FIPS-197, basado en \emph{Rijndael} de J.\ Daemen y V.\ Rijmen) es una red simétrica de sustitución-permutación que procesa siempre bloques fijos de \textbf{128 bits (16 bytes)} organizados en una matriz de estado $4\times 4$ bytes cargada \textbf{por columnas sucesivas}. Admite claves de \textbf{128, 192 o 256 bits}, lo que determina el número de rondas intermedias (\textbf{9, 11 o 13}, respectivamente), precedidas por \textbf{1 ronda inicial} (\texttt{Add\_Round\_Key} con $K_0$) y rematadas por \textbf{1 ronda final} (sin \texttt{Mix\_Columns}).
+
+  Cada ronda intermedia encadena cuatro transformaciones:
+  \begin{enumerate}
+    \item \textbf{\texttt{Byte\_Sub} (\emph{confusión}):} Sustitución no lineal byte a byte mediante la tabla \textbf{S-Box} ($16\times 16$) para ocultar cualquier relación estadística entre texto plano y cifrado.
+    \item \textbf{\texttt{Shift\_Row} (\emph{difusión}):} Rotación cíclica a la izquierda de la fila $r \in \{0,1,2,3\}$ en exactamente $r$ bytes, dispersando los bytes de cada columna entre las cuatro columnas.
+    \item \textbf{\texttt{Mix\_Columns} (\emph{más difusión}):} Multiplicación lineal de cada columna de 4 bytes de forma independiente (sin interacción entre columnas) por la matriz fija de coeficientes $\{\hex{01}, \hex{02}, \hex{03}\}$ en $\GF{2^8}$ (donde sumar es $\XOR$, multiplicar por \hex{02} desplaza 1 bit a la izquierda aplicando $\XOR\,\hex{1B}$ solo si el MSB era $1$, y $\hex{03}\cdot a = (\hex{02}\cdot a)\XOR a$), haciendo que cada byte de entrada influya sobre los 4 bytes de salida de su columna.
+    \item \textbf{\texttt{Add\_Round\_Key}:} Combinación $\XOR$ byte a byte del estado con la subclave de ronda $K_i$.
+  \end{enumerate}
+
+  Las subclaves $K_1, \dots, K_r$ se derivan mediante \textbf{expansión de clave}: la primera columna de $K_i$ rota hacia arriba la última columna de $K_{i-1}$, la pasa por la S-Box, aplica $\XOR$ con la constante de ronda $\mathrm{Rcon}_i$ y hace $\XOR$ con la primera columna de $K_{i-1}$; las tres columnas restantes se encadenan por simple $\XOR$ con su columna homóloga previa. Por último, el \textbf{descifrado} recorre la estructura en orden estrictamente inverso —empezando por la inversa de la ronda final con $K_r$, atravesando las 9, 11 o 13 rondas intermedias inversas con las operaciones inversas en orden invertido (\texttt{Inv\_Shift\_Row} a la derecha, \texttt{Inv\_Byte\_Sub}, \texttt{Inv\_Mix\_Columns} y \texttt{Add\_Round\_Key}) y cerrando con la ronda inicial ($K_0$).
+\end{respuestadesarrollo}
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t03-casos}
+
+\begin{casoreal}[Examen]{Sector Sanitario · Auditoría de Cifrado en Reposo}{Fuga visual de radiografías cifradas y clave compartida en ImagenMed}
+  Un proveedor de almacenamiento en la nube para clínicas radiológicas (\emph{ImagenMed}) presume de usar «cifrado militar AES-256» para proteger millones de imágenes diagnósticas sin comprimir y registros tabulares de pacientes (con bloques repetitivos de códigos de diagnóstico). Al auditar el código fuente de su cliente de cifrado se descubren tres fallos graves:
+  \begin{enumerate}
+    \item Las imágenes y registros se cifran en modo \textbf{AES-256-ECB} porque el desarrollador leyó que «es el más rápido y paralelizable en GPU».
+    \item Como alternativa rápida, otro ingeniero propone migrar a \textbf{AES-256-OFB}, pero reutilizando siempre un \textbf{IV fijo} (\texttt{0000...0000}) junto con la misma clave para ahorrar espacio en base de datos.
+    \item El sistema planea conectar a $n = 1\,000$ clínicas para intercambiarse estudios entre sí de forma directa usando una clave simétrica estática por cada pareja de clínicas.
+  \end{enumerate}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Explique por qué el uso de AES-256-ECB compromete la confidencialidad de las radiografías y tablas clínicas a pesar de usar una clave robusta de 256 bits.
+    \item Demuestre por qué la alternativa de usar AES-OFB con IV fijo y misma clave es aún más catastrófica (ataque de dos tiempos sobre el \emph{keystream}).
+    \item Calcule cuántas claves simétricas exigiría el despliegue entre las $1\,000$ clínicas y emita un dictamen técnico de rediseño seguro.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Matriz de Selección de Modos (\cref{herr:selector-modos}), Propiedades de cifradores de flujo síncronos/OFB (\cref{tab:t03-flujo}) y Fórmula de escalabilidad de claves simétricas (\S\ref{sec:t03-fundamentos}).}
+
+  \textbf{1. Diagnóstico del fallo de AES-256-ECB:}
+  Aumentar la clave de 128 a 256 bits (13 rondas intermedias) no corrige jamás el defecto estructural de ECB. Al cifrar bloques de 16 bytes independientemente, las regiones uniformes del fondo radiológico y las filas con idéntico diagnóstico producen siempre idénticos bloques cifrados, revelando la silueta anatómica de la imagen y las estadísticas de diagnósticos repetidos sin necesidad de romper AES.
+
+  \textbf{2. Catástrofe de AES-OFB con IV reutilizado:}
+  En OFB, el \emph{keystream} $O_i = E_K(O_{i-1})$ depende únicamente de $(K, \mathrm{IV})$. Si dos ficheros $P^{(1)}$ y $P^{(2)}$ se cifran con la misma clave $K$ y el mismo $\mathrm{IV}$ fijo, ambos comparten exactamente el mismo \emph{keystream} $O$:
+  \[
+    C^{(1)} \XOR C^{(2)} = (P^{(1)} \XOR O) \XOR (P^{(2)} \XOR O) = P^{(1)} \XOR P^{(2)}.
+  \]
+  El \emph{keystream} se cancela por completo: si un atacante conoce un solo bloque de cabecera estándar de $P^{(1)}$ (p.~ej., cabecera DICOM), recupera en claro $P^{(2)}$ sin conocer $K$.
+
+  \textbf{3. Explosión de claves en el intercambio entre $1\,000$ clínicas:}
+  Con criptografía simétrica par a par se requerirían $N_{\text{claves}}(1\,000) = \frac{1\,000 \cdot 999}{2} = \mathbf{499\,500\text{ claves secretas}}$ distintas, haciendo inviable su generación, distribución y revocación segura.
+
+  \dictamencaso{1) Retirar de inmediato AES-ECB. 2) Emplear \textbf{AES-256 en modo CBC} (con un \textbf{IV criptográficamente aleatorio y único} guardado junto a cada fichero cifrado, permitiendo además descifrado paralelo en lectura) o un modo moderno autenticado con nonce único irrepetible, prohibiendo tajantemente la reutilización de IV en OFB/CFB. 3) Descartar la malla simétrica de $499\,500$ claves y sustituirla por un esquema de intercambio híbrido con criptografía asimétrica y certificados X.509 (Capítulos~4 y~6).}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Aeroespacial y IoT · Selección de Modo y Restricciones de Hardware}{Arquitectura de cifrado para sensores embebidos y enlaces radioeléctricos ruidosos}
+  Un consorcio industrial diseña dos subsistemas con requisitos de hardware y red opuestos:
+  \begin{itemize}
+    \item \textbf{Subsistema A (Microcontroladores IoT de campo):} Sensores de muy baja memoria ROM/puertas lógicas que transmiten paquetes por enlaces industriales propensos a microcortes donde a veces se pierden bloques completos, necesitando que el receptor se \emph{resincronice automáticamente} tras recibir nuevos bloques sin implementar dos circuitos distintos ($E_K$ y $D_K$) en el silicio del chip.
+    \item \textbf{Subsistema B (Enlace de vídeo y telemetría satelital):} Canal con ruido atmosférico que introduce errores de 1 bit aislado (sin pérdida de sincronía de trama), donde la latencia de envío en tiempo real es crítica y se desea precalcular la máscara de cifrado en los intervalos inactivos del procesador para cifrar mediante un $\XOR$ ultrarrápido y paralelo en cuanto se capture cada fotograma.
+  \end{itemize}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Seleccione y justifique qué modo de operación de AES (\textbf{ECB, CBC, CFB u OFB}) debe implantarse en el \textbf{Subsistema~A} y en el \textbf{Subsistema~B}, explicando por qué se descartan las otras opciones en cada caso.
+    \item Indique cuántas rondas intermedias y cuántas subclaves requerirá cada chip si se adopta \textbf{AES-128} frente a \textbf{AES-256}.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Tabla de Cifradores de Flujo (\cref{tab:t03-flujo}), Matriz de Selección de Modos (\cref{herr:selector-modos}) y Parámetros estructurales de AES (\cref{tab:t03-aes-rondas}).}
+
+  \textbf{1. Selección justificada de modo para cada subsistema:}
+  \begin{itemize}
+    \item \textbf{Subsistema A $\to$ AES-CFB:} Cumple exactamente las dos restricciones críticas: (a) \emph{no necesita implementar el circuito descifrador $D_K$} (ahorrando área de silicio y memoria ROM al reutilizar solo $E_K$ en emisión y recepción), y (b) opera como un \emph{cifrador de flujo auto-sincronizable}, recuperando automáticamente la sincronización tras perder bloques en el enlace. Se descartan CBC (exige $D_K$), OFB (pierde sincronía permanentemente si se pierden bloques) y ECB (inseguro ante patrones).
+    \item \textbf{Subsistema B $\to$ AES-OFB:} Al comportarse como un \emph{cifrador de flujo síncrono}: (a) un bit invertido por ruido atmosférico solo altera exactamente 1 bit en el fotograma descifrado (sin arruinar el bloque de 128 bits como haría CBC ni propagarse al siguiente bloque como haría CFB), y (b) el \emph{keystream} $O_i = E_K(O_{i-1})$ puede \textbf{precalcularse a priori} durante tiempos muertos del procesador, dejando solo un $\XOR$ paralelizable de latencia casi nula al capturar el vídeo.
+  \end{itemize}
+
+  \textbf{2. Dimensionamiento de rondas y subclaves AES:}
+  En ambos subsistemas el bloque es de 128 bits: con \textbf{AES-128} cada cifrado ejecuta \textbf{9 rondas intermedias} (10 en total, requiriendo 11 subclaves $K_0..K_{10}$); con \textbf{AES-256} ejecuta \textbf{13 rondas intermedias} (14 en total, 15 subclaves $K_0..K_{14}$), lo que incrementa aproximadamente un $40\%$ el coste computacional por bloque.
+
+  \dictamencaso{Implantar \textbf{AES-128-CFB} en los sensores IoT del Subsistema~A (minimiza silicio al prescindir de $D_K$, ahorra un $40\%$ de ciclos frente a AES-256 y aporta auto-sincronización) y \textbf{AES-OFB} con IV fresco por sesión en el enlace satelital del Subsistema~B (cero propagación de errores de bit y precomputación del \emph{keystream} con $\XOR$ paralelo).}
+\end{resolucioncaso}

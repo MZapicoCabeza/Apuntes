@@ -1,0 +1,829 @@
+% =====================================================================
+% Seguridad/src/tema09.tex — Capítulo 9
+% Monitorización de la Seguridad (ENS, SIEM, IDS/IPS) y Auditoría Técnica
+% Fuentes: apuntes/Tema4-1.pdf (18 p.) y Tema4-2.pdf (20 p.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Monitorización de la Seguridad y Auditoría de Sistemas}
+\label{cap:tema09}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Comprender la \textbf{monitorización de seguridad} como proceso preventivo continuo, los requisitos del \textbf{Esquema Nacional de Seguridad (ENS, Real Decreto~311/2022)} (\texttt{op.mon.1}, \texttt{op.mon.2}, \texttt{op.mon.3}), las siete capacidades de un \textbf{SIEM} y el compromiso entre \textbf{monitorización local (agentes)} y \textbf{monitorización de red (remota)}.
+  \item Dominar los protocolos de supervisión de red (\textbf{ICMP, SNMP, WMI}), las plataformas clásicas (\textbf{Nagios} y \textbf{ManageEngine OpManager}), la diferencia operativa entre \textbf{IDS} (reactivo) e \textbf{IPS} (proactivo) y la \textbf{arquitectura segmentada de monitorización del INCIBE}.
+  \item Asimilar el marco formal de \textbf{auditoría de seguridad} (\textbf{RFC~4949}, \textbf{ITU-T~X.816 / ISO/IEC~10181-7} y \textbf{Common Criteria CC2022R1}), las cinco áreas de registro de \textbf{ISO/IEC~27002} y los principios de protección de evidencias de \textbf{RFC~2196}.
+  \item Analizar la implementación práctica en \textbf{Windows} (Visor de Eventos), \textbf{Linux} (\texttt{auditd}) y \textbf{\texttt{syslog} (RFC~5424)}, incluyendo el cálculo de prioridad ($\mathrm{PRI} = 8 \times \mathrm{Facility} + \mathrm{Severity}$), los fallos de UDP/514 y las estrategias de análisis (\emph{Alerting}, \emph{Baselining} y \emph{Correlation}).
+\end{itemize}
+
+% =====================================================================
+\section{Monitorización de la Seguridad, ENS (RD~311/2022) y SIEM}
+\label{sec:t09-monitorizacion}
+% =====================================================================
+
+\begin{definicion}{Monitorización de Seguridad y sus Tres Funciones}{monitorizacion}
+  La \textbf{monitorización en seguridad} es un proceso continuo de naturaleza preventiva orientado a detectar e informar de amenazas y vulnerabilidades —tanto originadas en la red como en el entorno local del equipo— para bloquearlas con la mínima latencia posible. Desempeña \textbf{tres funciones esenciales}: (1) \textbf{almacenar datos útiles} sobre el comportamiento del sistema, (2) \textbf{asegurar su fiabilidad y estabilidad} y (3) \textbf{garantizar la provisión de servicios adecuados}.
+\end{definicion}
+
+\subsection{Requisitos del Esquema Nacional de Seguridad (Real Decreto~311/2022)}
+En el sector público español (y en los proveedores que le prestan servicios), el \textbf{Esquema Nacional de Seguridad (ENS, Real Decreto~311/2022)} exige someter los sistemas a una supervisión continua articulada en el bloque de medidas operacionales \textbf{\texttt{op.mon} (\emph{Monitorización del Sistema})}, vinculando las acciones de respuesta al análisis de riesgos:
+\begin{enumerate}
+  \item \textbf{\texttt{op.mon.1} — Detección de Intrusión:} implantar controles capaces de detectar y/o prevenir accesos no autorizados al sistema.
+  \item \textbf{\texttt{op.mon.2} — Sistema de Métricas:} definir indicadores cuantitativos que validen objetivamente el grado de implantación y eficacia de las medidas de seguridad.
+  \item \textbf{\texttt{op.mon.3} — Vigilancia:} desplegar mecanismos automáticos de recolección y seguimiento continuo de eventos de seguridad.
+\end{enumerate}
+El ENS gradúa la exigencia de cada medida y de sus \textbf{refuerzos de seguridad (\texttt{+RX})} según la categoría del sistema de información: \textbf{Básica} (verde, aplicable a cualquier categoría), \textbf{Media} (amarillo, medidas y refuerzos exigibles desde categoría Media en adelante) y \textbf{Alta} (rojo, refuerzos exclusivos de sistemas de máxima criticidad).
+
+\subsection{Plataformas SIEM (\emph{Security Information and Event Management})}
+El volumen masivo de registros emitidos cada segundo por cortafuegos, servidores, estaciones y aplicaciones hace inviable su inspección manual. Una plataforma \textbf{SIEM} (como \emph{IBM QRadar}, \emph{Splunk Enterprise Security}, \emph{AlienVault OSSIM} o \emph{SolarWinds}) centraliza y analiza dicha telemetría mediante \textbf{siete capacidades fundamentales}: (1) \textbf{agregación de datos} procedentes de múltiples fuentes heterogéneas, (2) \textbf{correlación} de eventos para descubrir patrones de ataque complejos, (3) generación automatizada de \textbf{alertas}, (4) cuadros de mando (\textbf{\emph{dashboards}}) en tiempo real, (5) informes de \textbf{cumplimiento} normativo (ENS, ISO~27001), (6) \textbf{retención segura} de datos a largo plazo y (7) soporte al \textbf{análisis forense} tras un incidente.
+
+\subsection{Monitorización Local (Agentes) frente a Monitorización de Red (Remota)}
+Existen dos enfoques complementarios para observar los activos de una organización (\cref{tab:t09-local-red}): la \textbf{monitorización local} (basada en agentes instalados dentro del propio sistema, incluso si no está conectado a la red) y la \textbf{monitorización de red o remota} (inspección continua desde el exterior mediante \emph{sniffers}, IDS/IPS y protocolos de gestión como ICMP, SNMP o WMI).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparativa entre monitorización local (agentes) y monitorización de red (remota).}
+  \label{tab:t09-local-red}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{2.4cm} X X}
+    \toprule
+    Dimensión & Monitorización Local (Agentes) & Monitorización de Red (Remota) \\
+    \midrule
+    Ventajas & Gran nivel de detalle interno; datos recogidos desde la propia aplicación sin depender de canales externos; permite acciones proactivas locales. & Despliegue muy rápido; bajo consumo de recursos en el equipo vigilado (sin agente); observa la disponibilidad real percibida por el usuario externo. \\
+    Inconvenientes & Exige instalar software (impacto en rendimiento del equipo); despliegue más lento; recogida inicialmente descentralizada. & No aplicable a todas las aplicaciones; depende del estado de las comunicaciones; mayor dificultad para obtener información depurada y fina. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+
+% =====================================================================
+\section{Herramientas de Red, IDS/IPS y Arquitectura Segmentada INCIBE}
+\label{sec:t09-ids}
+% =====================================================================
+
+En el ámbito \textbf{local}, el administrador cuenta con herramientas nativas como el \emph{Administrador de Tareas} (procesos, CPU, memoria y actividad de red) y el \emph{Visor de Eventos / Auditoría del Sistema}. En el ámbito \textbf{remoto}, la supervisión se apoya en protocolos dedicados:
+\begin{itemize}
+  \item \textbf{ICMP:} comprueba disponibilidad y latencia mediante peticiones \texttt{ping} (teniendo en cuenta que muchos cortafuegos filtran ICMP por seguridad).
+  \item \textbf{SNMP (\emph{Simple Network Management Protocol}):} recopila métricas detalladas de estado y rendimiento (CPU, interfaces, errores) de routers, switches y servidores.
+  \item \textbf{WMI (\emph{Windows Management Instrumentation}):} consulta remotamente recursos, procesos y servicios en servidores Windows.
+  \item \textbf{Sondeo de puertos y servicios:} verificación activa de disponibilidad en puertos específicos como HTTP (\texttt{80}), HTTPS (\texttt{443}) o gestores de bases de datos como MySQL (\texttt{3306}).
+\end{itemize}
+
+Dos herramientas representativas de monitorización de red ilustran enfoques distintos: \textbf{Nagios} (en activo desde 1996, con gran comunidad y ecosistema de \emph{plugins}, pero con configuración avanzada compleja, curva de aprendizaje alta, interfaz poco amigable, instalación modular tipo «puzle» y tratamiento pobre de SNMP) frente a \textbf{ManageEngine OpManager} (software propietario de Zoho Group, fácil de instalar y con buena interfaz gráfica para routers, switches, firewalls y virtualización, pero limitado en correlación avanzada de eventos y carente de capacidades completas de SIEM para grandes entornos orientados a eventos).
+
+\subsection{IDS frente a IPS y Soluciones Mixtas (UTM)}
+\begin{conceptoclave}{Diferencia Operativa Esencial: IDS (Reactivo) frente a IPS (Proactivo)}{ids-vs-ips}
+  \begin{itemize}
+    \item \textbf{IDS (\emph{Intrusion Detection System}):} supervisa el tráfico entrante (habitualmente en copia de puerto o \emph{mirroring}), lo coteja con una base de datos actualizada de \textbf{firmas de ataques conocidos} y \textbf{emite alertas}, pero \textbf{no bloquea ni mitiga directamente el tráfico}. Su actuación es \textbf{reactiva}.
+    \item \textbf{IPS (\emph{Intrusion Prevention System}):} se ubica en línea con el tráfico para analizar en tiempo real conexiones, protocolos, firmas y anomalías; además de generar alarmas, \textbf{puede descartar paquetes maliciosos y cortar conexiones activas}. Su actuación es \textbf{preventiva (proactiva)}.
+  \end{itemize}
+  En despliegues reales se combinan soluciones mixtas IDS/IPS integradas con cortafuegos y dispositivos \textbf{UTM (\emph{Unified Threat Management})}, advirtiendo que ante ataques volumétricos \textbf{DoS/DDoS} un IPS perimetral aislado puede verse desbordado.
+\end{conceptoclave}
+
+\subsection{Esquema de Monitorización en Red Segmentada (INCIBE)}
+La \cref{fig:t09-incibe} representa el modelo de referencia del \textbf{INCIBE}: la red se segmenta en zonas aisladas mediante cortafuegos (\textbf{DMZ / Oficina Virtual}, \textbf{Red Corporativa Interna} y \textbf{Red Privada / Redes de Campo}); en cada segmento se despliegan \textbf{sensores IDS/IPS} conectados directamente a un \textbf{Módulo Core IDS/IPS} y a un \textbf{SIEM / Recolector centralizado} que ofrece visibilidad unificada de toda la organización.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    zone/.style={rectangle, draw=cazul, fill=cazul!8, rounded corners=4pt, font=\bfseries\small, align=center, minimum width=2.8cm, minimum height=1.25cm},
+    fw/.style={rectangle, draw=crosa!85!black, fill=crosa!12, rounded corners=3pt, font=\bfseries\scriptsize, align=center, minimum width=2.1cm, minimum height=0.85cm},
+    sens/.style={rectangle, draw=cambar!90!black, fill=cambar!15, rounded corners=3pt, font=\bfseries\scriptsize, align=center, minimum width=1.9cm, minimum height=0.65cm},
+    core/.style={rectangle, draw=cverde!80!black, fill=cverde!14, rounded corners=4pt, font=\bfseries\small, align=center, minimum width=3.1cm, minimum height=1.1cm},
+    net/.style={<->, >=Stealth, thick, draw=cazul!80!black},
+    mon/.style={->, >=Stealth, thick, dashed, draw=cverde!80!black}
+  ]
+    % Red principal
+    \node[zone, draw=cgris, fill=cgris!12, minimum width=2.0cm] (inet) at (0,0) {Internet};
+    \node[fw] (fw1) at (2.8,0) {Cortafuegos\\Perimetral};
+    \node[zone] (dmz) at (6.0, 1.5) {DMZ\\{\scriptsize Oficina Virtual / Web}};
+    \node[fw] (fw2) at (6.0, -0.3) {Cortafuegos\\Interno};
+    \node[zone] (corp) at (9.6, 0.7) {Red Corporativa\\{\scriptsize Usuarios y Servicios}};
+    \node[zone, draw=cvioleta, fill=cvioleta!10] (priv) at (9.6, -1.2) {Red Privada / Campo\\{\scriptsize Activos Críticos}};
+
+    % Sensores IDS/IPS
+    \node[sens] (s1) at (6.0, 2.75) {Sensor IDS/IPS\\(DMZ)};
+    \node[sens] (s2) at (9.6, 2.0) {Sensor IDS/IPS\\(Corporativa)};
+    \node[sens] (s3) at (9.6, -2.45) {Sensor IDS/IPS\\(Red Privada)};
+
+    % Core IDS/IPS y SIEM
+    \node[core] (core) at (14.0, 0.7) {Core IDS/IPS\\{\scriptsize Consola y Reglas}};
+    \node[core, draw=cteal, fill=cteal!14] (siem) at (14.0, -1.2) {SIEM Centralizado\\{\scriptsize Recolector + Correlación}};
+
+    % Enlaces de tráfico
+    \draw[net] (inet) -- (fw1);
+    \draw[net] (fw1.east) |- (dmz.west);
+    \draw[net] (fw1.east) |- (fw2.west);
+    \draw[net] (fw2.east) |- (corp.west);
+    \draw[net] (fw2.east) |- (priv.west);
+
+    % Enlaces de monitorización
+    \draw[mon] (dmz) -- (s1);
+    \draw[mon] (corp) -- (s2);
+    \draw[mon] (priv) -- (s3);
+    \draw[mon] (s1.east) -| (core.north);
+    \draw[mon] (s2.east) -- (core.west);
+    \draw[mon] (s3.east) -| (core.south);
+    \draw[mon, <->] (core) -- node[right, font=\scriptsize, text=cverde!75!black] {Alertas/Logs} (siem);
+    \draw[mon] (fw1.south) |- ++(0,-2.9) -| (siem.south);
+  \end{tikzpicture}%
+  }
+  \caption{Arquitectura de monitorización en red segmentada (modelo INCIBE): cortafuegos separando DMZ, red corporativa y red privada/campo, con sensores IDS/IPS reportando al módulo Core y al SIEM centralizado.}
+  \label{fig:t09-incibe}
+\end{figure}
+
+\begin{herramienta}{Diseño de Topología de Monitorización (ENS + INCIBE)}{topologia-incibe}
+  \begin{enumerate}
+    \item \textbf{Segmentación y puntos de observación:} separar DMZ, red corporativa y red de control/privada con cortafuegos; colocar sensores IDS/IPS en cada segmento crítico (no solo en el borde de Internet) para detectar movimientos laterales.
+    \item \textbf{Telemetría híbrida:} combinar monitorización de red (NIDS/NIPS, SNMP, cortafuegos) con agentes locales (HIDS, registros de SO) en servidores críticos.
+    \item \textbf{Centralización SIEM + ENS:} canalizar todos los eventos hacia un SIEM con correlación y métricas \texttt{op.mon.1/2/3} adaptadas a la categoría ENS (Básica, Media o Alta).
+  \end{enumerate}
+\end{herramienta}
+
+
+% =====================================================================
+\section{Auditoría de Seguridad: Marco X.816, ISO~27002 y Protección de Logs}
+\label{sec:t09-auditoria}
+% =====================================================================
+
+\begin{definicion}{Auditoría de Seguridad y Registro de Auditoría (RAS · RFC~4949)}{auditoria-ras}
+  Una \textbf{auditoría de seguridad} es el examen y revisión independiente de los registros de actividad de un sistema para: (1) evaluar la idoneidad de los controles, (2) verificar el cumplimiento de políticas y procedimientos, (3) detectar brechas de seguridad y (4) recomendar mejoras en las contramedidas. Su objetivo último es establecer la \textbf{responsabilidad (\emph{accountability})} de las entidades que ejecutan acciones relevantes. Se apoya en el \textbf{Registro de Auditoría de Seguridad (RAS / \emph{Security Audit Trail}, RFC~4949)}: una bitácora cronológica suficiente para reconstruir paso a paso cualquier operación o evento relevante desde su inicio hasta sus resultados finales.
+\end{definicion}
+
+A nivel normativo, dos marcos internacionales estructuran la función de auditoría:
+\begin{itemize}
+  \item \textbf{Modelo ITU-T~X.816 (nov.\ 1995) = ISO/IEC~10181-7 (\emph{Security Audit and Alarms Framework}):} define la arquitectura lógica entre generación de eventos, recolección, almacenamiento del RAS, emisión de alarmas y análisis independiente.
+  \item \textbf{Common Criteria (CC2022 Release~1, nov.\ 2022):} estándar internacional para especificar, evaluar y certificar productos de seguridad, organizado en 5 partes (Part~1: modelo general; Part~2: requisitos funcionales de seguridad —donde se detallan las funciones de auditoría—; Part~3: requisitos de aseguramiento; Part~4: marco de métodos de evaluación; Part~5: paquetes predefinidos) más la metodología común \textbf{CEM}.
+\end{itemize}
+
+\subsection{Qué Capturar: Compromiso Cantidad--Eficiencia y Áreas ISO/IEC~27002}
+El volumen de datos capturados depende del rango de áreas vigiladas y de la granularidad elegida. Existe un \textbf{compromiso inevitable entre cantidad y eficiencia}: capturar en exceso degrada el rendimiento del sistema, sobrecarga el almacenamiento y produce informes inmanejables que sepultan las alertas críticas. Deben seleccionarse eventos generados por mecanismos de seguridad (cortafuegos, IDS), uso del propio software de auditoría, gestión del sistema, llamadas al sistema operativo, aplicaciones críticas y accesos remotos. En concreto, \textbf{ISO/IEC~27002} recomienda monitorizar \textbf{cinco áreas clave}:
+\begin{enumerate}
+  \item \textbf{Accesos autorizados:} identificador de usuario, fecha y hora, tipo de evento, ficheros accedidos y programa o servicio utilizado.
+  \item \textbf{Operaciones con privilegios:} uso de cuentas de administrador y arranques/paradas del sistema.
+  \item \textbf{Intentos de acceso no autorizados:} acciones de usuario fallidas o rechazadas, intentos rechazados sobre datos/recursos, violaciones de política en pasarelas/cortafuegos y alertas de IDS.
+  \item \textbf{Alertas por fallos:} mensajes de consola, excepciones del registro del sistema, alarmas de gestión de red y alarmas del control de acceso.
+  \item \textbf{Cambios de configuración:} modificaciones e intentos de modificación en la configuración y los controles de seguridad del sistema.
+\end{enumerate}
+
+Atendiendo a su ámbito, los registros se clasifican en tres niveles: \textbf{nivel de sistema} (rendimiento, arranques y accesos globales), \textbf{nivel de usuario} (trazar actividad individual, asignar responsabilidades y detectar anomalías) y \textbf{nivel de aplicación} (violaciones específicas en correo electrónico, servidores web o bases de datos).
+
+\subsection{Protección de los Registros de Auditoría (RFC~2196)}
+Los registros de auditoría son un objetivo prioritario de los atacantes (que intentan borrar las huellas de su intrusión) y contienen información sensible de usuarios. Por ello deben protegerse simultáneamente en \textbf{confidencialidad} e \textbf{integridad}. El \textbf{RFC~2196 (\emph{Site Security Handbook})} analiza tres soportes clásicos:
+\begin{itemize}
+  \item \textbf{Fichero de lectura/escritura en un host local:} cómodo y de acceso inmediato, pero \textbf{altamente vulnerable} si un intruso obtiene privilegios en ese mismo equipo.
+  \item \textbf{Dispositivo de una escritura / múltiples lecturas (WORM, p. ej., CD/DVD o almacenamiento inmutable):} protege frente a borrado o alteración, pero exige reposición continua y ofrece acceso menos inmediato.
+  \item \textbf{Dispositivo de solo escritura (p. ej., impresora):} proporciona registro físico inmediato e inalterable, pero resulta impráctico para grandes volúmenes de datos o búsquedas automatizadas.
+\end{itemize}
+En la práctica moderna, esta exigencia se resuelve reenviando los eventos en tiempo real a un \textbf{servidor remoto dedicado de logs / SIEM} (de solo adición y con privilegios segregados) con sincronización horaria segura (NTP) y firma o encadenamiento de integridad.
+
+
+% =====================================================================
+\section{Implementación en SO (Windows, Linux, Syslog) y Análisis de Logs}
+\label{sec:t09-so-analisis}
+% =====================================================================
+
+Para capturar eventos, el software incorpora \textbf{sondas (\emph{hooks})} que disparan (\emph{trigger}) la grabación de registros cuando ocurren sucesos preseleccionados, tanto en el sistema operativo (Windows, UNIX/\texttt{syslog}, Linux \texttt{auditd}) como en software de soporte (SGBD, servidores web) o aplicaciones de usuario.
+
+\subsection{Registro de Eventos de Windows y Auditoría en Linux (\texttt{auditd})}
+\begin{itemize}
+  \item \textbf{Registro de Eventos de Windows (\texttt{eventvwr.exe}):} almacena los sucesos en formato estructurado \textbf{XML} dentro de \textbf{dos categorías}: \emph{Registros de Windows} (\textbf{Aplicación, Seguridad, Instalación, Sistema y Eventos reenviados}) y \emph{Registros de aplicaciones y servicios} (propios de cada componente). El Visor ofrece \textbf{Vistas personalizadas} (filtros reutilizables) y \textbf{Suscripciones} (recolección centralizada de eventos de equipos remotos). Cada evento registra propiedades precisas: \emph{Origen}, \emph{Identificador (Event ID)}, \emph{Nivel} (\textbf{Información, Advertencia, Error, Crítico} en Aplicación/Sistema; \textbf{Auditoría de aciertos} y \textbf{Auditoría de errores} en Seguridad), \emph{Usuario}, \emph{Código operativo}, \emph{Registro}, \emph{Categoría de tarea}, \emph{Palabras clave}, \emph{Equipo} y \emph{Fecha y hora}.
+  \item \textbf{Sistema de Auditoría de Linux (\texttt{auditd}):} el subsistema de auditoría del núcleo Linux carga sus reglas persistentes desde \texttt{/etc/audit/audit.rules} y permite gestionarlas en tiempo de ejecución mediante \textbf{\texttt{auditctl}}; los manejadores de eventos (\emph{Audit Event Handlers}) generan registros específicos, resúmenes y ficheros de auditoría en disco (\texttt{/var/log/audit/}).
+\end{itemize}
+
+\subsection{Protocolo \texttt{syslog} (RFC~5424)}
+Desarrollado en los años~80 en la Universidad de California en Berkeley para \texttt{sendmail} e integrado en UNIX BSD, \textbf{\texttt{syslog}} (estandarizado por la IETF en \textbf{RFC~5424}, marzo de 2009) opera en arquitectura \textbf{cliente--servidor} (el servidor es un \emph{daemon} colector). Tradicionalmente, los clientes envían mensajes de hasta \textbf{1\,024 bytes} sin cifrar vía \textbf{UDP al puerto 514}, aunque las implementaciones seguras modernas admiten \textbf{TCP y SSL/TLS}.
+
+Cada paquete \texttt{syslog} consta exactamente de \textbf{tres partes} (\cref{fig:t09-syslog}):
+\begin{enumerate}
+  \item \textbf{PRIORIDAD (\texttt{PRI}):} combina el servicio origen (\textbf{\emph{Facility}}, 5 bits) y la gravedad (\textbf{\emph{Severity}}, 3 bits) mediante la fórmula:
+  \[
+    \mathrm{Priority} = 8 \times \mathrm{Facility} + \mathrm{Severity}.
+  \]
+  \item \textbf{CABECERA (\texttt{HEADER}):} incluye la marca temporal (instante) y el nombre del equipo emisor (\emph{hostname}).
+  \item \textbf{MENSAJE (\texttt{MSG}):} dividido en \textbf{etiqueta (\emph{tag})} (programa o proceso generador, p. ej., \texttt{sshd[23170]} o \texttt{su}) y \textbf{contenido (\emph{content})} del suceso.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    box/.style={rectangle, draw=cazul, fill=cazul!10, rounded corners=3pt, font=\bfseries\scriptsize, align=center, minimum height=0.95cm},
+    node/.style={rectangle, draw=cteal, fill=cteal!10, rounded corners=4pt, font=\bfseries\scriptsize, align=center, minimum width=2.4cm, minimum height=0.85cm},
+    arr/.style={->, >=Stealth, thick, draw=cazul!80!black}
+  ]
+    % Parte superior: Anatomía del paquete Syslog
+    \node[font=\bfseries\small, text=cazul] at (7.0, 2.35) {Anatomía de un paquete \texttt{syslog} (máx.\ 1\,024 B · UDP/514 o TCP+TLS)};
+    \node[box, draw=crosa!85!black, fill=crosa!12, minimum width=3.8cm] (pri) at (2.0, 1.55) {PRIORIDAD (\texttt{PRI})\\{\tiny $8 \times \mathrm{Facility}\,(5\text{ b}) + \mathrm{Severity}\,(3\text{ b})$}};
+    \node[box, draw=cambar!90!black, fill=cambar!14, minimum width=4.0cm] (hdr) at (6.0, 1.55) {CABECERA (\texttt{HEADER})\\{\tiny Fecha/Hora + Nombre de equipo}};
+    \node[box, draw=cverde!80!black, fill=cverde!12, minimum width=5.6cm] (msg) at (10.9, 1.55) {MENSAJE (\texttt{MSG})\\{\tiny Etiqueta (\texttt{tag}, ej. \texttt{sshd}) + Contenido (\texttt{content})}};
+
+    % Parte inferior: Flujo en entorno de red (Cisco / SIEM)
+    \node[font=\bfseries\small, text=cteal!85!black] at (7.0, 0.35) {Despliegue distribuido de recolección y gestión de incidentes};
+    \node[node] (el) at (1.4, -0.55) {Elementos de Red\\{\tiny Routers, FW, Linux}};
+    \node[node, draw=cazul, fill=cazul!10] (srv) at (5.1, -0.55) {Servidores \texttt{syslog}\\{\tiny Daemon colector}};
+    \node[node, draw=cvioleta, fill=cvioleta!12] (mom) at (8.9, -0.55) {Gestor / SIEM\\{\tiny Parsing + Correlación}};
+    \node[node, draw=crosa!80!black, fill=crosa!10] (inc) at (12.6, -0.55) {Gestión Incidentes\\{\tiny Auto-ticketing / SOC}};
+
+    \draw[arr] (el) -- node[above, font=\tiny] {\texttt{syslog}} (srv);
+    \draw[arr] (srv) -- node[above, font=\tiny] {Logs parseados} (mom);
+    \draw[arr] (mom) -- node[above, font=\tiny] {Alertas} (inc);
+  \end{tikzpicture}%
+  }
+  \caption{Estructura tripartita de un mensaje \texttt{syslog} (RFC~5424) y flujo típico de recolección centralizada hacia un SIEM y sistema de gestión de incidentes.}
+  \label{fig:t09-syslog}
+\end{figure}
+
+\begin{trampatest}{Cuatro Problemas de Seguridad de \texttt{syslog} Clásico sobre UDP/514}
+  El uso de \texttt{syslog} tradicional por UDP en claro presenta \textbf{cuatro vulnerabilidades graves}: (1) UDP no es fiable y pueden \textbf{perderse mensajes} en ráfagas; (2) no hay autenticación del emisor, por lo que un host puede \textbf{suplantar a otro}; (3) un atacante puede \textbf{inyectar mensajes falsos} (p. ej., saturar alertas o encubrir ataques); y (4) al no garantizar entrega ordenada, facilita \textbf{ataques de reenvío (\emph{replay})}. \textbf{Solución:} usar \texttt{syslog} sobre \textbf{TCP + TLS} (RFC~5425) con autenticación mutua por certificados.
+\end{trampatest}
+
+\subsection{Análisis de Registros de Auditoría: Cuándo y Con Qué Estrategias}
+Un análisis riguroso exige que el analista conozca la actividad habitual del sistema, domine la sintaxis de texto y códigos de error y disponga de \textbf{contexto completo} (políticas de seguridad, programas de seguridad y sus falsos positivos, sistemas operativos/aplicaciones, huellas de ataques comunes y herramientas analíticas). Según el momento de ejecución, se distinguen tres modalidades:
+\begin{enumerate}
+  \item \textbf{Análisis posterior a un evento (post-evento / forense):} activado por una anomalía o incidente para diagnosticar la causa raíz examinando las entradas relevantes.
+  \item \textbf{Análisis en tiempo real:} ejecución continua integrada normalmente en detección de intrusiones (IDS/SIEM).
+  \item \textbf{Análisis periódico:} programado (diario, semanal, mensual) sobre el conjunto completo o subconjuntos de logs para buscar patrones de ataque, perfiles de normalidad o perfiles individuales de usuario.
+\end{enumerate}
+
+Para extraer valor operativo de los logs se aplican \textbf{tres estrategias analíticas complementarias}:
+\begin{itemize}
+  \item \textbf{Alertas (\emph{Alerting}):} configurar el motor para notificar inmediatamente cuando aparece un evento de interés predefinido (p. ej., cambio en grupo de administradores).
+  \item \textbf{Bases de referencia (\emph{Baselining}):} modelar qué eventos y volúmenes son normales frente a los inusuales y detectar desviaciones mediante tres técnicas de comparación: \textbf{detección de anomalías (\emph{Never Before Seen})}, \textbf{uso de umbrales (\emph{Thresholding})} y \textbf{uso de ventanas temporales (\emph{Windowing})}.
+  \item \textbf{Correlación (\emph{Correlation}):} vincular mensajes heterogéneos entre sí de modo que la aparición de un evento concreto dispare la búsqueda y alerta ante la presencia de otros eventos relacionados (p. ej., escaneo en cortafuegos + fallo SSH + escalada \texttt{BAD SU} a \texttt{root}).
+\end{itemize}
+
+\begin{herramienta}{Checklist de Blindaje y Correlación Forense de Logs}{blindaje-logs}
+  \begin{enumerate}
+    \item \textbf{Transporte y custodia:} prohibir \texttt{syslog} en claro sobre UDP/514; exigir \textbf{TCP + TLS} hacia un colector remoto / SIEM con almacenamiento inmutable (solo adición) y segregación de funciones frente a administradores locales.
+    \item \textbf{Cobertura ISO~27002:} auditar las 5 áreas (accesos autorizados, cuentas privilegiadas, intentos fallidos, fallos del sistema y cambios de configuración) con sincronización horaria NTP uniforme.
+    \item \textbf{Triada analítica:} activar \emph{Alerting} sobre eventos críticos, \emph{Baselining} (\emph{Thresholding} + \emph{Windowing} + \emph{Never Before Seen}) y reglas de \emph{Correlation} cruzando Windows, Linux/\texttt{syslog}, cortafuegos e IDS.
+  \end{enumerate}
+\end{herramienta}
+
+
+% =====================================================================
+\section{Síntesis del Capítulo}
+\label{sec:t09-sintesis}
+% =====================================================================
+
+\begin{sintesis}{Mapa de Referencia Rápida — Monitorización y Auditoría de Seguridad}
+  \begin{itemize}
+    \item \textbf{Monitorización y ENS (RD~311/2022):} proceso preventivo (3 funciones: datos útiles, fiabilidad/estabilidad, servicios adecuados). Medidas ENS: \texttt{op.mon.1} (Detección de Intrusión), \texttt{op.mon.2} (Métricas) y \texttt{op.mon.3} (Vigilancia), graduadas en Básica/Media/Alta + refuerzos \texttt{+RX}.
+    \item \textbf{SIEM y Enfoques:} 7 capacidades (agregación, correlación, alertas, dashboards, cumplimiento, retención, forense). Local/agentes (más detalle, impacto CPU) vs. Red/remota (rápido despliegue, protocolos ICMP, SNMP, WMI, puertos 80/443/3306; Nagios vs. OpManager).
+    \item \textbf{IDS vs. IPS y INCIBE:} IDS = reactivo (firmas + alertas); IPS = proactivo en línea (descarta paquetes y corta conexiones); UTM integra ambos + firewall (limitado ante DDoS). Esquema INCIBE: redes segmentadas (DMZ, corporativa, privada) + sensores IDS/IPS $\to$ Core $\to$ SIEM.
+    \item \textbf{Auditoría y Protección:} \emph{Accountability} y RAS (RFC~4949); ITU-T~X.816 (ISO/IEC~10181-7); Common Criteria (CC2022R1 partes 1--5 + CEM). 5 áreas ISO~27002; confidencialidad e integridad (RFC~2196: fichero local vulnerable, WORM, solo escritura, colector remoto).
+    \item \textbf{Windows, Linux, \texttt{syslog} y Análisis:} Windows (\texttt{eventvwr.exe}, XML, Vistas, Suscripciones, niveles de Seguridad = Aciertos/Errores); Linux (\texttt{auditd}, \texttt{auditctl}); \texttt{syslog} (RFC~5424, UDP/514, máx.\ 1\,024~B, $\mathrm{PRI}=8\times\mathrm{Facility}+\mathrm{Severity}$, 4 fallos UDP $\to$ usar TCP+TLS). Análisis post-evento, tiempo real o periódico con \emph{Alerting}, \emph{Baselining} (\emph{Never Before Seen}, \emph{Thresholding}, \emph{Windowing}) y \emph{Correlation}.
+  \end{itemize}
+\end{sintesis}
+
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test (25 Preguntas)}
+\label{sec:t09-tests}
+% =====================================================================
+
+\begin{preguntatest}[Básico]{Cap.~9 · Naturaleza y Tres Funciones de la Monitorización (\S\ref{sec:t09-monitorizacion})}
+  ¿Cuál de las siguientes afirmaciones define correctamente la \textbf{monitorización en seguridad} y sus tres funciones principales?
+  \begin{opciones}
+    \item Es un proceso puramente correctivo limitado al tráfico de Internet.
+    \item Es un proceso de carácter \textbf{preventivo} orientado a detectar y reportar amenazas (locales o en red) para bloquearlas cuanto antes; sus tres funciones son \textbf{almacenar datos útiles}, \textbf{asegurar fiabilidad y estabilidad} y \textbf{proporcionar servicios adecuados}.
+    \item Consiste únicamente en hacer copias de seguridad mensuales en cinta magnética.
+    \item Sustituye por completo al análisis de riesgos y a las políticas de seguridad.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Recoge la definición exacta (carácter preventivo, tanto local como en red) y las tres funciones principales de la monitorización (\cref{def:monitorizacion}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} No se limita a la red (también vigila el entorno local) y es preventiva.
+  \textbf{C) y D)} Confunden monitorización con copias de seguridad o gobierno del SGSI.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Esquema Nacional de Seguridad (ENS, RD~311/2022) — Medidas \texttt{op.mon} (\S\ref{sec:t09-monitorizacion})}
+  En el \textbf{Esquema Nacional de Seguridad (Real Decreto~311/2022)}, ¿qué tres medidas integran el bloque de monitorización del sistema (\texttt{op.mon}) y cómo se codifican por colores sus categorías?
+  \begin{opciones}
+    \item \textbf{\texttt{op.mon.1}} (Detección de Intrusión), \textbf{\texttt{op.mon.2}} (Sistema de Métricas) y \textbf{\texttt{op.mon.3}} (Vigilancia); verde = categoría \textbf{Básica} o superior, amarillo = \textbf{Media} o superior, rojo = \textbf{Alta} (y \texttt{+RX} indica refuerzos de seguridad).
+    \item \texttt{op.mon.1} (Cifrado AES), \texttt{op.mon.2} (Firma DSA) y \texttt{op.mon.3} (Wi-Fi WEP); los colores indican el fabricante del servidor.
+    \item Solo existe una medida aplicable únicamente a redes domésticas.
+    \item El ENS no incluye requisitos de monitorización ni métricas de seguridad.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Correspondencia exacta con las tres medidas \texttt{op.mon} del RD~311/2022 y su leyenda de categorías y refuerzos \texttt{+RX}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Contradicen el contenido y estructura del RD~311/2022.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Capacidades de una Plataforma SIEM (\S\ref{sec:t09-monitorizacion})}
+  ¿Qué significan las siglas \textbf{SIEM} y qué conjunto de capacidades proporciona una plataforma como QRadar, Splunk u OSSIM?
+  \begin{opciones}
+    \item \emph{Simple Internet Email Manager}; gestiona buzones de correo electrónico.
+    \item \textbf{\emph{Security Information and Event Management}}; ofrece \textbf{agregación de datos, correlación, alertas, dashboards, cumplimiento, retención de datos y análisis forense}.
+    \item \emph{Secure IPsec Encryption Module}; cifra paquetes IPv6 en hardware.
+    \item \emph{System Integrity Event Monitor}; únicamente mide la temperatura de la CPU.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Acrónimo oficial y las 7 capacidades clave de todo SIEM moderno.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Acrónimos inventados y funciones ajenas a un SIEM.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Monitorización Local (Agentes) frente a Monitorización Remota/de Red (\S\ref{sec:t09-monitorizacion})}
+  Al contrastar la \textbf{monitorización local (basada en agentes)} con la \textbf{monitorización de red (remota)} (\cref{tab:t09-local-red}), ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item La monitorización local ofrece un \textbf{mayor nivel de detalle} desde la propia aplicación sin depender de canales externos, pero \textbf{impacta en el rendimiento} del equipo y tiene un despliegue más lento; la remota se despliega rápido y refleja la funcionalidad vista desde el exterior, pero depende de las comunicaciones.
+    \item La monitorización local no requiere instalar ningún software y la remota exige instalar un agente en cada disco duro.
+    \item La monitorización remota funciona incluso en equipos completamente desconectados de la red.
+    \item La monitorización local nunca puede generar alertas ni acciones proactivas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Resume con precisión las ventajas e inconvenientes de ambos enfoques en \cref{tab:t09-local-red}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte la necesidad de instalar software/agentes.
+  \textbf{C)} Precisamente los equipos sin red solo admiten monitorización local.
+  \textbf{D)} Una ventaja clave de la monitorización local es precisamente aplicar acciones proactivas locales.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Protocolos Dedicados de Monitorización de Red (\S\ref{sec:t09-ids})}
+  ¿Cuál es la correspondencia correcta entre los protocolos de monitorización de red \textbf{ICMP}, \textbf{SNMP} y \textbf{WMI} y su función típica?
+  \begin{opciones}
+    \item \textbf{ICMP:} comprobar disponibilidad y latencia (\texttt{ping}); \textbf{SNMP:} recopilar información ampliada de recursos y rendimiento (CPU, interfaces); \textbf{WMI:} obtener remotamente información de recursos, procesos y servicios en servidores Windows.
+    \item ICMP: cifrar sesiones web; SNMP: firmar certificados X.509; WMI: enrutar tráfico Wi-Fi.
+    \item ICMP solo funciona en Windows; WMI solo funciona en routers Cisco.
+    \item Ninguno de estos protocolos se utiliza para monitorizar sistemas en red.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Define con precisión el papel de ICMP, SNMP y WMI (además del sondeo de puertos como 80, 443 o 3306 para MySQL).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden protocolos de monitorización con criptografía o invierten plataformas.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Comparativa Nagios frente a ManageEngine OpManager (\S\ref{sec:t09-ids})}
+  Respecto a las herramientas de monitorización de red \textbf{Nagios} y \textbf{ManageEngine OpManager}, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item Nagios es propietario del grupo Zoho y carece de comunidad y plugins.
+    \item \textbf{Nagios} destaca por su amplia comunidad y ecosistema de plugins, pero presenta configuración avanzada compleja, usabilidad limitada y tratamiento pobre de SNMP; \textbf{OpManager} (propietario, Zoho Group) ofrece buena interfaz gráfica y fácil instalación, pero carece de correlación avanzada de eventos para grandes entornos orientados a eventos.
+    \item OpManager es software libre desde 1996 sin interfaz gráfica.
+    \item Ambas herramientas sustituyen completamente a un SIEM en correlación forense masiva.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Contraste exacto de fortalezas y debilidades entre Nagios y ManageEngine OpManager.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Invierten las características de Nagios y OpManager.
+  \textbf{D)} Ninguna de las dos sustituye la correlación masiva de eventos de un SIEM.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Diferencia Fundamental entre IDS e IPS (\S\ref{sec:t09-ids})}
+  ¿Cuál es la diferencia operativa esencial entre un \textbf{IDS} y un \textbf{IPS}, y qué limitación comparten incluso integrados con Firewall/UTM?
+  \begin{opciones}
+    \item El \textbf{IDS} realiza una actuación \textbf{reactiva} (coteja tráfico con firmas y emite alertas sin bloquear); el \textbf{IPS} realiza una actuación \textbf{preventiva/proactiva} en tiempo real (puede descartar paquetes y desconectar conexiones); ambos pueden resultar insuficientes ante ataques volumétricos \textbf{DoS/DDoS}.
+    \item El IDS bloquea automáticamente todo el tráfico y el IPS únicamente escribe un fichero de texto.
+    \item El IPS solo analiza archivos locales apagados y nunca inspecciona protocolos de red.
+    \item Un dispositivo UTM elimina por completo cualquier posibilidad de sufrir un ataque DDoS.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Clásica pregunta de examen: IDS = detección reactiva (alertas); IPS = prevención proactiva en línea (bloqueo/descarte); limitación ante DoS/DDoS.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte IDS e IPS.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Arquitectura de Monitorización en Red Segmentada (INCIBE) (\S\ref{sec:t09-ids})}
+  En el esquema de monitorización de red recomendado por el \textbf{INCIBE} (\cref{fig:t09-incibe}), ¿cómo se articulan las redes, los sensores IDS/IPS y el SIEM?
+  \begin{opciones}
+    \item Todas las máquinas se colocan en una única red plana sin cortafuegos ni sensores internos.
+    \item Se separan las redes (\textbf{DMZ}, \textbf{Corporativa}, \textbf{Privada/Campo}) con cortafuegos, desplegando \textbf{sensores IDS} conectados directamente a un \textbf{Módulo Core IDS/IPS} y este, a su vez, conectado directamente con el \textbf{SIEM} para una visión integral.
+    \item El SIEM se conecta directamente a Internet sin cortafuegos para recibir tráfico bruto.
+    \item Los sensores IDS solo se colocan en impresoras locales y nunca en la DMZ.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Describe fielmente la topología segmentada del INCIBE con sensores por zona, Core IDS/IPS y SIEM centralizado.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Contradicen la segmentación y la visibilidad centralizada del modelo INCIBE.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Auditoría de Seguridad, \emph{Accountability} y RAS (RFC~4949) (\S\ref{sec:t09-auditoria})}
+  Según el glosario \textbf{RFC~4949}, ¿cuál es el objetivo último de la \textbf{Auditoría de Seguridad} y qué es un \textbf{Registro de Auditoría de Seguridad (RAS)}?
+  \begin{opciones}
+    \item Su objetivo es establecer la \textbf{responsabilidad (\emph{accountability})} de las entidades que participan en acciones relevantes; un \textbf{RAS (\emph{Security Audit Trail})} es un registro cronológico suficiente para reconstruir y examinar toda la secuencia de actividades de una operación desde su inicio hasta sus resultados finales.
+    \item Su objetivo es acelerar la red eliminando todos los ficheros de registro antiguos.
+    \item Un RAS es un algoritmo de firma digital basado en curvas elípticas.
+    \item La auditoría de seguridad debe realizarla siempre el mismo usuario que cometió la infracción sin independencia.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Definición exacta de auditoría de seguridad, \emph{accountability} y RAS según RFC~4949 (\cref{def:auditoria-ras}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Falsos (la auditoría exige examen \emph{independiente}).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Modelo ITU-T~X.816 y Common Criteria (CC2022R1) (\S\ref{sec:t09-auditoria})}
+  ¿Qué estándares internacionales formalizan el modelo de auditoría y alarmas de seguridad y la evaluación/certificación de productos de seguridad?
+  \begin{opciones}
+    \item \textbf{ITU-T~X.816} (equivalente a \textbf{ISO/IEC~10181-7}, \emph{Security Audit and Alarms Framework}) y \textbf{Common Criteria (CC2022R1}, 5 partes + metodología \textbf{CEM}).
+    \item IEEE~802.11i y RFC~6749.
+    \item ISO/IEC~7816 y PKCS\#12.
+    \item FIPS~197 y RFC~8446.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Identifica con exactitud X.816 / ISO~10181-7 y la estructura de Common Criteria CC2022R1 + CEM.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Corresponden a Wi-Fi/OAuth, tarjetas/PKCS y AES/TLS~1.3.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Compromiso Cantidad--Eficiencia en la Captura de Logs (\S\ref{sec:t09-auditoria})}
+  ¿Qué consecuencias negativas produce configurar una \textbf{cantidad excesivamente alta} de captura de registros de auditoría?
+  \begin{opciones}
+    \item Ninguna: capturar absolutamente todo siempre mejora el rendimiento del servidor.
+    \item \textbf{Mayor degradación de prestaciones} del sistema, \textbf{sobrecarga de análisis} y tendencia a generar informes enormes e inmanejables que dificultan hallar incidentes reales.
+    \item Impide que el sistema operativo utilice sondas (\emph{hooks}).
+    \item Elimina automáticamente los falsos positivos en el IDS.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El volumen capturado es función del rango de áreas y de la granularidad; un exceso degrada prestaciones y satura el análisis.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Las Cinco Áreas de Monitorización Sugeridas por ISO/IEC~27002 (\S\ref{sec:t09-auditoria})}
+  ¿Cuál de las siguientes áreas \textbf{forma parte} de las cinco categorías de registro recomendadas por \textbf{ISO/IEC~27002}?
+  \begin{opciones}
+    \item Accesos autorizados (usuario, fecha/hora, tipo de evento, ficheros, programa), operaciones con privilegios (administrador, arranques/paradas), intentos no autorizados (fallos, cortafuegos, alertas IDS), alertas por fallos y cambios en configuraciones/controles de seguridad.
+    \item Únicamente los accesos fallidos; los accesos autorizados y los cambios de configuración nunca deben registrarse.
+    \item Solo el consumo eléctrico de los monitores de oficina.
+    \item Exclusivamente las contraseñas en texto plano introducidas por los usuarios.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Enumera fielmente las cinco áreas de monitorización sugeridas por ISO/IEC~27002 (\S\ref{sec:t09-auditoria}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Registrar accesos autorizados y cambios de configuración es imprescindible para reconstruir incidentes internos.
+  \textbf{C) y D)} Absurdo o grave fallo de seguridad (jamás se registran contraseñas en claro en los logs).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Niveles de Registros de Auditoría (\S\ref{sec:t09-auditoria})}
+  ¿Qué tres niveles de registros de auditoría se distinguen habitualmente en una organización?
+  \begin{opciones}
+    \item Nivel de \textbf{sistema} (prestaciones, accesos y operaciones del SO), nivel de \textbf{usuario} (rastrear actividad individual, asignar responsabilidades y detectar anomalías) y nivel de \textbf{aplicación} (detectar violaciones en correo, bases de datos, web).
+    \item Nivel físico, nivel eléctrico y nivel térmico.
+    \item Nivel WEP, nivel WPA2 y nivel WPA3.
+    \item Nivel PKCS\#7, nivel PKCS\#12 y nivel PEM.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Clasificación exacta de los tres niveles de registro de auditoría.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Ajenos a la taxonomía de registros de auditoría.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Protección de Registros de Auditoría según RFC~2196 (\S\ref{sec:t09-auditoria})}
+  ¿Qué dos propiedades de seguridad son críticas para proteger los registros de auditoría y qué inconveniente presenta almacenarlos únicamente en un \textbf{fichero de lectura/escritura local} (RFC~2196)?
+  \begin{opciones}
+    \item \textbf{Confidencialidad} (contienen datos sensibles de usuarios) e \textbf{Integridad} (evitar que un intruso borre sus huellas); un fichero R/W local es fácil y rápido, pero \textbf{vulnerable al ataque de un intruso} que comprometa ese host.
+    \item Solo disponibilidad; un fichero local en el mismo host es completamente invulnerable a un administrador malicioso.
+    \item Un dispositivo WORM (CD/DVD) permite borrar fácilmente los registros antiguos.
+    \item Una impresora de solo escritura es el soporte ideal para analizar terabytes de logs en tiempo real.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Reproduce exactamente el análisis de confidencialidad/integridad y soportes de almacenamiento de RFC~2196.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Si el intruso obtiene privilegios en el host, puede borrar o alterar un fichero R/W local.
+  \textbf{C)} WORM es precisamente de una sola escritura (no borrable).
+  \textbf{D)} La impresora no es práctica para grandes volúmenes ni búsquedas automáticas.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Sondas (\emph{Hooks}) en la Implementación del Registro (\S\ref{sec:t09-so-analisis})}
+  En la implementación de funciones de registro en un computador, ¿qué papel desempeñan las \textbf{sondas (\emph{hooks})}?
+  \begin{opciones}
+    \item Son cables físicos que conectan el teclado al monitor.
+    \item Son puntos de instrumentación en el software que \textbf{activan (\emph{trigger})} la captura y grabación de datos cuando ocurre un evento preseleccionado (en SO, SGBD, servidores web o aplicaciones).
+    \item Son algoritmos de compresión de imágenes PNG.
+    \item Son ataques de phishing dirigidos a directivos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los \emph{hooks} disparan automáticamente la generación del evento de auditoría al ejecutarse la acción vigilada.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Incorrectos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Registro de Eventos de Windows: Categorías, Vistas, Suscripciones y Niveles (\S\ref{sec:t09-so-analisis})}
+  Respecto al \textbf{Visor de Eventos de Windows (\texttt{eventvwr.exe})}, ¿qué afirmación es \textbf{correcta}?
+  \begin{opciones}
+    \item Las \textbf{Vistas personalizadas} guardan filtros reutilizables y las \textbf{Suscripciones} recopilan copias de eventos de equipos remotos; en los registros de Aplicación/Sistema los niveles son \emph{Información, Advertencia, Error y Crítico}, mientras que en el \textbf{Registro de Seguridad} los niveles son \textbf{\emph{Auditoría de aciertos}} y \textbf{\emph{Auditoría de errores}} (almacenados en formato XML).
+    \item El Visor de Eventos de Windows solo funciona en Linux y almacena eventos únicamente en papel.
+    \item Las Suscripciones sirven para borrar automáticamente todos los eventos de seguridad cada minuto.
+    \item En Windows no existe el concepto de Identificador de Evento (\emph{Event ID}) ni de Origen.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Recoge con exactitud las características clave del Registro de Eventos de Windows (incluyendo la distinción de niveles en el registro de Seguridad).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Subsistema de Auditoría de Linux (\texttt{auditd} y \texttt{auditctl}) (\S\ref{sec:t09-so-analisis})}
+  En el subsistema de auditoría de \textbf{Linux}, ¿qué función cumplen el fichero \texttt{/etc/audit/audit.rules} y el comando \texttt{auditctl}?
+  \begin{opciones}
+    \item \texttt{/etc/audit/audit.rules} almacena las reglas persistentes de auditoría y \textbf{\texttt{auditctl}} permite administrar y cargar reglas en tiempo de ejecución (\emph{runtime}).
+    \item Sirven para compilar páginas web HTML en Windows.
+    \item Son los certificados de la Zona Pública del DNIe.
+    \item Reemplazan a TCP/IP en redes inalámbricas 802.11ac.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Componentes centrales de la arquitectura de auditoría Linux (\texttt{auditd}, \texttt{audit.rules} y \texttt{auditctl}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Ajenos a Linux \texttt{auditd}.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Protocolo \texttt{syslog} (RFC~5424): Puerto, Tamaño y Cálculo de Prioridad (\S\ref{sec:t09-so-analisis})}
+  En el protocolo \textbf{\texttt{syslog} (RFC~5424)}, un mensaje tiene \emph{Facility} $= 4$ (autorización/seguridad) y \emph{Severity} $= 3$ (error). ¿Qué valor numérico toma el campo \textbf{PRIORIDAD}, qué tamaño máximo tiene un paquete clásico y qué transporte usa por defecto?
+  \begin{opciones}
+    \item $\mathrm{Priority} = 4 + 3 = 7$; tamaño ilimitado; TCP puerto 80.
+    \item $\mathrm{Priority} = 8 \times 4 + 3 = \mathbf{35}$; tamaño máximo \textbf{1\,024 bytes}; transporte clásico \textbf{UDP puerto 514} sin cifrar (aunque existen implementaciones con TCP y SSL/TLS).
+    \item $\mathrm{Priority} = 4 \times 3 = 12$; tamaño máximo 64 bytes; ICMP.
+    \item $\mathrm{Priority} = 8 \times 3 + 4 = 28$; tamaño máximo 10~MB; puerto 443.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Fórmula exacta de RFC~5424: $\mathrm{Priority} = 8 \times \mathrm{Facility} + \mathrm{Severity} = 8 \times 4 + 3 = 35$ (5 bits de Facility + 3 bits de Severity), tamaño máximo 1\,024 bytes y UDP/514 por defecto.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Aplican fórmulas erróneas (o invierten Facility y Severity) y citan puertos/tamaños falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Las Tres Partes de un Paquete \texttt{syslog} (\S\ref{sec:t09-so-analisis})}
+  ¿Cuáles son las \textbf{tres partes} que componen cada paquete \texttt{syslog} (\cref{fig:t09-syslog})?
+  \begin{opciones}
+    \item \textbf{PRIORIDAD} (\emph{Facility} + \emph{Severity}), \textbf{CABECERA} (instante + nombre del equipo) y \textbf{MENSAJE} (etiqueta \emph{tag} + contenido \emph{content}).
+    \item Clave pública, clave privada y firma DSA.
+    \item Cabecera IP, dirección MAC y CRC.
+    \item Asunto, destinatario y adjunto PDF.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Estructura exacta tripartita de \texttt{syslog} (PRI, HEADER, MSG = TAG + CONTENT).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Corresponden a criptografía, tramas de red o correo electrónico.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Los Cuatro Problemas de Seguridad de \texttt{syslog} Clásico sobre UDP (\S\ref{sec:t09-so-analisis})}
+  ¿Cuál de los siguientes \textbf{NO} es uno de los cuatro problemas clásicos de seguridad de \texttt{syslog} sobre UDP/514?
+  \begin{opciones}
+    \item Pérdida de mensajes por ser UDP un transporte no fiable.
+    \item Suplantación de identidad (un equipo puede enviar mensajes haciéndose pasar por otro) e inyección de mensajes falsos.
+    \item Ausencia de garantía de entrega ordenada, facilitando ataques de reenvío (\emph{replay}).
+    \item \textbf{Imposibilidad de enviar mensajes a un servidor colector remoto} (en realidad \texttt{syslog} fue diseñado precisamente como colector cliente--servidor para sistemas distribuidos).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{D}
+  \textbf{Justificación (D):} Las opciones A, B y C son precisamente los cuatro problemas de seguridad de \texttt{syslog} sobre UDP; en cambio, D es falsa porque la arquitectura cliente--servidor remota es el propósito central de \texttt{syslog}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), B) y C)} Sí son vulnerabilidades reales de \texttt{syslog} sobre UDP en claro (mitigables con TCP + SSL/TLS).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Interpretación de Mensajes \texttt{syslog} de Seguridad (\S\ref{sec:t09-so-analisis})}
+  En un servidor Linux aparecen en \texttt{syslog} las líneas consecutivas: \texttt{su: BAD SU kkent to root on /dev/ttyp2} (07:28:33) seguida 8 segundos después de \texttt{su: kkent to root on /dev/ttyp2} (07:28:41). ¿Qué indican?
+  \begin{opciones}
+    \item Que el servidor se ha apagado por falta de batería.
+    \item Que el usuario \texttt{kkent} \textbf{falló un intento de escalada de privilegios a \texttt{root}} con el comando \texttt{su} y, 8 segundos después, \textbf{logró escalar con éxito a \texttt{root}} desde la terminal \texttt{/dev/ttyp2} (evento de operación privilegiada que requiere verificación inmediata).
+    \item Que se ha instalado un nuevo certificado X.509 en el navegador.
+    \item Que el protocolo UDP ha perdido el paquete de prioridad.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Lectura directa del ejemplo real de registros \texttt{syslog} visto en clase: \texttt{BAD SU} registra un intento fallido de cambio a \texttt{root} y la línea siguiente el éxito, cubriendo las áreas ISO~27002 de intentos fallidos y uso de privilegios.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Interpretaciones ajenas al significado del comando \texttt{su}.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~9 · Necesidad de Contexto en el Análisis de Logs (\S\ref{sec:t09-so-analisis})}
+  Para que un analista interprete correctamente los registros de auditoría, ¿qué elementos de \textbf{contexto} necesita conocer?
+  \begin{opciones}
+    \item Únicamente la marca del servidor físico.
+    \item Las \textbf{políticas de seguridad}, los \textbf{programas de seguridad} usados (y sus falsos positivos), los \textbf{SO y aplicaciones} de la organización, las \textbf{técnicas de ataque comunes} y cómo dejan huella, y el \textbf{software de análisis} disponible.
+    \item Solo las direcciones postales de los clientes.
+    \item Ningún contexto: los registros se interpretan igual en cualquier empresa sin conocer sus políticas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Enumera los cinco factores de contexto indispensables para un análisis de auditoría riguroso.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Ignoran los requisitos de preparación y contexto del analista.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Momentos de Ejecución del Análisis de Registros (\S\ref{sec:t09-so-analisis})}
+  ¿Cuáles son los \textbf{tres momentos} en los que se realiza el análisis de registros de auditoría?
+  \begin{opciones}
+    \item \textbf{Después de un evento} (reactivo/forense para diagnosticar una causa), \textbf{en tiempo real} (continuo, típico de detección de intrusiones/SIEM) y \textbf{periódico} (diario, semanal o mensual para detectar patrones o perfiles anómalos).
+    \item Solo al comprar el servidor y al darlo de baja.
+    \item Únicamente cuando falla la conexión Wi-Fi.
+    \item Exclusivamente de forma manual una vez cada cinco años.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Las tres modalidades temporales de análisis de registros de auditoría (\S\ref{sec:t09-so-analisis}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Dejarían a la organización ciega ante intrusiones activas.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~9 · Estrategias de Análisis: \emph{Alerting}, \emph{Baselining} y \emph{Correlation} (\S\ref{sec:t09-so-analisis})}
+  En el análisis automatizado de logs, ¿en qué consiste el \textbf{\emph{Baselining}} y qué tres técnicas de comparación utiliza para detectar desviaciones?
+  \begin{opciones}
+    \item Consiste en borrar los registros antiguos cada noche; usa RSA, AES y SHA-256.
+    \item Consiste en \textbf{definir los eventos y patrones normales frente a los inusuales} para comparar nuevos valores contra la línea base, empleando \textbf{detección de anomalías (\emph{Never Before Seen})}, \textbf{umbrales (\emph{Thresholding})} y \textbf{ventanas temporales (\emph{Windowing})}.
+    \item Consiste únicamente en buscar la palabra «error» en un editor de texto.
+    \item Es sinónimo de desactivar las alertas del SIEM.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Definición exacta de \emph{Baselining} y sus tres mecanismos de comparación (\emph{Never Before Seen}, \emph{Thresholding} y \emph{Windowing}), complementados por \emph{Alerting} y \emph{Correlation}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~9 · Correlación de Eventos (\emph{Correlation}) (\S\ref{sec:t09-so-analisis})}
+  Un SIEM detecta un aviso de resolución inversa fallida en SSH (\texttt{POSSIBLE BREAKIN ATTEMPT!}) en un servidor Linux y dispara automáticamente una regla para buscar en los 10 minutos siguientes eventos \texttt{BAD SU} en el mismo equipo y conexiones salientes inusuales en el cortafuegos. ¿Qué estrategia de análisis está aplicando?
+  \begin{opciones}
+    \item \textbf{Correlación (\emph{Correlation})}: relacionar eventos distintos entre sí de modo que la detección de un suceso concreto alerte o busque la presencia de otros sucesos vinculados.
+    \item Almacenamiento en dispositivo de solo escritura (impresora).
+    \item Cifrado simétrico en modo ECB.
+    \item Autenticación biométrica 1:N.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Ejemplo paradigmático de \textbf{correlación}: cruzar eventos heterogéneos (SSH + \texttt{su} + cortafuegos) para reconstruir una cadena de intrusión.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Corresponden a otros mecanismos totalmente distintos.
+\end{soluciontest}
+
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t09-desarrollo}
+% =====================================================================
+
+\begin{preguntadesarrollo}[2,5 puntos]{Monitorización en el ENS (RD~311/2022), SIEM y Enfoque Local vs. Remoto}
+  Explique de forma estructurada: (a) el concepto, objetivo y tres funciones de la monitorización de seguridad; (b) las tres medidas del bloque \texttt{op.mon} del \textbf{Esquema Nacional de Seguridad (RD~311/2022)} y su graduación por categorías y refuerzos \texttt{+RX}; (c) las siete capacidades de una plataforma \textbf{SIEM}; y (d) las ventajas e inconvenientes de la \textbf{monitorización local (agentes)} frente a la \textbf{monitorización de red (remota)}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir monitorización (proceso preventivo local y en red) y sus 3 funciones principales (0,5 pts).
+    \item Detallar \texttt{op.mon.1} (Detección de Intrusión), \texttt{op.mon.2} (Sistema de Métricas) y \texttt{op.mon.3} (Vigilancia), más la codificación Básica/Media/Alta y \texttt{+RX} (0,7 pts).
+    \item Enumerar las 7 capacidades de un SIEM (agregación, correlación, alertas, dashboards, cumplimiento, retención, forense) (0,6 pts).
+    \item Comparar monitorización local (detalle interno, proactividad local vs. impacto rendimiento/despliegue lento) y remota (despliegue rápido, visión externa vs. dependencia de red y menor finura) (0,7 pts).
+  }
+
+  \textbf{(a) Concepto y funciones.} La monitorización en seguridad es un proceso preventivo continuo para detectar e informar amenazas y vulnerabilidades (tanto en red como locales) y responder en el menor tiempo posible. Cumple tres funciones: almacenar datos útiles, asegurar fiabilidad y estabilidad, y proveer servicios adecuados.
+
+  \textbf{(b) ENS (Real Decreto~311/2022).} El bloque \texttt{op.mon} vincula la vigilancia al análisis de riesgos mediante tres medidas: \texttt{op.mon.1} (\emph{Detección de Intrusión}: detectar/prevenir accesos no permitidos), \texttt{op.mon.2} (\emph{Sistema de Métricas}: validar el grado de implantación de controles) y \texttt{op.mon.3} (\emph{Vigilancia}: recolección automática continua de eventos de seguridad). Su aplicabilidad y refuerzos (\texttt{+RX}) se gradúan en categoría \textbf{Básica} (verde), \textbf{Media} (amarillo) y \textbf{Alta} (rojo).
+
+  \textbf{(c) Capacidades de un SIEM.} Frente al volumen masivo de logs, un SIEM (QRadar, Splunk, OSSIM, SolarWinds) aporta siete capacidades: agregación de datos, correlación de eventos, alertas, \emph{dashboards}, informes de cumplimiento, retención histórica y soporte al análisis forense.
+
+  \textbf{(d) Local frente a Remota.} La \textbf{monitorización local} (agentes) ofrece mayor detalle interno desde la propia aplicación sin depender de la red y permite acciones proactivas locales, pero consume recursos en el host, despliega más despacio y recoge datos descentralizadamente. La \textbf{monitorización de red/remota} se despliega con rapidez, no sobrecarga el equipo vigilado y comprueba la disponibilidad real percibida desde el exterior, pero depende del estado de las comunicaciones, no sirve para todas las aplicaciones y dificulta obtener información muy fina.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Protocolos de Red, IDS frente a IPS y Topología de Monitorización INCIBE}
+  Desarrolle: (a) el papel de los protocolos \textbf{ICMP, SNMP y WMI} y una breve comparativa entre \textbf{Nagios} y \textbf{ManageEngine OpManager}; (b) la diferencia operativa entre un \textbf{IDS} y un \textbf{IPS}, su integración en soluciones mixtas con Firewall/\textbf{UTM} y su limitación ante ataques DoS/DDoS; y (c) el diseño del \textbf{esquema de monitorización en red segmentada del INCIBE} (\cref{fig:t09-incibe}).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Explicar ICMP (disponibilidad/latencia), SNMP (métricas de recursos/rendimiento), WMI (servidores Windows) y puertos (80/443/3306), y contrastar Nagios vs. OpManager (0,8 pts).
+    \item Diferenciar IDS (reactivo, firmas + alertas sin bloquear) de IPS (proactivo en tiempo real, patrones/anomalías, descarte de paquetes y corte de conexiones) + UTM y límite ante DDoS (0,9 pts).
+    \item Describir la topología INCIBE: segmentación con cortafuegos (DMZ, corporativa, privada/campo), sensores IDS/IPS por segmento, módulo Core IDS/IPS y conexión directa con SIEM (0,8 pts).
+  }
+
+  \textbf{(a) Protocolos y plataformas.} En monitorización remota se emplean \textbf{ICMP} (\texttt{ping} para disponibilidad/latencia), \textbf{SNMP} (estado y rendimiento de dispositivos de red y servidores), \textbf{WMI} (recursos, procesos y servicios en Windows) y sondeo de puertos (HTTP 80, HTTPS 443, MySQL 3306). \textbf{Nagios} (desde 1996) cuenta con gran comunidad y \emph{plugins}, pero su configuración avanzada es compleja, su interfaz limitada y su manejo de SNMP pobre; \textbf{OpManager} (propietario, Zoho) destaca por facilidad de instalación e interfaz gráfica, pero carece de correlación avanzada para grandes entornos orientados a eventos.
+
+  \textbf{(b) IDS vs. IPS y UTM.} Un \textbf{IDS} actúa de forma \textbf{reactiva}: monitoriza tráfico entrante contra una base de firmas conocidas y lanza alertas sin mitigar la intrusión. Un \textbf{IPS} actúa de forma \textbf{preventiva/proactiva}: analiza en tiempo real conexiones, firmas y anomalías, pudiendo descartar paquetes y cerrar conexiones activas. Suelen desplegarse en soluciones mixtas junto con cortafuegos y dispositivos \textbf{UTM}, recordando que frente a ataques volumétricos \textbf{DoS/DDoS} pueden resultar insuficientes por saturación.
+
+  \textbf{(c) Esquema INCIBE.} Separa las zonas de red mediante cortafuegos (DMZ/Oficina Virtual, Red Corporativa y Red Privada/de Campo), despliega sensores IDS/IPS en los distintos segmentos para detectar tanto intrusiones perimetrales como movimientos laterales, conecta todos los sensores al \textbf{Core IDS/IPS} y enlaza este directamente con el \textbf{SIEM centralizado}.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Auditoría de Seguridad: RFC~4949, ITU-T~X.816, ISO/IEC~27002 y Protección de Logs (RFC~2196)}
+  Explique: (a) el concepto de \textbf{Auditoría de Seguridad}, \emph{accountability} y \textbf{Registro de Auditoría de Seguridad (RAS, RFC~4949)}, situando los marcos \textbf{ITU-T~X.816} y \textbf{Common Criteria (CC2022R1)}; (b) el compromiso \textbf{cantidad--eficiencia} y las \textbf{cinco áreas de registro sugeridas por ISO/IEC~27002}; y (c) cómo proteger la confidencialidad e integridad de los registros según las alternativas de almacenamiento de \textbf{RFC~2196}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir auditoría independiente, \emph{accountability} y RAS (RFC~4949), citando ITU-T~X.816 (ISO/IEC~10181-7) y Common Criteria CC2022R1 (5 partes + CEM) (0,8 pts).
+    \item Explicar el compromiso cantidad--eficiencia y enumerar las 5 áreas de ISO/IEC~27002 (accesos autorizados, operaciones privilegiadas, intentos no autorizados, fallos y cambios de configuración) (0,9 pts).
+    \item Analizar confidencialidad e integridad y comparar los soportes de RFC~2196 (fichero R/W local, WORM CD/DVD, solo escritura impresora y evolución a colector remoto) (0,8 pts).
+  }
+
+  \textbf{(a) Marco conceptual y normativo.} La auditoría de seguridad revisa independientemente los registros de actividad para validar controles, comprobar cumplimiento, detectar brechas y proponer mejoras, estableciendo la responsabilidad (\emph{accountability}). Se apoya en el \textbf{RAS (\emph{Security Audit Trail}, RFC~4949)}, registro cronológico que permite reconstruir cualquier operación relevante de principio a fin. Formalmente se apoya en \textbf{ITU-T~X.816 / ISO/IEC~10181-7} (marco de auditoría y alarmas) y \textbf{Common Criteria CC2022R1} (5 partes + metodología CEM para evaluar y certificar productos).
+
+  \textbf{(b) Qué capturar (ISO~27002).} Existe un compromiso entre cantidad y eficiencia: registrar demasiado degrada prestaciones y sepulta alertas en informes gigantescos. ISO/IEC~27002 propone cinco áreas: (1) accesos autorizados (usuario, fecha/hora, tipo, ficheros, programa), (2) operaciones privilegiadas (administrador, arranques/paradas), (3) intentos no autorizados (fallos, violaciones en cortafuegos, alertas IDS), (4) alertas por fallos y (5) cambios o intentos de cambio en configuraciones y controles de seguridad.
+
+  \textbf{(c) Protección de registros (RFC~2196).} Deben garantizarse tanto su \textbf{confidencialidad} (datos sensibles de usuarios) como su \textbf{integridad} (impedir borrado de huellas). RFC~2196 compara: (i) fichero R/W en host local (rápido pero vulnerable a un intruso con privilegios); (ii) soporte WORM de una escritura / múltiples lecturas como CD/DVD (más seguro pero lento y requiere recambio); y (iii) dispositivo de solo escritura como impresora (inalterable e inmediato pero inviable para grandes volúmenes). Hoy se combina el envío cifrado a un servidor remoto de solo adición / SIEM.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[2,5 puntos]{Windows, Linux \texttt{auditd}, Protocolo \texttt{syslog} (RFC~5424) y Estrategias de Análisis}
+  Compare y desarrolle: (a) la arquitectura del \textbf{Registro de Eventos de Windows} (categorías, Vistas, Suscripciones, propiedades y niveles) y del subsistema de auditoría de \textbf{Linux (\texttt{auditd})}; (b) la estructura tripartita de un paquete \textbf{\texttt{syslog} (RFC~5424)} (fórmula de prioridad, puerto/tamaño y los 4 problemas de seguridad sobre UDP); y (c) los tres momentos y las tres estrategias fundamentales del análisis de registros (\textbf{\emph{Alerting}}, \textbf{\emph{Baselining}} y \textbf{\emph{Correlation}}).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Describir Windows (\texttt{eventvwr.exe}, XML, 2 categorías, Vistas personalizadas, Suscripciones, niveles en Aplicación/Sistema vs. Seguridad) y Linux (\texttt{auditd}, \texttt{/etc/audit/audit.rules}, \texttt{auditctl}) (0,8 pts).
+    \item Detallar \texttt{syslog} (RFC~5424, UDP/514, máx.\ 1\,024~B, 3 partes, $\mathrm{PRI}=8\times\mathrm{Facility}+\mathrm{Severity}$, 4 fallos de UDP y mitigación TCP+TLS) (0,9 pts).
+    \item Explicar los 3 momentos (post-evento, tiempo real, periódico) y las 3 estrategias: \emph{Alerting}, \emph{Baselining} (\emph{Never Before Seen}, \emph{Thresholding}, \emph{Windowing}) y \emph{Correlation} (0,8 pts).
+  }
+
+  \textbf{(a) Windows y Linux.} Windows (\texttt{eventvwr.exe}) guarda eventos en XML en dos categorías (\emph{Registros de Windows} [Aplicación, Seguridad, Instalación, Sistema, Eventos reenviados] y \emph{Registros de aplicaciones y servicios}), soporta \emph{Vistas personalizadas} y \emph{Suscripciones} remotas, y diferencia niveles de gravedad (\emph{Información, Advertencia, Error, Crítico} en Aplicación/Sistema frente a \emph{Auditoría de aciertos/errores} en Seguridad). En Linux, el subsistema \texttt{auditd} lee reglas de \texttt{/etc/audit/audit.rules} y se administra en tiempo real con \texttt{auditctl}.
+
+  \textbf{(b) Protocolo \texttt{syslog} (RFC~5424).} Arquitectura cliente--servidor (paquetes de hasta 1\,024~B vía UDP/514 en claro por defecto) con tres partes: \textbf{PRIORIDAD} ($\mathrm{PRI} = 8 \times \mathrm{Facility\,(5\,b)} + \mathrm{Severity\,(3\,b)}$), \textbf{CABECERA} (instante + host) y \textbf{MENSAJE} (etiqueta + contenido). Sobre UDP adolece de cuatro problemas: pérdida de mensajes, suplantación de emisor, inyección de alertas falsas y falta de orden (ataques \emph{replay}), solucionados transportando \texttt{syslog} sobre \textbf{TCP + SSL/TLS}.
+
+  \textbf{(c) Análisis de logs.} Puede ejecutarse \textbf{post-evento} (diagnóstico forense), \textbf{en tiempo real} (IDS/SIEM) o \textbf{periódicamente}, combinando tres estrategias: \textbf{\emph{Alerting}} (notificación inmediata ante eventos críticos), \textbf{\emph{Baselining}} (comparar contra la línea base normal mediante \emph{Never Before Seen}, \emph{Thresholding} y \emph{Windowing}) y \textbf{\emph{Correlation}} (relacionar mensajes heterogéneos para descubrir ataques encadenados).
+\end{respuestadesarrollo}
+
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t09-casos}
+% =====================================================================
+
+\begin{casoreal}[Cumplimiento ENS y Arquitectura SOC]{Caso 9.C1 · Diseño de Topología de Sensores NIDS/NIPS, HIDS y SIEM para Administración Pública (ENS Categoría ALTA)}
+  \textbf{Escenario:} Una agencia tributaria autonómica gestiona un sistema de información clasificado en \textbf{categoría ALTA} del \textbf{Esquema Nacional de Seguridad (Real Decreto~311/2022)}. Su red cuenta con una sede electrónica expuesta a Internet (DMZ), una red interna de 1\,200 funcionarios y una red privada que aloja las bases de datos fiscales. Actualmente solo dispone de un cortafuegos perimetral y una instancia básica de Nagios haciendo \texttt{ping} cada 5 minutos.
+
+  \textbf{Se pide:} Identifique las carencias graves frente a \texttt{op.mon.1}, \texttt{op.mon.2} y \texttt{op.mon.3} del ENS, diseñe la topología objetivo conforme al \textbf{esquema INCIBE} (\cref{fig:t09-incibe}) integrando NIDS/NIPS, agentes locales (HIDS) y SIEM, y justifique qué controles adicionales deben preverse frente a ataques DDoS.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Medidas ENS \texttt{op.mon.1/2/3} (\S\ref{sec:t09-monitorizacion}), diseño de topología INCIBE (\cref{herr:topologia-incibe} y \cref{fig:t09-incibe}) y comparativa Local vs. Red / IDS vs. IPS (\S\ref{sec:t09-ids}).}
+
+  \textbf{1. Brechas frente al ENS (categoría ALTA).}
+  Hacer únicamente \texttt{ping} (ICMP) con Nagios incumple frontalmente el bloque \texttt{op.mon} del RD~311/2022: no existe detección ni prevención de intrusiones (\texttt{op.mon.1}), carece de un sistema de métricas de eficacia de seguridad (\texttt{op.mon.2}) y no dispone de recolección automática continua ni correlación de eventos (\texttt{op.mon.3}), ni mucho menos de los refuerzos \texttt{+RX} propios de categoría ALTA.
+
+  \textbf{2. Topología objetivo (modelo INCIBE + telemetría híbrida).}
+  \begin{itemize}
+    \item \textbf{Segmentación estricta:} separar mediante cortafuegos la \textbf{DMZ} (sede electrónica), la \textbf{Red Corporativa} (funcionarios) y la \textbf{Red Privada} (bases de datos fiscales).
+    \item \textbf{Sensores NIDS/NIPS + Core IDS/IPS:} desplegar un \textbf{NIPS proactivo} en el perímetro/DMZ capaz de descartar paquetes maliciosos en tiempo real, complementado con \textbf{sensores NIDS} en la red corporativa y en la red privada para detectar movimientos laterales, todos gestionados desde un \textbf{Módulo Core IDS/IPS}.
+    \item \textbf{Monitorización local (agentes) + SIEM:} instalar agentes locales (HIDS, Windows Event Forwarding y Linux \texttt{auditd}) en los servidores fiscales críticos para obtener visibilidad interna fina, centralizando todos los eventos (cortafuegos, Core IDS/IPS, servidores y bases de datos) en un \textbf{SIEM} con \emph{dashboards}, correlación en tiempo real, retención legal y métricas \texttt{op.mon.2}.
+    \item \textbf{Mitigación DDoS:} dado que un IPS/UTM perimetral puede saturarse ante un ataque volumétrico DDoS, se contrata un servicio externo de mitigación anti-DDoS (\emph{scrubbing center}) aguas arriba con el proveedor de conectividad.
+  \end{itemize}
+
+  \dictamencaso{La infraestructura actual incumple el ENS (RD~311/2022). Se implanta una arquitectura segmentada conforme al \textbf{esquema INCIBE} con NIPS perimetral, sensores NIDS internos, agentes locales en servidores críticos y un \textbf{SIEM centralizado} que cubre \texttt{op.mon.1/2/3} en categoría ALTA, más mitigación anti-DDoS en el ISP.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Blindaje Forense de Logs]{Caso 9.C2 · Política de Recolección ISO~27002, Reglas \texttt{syslog} y Protección contra un Administrador Malicioso (\emph{Insider})}
+  \textbf{Escenario:} Una empresa tecnológica sospecha que un administrador de sistemas Linux descontento (\emph{insider}) modificó reglas de acceso y borró los ficheros locales \texttt{/var/log/auth.log} antes de dimitir. Al revisar la configuración de auditoría se descubre que los servidores enviaban copias de \texttt{syslog} en claro por \textbf{UDP puerto 514} a un servidor central al que el propio administrador también tenía acceso \texttt{root}, y que no estaba activado \texttt{auditd}.
+
+  \textbf{Se pide:} Explique las vulnerabilidades concretas explotables por el \emph{insider} según \textbf{RFC~2196} y los 4 fallos de \texttt{syslog} sobre UDP/514; calcule el campo \texttt{Priority} de un evento de autorización (\emph{Facility} $= 4$) con gravedad crítica (\emph{Severity} $= 2$); y diseñe la arquitectura blindada de recolección y custodia de logs.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Checklist de blindaje de logs (\cref{herr:blindaje-logs}), áreas ISO~27002 y RFC~2196 (\S\ref{sec:t09-auditoria}) y protocolo \texttt{syslog} RFC~5424 (\S\ref{sec:t09-so-analisis}).}
+
+  \textbf{1. Diagnóstico de vulnerabilidades y cálculo de prioridad.}
+  Al almacenar los logs en ficheros R/W locales (RFC~2196) y permitir acceso \texttt{root} del mismo administrador al servidor central, se destruyó la \textbf{integridad} del RAS (borrado de evidencias). Además, enviar \texttt{syslog} sobre \textbf{UDP/514 en claro} expone los registros a pérdida silenciosa, suplantación de host, inyección de eventos falsos y ataques de reenvío (\emph{replay}). Respecto al cálculo del paquete \texttt{syslog} (\cref{fig:t09-syslog}):
+  \[
+    \mathrm{Priority} = 8 \times \mathrm{Facility} + \mathrm{Severity} = 8 \times 4 + 2 = \mathbf{34}.
+  \]
+
+  \textbf{2. Arquitectura blindada frente a \emph{insiders}.}
+  \begin{itemize}
+    \item \textbf{Cobertura ISO~27002 + Linux \texttt{auditd}:} activar \texttt{auditd} con reglas persistentes en \texttt{/etc/audit/audit.rules} (bloqueadas en modo inmutable hasta reinicio con \texttt{auditctl}) cubriendo las 5 áreas ISO~27002 (especialmente operaciones con \texttt{root}/\texttt{sudo} y cambios de configuración).
+    \item \textbf{Transporte seguro TCP + TLS:} sustituir UDP/514 por \texttt{syslog} sobre \textbf{TCP + TLS (RFC~5425)} con autenticación mutua por certificados, eliminando pérdida de paquetes, suplantación, inyección y escucha en claro.
+    \item \textbf{Custodia inmutable y segregación de funciones:} almacenar los logs en un servidor SIEM remoto con retención \textbf{WORM (solo adición)} y sincronización horaria NTP segura, gestionado por un equipo de seguridad independiente (SOC) sin que los administradores de sistemas tengan privilegios de borrado o edición en el colector.
+  \end{itemize}
+
+  \dictamencaso{El \emph{insider} pudo borrar sus huellas por almacenar logs en ficheros R/W locales y compartir privilegios \texttt{root} con el colector sobre UDP/514 inseguro. Se dictamina activar \texttt{auditd} inmutable, migrar \texttt{syslog} a \textbf{TCP + TLS} (ejemplo $\mathrm{PRI}=34$) y segregar la custodia en un SIEM WORM administrado exclusivamente por el equipo de seguridad.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Investigación Forense y Correlación SIEM]{Caso 9.C3 · Correlación Forense Paso a Paso ante una Intrusión Lateral (Windows + \texttt{syslog} + IDS)}
+  \textbf{Escenario:} A las 03:14 de un domingo el SOC recibe una alerta del SIEM tras detectarse una cadena anómala en tres fuentes distintas (sincronizadas por NTP):
+  \begin{enumerate}
+    \item \textbf{Sensor IDS en DMZ (03:05:10):} alerta de escaneo de puertos y múltiples intentos de conexión SSH desde una IP externa hacia el servidor Linux \texttt{srv-web01}.
+    \item \textbf{Log \texttt{syslog} de \texttt{srv-web01} (03:08:42--03:10:15):}
+    \begin{itemize}
+      \item \texttt{03:08:42 srv-web01 sshd[4102]: reverse mapping checking failed - POSSIBLE BREAKIN ATTEMPT!}
+      \item \texttt{03:09:11 srv-web01 sshd[4120]: Accepted password for op\_mant from 185.x.x.9}
+      \item \texttt{03:09:58 srv-web01 su: BAD SU op\_mant to root on /dev/pts/1}
+      \item \texttt{03:10:15 srv-web01 su: op\_mant to root on /dev/pts/1}
+    \end{itemize}
+    \item \textbf{Registro de Seguridad de Windows en \texttt{dc-corp01} (03:13:50):} 45 eventos de \emph{Auditoría de errores} seguidos de una \emph{Auditoría de aciertos} de inicio de sesión remoto (RDP) desde la IP interna de \texttt{srv-web01} hacia el controlador de dominio, fuera del horario laboral habitual.
+  \end{enumerate}
+
+  \textbf{Se pide:} Reconstruya la línea temporal forense de la intrusión identificando qué estrategia de análisis (\emph{Alerting}, \emph{Baselining} y \emph{Correlation}) detectó cada eslabón, qué áreas de ISO/IEC~27002 se vieron reflejadas en los logs y qué acciones inmediatas de respuesta deben ejecutarse.
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Estrategias de análisis de registros (\emph{Alerting}, \emph{Baselining} y \emph{Correlation}), lectura de \texttt{syslog} y Registro de Seguridad de Windows (\S\ref{sec:t09-so-analisis}) y áreas ISO~27002 (\S\ref{sec:t09-auditoria}).}
+
+  \textbf{1. Reconstrucción de la cadena de intrusión y estrategias de análisis.}
+  \begin{enumerate}
+    \item \textbf{03:05--03:09 (Acceso inicial en DMZ):} el escaneo de puertos y la advertencia \texttt{POSSIBLE BREAKIN ATTEMPT!} disparan \textbf{\emph{Alerting}} y \textbf{\emph{Baselining} (\emph{Never Before Seen} / \emph{Windowing})} al provenir de una IP externa a las 3 de la madrugada. El atacante logra autenticarse por contraseña como \texttt{op\_mant} (área ISO~27002: accesos autorizados sospechosos / intentos fallidos previos).
+    \item \textbf{03:09:58--03:10:15 (Escalada de privilegios a \texttt{root}):} la secuencia \texttt{BAD SU} seguida de \texttt{su} exitoso a \texttt{root} refleja un intento fallido seguido de una \textbf{operación privilegiada} (área ISO~27002~b y~c), capturada en tiempo real por \emph{Alerting} sobre privilegios.
+    \item \textbf{03:13:50 (Movimiento lateral hacia el controlador de dominio Windows):} los 45 eventos consecutivos de \emph{Auditoría de errores} en el Registro de Seguridad de \texttt{dc-corp01} superan el umbral de fallos (\textbf{\emph{Baselining}: \emph{Thresholding} + \emph{Windowing}}) y la posterior \emph{Auditoría de aciertos} desde un servidor de la DMZ confirma el salto lateral.
+    \item \textbf{Disparo final por \emph{Correlation}:} el SIEM aplica \textbf{\emph{Correlation}} al vincular los tres eventos encadenados (IDS DMZ $\to$ escalada \texttt{root} en Linux $\to$ fuerza bruta + RDP exitoso en Windows \texttt{dc-corp01}) en una única alerta crítica de incidente confirmado.
+  \end{enumerate}
+
+  \textbf{2. Respuesta inmediata y medidas correctoras.}
+  Aislar de la red \texttt{srv-web01} y bloquear las sesiones de \texttt{op\_mant} y la cuenta comprometida en \texttt{dc-corp01}; preservar una copia íntegra (RAS) de todos los registros en el SIEM para análisis forense post-evento; corregir la brecha arquitectónica de segmentación (un servidor de la DMZ jamás debe tener conectividad directa por RDP hacia el controlador de dominio interno); y sustituir el acceso SSH por contraseña por claves públicas + MFA.
+
+  \dictamencaso{La \textbf{correlación SIEM} entre IDS, \texttt{syslog} y Registro de Seguridad de Windows confirma una \textbf{intrusión activa con escalada a \texttt{root} y movimiento lateral hacia el controlador de dominio}. Se ordena aislamiento inmediato de \texttt{srv-web01}, revocación de credenciales comprometidas, preservación forense del RAS y bloqueo en cortafuegos interno de todo acceso RDP desde la DMZ.}
+\end{resolucioncaso}

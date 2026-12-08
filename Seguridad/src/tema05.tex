@@ -1,0 +1,717 @@
+% =====================================================================
+% Seguridad/src/tema05.tex — Capítulo 5
+% Funciones Resumen (Hash) e Integridad: MD y Familia SHA
+% Fuentes: apuntes/Tema2-3.pdf (18 págs.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Funciones Resumen (Hash) e Integridad: MD y Familia SHA}
+\label{cap:tema05}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Dominar las \textbf{siete propiedades} que exige una función hash criptográfica (tres generales y cuatro criptográficas), diferenciando con rigor \textbf{unidireccionalidad}, \textbf{resistencia débil a colisiones} (segunda preimagen) y \textbf{resistencia fuerte a colisiones}.
+  \item Comprender por qué enviar $M \| H(M)$ en claro fracasa frente a un atacante \emph{Man-in-the-Middle} y elegir correctamente entre los \textbf{cuatro esquemas de autenticación con hash} y la \textbf{firma digital}.
+  \item Conocer la evolución y el estado de vigencia de las familias \textbf{MD} (MD2, MD4, MD5, MD6) y \textbf{SHA} (SHA-0, SHA-1, \textbf{SHA-2} y \textbf{SHA-3 / Keccak / SHAKE}, FIPS~180-4 y FIPS~202).
+  \item Analizar y comparar paso a paso la arquitectura interna de \textbf{SHA-1} frente a \textbf{SHA-512}: ecuaciones de relleno (\emph{padding}), división en bloques y palabras, registros iniciales $H_0$, expansión de 16 a 80 palabras $W_t$, funciones lógicas, constantes $K_t$ y sumas modulares.
+\end{itemize}
+
+% =====================================================================
+\section{Definición y las Siete Propiedades de una Función Hash}
+\label{sec:t05-propiedades}
+
+\begin{definicion}{Función Hash o Resumen Criptográfico}{funcion-hash}
+  Una \textbf{función hash} $H$ es un procedimiento matemático determinista que comprime un mensaje de entrada $M$ de \textbf{longitud arbitraria (variable)} en una cadena de salida $h = H(M)$ de \textbf{longitud fija} (unos pocos bytes), denominada indistintamente \emph{resumen}, \emph{digest}, \emph{hash value}, \emph{hash code}, \emph{hash sum} o \emph{checksum}. Se produce una \textbf{colisión} siempre que dos entradas distintas producen el mismo resumen: $M \neq M'$ con $H(M) = H(M')$.
+\end{definicion}
+
+Como el dominio de mensajes posibles es infinito y el rango de salidas de $n$ bits es finito ($2^n$ valores), las colisiones existen inevitablemente desde el punto de vista matemático (principio del palomar). La seguridad de un hash criptográfico no consiste en que las colisiones no existan, sino en que sea \textbf{computacionalmente inviable encontrarlas}. Para ello se exigen \textbf{siete propiedades}:
+
+\begin{enumerate}
+  \item \textbf{Propiedades generales (aplicables a cualquier función hash):}
+  \begin{enumerate}
+    \item \emph{Determinismo:} Ante la misma entrada $M$, $H(M)$ devuelve siempre exactamente el mismo resumen $h$.
+    \item \emph{Bajo coste computacional:} Calcular $h = H(M)$ debe ser extremadamente rápido incluso sobre ficheros grandes.
+    \item \emph{Uniformidad:} Los resúmenes deben repartirse lo más uniformemente posible a lo largo de todo el espacio de salida de $2^n$ valores para minimizar colisiones accidentales.
+  \end{enumerate}
+  \item \textbf{Propiedades criptográficas adicionales (obligatorias en seguridad):}
+  \begin{enumerate}
+    \setcounter{enumii}{3}
+    \item \emph{Unidireccionalidad (resistencia a preimagen):} Dado un resumen $h = H(M)$, resulta computacionalmente imposible invertir la función para hallar un mensaje $M = H^{-1}(h)$ que lo produzca.
+    \item \emph{Difusión (efecto avalancha):} El resumen debe depender de modo complejo de todos los bits de entrada: \textbf{modificar un único bit de $M$ debe alterar aproximadamente el $50\%$ de los bits de $H(M)$}.
+    \item \emph{Resistencia débil a colisiones (segunda preimagen):} Conocido un mensaje concreto $M$, resulta computacionalmente imposible fabricar otro mensaje distinto $M' \neq M$ tal que $H(M') = H(M)$ (coste ideal $\sim 2^n$).
+    \item \emph{Resistencia fuerte a colisiones:} Resulta computacionalmente inviable hallar \emph{cualquier} par de mensajes distintos $(M, M')$ (eligiendo ambos libremente) que cumplan $H(M) = H(M')$. Debido a la \textbf{paradoja del cumpleaños}, el coste de un ataque genérico por colisión fuerte se reduce aproximadamente a $\sim 2^{n/2}$ evaluaciones, lo que obliga a emplear resúmenes de al menos $256$ bits (seguridad de $128$ bits frente a colisiones).
+  \end{enumerate}
+\end{enumerate}
+
+\begin{trampatest}[Resistencia débil vs. Resistencia fuerte a colisiones]
+  No confundas las dos propiedades de colisión en preguntas de test:
+  \begin{itemize}
+    \item \textbf{Débil (segunda preimagen):} $M$ viene \emph{fijado de antemano} y el atacante busca un $M' \neq M$ que empate con $H(M)$.
+    \item \textbf{Fuerte (colisión libre):} El atacante tiene libertad para modificar \emph{ambos} mensajes simultáneamente buscando cualquier par $(M, M')$ con $H(M) = H(M')$. La resistencia fuerte implica siempre la débil, y es la más difícil de mantener por la cota de cumpleaños $2^{n/2}$.
+  \end{itemize}
+\end{trampatest}
+
+% =====================================================================
+\section{Integridad, Autenticación de Mensajes y Firma Digital}
+\label{sec:t05-autenticacion}
+
+Si Alicia calcula $H(M)$ y envía el par $(M,\; H(M))$ \textbf{en claro} por una red pública, Benito podrá detectar errores accidentales de transmisión, pero el esquema \textbf{NO protege contra un atacante activo (\emph{Man-in-the-Middle})}: Darth intercepta el mensaje, altera $M \to M'$, recalcula trivialmente $H(M')$ (porque $H$ es pública) y reenvía $(M',\; H(M'))$ a Benito, quien comprobará que el hash coincide y aceptará el mensaje falsificado.
+
+Por consiguiente, \textbf{el resumen hash siempre debe protegerse}. La asignatura sistematiza cuatro esquemas de autenticación simétrica más la firma digital asimétrica:
+
+\begin{herramienta}{Matriz de los 5 Esquemas de Protección con Función Hash}{esquemas-hash}
+  \textbf{Cuándo aplicarla:} Al auditar o diseñar un protocolo de integridad, autenticación o firma sobre mensajes o archivos.
+  \begin{center}
+  \scriptsize
+  \begin{tabularx}{\linewidth}{>{\bfseries}l l c c c X}
+    \toprule
+    Esquema & Construcción transmitida & Conf. & Integ. & No rep. & Ventaja / Mecánica clave \\
+    \midrule
+    (a) Cifrar todo & $E_K\bigl(M \,\|\, H(M)\bigr)$ & \textbf{Sí} & \textbf{Sí} & No & Protege a la vez datos y hash con clave simétrica $K$. \\
+    (b) Cifrar solo hash & $M \,\|\, E_K\bigl(H(M)\bigr)$ & No & \textbf{Sí} & No & Ahorra cifrar $M$ cuando los datos son públicos pero íntegros. \\
+    (c) Secreto compartido $S$ & $M \,\|\, H(M \,\|\, S)$ & No & \textbf{Sí} & No & \textbf{No cifra nada} (rápido); Darth no conoce $S$ para recalcular el hash. \\
+    (d) Secreto $S$ + cifrado & $E_K\bigl(M \,\|\, H(M \,\|\, S)\bigr)$ & \textbf{Sí} & \textbf{Sí} & No & Añade confidencialidad al esquema (c). \\
+    (e) Firma digital (+ opcional $E_K$) & $M \,\|\, E_{K_{\text{priv},A}}\bigl(H(M)\bigr)$ & Opc. & \textbf{Sí} & \textbf{Sí} & Verifica \textbf{remitente} e \textbf{integridad}; si se cifra $(M\|\text{firma})$ con AES aporta también C. \\
+    \bottomrule
+  \end{tabularx}
+  \end{center}
+\end{herramienta}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+  bx/.style={rectangle, draw=cazul!75, fill=cazul!7, rounded corners=2pt, minimum height=6.5mm, align=center, font=\scriptsize\bfseries}]
+  % Esquema (c): Secreto compartido sin cifrado
+  \node[font=\footnotesize\bfseries, text=cteal!85!black] at (2.8, 1.55) {Esquema (c): Integridad sin cifrado ($S$ compartido)};
+  \node[bx] (m1) at (0, 0.7) {$M$};
+  \node[bx, fill=cambar!12, draw=cambar!80] (s1) at (0, -0.3) {Secreto $S$};
+  \node[bx, fill=cteal!10, draw=cteal!80] (h1) at (2.3, 0.2) {$H(M \| S)$};
+  \node[bx, fill=fondo, draw=gris] (tx1) at (5.0, 0.7) {Envía: $M \,\|\, H(M \| S)$};
+  \draw[-Latex] (m1.east) -- ++(0.6,0) |- (h1.west);
+  \draw[-Latex] (m1.east) -- (tx1.west);
+  \draw[-Latex] (s1.east) -- ++(0.6,0) |- (h1.west);
+  \draw[-Latex] (h1.east) -| (tx1.south);
+
+  % Esquema (e): Firma digital
+  \node[font=\footnotesize\bfseries, text=crosa] at (10.7, 1.55) {Esquema (e): Firma digital (Integridad + Autoría)};
+  \node[bx] (m2) at (7.8, 0.7) {$M$};
+  \node[bx, fill=cteal!10, draw=cteal!80] (h2) at (9.6, -0.2) {$H(M)$};
+  \node[bx, fill=crosa!10, draw=crosa!80] (sig) at (11.7, -0.2) {$E_{K_{\text{priv},A}}$};
+  \node[bx, fill=fondo, draw=gris] (tx2) at (13.9, 0.7) {Envía: $M \,\|\, \text{Firma}$};
+  \draw[-Latex] (m2.east) -- (tx2.west);
+  \draw[-Latex] (m2.south) |- (h2.west);
+  \draw[-Latex] (h2) -- (sig);
+  \draw[-Latex] (sig.east) -| (tx2.south);
+\end{tikzpicture}%
+}
+\caption{Dos patrones esenciales de protección del resumen: autenticación ligera mediante secreto compartido $S$ sin cifrar nada (izquierda) y firma digital asimétrica que acredita origen e integridad (derecha).}
+\label{fig:t05-esquemas}
+\end{figure}
+
+% =====================================================================
+\section{Familias MD y SHA (FIPS 180-4 y FIPS 202)}
+\label{sec:t05-familias}
+
+\subsection{Familia MD (\emph{Message Digest}, Ron Rivest)}
+\begin{itemize}
+  \item \textbf{MD2 (1989, 128 bits / 16 bytes):} Vulnerable; deshabilitado oficialmente en 2009.
+  \item \textbf{MD4 (1990, 128 bits / 16 bytes):} Severamente roto por múltiples vulnerabilidades de colisión.
+  \item \textbf{MD5 (1992, 128 bits / 16 bytes, RFC~1321):} Aunque todavía aparece en software heredado (p.~ej., \emph{checksums} no criptográficos), el \textbf{US-CERT lo declaró criptográficamente roto en 2010}, recomendando migrar a la familia \textbf{SHA-2}.
+  \item \textbf{MD6 (2008, salida variable 0--512 bits):} Retirada del concurso SHA-3 del NIST y sin adopción práctica.
+\end{itemize}
+
+\subsection{Familia SHA (\emph{Secure Hash Algorithm} · Estándar SHS)}
+Diseñadas inicialmente por encargo de la \textbf{NSA} y publicadas por el \textbf{NIST} (FIPS~180-4 para SHA-1/SHA-2 y FIPS~202 para SHA-3), las cuatro familias SHA presentan las características de la \cref{tab:t05-sha-familias}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}l c c c X}
+  \toprule
+  Familia / Algoritmo & Año & Entrada máx. (bits) & Salida (bits) & Estado y observaciones \\
+  \midrule
+  SHA-0 & 1993 & $2^{64}-1$ & 160 & \textcolor{crosa}{\textbf{NO usar}} (retirado rápidamente por debilidad). \\
+  SHA-1 & 1995 & $2^{64}-1$ & 160 & \textcolor{crosa}{\textbf{NO usar}} (colisiones prácticas demostradas). \\
+  SHA-2 (224 / 256) & 2001 & $2^{64}-1$ & 224 / 256 & \textcolor{cverde!85!black}{\textbf{Recomendado}} (bloques de 512 bits, palabras 32 b). \\
+  SHA-2 (384 / 512) & 2001 & $2^{128}-1$ & 384 / 512 & \textcolor{cverde!85!black}{\textbf{Recomendado}} (bloques de 1\,024 bits, palabras 64 b). \\
+  SHA-3 (Keccak) & 2012 & $\infty$ & 224 / 256 / 384 / 512 & \textcolor{cverde!85!black}{\textbf{Estándar FIPS~202}} (elegido el 2-oct-2012). \\
+  SHAKE128 / SHAKE256 & 2012 & $\infty$ & \emph{Elegible (XOF)} & Miembros de SHA-3 de salida extensible a voluntad. \\
+  \bottomrule
+\end{tabularx}
+\caption{Resumen completo de las cuatro familias SHA del estándar estadounidense SHS.}
+\label{tab:t05-sha-familias}
+\end{table}
+
+% =====================================================================
+\section{Arquitectura Interna Comparada: SHA-1 frente a SHA-512}
+\label{sec:t05-sha-interno}
+
+Tanto \textbf{SHA-1} como \textbf{SHA-512} siguen la misma arquitectura iterativa de bloques (\emph{Merkle-Damgård}) en dos grandes fases: \textbf{Preprocesamiento} (relleno, troceado en $N$ bloques y carga del vector inicial $H_0$) y \textbf{Cálculo del Hash} (procesamiento secuencial de $i = 1 \dots N$, ejecutando \textbf{80 iteraciones} $t = 0 \dots 79$ por cada bloque y sumando modularmente el resultado al estado previo $H_{i-1}$).
+
+\subsection{Preprocesamiento: ecuaciones exactas de relleno (\emph{padding})}
+
+Dado un mensaje $M$ de longitud $L$ bits, se añade siempre un bit \texttt{1}, seguido de $K$ bits \texttt{0} y finalmente la representación binaria de $L$ en un campo de longitud fija (64 bits en SHA-1; 128 bits en SHA-512):
+\[
+  \destacar{
+    \text{SHA-1:}\quad L + 1 + K \equiv 448 \pmod{512} \;\; (+ 64\text{ b de } L),
+  }
+\]
+\[
+  \destacar{
+    \text{SHA-512:}\quad L + 1 + K \equiv 896 \pmod{1024} \;\; (+ 128\text{ b de } L),
+  }
+\]
+donde $K \ge 0$ es la \textbf{menor solución entera no negativa}. \emph{Ejemplo oficial de las diapositivas:} para $M = \texttt{"abc"}$ ($L = 3 \times 8 = 24$ bits), en SHA-1 se añaden un bit \texttt{1}, $K = 448 - 25 = 423$ ceros y 64 bits con el valor $24$ ($1$ bloque de 512 bits); en SHA-512 se añaden un bit \texttt{1}, $K = 896 - 25 = 871$ ceros y 128 bits con el valor $24$ ($1$ bloque de 1\,024 bits).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{3.1cm} X X}
+  \toprule
+  Parámetro interno & \textbf{SHA-1} (Obsoleto) & \textbf{SHA-512} (SHA-2 Vigente) \\
+  \midrule
+  Bloque de entrada $M_i$ & \textbf{512 bits} (64 B) = 16 palabras de 32 bits & \textbf{1\,024 bits} (128 B) = 16 palabras de 64 bits \\
+  Tamaño del resumen & \textbf{160 bits} = 5 palabras de 32 b ($A, B, C, D, E$) & \textbf{512 bits} = 8 palabras de 64 b ($A, B, C, D, E, F, G, H$) \\
+  Aritmética modular & Sumas en módulo $2^{32}$ & Sumas en módulo $2^{64}$ \\
+  Iteraciones por bloque & \textbf{80} ($t = 0 \dots 79$) & \textbf{80} ($t = 0 \dots 79$) \\
+  Constantes $K_t$ & \textbf{4 constantes} (una cada 20 rondas: \hex{5A827999}, \hex{6ED9EBA1}, \hex{8F1BBCDC}, \hex{CA62C1D6}) & \textbf{80 constantes} distintas de 64 bits ($K_0 = \hex{428A2F98D728AE22} \dots K_{79}$) \\
+  Expansión $W_t$ ($16 \le t \le 79$) & $W_t = (W_{t-3}\XOR W_{t-8}\XOR W_{t-14}\XOR W_{t-16}) \lll 1$ & $W_t = \sigma_1^{512}(W_{t-2}) + W_{t-7} + \sigma_0^{512}(W_{t-15}) + W_{t-16}$ \\
+  Funciones por ronda & \texttt{Ch} ($0\text{--}19$), \texttt{Parity} ($20\text{--}39$ y $60\text{--}79$), \texttt{Maj} ($40\text{--}59$); rota $B \lll 30$ y $A \lll 5$ & En \textbf{todas} las rondas usa \texttt{Ch}$(E,F,G)$, \texttt{Ma}$(A,B,C)$, $\Sigma_0(A)$ y $\Sigma_1(E)$ (transformando $D$ y $H$) \\
+  \bottomrule
+\end{tabularx}
+\caption{Comparativa técnica detallada de la maquinaria interna de SHA-1 frente a SHA-512.}
+\label{tab:t05-sha1-vs-sha512}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+  bx/.style={rectangle, draw=cazul!75, fill=cazul!7, rounded corners=2pt, minimum height=7mm, align=center, font=\scriptsize\bfseries}]
+  \node[bx, fill=fondo, draw=gris, text width=24mm] (h0) {$H_0$ inicial\\{\tiny FIPS (5 o 8 pal.)}};
+  \node[bx, fill=crosa!8, draw=crosa!80, text width=30mm, right=7mm of h0] (f1) {Bloque $M_1$\\{\tiny 80 iteraciones ($W_t, K_t$)}};
+  \node[circle, draw=cteal!85, fill=cteal!10, inner sep=1pt, right=5mm of f1] (p1) {$+$};
+  \node[bx, fill=crosa!8, draw=crosa!80, text width=30mm, right=7mm of p1] (f2) {Bloque $M_2$\\{\tiny 80 iteraciones ($W_t, K_t$)}};
+  \node[circle, draw=cteal!85, fill=cteal!10, inner sep=1pt, right=5mm of f2] (p2) {$+$};
+  \node[right=4mm of p2] (dots) {$\cdots$};
+  \node[bx, fill=cteal!12, draw=cteal!80, text width=26mm, right=4mm of dots] (hn) {Resumen $H_N$\\{\tiny 160 b o 512 b}};
+
+  \draw[-Latex] (h0) -- (f1);
+  \draw[-Latex] (h0.south) -- ++(0,-0.45) -| (p1.south);
+  \draw[-Latex] (f1) -- (p1);
+  \draw[-Latex] (p1) -- node[above, font=\tiny]{$H_1$} (f2);
+  \draw[-Latex] (p1.south) -- ++(0,-0.45) -| (p2.south);
+  \draw[-Latex] (f2) -- (p2);
+  \draw[-Latex] (p2) -- node[above, font=\tiny]{$H_2$} (dots);
+  \draw[-Latex] (dots) -- (hn);
+\end{tikzpicture}%
+}
+\caption{Encadenamiento secuencial de bloques en SHA-1 y SHA-512: cada bloque $M_i$ transforma las variables de trabajo durante 80 iteraciones y se suma modularmente ($+$ en $\bmod 2^{32}$ o $\bmod 2^{64}$) con el estado $H_{i-1}$ para producir $H_i$.}
+\label{fig:t05-compresion}
+\end{figure}
+
+Las funciones lógicas bit a bit que aportan no linealidad y difusión en cada iteración son:
+\begin{align*}
+  \mathrm{Ch}(x,y,z) &= (x \land y) \XOR (\neg x \land z) \quad (\text{«elige» } y \text{ o } z \text{ según cada bit de } x), \\
+  \mathrm{Parity}(x,y,z) &= x \XOR y \XOR z, \\
+  \mathrm{Maj}(x,y,z) &= (x \land y) \XOR (x \land z) \XOR (y \land z) \quad (\text{bit mayoritario entre } x,y,z),
+\end{align*}
+complementadas en SHA-512 por las rotaciones circulares a la derecha ($\ggg$) y desplazamientos ($\gg$): $\Sigma_0(A) = (A \ggg 28)\XOR(A \ggg 34)\XOR(A \ggg 39)$, $\Sigma_1(E) = (E \ggg 14)\XOR(E \ggg 18)\XOR(E \ggg 41)$, $\sigma_0^{512}(X) = (X \ggg 1)\XOR(X \ggg 8)\XOR(X \gg 7)$ y $\sigma_1^{512}(X) = (X \ggg 19)\XOR(X \ggg 61)\XOR(X \gg 6)$.
+
+% =====================================================================
+\section{Síntesis y Errores Frecuentes}
+\label{sec:t05-sintesis}
+
+\begin{sintesis}[Puntos clave del Capítulo 5]
+  \begin{itemize}
+    \item \textbf{7 propiedades:} Determinismo, bajo coste, uniformidad (generales) + unidireccionalidad, difusión/avalancha ($\approx 50\%$ de bits), resistencia débil (2.\textsuperscript{a} preimagen) y resistencia fuerte a colisiones (cumpleaños $\sim 2^{n/2}$).
+    \item \textbf{Protección obligatoria del hash:} Enviar $M\|H(M)$ en claro cae ante MitM; proteger con cifrado simétrico, secreto compartido $S$ ($M\|H(M\|S)$, sin cifrar) o firma digital ($E_{K_{\text{priv},A}}(H(M))$).
+    \item \textbf{Vigencia:} Descartar MD2/MD4/MD5 (roto US-CERT 2010), SHA-0 y SHA-1. Emplear \textbf{SHA-2} (SHA-256/512) o \textbf{SHA-3 (Keccak / SHAKE)}.
+    \item \textbf{Padding y estructura:} SHA-1 ($L+1+K \equiv 448 \bmod 512$, 64 b longitud, 5 pal.\ 32 b, 80 rondas, 4 constantes); SHA-512 ($L+1+K \equiv 896 \bmod 1024$, 128 b longitud, 8 pal.\ 64 b, 80 rondas, 80 constantes).
+  \end{itemize}
+\end{sintesis}
+
+% =====================================================================
+\section{Problemas Técnicos Resueltos (Verificados en Python)}
+\label{sec:t05-ejercicios}
+
+\begin{ejercicio}[Básico]{Cálculo exacto de relleno (\emph{padding}) y casos límite en SHA-1 y SHA-512}
+  Calcule el número exacto $K$ de bits cero añadidos y el número total de bloques resultantes tras la fase de preprocesamiento de \textbf{SHA-1} y \textbf{SHA-512} para:
+  \begin{enumerate}
+    \item Un mensaje $M_1$ de exactamente $100$ bytes ($L = 800$ bits).
+    \item El caso límite $L = 448$ bits en SHA-1 y $L = 896$ bits en SHA-512 (justificando por qué el relleno es obligatorio incluso cuando $L$ ya coincide con el módulo objetivo).
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1. Mensaje de $100$ bytes ($L = 800$ bits):}
+  \begin{itemize}
+    \item \emph{En SHA-1:} Resolvemos $800 + 1 + K \equiv 448 \pmod{512} \implies 801 + K = 960 \implies \boxed{K = 159\text{ ceros}}$. Longitud total: $800 + 1 + 159 + 64 = 1\,024$ bits $= \boxed{2\text{ bloques de 512 bits}}$.
+    \item \emph{En SHA-512:} Resolvemos $800 + 1 + K \equiv 896 \pmod{1024} \implies K = 896 - 801 = \boxed{95\text{ ceros}}$. Longitud total: $800 + 1 + 95 + 128 = 1\,024$ bits $= \boxed{1\text{ bloque de 1\,024 bits}}$.
+  \end{itemize}
+  \textbf{2. Casos límite ($L = 448$ en SHA-1 y $L = 896$ en SHA-512):}
+  El bit \texttt{1} de separación es \textbf{siempre obligatorio}. En SHA-1 con $L = 448$, al añadir el bit \texttt{1} alcanzamos $449$ bits, que ya excede $448$ y no deja hueco para los 64 bits de longitud en el primer bloque:
+  \[
+    448 + 1 + K \equiv 448 \pmod{512} \implies \boxed{K = 511\text{ ceros}} \implies \text{total } 1\,024\text{ bits} = \boxed{2\text{ bloques}}.
+  \]
+  Análogamente, en SHA-512 con $L = 896$:
+  \[
+    896 + 1 + K \equiv 896 \pmod{1024} \implies \boxed{K = 1\,023\text{ ceros}} \implies \text{total } 2\,048\text{ bits} = \boxed{2\text{ bloques}}.
+  \]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Evaluación de funciones lógicas y expansión $W_{16}$ en SHA-1}
+  En la primera iteración de SHA-1 sobre el vector inicial oficial ($B = \hex{EFCDAB89}$, $C = \hex{98BADCFE}$, $D = \hex{10325476}$):
+  \begin{enumerate}
+    \item Calcule en hexadecimal los resultados de las tres funciones de ronda $\mathrm{Ch}(B,C,D)$, $\mathrm{Parity}(B,C,D)$ y $\mathrm{Maj}(B,C,D)$.
+    \item Para el mensaje $M = \texttt{"abc"}$, cuyas palabras iniciales son $W_0 = \hex{61626380}$ (\texttt{'a','b','c'} + byte \hex{80} del bit \texttt{1} de relleno), $W_1 = \dots = W_{14} = \hex{00000000}$ y $W_{15} = \hex{00000018}$ ($24$ bits), calcule la primera palabra expandida $W_{16} = (W_{13}\XOR W_8\XOR W_2\XOR W_0)\lll 1$.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} Operando bit a bit sobre palabras de 32 bits (nótese que $\neg B = \hex{10325476} = D$):
+  \begin{align*}
+    \mathrm{Ch}(B,C,D) &= (B \land C) \XOR (\neg B \land D) = \hex{88888888} \XOR \hex{10325476} = \boxed{\hex{98BADCFE}}, \\
+    \mathrm{Parity}(B,C,D) &= B \XOR C \XOR D = \hex{EFCDAB89} \XOR \hex{98BADCFE} \XOR \hex{10325476} = \boxed{\hex{67452301}}, \\
+    \mathrm{Maj}(B,C,D) &= (B \land C) \XOR (B \land D) \XOR (C \land D) = \hex{88888888} \XOR \hex{00000000} \XOR \hex{10325476} = \boxed{\hex{98BADCFE}}.
+  \end{align*}
+  \textbf{2.} Como $W_{13} = W_8 = W_2 = 0$, la combinación previa es simplemente $W_0 = \hex{61626380}$. Al rotar circularmente $1$ bit a la izquierda (el bit más significativo de \hex{6} es \texttt{0}, luego entra \texttt{0} por la derecha):
+  \[
+    W_{16} = \hex{61626380} \lll 1 = \boxed{\hex{C2C4C700}}.
+  \]
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Efecto avalancha real y complejidad de colisión fuerte (paradoja del cumpleaños)}
+  \begin{enumerate}
+    \item Se comparan los resúmenes SHA-256 de las cadenas \texttt{"Transferencia: 1000 EUR"} y \texttt{"Transferencia: 1001 EUR"}, que difieren exactamente en $1$ bit (\texttt{'0'} $= \hex{30}$ frente a \texttt{'1'} $= \hex{31}$). Verificado con Python (\texttt{hashlib}), los resúmenes difieren en $134$ bits de los $256$. Compruebe qué porcentaje supone y relaciónelo con la propiedad de \emph{difusión}.
+    \item Calcule la cota teórica genérica de evaluaciones ($\sim 2^{n/2}$) para hallar una colisión fuerte por la paradoja del cumpleaños en \textbf{MD5} (128 b), \textbf{SHA-1} (160 b), \textbf{SHA-256} (256 b) y \textbf{SHA-512} (512 b), indicando por qué MD5 y SHA-1 se descartan en la actualidad.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} Un cambio de $1$ solo bit en la entrada altera $134 / 256 \approx \boxed{52{,}34\%}$ de los bits de salida, verificando experimentalmente el criterio ideal de \textbf{difusión (efecto avalancha)}: alrededor de la mitad de los bits del resumen cambian de forma impredecible.
+
+  \textbf{2.} Aplicando la cota de cumpleaños $\sim 2^{n/2}$:
+  \[
+    \text{MD5: } \boxed{2^{64}}, \qquad \text{SHA-1: } \boxed{2^{80}}, \qquad \text{SHA-256: } \boxed{2^{128}}, \qquad \text{SHA-512: } \boxed{2^{256}}.
+  \]
+  $2^{64}$ ya es alcanzable en tiempo realista —y además los ataques criptoanalíticos estructurales contra MD5 y SHA-1 rebajaron aún más ese esfuerzo hasta producir colisiones reales prácticas (p.~ej., SHAttered en SHA-1)—, mientras que $2^{128}$ en SHA-256 y $2^{256}$ en SHA-512 permanecen computacionalmente inalcanzables.
+\end{solucion}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t05-tests}
+
+% --- Bloque 1: Propiedades y Autenticación (Tests 1 a 8) -------------
+\begin{preguntatest}[Básico]{Cap.~5 · Definición de Función Hash (\S5.1)}
+  Una función hash criptográfica $H$ toma como entrada un mensaje $M$ y devuelve un resumen $h = H(M)$. ¿Qué relación existe entre las longitudes de $M$ y de $h$?
+  \begin{opciones}
+    \item La entrada $M$ debe tener tamaño fijo de 16 bytes y la salida $h$ tiene tamaño variable proporcional a $M$.
+    \item La entrada $M$ puede tener \textbf{tamaño variable} y la salida $h$ tiene \textbf{tamaño fijo} (unos pocos bytes).
+    \item Tanto $M$ como $h$ tienen siempre la misma longitud exacta para poder invertir $H^{-1}(h) = M$.
+    \item El resumen $h$ mide siempre el doble que el mensaje $M$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Por definición (\cref{def:funcion-hash}), una función hash comprime entradas de tamaño variable en un resumen (\emph{digest}) de tamaño fijo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte entrada y salida.
+  \textbf{C)} Confunde función hash (irreversible, sin $H^{-1}$) con cifrado de bloques.
+  \textbf{D)} Falso: un hash comprime ficheros de gigabytes en apenas 32 o 64 bytes.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Unidireccionalidad y Difusión (\S5.1)}
+  En una función hash criptográfica robusta, ¿qué significan respectivamente la \textbf{unidireccionalidad} y la \textbf{difusión}?
+  \begin{opciones}
+    \item Unidireccionalidad: conocido $h = H(M)$ es computacionalmente imposible hallar $M$; Difusión: alterar un único bit de $M$ debería cambiar aproximadamente la \textbf{mitad de los bits} de $H(M)$.
+    \item Unidireccionalidad: el hash solo se calcula de derecha a izquierda; Difusión: dos mensajes distintos deben compartir al menos la mitad de sus bits de hash.
+    \item Unidireccionalidad: cualquier usuario puede calcular $M = H^{-1}(h)$ en milisegundos; Difusión: cambiar 1 bit de $M$ solo cambia 1 bit de $h$.
+    \item Son propiedades exclusivas de los cifradores de flujo síncronos.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Define con precisión las propiedades 4 y 5 de la teoría: irreversibilidad ($H^{-1}$ intratable) y efecto avalancha ($\approx 50\%$ de bits cambiados ante 1 bit de entrada).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y C)} Contradicen directamente la irreversibilidad y el efecto avalancha.
+  \textbf{D)} Son propiedades nucleares de las funciones hash criptográficas.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~5 · Resistencia Débil vs. Fuerte a Colisiones (\S5.1)}
+  ¿Qué diferencia existe entre la \textbf{resistencia débil a colisiones} y la \textbf{resistencia fuerte a colisiones} de una función hash $H$?
+  \begin{opciones}
+    \item La resistencia débil exige que no existan colisiones matemáticas; la fuerte permite hasta 10 colisiones.
+    \item En la \textbf{resistencia débil}, dado un mensaje $M$ \emph{fijado previamente}, es inviable hallar otro $M' \neq M$ con $H(M) = H(M')$; en la \textbf{resistencia fuerte}, es inviable hallar \emph{cualquier par} $(M, M')$ con $H(M) = H(M')$.
+    \item La resistencia débil solo aplica a MD5 y la fuerte solo a AES-CBC.
+    \item En la resistencia fuerte $M$ está fijado de antemano y en la débil se eligen ambos libremente.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Distinción fundamental: resistencia débil (segunda preimagen, $M$ fijo) frente a resistencia fuerte (colisión libre eligiendo $(M, M')$, más difícil de garantizar por la paradoja del cumpleaños $2^{n/2}$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Las colisiones siempre existen matemáticamente (espacio infinito $\to$ salida finita).
+  \textbf{C)} Ambas aplican a toda función hash criptográfica.
+  \textbf{D)} Invierte exactamente las dos definiciones.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~5 · Ataque MitM sobre Hash sin Proteger (\S5.2)}
+  Alicia envía a Benito un archivo de nóminas $M$ junto con su resumen $H(M)$ en claro, sin cifrado ni clave secreta. ¿Por qué este mecanismo \textbf{NO} garantiza integridad frente a un atacante activo (\emph{Man-in-the-Middle})?
+  \begin{opciones}
+    \item Porque SHA-256 cambia de resultado cada vez que se ejecuta sobre el mismo archivo.
+    \item Porque el atacante Darth puede interceptar el tráfico, modificar $M \to M'$, recalcular trivialmente $H(M')$ (la función $H$ es pública) y reenviar $M' \| H(M')$ a Benito sin que este detecte nada.
+    \item Porque Benito no puede calcular $H(M)$ sin conocer la clave privada de Alicia.
+    \item Porque las funciones hash no funcionan sobre archivos de texto.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Sin proteger el hash (mediante cifrado, secreto compartido o firma digital), cualquiera puede sustituir tanto los datos como el resumen coherente con los datos adulterados.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Contradice el determinismo de toda función hash.
+  \textbf{C)} Las funciones hash no llevan clave privada.
+  \textbf{D)} Operan sobre cualquier secuencia de bits.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~5 · Esquema de Autenticación con Secreto Compartido $S$ (\S5.2)}
+  En el esquema de autenticación de mensajes que transmite $M \,\|\, H(M \,\|\, S)$ (donde $S$ es un secreto compartido únicamente entre Alicia y Benito), ¿qué servicios de seguridad proporciona y cuál es su principal ventaja operativa (\cref{herr:esquemas-hash})?
+  \begin{opciones}
+    \item Proporciona confidencialidad y no repudio de origen usando criptografía asimétrica.
+    \item Proporciona \textbf{integridad} (y autenticación frente a terceros, pues el oponente desconoce $S$ para recalcular el hash) con la ventaja de \textbf{no tener que cifrar nada}.
+    \item Proporciona únicamente confidencialidad de $M$, pero permite que Darth falsifique el hash.
+    \item No ofrece ninguna ventaja frente a enviar $M \,\|\, H(M)$ en claro.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Corresponde al esquema (c) de la \cref{herr:esquemas-hash} (\cref{fig:t05-esquemas}): evita cualquier cifrado de datos o hash (máxima velocidad) impidiendo que Darth recalcule el resumen sin conocer $S$. Para añadir confidencialidad habría que cifrar además el conjunto (esquema (d)).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} $M$ viaja en claro, luego no hay confidencialidad, y al ser $S$ compartido entre ambos tampoco hay no repudio frente a un juez.
+  \textbf{D)} Protege frente a MitM precisamente gracias al secreto $S$.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Protección de Hash con Cifrado Simétrico (\S5.2)}
+  Compare los esquemas (a) $E_K\bigl(M \,\|\, H(M)\bigr)$ y (b) $M \,\|\, E_K\bigl(H(M)\bigr)$ de la \cref{herr:esquemas-hash}. ¿Qué servicios ofrece cada uno?
+  \begin{opciones}
+    \item (a) proporciona confidencialidad e integridad; (b) proporciona integridad (sin confidencialidad de $M$).
+    \item (a) solo proporciona integridad; (b) proporciona confidencialidad e integridad.
+    \item Ninguno de los dos proporciona integridad porque emplean cifrado simétrico.
+    \item Ambos proporcionan no repudio de origen ante terceros de confianza.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En (a) viajan cifrados tanto el mensaje como su hash (C+I); en (b) el mensaje $M$ viaja en claro y solo se cifra el hash (I únicamente).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte (a) y (b).
+  \textbf{C)} Ambos impiden al atacante alterar $M$ y regenerar un hash cifrado válido sin $K$.
+  \textbf{D)} Con clave simétrica compartida $K$ cualquiera de los dos extremos pudo crear el mensaje (no hay no repudio, que exige firma asimétrica).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Hash en Firma Digital (\S5.2)}
+  ¿Qué aporta el esquema de \textbf{firma digital} $M \,\|\, E_{K_{\text{priv},A}}(H(M))$ frente a los esquemas simétricos con clave compartida $K$ o secreto $S$?
+  \begin{opciones}
+    \item Permite verificar inequívocamente la \textbf{identidad del remitente} $A$ (ya que solo $A$ posee $K_{\text{priv},A}$) además de la \textbf{integridad} de $M$, y si se desea confidencialidad se cifra $(M \| \text{firma})$ con un algoritmo simétrico.
+    \item Elimina la necesidad de calcular el hash $H(M)$ antes de enviar el mensaje.
+    \item Garantiza confidencialidad automática de $M$ sin ningún cifrado adicional.
+    \item Es más rápido que SHA-512 porque no realiza exponenciaciones modulares.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Solo Alicia puede producir $E_{K_{\text{priv},A}}(H(M))$ y Benito lo verifica con $K_{\text{pub},A}$; combinándolo opcionalmente con cifrado simétrico sobre $(M\|\text{firma})$ se añade confidencialidad.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} La firma opera precisamente sobre $H(M)$.
+  \textbf{C)} $M$ viaja en claro salvo que se añada cifrado simétrico.
+  \textbf{D)} La firma RSA sí exige exponenciación modular (aunque solo sobre el resumen corto $H(M)$).
+\end{soluciontest}
+
+% --- Bloque 2: Familias MD y SHA (Tests 8 a 13) ----------------------
+\begin{preguntatest}[Básico]{Cap.~5 · Familia MD y Estado de MD5 (\S5.3)}
+  Respecto a la familia de funciones hash \textbf{MD} (diseñadas por Ron Rivest y colaboradores), señale la afirmación \textbf{correcta}:
+  \begin{opciones}
+    \item MD5 produce un resumen de 512 bits y es el estándar vigente recomendado por el US-CERT.
+    \item MD2, MD4 y MD5 generan resúmenes de \textbf{128 bits (16 bytes)}; el US-CERT declaró \textbf{MD5 criptográficamente roto en 2010} recomendando migrar a la familia SHA-2.
+    \item MD6 ganó el concurso del NIST de 2012 convirtiéndose en SHA-3.
+    \item MD2 sigue habilitado obligatoriamente en todos los certificados X.509 actuales.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} MD2 (1989, deshabilitado 2009), MD4 (1990) y MD5 (1992, 128 bits, declarado roto por US-CERT en 2010) están criptográficamente obsoletos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} MD5 da 128 bits, no 512, y está desaconsejado.
+  \textbf{C)} MD6 fue retirada del concurso; el ganador de SHA-3 fue \textbf{Keccak}.
+  \textbf{D)} MD2 fue deshabilitado en 2009 por vulnerabilidades.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~5 · SHA-3 (Keccak) y Funciones SHAKE (\S5.3)}
+  ¿Qué algoritmo seleccionó el NIST en octubre de 2012 como estándar \textbf{SHA-3} (FIPS~202), qué longitud máxima de entrada admite y qué particularidad tienen \textbf{SHAKE128 / SHAKE256}?
+  \begin{opciones}
+    \item Rijndael; entrada máxima de 128 bits; salida fija de 160 bits.
+    \item \textbf{Keccak}; admite longitud de entrada ilimitada ($\infty$); y \textbf{SHAKE128 / SHAKE256} permiten \textbf{elegir a voluntad la longitud de salida}.
+    \item MD6; entrada máxima $2^{64}-1$ bits; salida fija de 128 bits.
+    \item SHA-1 revisado; entrada máxima $2^{128}-1$ bits; salida fija de 256 bits.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Según la \cref{tab:t05-sha-familias}, Keccak fue elegido el 2 de octubre de 2012 como SHA-3 (FIPS~202), acepta mensajes de longitud arbitraria ($\infty$) e incluye las funciones de salida extensible SHAKE128 y SHAKE256.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Rijndael es AES (cifrado simétrico).
+  \textbf{C) y D)} Confunden MD6 y SHA-1 con SHA-3.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Longitudes de Salida y Entrada en SHA-2 (\S5.3)}
+  Dentro de la familia \textbf{SHA-2} (2001, FIPS~180-4), ¿qué longitud máxima de entrada admiten respectivamente \textbf{SHA-256} y \textbf{SHA-512}?
+  \begin{opciones}
+    \item Ambos admiten exactamente 512 bits de entrada.
+    \item SHA-256 admite hasta $2^{64} - 1$ bits (campo de longitud de 64 bits) y SHA-512 admite hasta $2^{128} - 1$ bits (campo de longitud de 128 bits).
+    \item SHA-256 admite entrada infinita y SHA-512 solo hasta 1\,024 bits.
+    \item Ambos han sido prohibidos junto con SHA-0 y SHA-1.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En SHA-224/256 la longitud del mensaje se codifica en 64 bits ($\implies L < 2^{64}$); en SHA-384/512 se codifica en 128 bits ($\implies L < 2^{128}$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Confunden el tamaño del bloque (512 / 1\,024 bits) con la longitud máxima del mensaje.
+  \textbf{D)} Los desaconsejados son SHA-0 y SHA-1; SHA-2 sigue plenamente vigente.
+\end{soluciontest}
+
+% --- Bloque 3: Funcionamiento Interno SHA-1 vs. SHA-512 (Tests 11 a 20) ---
+\begin{preguntatest}[Básico]{Cap.~5 · Fases del Preprocesamiento en SHA (\S5.4)}
+  ¿Qué tres pasos exactos integran la fase de \textbf{preprocesamiento} tanto en SHA-1 como en SHA-512 antes de iniciar las 80 iteraciones por bloque?
+  \begin{opciones}
+    \item (1) Cifrar con AES, (2) aplicar OAEP y (3) multiplicar en $\GF{2^8}$.
+    \item (1) Rellenar el mensaje $M$ (\emph{padding}), (2) dividir el mensaje rellenado en $N$ bloques de longitud fija y (3) establecer el valor inicial del hash $H_0$ fijado por FIPS.
+    \item (1) Generar primos seguros $p, q$, (2) calcular $\varphi(n)$ y (3) elegir $e = 65\,537$.
+    \item (1) Comprimir el archivo en ZIP, (2) eliminar los espacios y (3) sumar los bytes ASCII.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Corresponde exactamente a los tres pasos de preprocesamiento de las diapositivas 9--10 y 14--15.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Mezclan pasos de AES, RSA o compresión sin relación con SHA.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Ecuación de Relleno en SHA-1 (\S5.4)}
+  Para rellenar un mensaje de $L = 24$ bits (\texttt{"abc"}) en \textbf{SHA-1} ($L + 1 + K \equiv 448 \pmod{512}$, más 64 bits para $L$), ¿cuántos bits cero $K$ se añaden tras el bit \texttt{1}?
+  \begin{opciones}
+    \item $K = 423$ bits cero.
+    \item $K = 487$ bits cero.
+    \item $K = 871$ bits cero.
+    \item $K = 0$ bits cero.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} $448 - (24 + 1) = 423$ bits cero (más 1 bit \texttt{1} y 64 bits de longitud $\implies 24 + 1 + 423 + 64 = 512$ bits).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Olvida reservar los 64 bits finales para la longitud $L$ ($512 - 25 = 487$).
+  \textbf{C)} Corresponde al cálculo en \textbf{SHA-512} ($896 - 25 = 871$), no en SHA-1.
+  \textbf{D)} Con $K=0$ el bloque no alcanzaría los 512 bits.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~5 · Caso Límite de Relleno en SHA-512 (\S5.4)}
+  Si un mensaje $M$ tiene una longitud exacta de $L = 896$ bits y se procesa con \textbf{SHA-512}, ¿cuántos bloques de 1\,024 bits produce la fase de relleno?
+  \begin{opciones}
+    \item $1$ bloque (añadiendo $K = 0$ ceros y directamente los 128 bits de longitud).
+    \item \textbf{$2$ bloques} (al añadir obligatoriamente el bit \texttt{1} se alcanzan 897 bits, obligando a añadir $K = 1\,023$ ceros y 128 bits de longitud hasta $2\,048$ bits).
+    \item $0$ bloques, porque SHA-512 rechaza múltiplos de 896 bits.
+    \item $80$ bloques, uno por cada iteración.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El bit \texttt{1} es ineludible: $896 + 1 + K \equiv 896 \pmod{1024} \implies K = 1\,023$, dando $896 + 1 + 1\,023 + 128 = 2\,048 = 2 \times 1\,024$ bits (verificado en el Ejercicio~5.1).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Cae en la trampa de omitir el bit \texttt{1} obligatorio.
+  \textbf{C) y D)} Falsos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Tamaño de Bloques, Palabras y Estado en SHA-1 vs. SHA-512 (\S5.4)}
+  Compare la estructura de bloques y variables de trabajo de \textbf{SHA-1} frente a \textbf{SHA-512} (\cref{tab:t05-sha1-vs-sha512}):
+  \begin{opciones}
+    \item SHA-1 usa bloques de 512 bits (16 palabras de 32 b) y 5 variables de trabajo de 32 b ($A\dots E$, sumas $\bmod 2^{32}$); SHA-512 usa bloques de 1\,024 bits (16 palabras de 64 b) y 8 variables de trabajo de 64 b ($A\dots H$, sumas $\bmod 2^{64}$).
+    \item Ambos utilizan 5 variables de trabajo de 32 bits y sumas módulo $2^{32}$.
+    \item SHA-1 ejecuta 10 iteraciones por bloque y SHA-512 ejecuta 14 iteraciones por bloque.
+    \item SHA-512 divide cada bloque en 8 palabras de 128 bits.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Resume exactamente la diferencia de ancho de palabra (32 b vs.\ 64 b) y estado (5 vs.\ 8 palabras) entre SHA-1 y SHA-512.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} SHA-512 trabaja a 64 bits con 8 variables ($8 \times 64 = 512$ bits).
+  \textbf{C)} Confunde rondas de AES (10/14) con las \textbf{80 iteraciones} que ejecutan tanto SHA-1 como SHA-512.
+  \textbf{D)} Cada bloque de 1\,024 bits se divide en 16 palabras de 64 bits.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Constantes $K_t$ en SHA-1 frente a SHA-512 (\S5.4)}
+  ¿Cuántas constantes $K_t$ distintas intervienen a lo largo de las 80 iteraciones ($t = 0\dots 79$) de un bloque en \textbf{SHA-1} y cuántas en \textbf{SHA-512}?
+  \begin{opciones}
+    \item $4$ constantes distintas de 32 bits en SHA-1 (una cada 20 iteraciones) frente a \textbf{$80$ constantes distintas de 64 bits} ($K_0 \dots K_{79}$) en SHA-512.
+    \item $80$ constantes en SHA-1 y solo $4$ constantes en SHA-512.
+    \item $16$ constantes en ambos algoritmos.
+    \item Ninguno usa constantes $K_t$, ya que las constantes solo existen en AES (\texttt{Rcon}).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} SHA-1 cambia de constante cada 20 rondas (4 valores de 32 b), mientras que SHA-512 suma una constante distinta de 64 bits en cada una de las 80 rondas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte SHA-1 y SHA-512.
+  \textbf{C) y D)} Incorrectos.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Expansión de Palabras $W_t$ en SHA-1 y SHA-512 (\S5.4)}
+  En ambos algoritmos (SHA-1 y SHA-512), cada bloque $M_i$ contiene inicialmente 16 palabras ($M_i^0 \dots M_i^{15}$), pero el bucle de compresión ejecuta 80 iteraciones. ¿Cómo se obtienen las 80 palabras $W_t$?
+  \begin{opciones}
+    \item Se repiten cíclicamente las 16 palabras originales cinco veces sin modificarlas.
+    \item Las primeras 16 coinciden con el bloque ($W_t = M_i^t$ para $0 \le t \le 15$) y las 64 restantes ($16 \le t \le 79$) se generan mediante una recurrencia de expansión (XOR + rotación $\lll 1$ en SHA-1; sumas $\bmod 2^{64}$ con $\sigma_0^{512}$ y $\sigma_1^{512}$ en SHA-512).
+    \item Se rellenan con ceros desde $t = 16$ hasta $t = 79$.
+    \item Se cifran con RSA usando la clave pública del emisor.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La expansión de 16 a 80 palabras difunde cada bit del bloque a lo largo de múltiples iteraciones posteriores.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} No reflejan el algoritmo de expansión de palabras de FIPS~180-4.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Funciones Lógicas por Tramos en SHA-1 (\S5.4)}
+  En las 80 iteraciones de \textbf{SHA-1}, ¿qué función lógica $F_t(B,C,D)$ se aplica en cada uno de los cuatro tramos de 20 rondas?
+  \begin{opciones}
+    \item \texttt{Ch} ($0\text{--}19$), \texttt{Parity} ($20\text{--}39$), \texttt{Maj} ($40\text{--}59$) y de nuevo \texttt{Parity} ($60\text{--}79$).
+    \item \texttt{Ch} en las 80 rondas sin cambiar nunca.
+    \item \texttt{Maj} ($0\text{--}39$) y \texttt{Ch} ($40\text{--}79$).
+    \item Exclusivamente multiplicación en $\GF{2^8}$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Secuencia oficial de SHA-1: \texttt{Ch} ($0\text{--}19$), \texttt{Parity} ($20\text{--}39$), \texttt{Maj} ($40\text{--}59$), \texttt{Parity} ($60\text{--}79$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden tramos o mezclan operaciones de AES.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~5 · Transformación de Variables en SHA-1 vs. SHA-512 (\S5.4)}
+  Durante cada iteración $t$ del bucle principal, la palabra completa del estado rota circularmente a la derecha un ancho de palabra (32 b en SHA-1; 64 b en SHA-512), excepto dos palabras que sufren transformación directa. ¿Qué par de variables se transforman respectivamente en SHA-1 y en SHA-512?
+  \begin{opciones}
+    \item En SHA-1 se transforman \textbf{$B$ y $E$} ($B$ se rota $\lll 30$ antes de pasar a $C$, y $E$ acumula $F_t$, $A\lll 5$, $W_t$ y $K_t$); en SHA-512 se transforman \textbf{$D$ y $H$}.
+    \item En ambos algoritmos solo se modifica la variable $A$ y el resto permanecen constantes.
+    \item En SHA-1 se transforman $D$ y $H$ y en SHA-512 solo $E$.
+    \item Ninguna variable sufre suma modular hasta el final del último bloque.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Recoge exactamente la mecánica de las diapositivas 12 y 17: en SHA-1 se transforman $B$ y $E$; en SHA-512 se transforman $D$ (recibe la mitad de las transformaciones de $H$) y $H$ (acumula \texttt{Ch}, $W_t$, $K_t$, $\Sigma_1(E)$, \texttt{Ma} y $\Sigma_0(A)$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Inexactos (además SHA-1 ni siquiera tiene variable $H$, pues solo usa $A..E$).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~5 · Encadenamiento entre Bloques $H_i$ (\S5.4)}
+  Al terminar las 80 iteraciones correspondientes al bloque $M_i$ en SHA-1 o SHA-512, ¿cómo se calcula el valor intermedio del hash $H_i$ que servirá de entrada al bloque $M_{i+1}$?
+  \begin{opciones}
+    \item Descartando $H_{i-1}$ y quedándose solo con las variables de trabajo finales.
+    \item Sumando modularmente ($\bmod 2^{32}$ en SHA-1 o $\bmod 2^{64}$ en SHA-512) cada variable de trabajo final ($A, B, \dots$) con la palabra correspondiente del hash anterior $H_{i-1}$.
+    \item Multiplicando las palabras de $H_{i-1}$ por $e = 65\,537$.
+    \item Concatenando todos los bloques $H_0 \| H_1 \| \dots \| H_N$ de modo que el resumen crezca con el tamaño del archivo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El paso 4 de cada bloque realiza $H_i^{(j)} = H_{i-1}^{(j)} + \text{var}_j \pmod{2^{32}\text{ o }2^{64}}$, encadenando el historial completo de todos los bloques previos manteniendo fija la longitud del resumen.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Sin sumar $H_{i-1}$ el estado sería invertible hacia atrás por ronda.
+  \textbf{C) y D)} Ajenos a SHA (y D violaría la longitud fija del resumen).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~5 · Seguridad frente a Colisiones por Cumpleaños (\S5.1)}
+  Si una función hash produce resúmenes de $n = 256$ bits (como SHA-256), ¿cuál es el orden de magnitud aproximado de evaluaciones necesarias para encontrar una \textbf{colisión fuerte} mediante un ataque genérico basado en la paradoja del cumpleaños?
+  \begin{opciones}
+    \item $2^{256}$ evaluaciones.
+    \item $2^{128}$ evaluaciones ($2^{n/2}$).
+    \item $256^2 = 65\,536$ evaluaciones.
+    \item $2^{32}$ evaluaciones.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Por la paradoja del cumpleaños, hallar un par libre $(M, M')$ con $H(M) = H(M')$ requiere del orden de $2^{n/2} = 2^{128}$ evaluaciones (frente a $2^{256}$ para preimagen o segunda preimagen).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Corresponde a preimagen / resistencia débil, no a colisión fuerte.
+  \textbf{C) y D)} Subestiman drásticamente la complejidad exponencial.
+\end{soluciontest}
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t05-desarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Las 7 Propiedades de un Hash y Esquemas de Autenticación}
+  Enuncie y explique las \textbf{siete propiedades} que debe cumplir una función hash criptográfica (diferenciando las tres generales de las cuatro criptográficas), demuestre por qué enviar $M \,\|\, H(M)$ en claro es vulnerable y compare los \textbf{cuatro esquemas simétricos} más la \textbf{firma digital} para autenticar mensajes con hash.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Definir función hash (entrada variable $\to$ resumen fijo) y colisión.
+    \item Detallar las 3 propiedades generales (determinismo, bajo coste, uniformidad) y las 4 criptográficas (unidireccionalidad, difusión/avalancha $\approx 50\%$, resistencia débil y fuerte a colisiones con cota de cumpleaños $2^{n/2}$).
+    \item Explicar el ataque MitM de Darth sobre $M \| H(M)$ en claro.
+    \item Contrastar en confidencialidad, integridad, rendimiento y no repudio los esquemas (a) $E_K(M\|H(M))$, (b) $M\|E_K(H(M))$, (c) $M\|H(M\|S)$, (d) $E_K(M\|H(M\|S))$ y (e) firma digital $M\|E_{K_{\text{priv},A}}(H(M))$.
+  }
+  Una \textbf{función hash} $H$ proyecta un mensaje $M$ de tamaño arbitrario en un resumen fijo $h = H(M)$. Toda función hash útil debe ser \emph{determinista} (misma entrada $\implies$ mismo resumen), de \emph{bajo coste computacional} y \emph{uniforme} en su distribución de salida. Para emplearse en criptografía debe satisfacer cuatro requisitos adicionales: (4) \emph{unidireccionalidad} (imposible calcular $M = H^{-1}(h)$); (5) \emph{difusión o efecto avalancha} (alterar 1 bit de $M$ cambia $\approx 50\%$ de los bits de $h$); (6) \emph{resistencia débil a colisiones} (fijado $M$, inviable hallar $M'\neq M$ con $H(M')=H(M)$); y (7) \emph{resistencia fuerte a colisiones} (inviable hallar cualquier par $(M,M')$ con igual hash, acotada por cumpleaños a $\sim 2^{n/2}$).
+
+  Transmitir $M \,\|\, H(M)$ en claro solo detecta ruido fortuito, pero falla frente a un ataque \emph{Man-in-the-Middle}: Darth modifica $M \to M'$, recalcula el hash público $H(M')$ y engaña al receptor. Para proteger el hash existen cinco soluciones: (a) cifrar simétricamente $E_K(M\|H(M))$ aporta confidencialidad e integridad; (b) cifrar solo el hash $M\|E_K(H(M))$ aporta integridad sin cifrar $M$; (c) anexar un secreto compartido $S$ antes del hash, $M\|H(M\|S)$, logra integridad \textbf{sin cifrar nada} (Darth desconoce $S$); (d) cifrar simétricamente el esquema anterior añade confidencialidad; y (e) la \textbf{firma digital} cifra $H(M)$ con la clave privada del emisor $K_{\text{priv},A}$, aportando integridad, autenticación de origen y no repudio (con opción de cifrar simétricamente $(M\|\text{firma})$ si además se exige confidencialidad).
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Comparativa Interna de SHA-1 frente a SHA-512 y Familias SHA}
+  Sitúe las cuatro familias \textbf{SHA} (SHA-0, SHA-1, SHA-2 y SHA-3/Keccak) indicando su vigencia actual, y compare detalladamente el funcionamiento interno de \textbf{SHA-1} frente a \textbf{SHA-512} en sus fases de preprocesamiento (relleno y división), vector inicial $H_0$, expansión de 16 a 80 palabras, funciones lógicas/constantes de iteración y suma modular de encadenamiento.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Resumir las 4 familias SHA (FIPS 180-4 y FIPS 202): SHA-0/SHA-1 obsoletos; SHA-2 (224/256/384/512) y SHA-3 (Keccak + SHAKE128/256) vigentes.
+    \item Comparar la fase de preprocesamiento: ecuaciones de relleno ($L+1+K \equiv 448 \bmod 512$ + 64 b vs.\ $896 \bmod 1024$ + 128 b) y tamaño de bloque/palabras (16 palabras de 32 b vs.\ 16 palabras de 64 b).
+    \item Contrastar estado (5 pal.\ 32 b vs.\ 8 pal.\ 64 b), 80 rondas, constantes ($4$ vs.\ $80$) y expansión de $W_t$ ($16 \to 80$).
+    \item Explicar las funciones lógicas (`Ch`, `Parity`, `Maj` por tramos en SHA-1 vs.\ `Ch`, `Ma`, $\Sigma_0$, $\Sigma_1$ en todas las rondas en SHA-512) y la suma modular final ($\bmod 2^{32}$ vs.\ $\bmod 2^{64}$).
+  }
+  El estándar estadounidense SHS (NIST) agrupa cuatro familias: \textbf{SHA-0} (1993) y \textbf{SHA-1} (1995), ambos de 160 bits y \emph{prohibidos en la actualidad} por colisiones prácticas; \textbf{SHA-2} (2001, variantes 224/256 con entrada $<2^{64}$ bits y 384/512 con entrada $<2^{128}$ bits), plenamente vigente; y \textbf{SHA-3} (Keccak, elegido en 2012, FIPS~202), que admite longitud de entrada ilimitada e incluye las funciones de salida extensible \textbf{SHAKE128 y SHAKE256}.
+
+  Internamente, tanto \textbf{SHA-1} como \textbf{SHA-512} ejecutan un preprocesamiento (relleno con un bit \texttt{1}, $K$ ceros y longitud $L$, troceado en $N$ bloques y carga de $H_0$) seguido de un bucle de \textbf{80 iteraciones} por bloque con encadenamiento modular, pero difieren en escala y complejidad:
+  \begin{itemize}
+    \item \emph{Relleno y bloques:} SHA-1 resuelve $L+1+K \equiv 448 \pmod{512}$ añadiendo 64 bits de $L$ (bloques de 512 bits = 16 palabras de 32 b); SHA-512 resuelve $L+1+K \equiv 896 \pmod{1024}$ añadiendo 128 bits de $L$ (bloques de 1\,024 bits = 16 palabras de 64 b).
+    \item \emph{Estado y aritmética:} SHA-1 mantiene 5 variables de 32 bits ($A\dots E$, 160 b) con sumas $\bmod 2^{32}$; SHA-512 mantiene 8 variables de 64 bits ($A\dots H$, 512 b) con sumas $\bmod 2^{64}$.
+    \item \emph{Expansión, constantes y funciones:} Ambos expanden 16 palabras en 80 ($W_t$). SHA-1 emplea XOR y rotación $\lll 1$ para $W_t$, solo \textbf{4 constantes} $K_t$ (una cada 20 rondas) y alterna \texttt{Ch}, \texttt{Parity}, \texttt{Maj} y \texttt{Parity} transformando $B$ y $E$. SHA-512 emplea las funciones $\sigma_0^{512}, \sigma_1^{512}$ para expandir $W_t$, utiliza \textbf{80 constantes distintas} de 64 bits y aplica en \emph{todas} las rondas \texttt{Ch}, \texttt{Ma}, $\Sigma_0(A)$ y $\Sigma_1(E)$ transformando $D$ y $H$. Al final de cada bloque ambos suman modularmente las variables finales con $H_{i-1}$ para obtener $H_i$.
+  \end{itemize}
+\end{respuestadesarrollo}
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t05-casos}
+
+\begin{casoreal}[Examen]{Sector Industrial IoT · Distribución Segura de Firmware}{Migración de MD5/SHA-1 y fallo MitM en actualizaciones OTA de TecnoRed}
+  El fabricante de encaminadores industriales \emph{TecnoRed} publica sus actualizaciones de firmware en un servidor HTTP público acompañado de un fichero de texto \texttt{firmware.md5} en el mismo servidor. Durante una auditoría de seguridad se descubren dos vulnerabilidades críticas:
+  \begin{enumerate}
+    \item Un atacante que intercepta el tráfico HTTP (o compromete el espejo de descargas) sustituye el binario legítimo por un firmware troyanizado y actualiza simplemente el archivo \texttt{firmware.md5} en el servidor; los encaminadores comprueban el hash, ven que coincide e instalan el malware.
+    \item Al intentar mejorar el proceso, un ingeniero propone reemplazar MD5 por \textbf{SHA-1} y mantener el mismo archivo de texto plano en el espejo HTTP, asegurando que «al tener 160 bits ya nadie puede engañar al router».
+  \end{enumerate}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Explique por qué la propuesta del ingeniero falla simultáneamente por \textbf{dos razones independientes} (elección de algoritmo y arquitectura de autenticación del hash).
+    \item Proponga la solución arquitectónica definitiva usando la \cref{herr:esquemas-hash} y las familias SHA vigentes, indicando si conviene cifrar el firmware o basta con firmarlo.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Matriz de los 5 Esquemas de Protección con Hash (\cref{herr:esquemas-hash}), Estado de vigencia MD/SHA (\cref{tab:t05-sha-familias}) y Cota de colisiones fuertes.}
+
+  \textbf{1. Doble fallo en la propuesta del ingeniero:}
+  \begin{itemize}
+    \item \emph{Fallo arquitectónico (MitM sobre hash sin proteger):} Cambiar MD5 por SHA-1 —o incluso por SHA-512— sin proteger criptográficamente el resumen \textbf{no corrige el ataque}: como la función hash es pública, el atacante sigue pudiendo sustituir el binario y recalcular el nuevo fichero \texttt{firmware.sha1} en milisegundos.
+    \item \emph{Fallo algorítmico:} Tanto MD5 (roto por US-CERT en 2010, cota cumpleaños $2^{64}$) como \textbf{SHA-1} (160 bits, colisiones prácticas demostradas) están obsoletos y prohibidos en sistemas nuevos.
+  \end{itemize}
+
+  \textbf{2. Rediseño arquitectónico seguro:}
+  Como el firmware es un paquete distribuido públicamente a miles de routers (no requiere confidencialidad secreta frente a clientes, pero sí \textbf{integridad y autenticidad indiscutible del fabricante}), el esquema óptimo es el \textbf{Esquema (e): Firma Digital} usando \textbf{SHA-256 o SHA-512} (familia SHA-2, o SHA-3): \emph{TecnoRed} calcula $h = \mathrm{SHA\text{-}256}(\text{firmware})$ y lo firma con su clave privada $K_{\text{priv,TecnoRed}}$ custodiada offline; cada router lleva grabada de fábrica la clave pública $K_{\text{pub,TecnoRed}}$ y rechaza cualquier binario cuya firma no verifique. (Nótese que usar un secreto simétrico compartido $S$ en miles de routers sería arriesgado porque extraer $S$ de un solo equipo comprometería toda la flota).
+
+  \dictamencaso{Descartar MD5, SHA-1 y el envío de resúmenes en claro. Implantar \textbf{firma digital asimétrica sobre SHA-256/SHA-512} (Esquema~(e)) con la clave pública del fabricante fijada en el gestor de arranque de los routers, permitiendo distribución por espejos públicos sin riesgo de inyección MitM.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Telemetría Financiera · Autenticación Ligera sin Cifrado}{Verificación de integridad en tiempo real de cotizaciones bursátiles}
+  Una bolsa de valores difunde en tiempo real miles de mensajes por segundo con cotizaciones públicas a sus brókeres suscritos. La información \textbf{es pública} (no requiere confidencialidad), pero cualquier alteración de un precio en tránsito provocaría pérdidas millonarias por ejecución automática de órdenes erróneas. Los servidores de baja latencia de los brókeres no pueden permitirse cifrar simétricamente todo el caudal de datos ni ejecutar firmas asimétricas RSA en cada micro-mensaje.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Seleccione de la \cref{herr:esquemas-hash} el esquema exacto que satisface simultáneamente integridad, autenticación frente a terceros externos y mínima latencia sin cifrar los mensajes ni ejecutar RSA por paquete.
+    \item Indique qué familia hash moderna debe emplearse y por qué la propiedad de \emph{difusión (avalancha)} es crucial ante una manipulación de un solo dígito en el precio.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Matriz de los 5 Esquemas de Protección con Hash (\cref{herr:esquemas-hash}) y Propiedades criptográficas del hash (\S\ref{sec:t05-propiedades}).}
+
+  \textbf{1. Selección del esquema óptimo:}
+  El \textbf{Esquema (c): Secreto compartido $S$ sin cifrado}, transmitiendo $M \,\|\, H(M \,\|\, S)$ (en la práctica industrial instrumentado mediante la construcción estándar HMAC). Como el mensaje es público, no se desperdicia CPU en cifrar $M$ (descartando (a) y (d)); tampoco se invoca cifrado simétrico sobre el hash (descartando (b)) ni exponenciación modular RSA por mensaje (descartando (e)). Como un atacante externo desconoce $S$, no puede falsificar el resumen al alterar un precio.
+
+  \textbf{2. Algoritmo y papel de la difusión:}
+  Debe emplearse \textbf{SHA-256 o SHA-512} (o \textbf{SHA3-256}) por su altísima velocidad en hardware de 64 bits y resistencia fuerte a colisiones ($\ge 2^{128}$). La propiedad de \textbf{difusión (avalancha)} garantiza que cambiar un solo bit de un precio (p.~ej., de \texttt{100.0} a \texttt{100.1}) altera $\approx 50\%$ de los bits del resumen $H(M\|S)$, haciendo instantáneamente detectable cualquier manipulación milimétrica.
+
+  \dictamencaso{Implantar el \textbf{Esquema (c)} (autenticación con secreto compartido $S$ sin cifrado, tipo HMAC) basado en \textbf{SHA-256/SHA-512}, logrando verificación de integridad en microsegundos con cero sobrecarga de cifrado o clave pública.}
+\end{resolucioncaso}

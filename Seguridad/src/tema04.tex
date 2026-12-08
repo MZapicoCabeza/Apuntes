@@ -1,0 +1,808 @@
+% =====================================================================
+% Seguridad/src/tema04.tex — Capítulo 4
+% Criptografía Asimétrica y el Algoritmo RSA
+% Fuentes: apuntes/Tema2-2.pdf (22 págs.)
+% Licencia: CC BY-SA 4.0 (redacción completamente original)
+% =====================================================================
+\chapter{Criptografía Asimétrica y el Algoritmo RSA}
+\label{cap:tema04}
+
+\section*{Objetivos de aprendizaje y mapa del capítulo}
+\begin{itemize}
+  \item Comprender el paradigma de \textbf{clave pública} ($K_1 \neq K_2$), su ventaja decisiva frente a la explosión cuadrática de claves simétricas y su limitación estructural de rendimiento, situando los hitos históricos (\textbf{Diffie-Hellman, RSA, ElGamal, DSA y Curvas Elípticas}).
+  \item Ejecutar y auditar el algoritmo \textbf{RSA} (PKCS\#1 v2.2 / RFC~8017): generación de claves $(n,e)$ y $(n,d)$, exponenciación modular, fundamento en \textbf{funciones unidireccionales con trampa}, ataque estándar por factorización y criterios estrictos de parámetros (\textbf{primos seguros}, $e \ge F_4 = 65\,537$ y cota del \textbf{ataque de Wiener}).
+  \item Demostrar por qué el RSA determinista sin relleno resulta vulnerable al análisis de frecuencias y dominar los esquemas de relleno \textbf{PKCS\#1 v1.5} (desaconsejado) y \textbf{OAEP} (\emph{Optimal Asymmetric Encryption Padding}).
+  \item Diseñar \textbf{criptosistemas híbridos} (intercambio de clave simétrica + cifrado masivo), aplicar el modo inverso de RSA para \textbf{autenticación y firma digital sobre resúmenes hash} y descartar el uso impropio del cifrado local con RSA.
+\end{itemize}
+
+% =====================================================================
+\section{Principios de la Criptografía Asimétrica y Panorama Histórico}
+\label{sec:t04-principios}
+
+La criptografía asimétrica (o de clave pública) resuelve de raíz el dilema de distribución previa de claves secretas visto en el Capítulo~3. Cada usuario genera simultáneamente un \textbf{par de claves matemáticamente enlazadas}: una \textbf{clave pública} ($K_{\text{pub}}$), que difunde abiertamente sin necesidad de canal seguro, y una \textbf{clave privada} ($K_{\text{priv}}$), que custodia exclusivamente en secreto. Aunque ambas se crean juntas a partir de los mismos parámetros internos, resulta computacionalmente intratable deducir la clave privada a partir de la pública.
+
+\begin{conceptoclave}{Asimetría en confidencialidad: el emisor NO puede descifrar su propio criptograma}{asimetria-confidencialidad}
+  Cuando Alicia ($A$) desea remitir un mensaje confidencial a Benito ($B$):
+  \begin{enumerate}
+    \item $B$ genera su par $(K_{\text{pub},B},\, K_{\text{priv},B})$ y publica $K_{\text{pub},B}$.
+    \item $A$ cifra el mensaje $M$ utilizando la \textbf{clave pública del destinatario} $K_{\text{pub},B}$ y envía $C$ a $B$.
+    \item $B$ descifra $C$ utilizando su \textbf{clave privada} $K_{\text{priv},B}$.
+  \end{enumerate}
+  \textbf{Consecuencia clave:} Una vez cifrado $C$ con $K_{\text{pub},B}$, \textbf{ni siquiera el propio emisor $A$ puede descifrarlo} (solo $B$ posee $K_{\text{priv},B}$). Además, para $n$ usuarios solo existen $2n$ claves en total (dos por persona) en lugar de $\frac{n(n-1)}{2}$, simplificando drásticamente la gestión. Su gran \textbf{inconveniente} es que la aritmética con enteros gigantescos vuelve el cifrado asimétrico \textbf{entre $100$ y $1\,000$ veces más lento} que un cifrador simétrico como AES.
+\end{conceptoclave}
+
+Los cuatro hitos fundamentales de la criptografía asimétrica —todos ellos con variantes modernas más compactas basadas en \textbf{Curvas Elípticas (ECC)}— se resumen en la \cref{tab:t04-historia}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{cazul}}p{2.6cm} c p{3.3cm} X}
+  \toprule
+  Algoritmo & Año & Problema matemático & Propósito principal y notas históricas \\
+  \midrule
+  Diffie-Hellman (DH) & 1976 & Logaritmo discreto & Primer algoritmo asimétrico de la historia; permite \textbf{acordar una clave secreta compartida} a través de un canal inseguro. \\
+  \addlinespace[3pt]
+  RSA (Rivest, Shamir, Adleman) & 1977 (pub.\ 1978) & Factorización de enteros grandes & Primer sistema que permitió simultáneamente \textbf{cifrar y firmar digitalmente}. Patentado por el MIT y de \textbf{dominio público desde septiembre de 2000}. \\
+  \addlinespace[3pt]
+  ElGamal & 1984 & Logaritmo discreto & Cifrado asimétrico (y firma) derivado directamente del esquema de Diffie-Hellman. \\
+  \addlinespace[3pt]
+  DSA (\emph{Digital Signature Algorithm}) & 1991 & Logaritmo discreto & Diseñado específicamente para \textbf{firma digital} (estándar DSS, estudiado en detalle en el Capítulo~6). \\
+  \bottomrule
+\end{tabularx}
+\caption{Evolución de los principales algoritmos de clave pública (DH, ElGamal y DSA cuentan con variantes modernas sobre Curvas Elípticas).}
+\label{tab:t04-historia}
+\end{table}
+
+% =====================================================================
+\section{El Algoritmo RSA: Matemáticas, Ataques y Elección de Parámetros}
+\label{sec:t04-rsa}
+
+\subsection{Generación de claves, cifrado y descifrado (PKCS\#1 v2.2 / RFC 8017)}
+
+En RSA cada usuario construye su clave pública como el par $(n, e)$ y su clave privada como el par $(n, d)$ ejecutando cinco pasos exactos:
+\begin{enumerate}
+  \item Elegir aleatoriamente dos números primos grandes y distintos, $p$ y $q$, de longitud en bits similar (pero nunca demasiado cercanos entre sí).
+  \item Calcular el \textbf{módulo} común a ambas claves: $n = p \cdot q$.
+  \item Calcular la \textbf{función indicatriz de Euler}: $\varphi(n) = (p-1)(q-1)$.
+  \item Elegir el \textbf{exponente público} $e$ en el rango $1 < e < \varphi(n)$ tal que sea \textbf{coprimo con $\varphi(n)$}: $\gcd(e, \varphi(n)) = 1$.
+  \item Calcular el \textbf{exponente privado} $d$ como inverso multiplicativo modular de $e$ respecto a $\varphi(n)$ mediante el \textbf{algoritmo de Euclides extendido}:
+  \[
+    \destacar{ d \cdot e \equiv 1 \pmod{\varphi(n)} \quad \Longleftrightarrow \quad \varphi(n) \mid (d \cdot e - 1). }
+  \]
+\end{enumerate}
+
+Dado un bloque numérico claro $M$ que cumpla estrictamente $0 \le M < n$, las operaciones de cifrado y descifrado consisten en sendas exponenciaciones modulares:
+\[
+  \destacar{ C = M^e \bmodop n, \qquad M = C^d \bmodop n. }
+\]
+
+\subsection{Funciones unidireccionales con trampa y ataque estándar}
+
+RSA encarna el paradigma de \textbf{función unidireccional con trampa} (\emph{trapdoor one-way function}):
+\begin{itemize}
+  \item \emph{Sentido directo (fácil):} Multiplicar dos primos grandes $p \times q = n$, así como elevar $M^e \bmod n$.
+  \item \emph{Sentido inverso (intratable sin la trampa):} Factorizar un módulo grande $n$ para recuperar $p$ y $q$. Quien posee la «trampa» ($d$) descifra en milisegundos; quien no la posee queda bloqueado.
+\end{itemize}
+
+Para romper una clave pública conocida $(n, e)$ \textbf{no se emplea el ataque ingenuo por fuerza bruta} probando valores sucesivos de $d$ hasta que $C^d \bmod n = M$ (computacionalmente imposible cuando $n$ es grande). El \textbf{ataque estándar contra RSA} sigue tres pasos: (1) \textbf{factorizar $n = p \cdot q$} (el único paso computacionalmente intratable si $n$ es suficientemente grande), (2) calcular trivialmente $\varphi(n) = (p-1)(q-1)$ y (3) resolver $d \cdot e \equiv 1 \pmod{\varphi(n)}$ con Euclides extendido.
+
+\subsection{Criterios rigurosos de selección de parámetros}
+
+Elegir descuidadamente $p, q, e$ o $d$ permite romper RSA incluso con módulos aparentemente largos. Todo despliegue conforme a estándares actuales debe verificar cinco requisitos:
+
+\begin{herramienta}{Lista de Auditoría de Parámetros Seguros para RSA}{auditoria-rsa}
+  \textbf{Cuándo aplicarla:} Al validar claves RSA generadas en un sistema o al diagnosticar vulnerabilidades criptográficas en ejercicios y casos reales.
+  \begin{enumerate}
+    \item \textbf{Longitud del módulo $n$:} Si $n < 300$ bits se factoriza en horas en un PC doméstico; en febrero de 2020 se factorizó el récord \textbf{RSA-250 (829 bits)}. Por ello, $p$ y $q$ deben superar los $512$ bits (idealmente $\ge 1\,024$ bits cada uno) para obtener módulos $n$ de \textbf{al menos $2\,048$ bits} ($1\,024$ bits se considera hoy límite mínimo histórico en retirada).
+    \item \textbf{Separación y primos seguros:} $p$ y $q$ deben diferir en unos pocos dígitos (relación $\approx 3{,}3$ bits por dígito decimal) y \textbf{no estar muy cercanos} (para evitar factorización de Fermat). Además, $p-1$ y $q-1$ deben poseer factores primos grandes y un $\gcd(p-1, q-1)$ pequeño. Esto se garantiza construyendo \textbf{primos seguros} (de Sophie Germain): elegir primos grandes $R$ y $R'$ tales que
+    \[
+      p = 2R + 1 \text{ sea primo}, \qquad q = 2R' + 1 \text{ sea primo} \quad \implies \quad \gcd(p-1, q-1) = 2.
+    \]
+    \item \textbf{Exponente público $e$ (NIST SP 800-78 Rev.~4):} Conviene que $e$ sea relativamente pequeño para acelerar el cifrado y la verificación de firmas, pero \textbf{nunca demasiado pequeño} (p.~ej., $e=3$ introduce riesgos serios). El NIST prohíbe $e < 65\,537$, recomendando precisamente el mayor número primo de Fermat conocido:
+    \[
+      \destacar{ e = F_4 = 2^{2^4} + 1 = 2^{16} + 1 = 65\,537. }
+    \]
+    \item \textbf{Exponente privado $d$ (protección frente al ataque de Wiener):} Con las reglas anteriores, $d$ alcanza una longitud próxima a la de $n$ ($> 1\,000$ bits). Si un diseñador intenta acelerar el descifrado eligiendo un $d$ demasiado corto, \textbf{Wiener} demostró que si $q < p < 2q$ y
+    \[
+      \destacar{ d < \frac{1}{3}\, n^{1/4}, }
+    \]
+    un atacante puede recuperar $d$ eficientemente a partir de $(n, e)$ mediante fracciones continuas sin necesidad de factorizar $n$.
+  \end{enumerate}
+\end{herramienta}
+
+% =====================================================================
+\section{Esquemas de Relleno: PKCS\#1 v1.5 y OAEP}
+\label{sec:t04-relleno}
+
+Los ejemplos didácticos donde se cifra una palabra letra a letra —como \texttt{SERENO} $\mapsto (20,5,19,5,14,16)$ cifrado con $(91,5)$ a $(76,31,80,31,14,74)$— ilustran la aritmética modular, pero son \textbf{completamente inseguros en la práctica}. Al ser RSA determinista, cada aparición de la letra \texttt{E} ($05$) genera siempre el mismo criptograma ($31$), permitiendo un trivial \textbf{ataque por análisis de frecuencias} (en español, la \texttt{E} es la letra más frecuente). Agrupar varias letras en bloques numéricos mayores (siempre respetando $M < n$) atenúa el problema pero sigue sin impedir que mensajes repetidos generen idénticos criptogramas.
+
+La solución real empleada por los estándares \textbf{PKCS\#1} (\emph{Public-Key Cryptography Standards}) consiste en \textbf{incrustar relleno aleatorio} en el mensaje $M$ antes de aplicar la exponenciación modular, fabricando un bloque codificado \textbf{EM (\emph{Encoded Message})} de exactamente la misma longitud $k$ en bytes que el módulo RSA $n$. De este modo, el mismo mensaje $M$ cifrado dos veces produce dos criptogramas completamente distintos e impredecibles:
+
+\begin{enumerate}
+  \item \textbf{Relleno PKCS\#1 v1.5 (aún presente, pero desaconsejado):}
+  \[
+    \mathrm{EM} = \hex{00} \;\|\; \hex{02} \;\|\; \mathrm{PS} \;\|\; \hex{00} \;\|\; M,
+  \]
+  donde $\mathrm{PS}$ (\emph{Padding String}) consiste en bytes aleatorios \textbf{estrictamente distintos de cero} (al menos $8$ bytes) con longitud $\lvert \mathrm{PS} \rvert = k - \lvert M \rvert - 3$. Debido a vulnerabilidades históricas frente a oráculos de relleno (ataque de Bleichenbacher), hoy se desaconseja su uso en favor de OAEP.
+
+  \item \textbf{Relleno OAEP (\emph{Optimal Asymmetric Encryption Padding} · PKCS\#1 v2.2 / RFC 3447 y 8017):}
+  Aplica una red de Feistel de dos rondas basada en una función hash (longitud $h\text{Len}$) y una función generadora de máscaras (\textbf{MGF}):
+  \begin{enumerate}
+    \item Se calcula el hash de una etiqueta opcional $L$ (habitualmente vacía): $\mathrm{lHash} = H(L)$ (longitud $h\text{Len}$).
+    \item Se construye el bloque de datos $\mathrm{DB} = \mathrm{lHash} \;\|\; \mathrm{PS} \;\|\; \hex{01} \;\|\; M$, donde $\mathrm{PS}$ son \textbf{bytes a cero} suficientes para que $\lvert \mathrm{DB} \rvert = k - h\text{Len} - 1$.
+    \item Se genera una \textbf{semilla aleatoria} $\mathrm{seed}$ de longitud $h\text{Len}$.
+    \item Se enmascara el bloque de datos: $\mathrm{dbMask} = \mathrm{MGF}(\mathrm{seed})$ y $\mathrm{maskedDB} = \mathrm{DB} \XOR \mathrm{dbMask}$.
+    \item Se enmascara la semilla usando el bloque ya enmascarado: $\mathrm{seedMask} = \mathrm{MGF}(\mathrm{maskedDB})$ y $\mathrm{maskedSeed} = \mathrm{seed} \XOR \mathrm{seedMask}$.
+    \item El bloque final a cifrar con RSA es $\mathrm{EM} = \hex{00} \;\|\; \mathrm{maskedSeed} \;\|\; \mathrm{maskedDB}$ (longitud total $k$ bytes, imponiendo el límite máximo de carga útil $\lvert M \rvert \le k - 2\,h\text{Len} - 2$).
+  \end{enumerate}
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+  blk/.style={rectangle, draw=cazul!75, fill=cazul!7, rounded corners=2pt, minimum height=7mm, align=center, font=\scriptsize\bfseries},
+  mgf/.style={rectangle, draw=cteal!85, fill=cteal!10, rounded corners=2pt, minimum width=14mm, minimum height=6.5mm, align=center, font=\scriptsize\bfseries},
+  xorn/.style={circle, draw=crosa!85, fill=crosa!8, inner sep=1pt, font=\scriptsize\bfseries}]
+
+  \node[blk, minimum width=52mm] (db) {$\mathrm{DB} = \mathrm{lHash}\;\|\;\mathrm{PS}\;(\hex{00}\dots\hex{00})\;\|\;\hex{01}\;\|\;M$};
+  \node[blk, fill=cambar!10, draw=cambar!80, minimum width=24mm, right=20mm of db] (seed) {$\mathrm{seed}$ (aleatoria, $h\text{Len}$)};
+
+  \node[mgf, below=7mm of $(db.south)!0.5!(seed.south)$, xshift=6mm] (mgf1) {MGF};
+  \node[xorn, below=14mm of db] (x1) {$\XOR$};
+
+  \node[mgf, below=16mm of mgf1] (mgf2) {MGF};
+  \node[xorn, below=30mm of seed] (x2) {$\XOR$};
+
+  \node[blk, fill=cvioleta!8, draw=cvioleta!80, minimum width=46mm, below=23mm of x1] (mdb) {$\mathrm{maskedDB}$ ($k - h\text{Len} - 1$ B)};
+  \node[blk, fill=cvioleta!8, draw=cvioleta!80, minimum width=28mm, below=7mm of x2] (msd) {$\mathrm{maskedSeed}$ ($h\text{Len}$ B)};
+
+  \draw[-Latex] (db) -- (x1);
+  \draw[-Latex] (seed.south) |- (mgf1.east);
+  \draw[-Latex] (mgf1.west) -| node[above left, font=\tiny]{$\mathrm{dbMask}$} (x1.east);
+  \draw[-Latex] (x1) -- (mdb);
+  \draw[-Latex] ($(x1.south)!0.5!(mdb.north)$) |- (mgf2.west);
+  \draw[-Latex] (mgf2.east) -| node[above right, font=\tiny]{$\mathrm{seedMask}$} (x2.west);
+  \draw[-Latex] (seed) -- (x2);
+  \draw[-Latex] (x2) -- (msd);
+
+  \node[nodoclave, text width=82mm, below=7mm of $(mdb.south)!0.5!(msd.south)$] (em)
+    {$\mathrm{EM} = \hex{00}\;\|\;\mathrm{maskedSeed}\;\|\;\mathrm{maskedDB}$ \quad ($\text{longitud } = k \text{ bytes del módulo } n$) $\longrightarrow C = \mathrm{EM}^e \bmod n$};
+  \draw[-Latex] (mdb.south) -- (mdb.south |- em.north);
+  \draw[-Latex] (msd.south) -- (msd.south |- em.north);
+\end{tikzpicture}%
+}
+\caption{Esquema de relleno OAEP (PKCS\#1 v2.2): la doble máscara cruzada con semilla aleatoria garantiza aleatoriedad total y detección de manipulación antes de la exponenciación RSA.}
+\label{fig:t04-oaep}
+\end{figure}
+
+% =====================================================================
+\section{El Gran Problema de RSA y sus Tres Aplicaciones (y la Inútil)}
+\label{sec:t04-aplicaciones}
+
+Dado que cifrar megabytes o gigabytes directamente con RSA resulta inviable por su elevado coste computacional, la práctica profesional divide las combinaciones posibles de clave pública/privada en tres escenarios bien diferenciados:
+
+\begin{enumerate}
+  \item \textbf{Uso 1 — Intercambio de claves en un Criptosistema Híbrido (cifrar con $K_{\text{pub}}$ del \emph{destinatario}):}
+  Es la arquitectura universal de Internet (p.~ej., correo S/MIME, PGP o TLS clásico):
+  \begin{enumerate}
+    \item El receptor $B$ difunde su clave pública $(n_B, e_B)$.
+    \item El emisor $A$ genera aleatoriamente una \textbf{clave simétrica de sesión} $K_{\text{ses}}$ (muy corta, p.~ej. 128 o 256 bits), la cifra con RSA-OAEP usando $K_{\text{pub},B}$ y la envía junto con los datos masivos cifrados a máxima velocidad con \textbf{AES} bajo $K_{\text{ses}}$.
+    \item Solo $B$ puede descifrar $K_{\text{ses}}$ con $K_{\text{priv},B}$ y, acto seguido, descifrar todo el documento con AES. (Alternativamente, el acuerdo inicial de $K_{\text{ses}}$ puede realizarse con \textbf{Diffie-Hellman}).
+  \end{enumerate}
+
+  \item \textbf{Uso 2 — Autenticación y Firma Digital (operación inversa: cifrar/firmar con $K_{\text{priv}}$ del \emph{emisor}):}
+  Como $(M^d)^e \equiv (M^e)^d \equiv M \pmod n$, RSA puede operar \emph{al revés}: lo cifrado con una clave privada puede descifrarse con la pública correspondiente.
+  \begin{itemize}
+    \item \emph{Autenticación informal:} $A$ cifra un texto conocido por ambos con $K_{\text{priv},A}$; si $B$ lo descifra con $K_{\text{pub},A}$ y recupera el texto esperado, prueba que provino de $A$.
+    \item \emph{Firma digital formal (combinada con función Hash):} En vez de firmar el documento entero $M$ (lento), $A$ calcula su resumen corto $h(M)$, lo cifra/firma con $K_{\text{priv},A}$ obteniendo la \textbf{firma digital} $S = h(M)^{d_A} \bmod n_A$ y envía $(M, S)$ (estando $M$ cifrado o en claro según se requiera confidencialidad o no). Al recibirlo, $B$ aplica $K_{\text{pub},A}$ a $S$ para recuperar $h(M)$, calcula independientemente $h'(M)$ sobre el mensaje recibido y verifica $h(M) \stackrel{?}{=} h'(M)$ (profundizado en el Capítulo~6 con RSASSA-PSS).
+  \end{itemize}
+
+  \item \textbf{Uso 3 — Cifrado local con clave pública propia (INÚTIL en la práctica):}
+  Cifrar archivos propios en disco usando $K_{\text{pub},A}$ para que solo $A$ pueda descifrarlos con $K_{\text{priv},A}$ funciona matemáticamente, pero carece de sentido práctico: \textbf{los cifradores simétricos como AES son entre $100$ y $1\,000$ veces más rápidos} y no presentan ningún problema de distribución de clave cuando el emisor y el receptor son la misma persona.
+\end{enumerate}
+
+\begin{nota}[Errata detectada en las diapositivas (Tema 2-2, pág.~19)]
+  En el ejemplo numérico de intercambio de clave secreta de la diapositiva~19 ($n_B = 65\,669$, $e_B = 35$, $d_B = 53\,771$) figura escrito $K = \hex{DA9F} = 55\,969_{10}$. En realidad, $\hex{DA9F} = 55\,967_{10}$ (mientras que $55\,969_{10} = \hex{DAA1}$). Al comprobar las exponenciaciones modulares en Python se verifica que el criptograma de la diapositiva ($C = 45\,213$) corresponde exactamente a $K = 55\,967$: $55\,967^{35} \bmod 65\,669 = 45\,213$ y $45\,213^{53\,771} \bmod 65\,669 = 55\,967$.
+\end{nota}
+
+\begin{trampatest}[Qué clave se usa para cifrar y qué clave se usa para firmar]
+  Memoriza la regla simétrica de oro para no caer en distractores cruzados:
+  \begin{itemize}
+    \item \textbf{Confidencialidad (intercambio de clave $A \to B$):} Cifra $A$ con la \textbf{clave pública de $B$} $\to$ Descifra $B$ con la \textbf{clave privada de $B$}.
+    \item \textbf{Autenticación / Firma digital ($A \to B$):} Firma $A$ con la \textbf{clave privada de $A$} $\to$ Verifica $B$ con la \textbf{clave pública de $A$}.
+  \end{itemize}
+\end{trampatest}
+
+% =====================================================================
+\section{Síntesis y Errores Frecuentes}
+\label{sec:t04-sintesis}
+
+\begin{sintesis}[Resumen operativo del Capítulo 4]
+  \begin{itemize}
+    \item \textbf{RSA:} $n = pq$, $\varphi(n) = (p-1)(q-1)$, $\gcd(e, \varphi(n))=1$, $de \equiv 1 \pmod{\varphi(n)}$; $C = M^e \bmod n$, $M = C^d \bmod n$ ($M < n$).
+    \item \textbf{Seguridad y parámetros:} Factorización de $n$ (RSA-250 = 829 bits factorizado en 2020 $\implies n \ge 2\,048$ bits); primos seguros $p=2R+1, q=2R'+1 \implies \gcd(p-1,q-1)=2$; NIST exige $e \ge F_4 = 65\,537$; Wiener exige evitar $d < \frac{1}{3} n^{1/4}$.
+    \item \textbf{Relleno obligatorio:} PKCS\#1 v1.5 ($\mathrm{PS}\neq 0$, desaconsejado) frente a \textbf{OAEP} ($\mathrm{lHash}, \mathrm{PS}=0, \mathrm{seed}, \mathrm{MGF}$, capacidad máxima $k - 2\,h\text{Len} - 2$).
+    \item \textbf{Usos:} Criptosistema híbrido (RSA para $K_{\text{ses}}$ + AES para datos) y firma digital (RSA sobre $h(M)$); nunca cifrado masivo ni local puro con RSA.
+  \end{itemize}
+\end{sintesis}
+
+% =====================================================================
+\section{Problemas Técnicos Resueltos (Verificados en Python)}
+\label{sec:t04-ejercicios}
+
+\begin{ejercicio}[Básico]{Generación completa de claves RSA, cifrado y descifrado modular}
+  Un usuario genera su par de claves RSA eligiendo los primos didácticos $p = 17$, $q = 11$ y el exponente público $e = 7$.
+  \begin{enumerate}
+    \item Calcule el módulo $n$, $\varphi(n)$, verifique que $e$ es válido y obtenga el exponente privado $d$ mediante congruencia modular.
+    \item Cifre el mensaje numérico $M = 88$ con la clave pública $(n,e)$ y compruebe el descifrado exacto con la clave privada $(n,d)$.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} $n = 17 \cdot 11 = \boxed{187}$ y $\varphi(n) = 16 \cdot 10 = \boxed{160}$. Como $\gcd(7, 160) = 1$, $e = 7$ es válido. Buscamos $d$ tal que $7d \equiv 1 \pmod{160}$:
+  \[
+    7 \cdot 23 = 161 = 1 \cdot 160 + 1 \implies \boxed{d = 23}.
+  \]
+  Clave pública: $(187, 7)$; clave privada: $(187, 23)$.
+
+  \textbf{2.} Cifrado de $M = 88 < 187$ (mediante exponenciación binaria modular):
+  \[
+    88^2 \equiv 7\,744 \equiv 77,\quad 88^4 \equiv 77^2 = 5\,929 \equiv 132 \pmod{187},
+  \]
+  \[
+    C = 88^7 \equiv 88^4 \cdot 88^2 \cdot 88 \equiv 132 \cdot 77 \cdot 88 \equiv \boxed{11} \pmod{187}.
+  \]
+  Descifrado: $M = 11^{23} \bmod 187 = \boxed{88}$ (recuperación exacta).
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Construcción de primos seguros y auditoría frente al ataque de Wiener}
+  \begin{enumerate}
+    \item Compruebe si los primos semilla $R_1 = 59$, $R_2 = 83$ y $R_3 = 179$ generan \emph{primos seguros} mediante $2R + 1$. Con los dos primos seguros válidos, calcule $n$ y verifique que $\gcd(p-1, q-1) = 2$.
+    \item Un sistema embebido utiliza los primos $p = 379$ y $q = 239$ ($q < p < 2q$) y elige para acelerar el descifrado el exponente privado corto $d = 5$ (correspondiente a $e = 17\,993$). Compruebe si el sistema es vulnerable al \textbf{ataque de Wiener}.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} Evaluamos $2R + 1$:
+  \begin{itemize}
+    \item $2 \cdot 59 + 1 = 119 = 7 \cdot 17$ (compuesto $\implies$ \textbf{no} es primo seguro).
+    \item $p = 2 \cdot 83 + 1 = \boxed{167}$ (primo) y $q = 2 \cdot 179 + 1 = \boxed{359}$ (primo). Ambos son primos seguros.
+    \item Módulo $n = 167 \cdot 359 = \boxed{59\,953}$. Como $p-1 = 2 \cdot 83$ y $q-1 = 2 \cdot 179$ con $83 \neq 179$ primos, $\gcd(p-1, q-1) = \boxed{2}$ (pequeño, evitando vulnerabilidades en $\varphi(n)$).
+  \end{itemize}
+  \textbf{2.} Para $p = 379$ y $q = 239$, $n = 379 \cdot 239 = 90\,581$ y $\varphi(n) = 378 \cdot 238 = 89\,964$ (se verifica $5 \cdot 17\,993 = 89\,965 \equiv 1 \pmod{89\,964}$). Evaluamos la cota de Wiener:
+  \[
+    \frac{1}{3}\, n^{1/4} = \frac{1}{3}\, (90\,581)^{1/4} \approx \frac{17{,}348}{3} \approx \boxed{5{,}78}.
+  \]
+  Como $d = 5 < 5{,}78$ y $239 < 379 < 478$, el sistema \textbf{SÍ es vulnerable al ataque de Wiener}: un atacante recupera $d$ directamente desde $(90\,581,\, 17\,993)$ sin factorizar $n$.
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Capacidad útil y tamaño del relleno en PKCS\#1 v1.5 y OAEP (RSA-2048)}
+  Se desea proteger una clave de sesión \textbf{AES-256} ($\lvert M \rvert = 32$ bytes) empleando un módulo \textbf{RSA-2048} ($k = 2\,048 / 8 = 256$ bytes).
+  \begin{enumerate}
+    \item En \textbf{PKCS\#1 v1.5} ($\mathrm{EM} = \hex{00}\|\hex{02}\|\mathrm{PS}\|\hex{00}\|M$, con mínimo $8$ bytes no nulos en $\mathrm{PS}$), calcule la longitud de $\mathrm{PS}$ para la clave AES-256 y la longitud máxima absoluta de mensaje admisible.
+    \item En \textbf{OAEP con SHA-256} ($h\text{Len} = 32$ bytes), calcule la longitud máxima de mensaje $\lvert M \rvert_{\max} = k - 2\,h\text{Len} - 2$ y cuántos bytes de ceros ($\mathrm{PS}$) se añaden al cifrar la clave AES-256.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1. PKCS\#1 v1.5 ($k = 256$ bytes):}
+  \[
+    \lvert \mathrm{PS} \rvert = k - \lvert M \rvert - 3 = 256 - 32 - 3 = \boxed{221\text{ bytes no nulos}},
+  \]
+  \[
+    \lvert M \rvert_{\max,\text{PKCS\#1}} = k - 8 - 3 = 256 - 11 = \boxed{245\text{ bytes}}.
+  \]
+  \textbf{2. OAEP con SHA-256 ($h\text{Len} = 32$ bytes):}
+  En $\mathrm{EM} = \hex{00} \| \mathrm{maskedSeed} \| \mathrm{maskedDB}$ se consumen $1$ byte inicial + $h\text{Len}$ bytes de semilla + $h\text{Len}$ bytes de $\mathrm{lHash}$ + $1$ byte separador $\hex{01}$, es decir $2\,h\text{Len} + 2 = 66$ bytes de sobrecarga fija:
+  \[
+    \lvert M \rvert_{\max,\text{OAEP}} = 256 - 2(32) - 2 = \boxed{190\text{ bytes}},
+  \]
+  \[
+    \lvert \mathrm{PS} \rvert_{\text{OAEP}}(\text{AES-256}) = 190 - 32 = \boxed{158\text{ bytes a cero (\hex{00})}}.
+  \]
+  Observamos que los 32 bytes de una clave AES-256 caben sobradamente en un único bloque RSA-2048-OAEP.
+\end{solucion}
+
+\begin{ejercicio}[Examen]{Ataque estándar contra RSA por factorización de módulo pequeño}
+  Un atacante intercepta un mensaje cifrado con RSA que contiene una clave secreta $K$: $C = 2\,790$, enviado hacia un servidor cuya clave pública es $(n, e) = (3\,233,\; 17)$. Ejecute los tres pasos del \textbf{ataque estándar contra RSA} para obtener la clave privada $d$ y recuperar $K$.
+\end{ejercicio}
+\begin{solucion}
+  \begin{enumerate}
+    \item \textbf{Factorización del módulo $n$:} Probando divisores hasta $\sqrt{3\,233} \approx 56{,}8$ encontramos $3\,233 / 53 = 61$, luego $n = \boxed{61 \cdot 53}$.
+    \item \textbf{Cálculo de $\varphi(n)$:} $\varphi(3\,233) = (61 - 1)(53 - 1) = 60 \cdot 52 = \boxed{3\,120}$.
+    \item \textbf{Cálculo de $d$ (inverso modular de $17 \bmod 3\,120$):} Aplicando Euclides extendido,
+    \[
+      17 \cdot 2\,753 = 46\,801 = 15 \cdot 3\,120 + 1 \implies \boxed{d = 2\,753}.
+    \]
+    \item \textbf{Descifrado de la clave interceptada:}
+    \[
+      K = C^d \bmod n = 2\,790^{2\,753} \bmod 3\,233 = \boxed{65} \quad (\text{comprobación: } 65^{17} \bmod 3\,233 = 2\,790).
+    \]
+  \end{enumerate}
+\end{solucion}
+
+\begin{ejercicio}[Medio]{Firma digital RSA (operación inversa) y verificación de integridad}
+  Alicia dispone del par de claves RSA generado a partir de $p = 23$, $q = 19$ y $e = 5$. Desea firmar digitalmente un contrato $M$ cuyo resumen criptográfico numérico es $h(M) = 120$.
+  \begin{enumerate}
+    \item Determine la clave pública $(n,e)$ y la clave privada $(n,d)$ de Alicia, y calcule la firma digital $S = h(M)^d \bmod n$.
+    \item Explique cómo verifica Benito la firma recibiendo $(M, S)$ y qué ocurre si un atacante altera el contrato provocando que el hash recalculado sea $h'(M') = 121$.
+  \end{enumerate}
+\end{ejercicio}
+\begin{solucion}
+  \textbf{1.} $n = 23 \cdot 19 = \boxed{437}$, $\varphi(437) = 22 \cdot 18 = \boxed{396}$. Como $5 \cdot 317 = 1\,585 = 4 \cdot 396 + 1$, la clave privada es $(437, \boxed{317})$ y la pública $(437, 5)$. Alicia firma el resumen con su clave privada:
+  \[
+    S = 120^{317} \bmod 437 = \boxed{264}.
+  \]
+  \textbf{2.} Benito aplica la clave \textbf{pública} de Alicia a la firma recibida: $S^5 \bmod 437 = 264^5 \bmod 437 = \boxed{120}$. Al coincidir con el resumen legítimo $h(M)=120$, valida tanto la autoría de Alicia como la integridad del contrato. Si el atacante altera el documento produciendo $h'(M') = 121 \neq 120$, la comparación falla de inmediato y Benito rechaza la firma como inválida.
+\end{solucion}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t04-tests}
+
+% --- Bloque 1: Fundamentos asimétricos e historia (Tests 1 a 5) ------
+\begin{preguntatest}[Básico]{Cap.~4 · Cifrado Asimétrico: Quién puede descifrar (\S4.1)}
+  Alicia cifra un documento confidencial para Benito empleando la \textbf{clave pública de Benito} ($K_{\text{pub},B}$). Una vez generado el criptograma $C$, ¿quién puede descifrarlo?
+  \begin{opciones}
+    \item Tanto Alicia como Benito, ya que Alicia fue quien realizó el cifrado.
+    \item Únicamente Benito, empleando su clave privada $K_{\text{priv},B}$; ni siquiera el propio emisor Alicia puede descifrar $C$.
+    \item Cualquier usuario de Internet que descargue $K_{\text{pub},B}$.
+    \item Ninguno de los dos, porque las claves públicas solo sirven para firmar.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En criptografía asimétrica (\cref{conc:asimetria-confidencialidad}), lo cifrado con $K_{\text{pub},B}$ solo es reversible con $K_{\text{priv},B}$, que posee únicamente Benito; el emisor $A$ no puede descifrar el criptograma una vez enviado.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde asimétrica con simétrica (donde ambos comparten la misma clave).
+  \textbf{C)} Con $K_{\text{pub},B}$ solo se puede cifrar hacia $B$ (o verificar firmas de $B$), nunca descifrar lo cifrado con $K_{\text{pub},B}$.
+  \textbf{D)} Falso: para confidencialidad se cifra con clave pública y se descifra con privada.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~4 · Ventaja e Inconveniente de la Clave Pública (\S4.1)}
+  Comparada con la criptografía simétrica (AES), ¿cuál es la gran ventaja y cuál el gran inconveniente de la criptografía asimétrica (RSA)?
+  \begin{opciones}
+    \item Ventaja: es 1\,000 veces más rápida; Inconveniente: requiere $\frac{n(n-1)}{2}$ claves secretas.
+    \item Ventaja: gestión de claves muy sencilla sin necesidad de intercambiar secretos previos por un canal seguro; Inconveniente: elevado coste computacional y gran lentitud sobre grandes volúmenes de datos.
+    \item Ventaja: permite deducir la clave privada desde la pública si el usuario la olvida; Inconveniente: no permite firmar.
+    \item Ventaja: no utiliza matemáticas modulares; Inconveniente: solo cifra letras mayúsculas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cada usuario genera su par y solo custodia su privada (gestión sencilla), pero las exponenciaciones con enteros grandes son 100--1\,000 veces más lentas que AES.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Invierte exactamente las propiedades de simétrica y asimétrica.
+  \textbf{C)} Si pudiese deducirse la privada desde la pública el sistema estaría completamente roto.
+  \textbf{D)} RSA se basa íntegramente en exponenciación modular sobre enteros.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~4 · Hitos Históricos: DH, RSA, ElGamal y DSA (\S4.1)}
+  Relacione correctamente cada algoritmo asimétrico con el problema matemático en el que sustenta su seguridad (\cref{tab:t04-historia}):
+  \begin{opciones}
+    \item RSA: factorización de enteros grandes; Diffie-Hellman, ElGamal y DSA: logaritmo discreto (con variantes modernas sobre curvas elípticas).
+    \item RSA y DSA: logaritmo discreto; Diffie-Hellman: factorización de enteros.
+    \item Los cuatro se basan en la S-Box de AES en $\GF{2^8}$.
+    \item Diffie-Hellman fue el primer algoritmo que permitió cifrar y firmar digitalmente en 1976.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} RSA se apoya en la dificultad de factorizar $n = pq$, mientras que DH (1976), ElGamal (1984) y DSA (1991) se sustentan en el problema del logaritmo discreto y admiten variantes sobre curvas elípticas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte RSA y DH.
+  \textbf{C)} La S-Box en $\GF{2^8}$ pertenece a AES (simétrico).
+  \textbf{D)} DH solo permite acordar una clave secreta compartida; el primero que permitió cifrar y firmar fue RSA (1977/1978).
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~4 · Dominio Público de RSA y PKCS\#1 (\S4.2)}
+  ¿Qué especificación estandariza la implementación práctica de RSA (incluidos sus esquemas de relleno y firma) y cuál es la situación actual de la patente original del MIT sobre RSA?
+  \begin{opciones}
+    \item FIPS-197; sigue patentado por el MIT hasta 2040.
+    \item PKCS\#1 (versión 2.2, RFC~8017); la patente expiró y RSA es de dominio público desde septiembre de 2000.
+    \item ISO/IEC 27003; es propiedad exclusiva de ISACA.
+    \item RFC 6749; solo puede usarse en organismos militares.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} RSA está estandarizado en \textbf{PKCS\#1 v2.2} (RFC~8017, noviembre 2016) y pasó a dominio público al expirar la patente del MIT en septiembre de 2000.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} FIPS-197 es AES.
+  \textbf{C)} ISO 27003 son directrices de SGSI/políticas (Cap.~1).
+  \textbf{D)} RFC 6749 es OAuth 2.0 (Cap.~8).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Función Unidireccional con Trampa (\S4.2)}
+  ¿En qué sentido se afirma que RSA se fundamenta en una \textbf{función unidireccional con trampa} (\emph{trapdoor one-way function})?
+  \begin{opciones}
+    \item En que es muy fácil multiplicar dos primos grandes $p\cdot q = n$ (y cifrar/descifrar con la trampa $d$), pero computacionalmente intratable invertir el proceso factorizando un módulo $n$ grande sin conocer la trampa.
+    \item En que el mensaje cifrado no puede descifrarse ni siquiera conociendo la clave privada.
+    \item En que el algoritmo instala una puerta trasera oculta para el fabricante del sistema operativo.
+    \item En que solo permite cifrar números impares.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Una función con trampa es fácil en sentido directo y difícil en sentido inverso salvo para quien posee la información secreta («trampa»: $p, q, d$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Sin trampa reversible no sería un cifrador, sino una función hash (Cap.~5).
+  \textbf{C)} Confunde «trampa matemática legítima» (\emph{trapdoor} = clave privada) con puerta trasera maliciosa (\emph{backdoor}).
+  \textbf{D)} Falso: cifra cualquier entero $0 \le M < n$.
+\end{soluciontest}
+
+% --- Bloque 2: Matemáticas RSA, Ataques y Parámetros (Tests 6 a 13) --
+\begin{preguntatest}[Básico]{Cap.~4 · Condiciones de Generación de Claves RSA (\S4.2)}
+  Al generar un par de claves RSA a partir de dos primos distintos $p$ y $q$, con $n = p\cdot q$ y $\varphi(n) = (p-1)(q-1)$, ¿qué condición matemática exacta deben satisfacer el exponente público $e$ y el exponente privado $d$?
+  \begin{opciones}
+    \item $\gcd(e, n) = 1$ y $d + e = \varphi(n)$.
+    \item $\gcd(e, \varphi(n)) = 1$ (coprimos) y $d \cdot e \equiv 1 \pmod{\varphi(n)}$, es decir, $(d\cdot e - 1)$ es divisible por $\varphi(n)$.
+    \item $e$ debe ser divisor exacto de $\varphi(n)$ y $d = p + q$.
+    \item $d \cdot e \equiv 0 \pmod n$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Para que exista inverso multiplicativo $d \bmod \varphi(n)$ (calculado mediante Euclides extendido) es condición necesaria y suficiente que $\gcd(e, \varphi(n)) = 1$, cumpliéndose $d\cdot e \equiv 1 \pmod{\varphi(n)}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Confunden $\varphi(n)$ con $n$ o sustituyen la congruencia multiplicativa por suma/divisibilidad errónea.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Validez de Exponentes en RSA (\S4.2)}
+  Para los primos $p = 13$ y $q = 7$ ($n = 91$, $\varphi(n) = 72$), ¿cuál de los siguientes valores de $e$ \textbf{NO} es un exponente público válido para generar la clave privada $d$?
+  \begin{opciones}
+    \item $e = 5$.
+    \item $e = 11$.
+    \item $e = 9$.
+    \item $e = 17$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Como $72 = 2^3 \cdot 3^2$, $\gcd(9, 72) = 9 \neq 1$: no son coprimos, por lo que $9$ carece de inverso multiplicativo módulo $72$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), B) y D)} Los primos $5$, $11$ y $17$ no dividen a $72$, luego $\gcd(e, 72) = 1$ y todos admiten inverso único $d \bmod 72$.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Ataque Estándar contra RSA (\S4.2)}
+  Conocida la clave pública $(n, e)$ de un objetivo, ¿cuál es el procedimiento del \textbf{ataque estándar} para obtener la clave privada $d$ (y qué paso resulta intratable si $n$ es grande)?
+  \begin{opciones}
+    \item Probar valores de $d = 1, 2, 3, \dots$ hasta que $C^d \bmod n = M$ (ataque obvio por fuerza bruta).
+    \item (1) Factorizar $n = p\cdot q$ [paso intratable]; (2) calcular $\varphi(n) = (p-1)(q-1)$; (3) resolver $d\cdot e \equiv 1 \pmod{\varphi(n)}$.
+    \item Calcular el hash SHA-256 de la clave pública para invertir la exponenciación.
+    \item Aplicar la S-Box inversa de AES sobre $e$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El ataque estándar ataca directamente el módulo $n$: una vez factorizado $n = pq$, calcular $\varphi(n)$ y despejar $d$ con Euclides extendido es instantáneo.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Las diapositivas descartan explícitamente el «ataque obvio no usado» de probar $d$ uno a uno por ser inviable.
+  \textbf{C) y D)} Mezclan primitivas ajenas a RSA.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Longitud de $n$ y Récord RSA-250 (\S4.2)}
+  Respecto a las longitudes seguras del módulo $n$ en RSA (\cref{herr:auditoria-rsa}), señale la afirmación \textbf{correcta}:
+  \begin{opciones}
+    \item Un módulo $n$ de 256 bits ofrece la misma seguridad que AES-256 y no puede factorizarse en un PC.
+    \item En febrero de 2020 se completó la factorización de \textbf{RSA-250 (829 bits)}, y un módulo $n < 300$ bits puede factorizarse en horas en un PC; por ello hoy se exigen módulos de $1\,024$ a $2\,048$ bits (o superiores).
+    \item Basta elegir $p$ y $q$ de 128 bits cada uno para superar el récord de factorización actual.
+    \item Cuanto más cercanos entre sí sean $p$ y $q$ (p.~ej., $p = q + 2$), más difícil resulta factorizar $n$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Refleja los hitos exactos de la diapositiva~11: RSA-250 (829 bits) ya fue factorizado en febrero de 2020 y $n < 300$ bits cae en horas en un PC, exigiendo módulos $\ge 1\,024\text{--}2\,048$ bits.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Error gravísimo muy común: 256 bits en RSA es trivial de factorizar (no equivale en absoluto a 256 bits en AES).
+  \textbf{C)} $128 + 128 = 256$ bits $< 300$ bits (se rompe en horas).
+  \textbf{D)} Al contrario: $p$ y $q$ \textbf{no deben ser cercanos}, pues la factorización de Fermat los descompone al instante alrededor de $\sqrt{n}$.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Primos Seguros en RSA (\S4.2)}
+  ¿Cómo se construyen dos \textbf{primos seguros} $p$ y $q$ para RSA y qué propiedad ventajosa garantizan sobre $p-1$ y $q-1$?
+  \begin{opciones}
+    \item Eligiendo dos primos grandes $R$ y $R'$ tales que $p = 2R + 1$ y $q = 2R' + 1$ sean también primos, garantizando factores primos grandes en $p-1$ y $q-1$ y un $\gcd(p-1, q-1) = 2$ pequeño.
+    \item Eligiendo $p = 2^k$ y $q = 2^{k+1}$ para acelerar el producto $n = pq$.
+    \item Eligiendo $p = q$ para que $\varphi(n) = (p-1)^2$.
+    \item Eligiendo $p$ y $q$ pares para que $\gcd(p-1, q-1)$ sea lo mayor posible.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Si $p = 2R+1$ y $q = 2R'+1$ con $R \neq R'$ primos grandes, entonces $p-1 = 2R$ y $q-1 = 2R'$ tienen grandes factores primos y $\gcd(p-1,q-1)=2$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B) y D)} Potencias de 2 y números pares mayores que 2 no son primos.
+  \textbf{C)} Si $p=q$, $n=p^2$ se rompe al instante calculando $\sqrt{n}$.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~4 · Exponente Público $e$ y NIST SP 800-78 (\S4.2)}
+  Según la publicación \textbf{NIST SP 800-78 Rev.~4}, ¿cuál es el valor mínimo permitido para el exponente público $e$ en RSA y qué propiedad matemática posee dicho número?
+  \begin{opciones}
+    \item $e = 3$, por ser el primo impar más rápido.
+    \item $e = 65\,537$, que es el mayor número primo de Fermat conocido ($F_4 = 2^{2^4} + 1 = 2^{16} + 1$).
+    \item $e = 256$, por coincidir con el bloque de AES-256.
+    \item $e = n - 1$, para maximizar la entropía.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} NIST prohíbe $e < 65\,537$; $F_4 = 2^{16}+1 = 65\,537$ tiene solo dos bits a $1$ en binario (\texttt{10000000000000001}), combinando rapidez en exponenciación con robustez frente a ataques de exponente pequeño.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} $e=3$ está expresamente desaconsejado/prohibido por el NIST por vulnerabilidades con mensajes cortos.
+  \textbf{C)} $256$ es par, luego $\gcd(256, \varphi(n)) \ge 2 \neq 1$ (ni siquiera es válido).
+  \textbf{D)} $n-1$ es inviable e innecesariamente lento.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~4 · Ataque de Wiener sobre el Exponente Privado $d$ (\S4.2)}
+  ¿Bajo qué condiciones demostró \textbf{Wiener} que un atacante puede calcular eficientemente el exponente privado $d$ a partir de la clave pública $(n, e)$ sin factorizar $n$?
+  \begin{opciones}
+    \item Cuando $q < p < 2q$ y el exponente privado es demasiado corto: $d < \frac{1}{3}\, n^{1/4}$.
+    \item Cuando el exponente privado supera $d > n / 2$.
+    \item Cuando $e = 65\,537$ y $p, q$ son primos seguros.
+    \item Cuando se aplica relleno OAEP antes del cifrado.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} El teorema de Wiener exige que $d$ sea suficientemente largo: si $q < p < 2q$ y $d < n^{1/4}/3$, las fracciones continuas de $e/n$ revelan $d$ en tiempo polinómico (\cref{herr:auditoria-rsa}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Un $d$ largo, $e=65\,537$ y OAEP son precisamente prácticas recomendadas y seguras.
+\end{soluciontest}
+
+% --- Bloque 3: Relleno PKCS#1 v1.5, OAEP y Aplicaciones (Tests 13 a 22) ---
+\begin{preguntatest}[Básico]{Cap.~4 · Por qué falla RSA sin relleno (\S4.3)}
+  ¿Qué ataque clásico rompe de inmediato un sistema que cifra un texto en español letra a letra (o byte a byte) con RSA determinista sin esquema de relleno?
+  \begin{opciones}
+    \item Ataque por análisis de frecuencias de los códigos cifrados (identificando la letra más repetida, como la \texttt{E}, y deduciendo las restantes).
+    \item Ataque de denegación de servicio DDoS sobre la S-Box.
+    \item Ataque de propagación de errores del modo CBC.
+    \item Ataque por pérdida de sincronización de flujo síncrono.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Sin relleno aleatorio, RSA es determinista: cada aparición de la misma letra produce idéntico código cifrado, quedando expuesto al análisis de frecuencias del idioma.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Corresponden a disponibilidad o a modos de cifrado simétrico del Cap.~3.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Relleno PKCS\#1 v1.5 (\S4.3)}
+  En el esquema de relleno \textbf{PKCS\#1 v1.5} ($\mathrm{EM} = \hex{00} \| \hex{02} \| \mathrm{PS} \| \hex{00} \| M$), ¿qué requisito deben cumplir los bytes de la cadena de relleno $\mathrm{PS}$ y cuál es su longitud respecto a la longitud $k$ del módulo RSA?
+  \begin{opciones}
+    \item $\mathrm{PS}$ está formada por bytes a cero ($\hex{00}$) y tiene longitud $k - \lvert M \rvert$.
+    \item $\mathrm{PS}$ está formada por bytes generados aleatoriamente \textbf{distintos de cero} (para no confundirse con el delimitador $\hex{00}$), con longitud $\lvert \mathrm{PS} \rvert = k - \lvert M \rvert - 3$; pese a seguir usándose, hoy se desaconseja.
+    \item $\mathrm{PS}$ es el hash SHA-256 de la clave privada $d$.
+    \item $\mathrm{PS}$ hace que $\mathrm{EM}$ mida exactamente el doble que el módulo $n$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Si $\mathrm{PS}$ contuviera algún byte $\hex{00}$, el receptor no sabría dónde termina el relleno y dónde empieza $M$; los 3 bytes fijos son $\hex{00}, \hex{02}, \hex{00}$, luego $\lvert \mathrm{PS} \rvert = k - \lvert M \rvert - 3$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde el $\mathrm{PS}$ no nulo de PKCS\#1 v1.5 con el $\mathrm{PS}$ de ceros de OAEP.
+  \textbf{C)} Jamás se incluye nada derivado de la clave privada en un mensaje cifrado.
+  \textbf{D)} $\mathrm{EM}$ debe medir exactamente $k$ bytes (nunca mayor que el módulo $n$).
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~4 · Arquitectura de OAEP (PKCS\#1 v2.2) (\S4.3)}
+  Respecto al esquema de relleno \textbf{OAEP} (\cref{fig:t04-oaep}), señale la afirmación \textbf{correcta}:
+  \begin{opciones}
+    \item Construye $\mathrm{DB} = \mathrm{lHash} \| \mathrm{PS}\text{ (ceros)} \| \hex{01} \| M$, genera una semilla aleatoria (\texttt{seed}) de longitud $h\text{Len}$, aplica $\mathrm{maskedDB} = \mathrm{DB} \XOR \mathrm{MGF}(\mathrm{seed})$ y luego $\mathrm{maskedSeed} = \mathrm{seed} \XOR \mathrm{MGF}(\mathrm{maskedDB})$.
+    \item En OAEP la cadena $\mathrm{PS}$ debe contener exclusivamente bytes no nulos y no se usa ninguna semilla aleatoria.
+    \item OAEP sustituye el cifrado exponencial $C = \mathrm{EM}^e \bmod n$ por AES-CBC.
+    \item OAEP solo puede cifrar mensajes de longitud superior al módulo $n$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Resume los 8 pasos exactos de OAEP (RFC~3447 / PKCS\#1 v2.2): $\mathrm{lHash}$, $\mathrm{PS}$ de ceros, separador $\hex{01}$, mensaje $M$, semilla aleatoria de longitud $h\text{Len}$ y doble enmascaramiento cruzado mediante MGF.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Sin semilla aleatoria perdería la aleatoriedad frente a ataques deterministas, y en OAEP $\mathrm{PS}$ son ceros.
+  \textbf{C)} OAEP es el relleno \emph{previo} a la exponenciación RSA.
+  \textbf{D)} Al revés: exige $\lvert M \rvert \le k - 2\,h\text{Len} - 2 < k$.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~4 · Criptosistemas Híbridos (\S4.4)}
+  ¿Por qué las comunicaciones reales en Internet emplean \textbf{criptosistemas híbridos} en lugar de cifrar ficheros grandes directamente con RSA?
+  \begin{opciones}
+    \item Porque RSA es demasiado lento para cifrar grandes volúmenes de datos: se usa criptografía asimétrica (RSA o Diffie-Hellman) únicamente para intercambiar una clave simétrica corta de sesión y luego un cifrador simétrico (AES) para cifrar los datos a alta velocidad.
+    \item Porque AES es incapaz de cifrar mensajes de más de 16 bytes.
+    \item Porque RSA no garantiza confidencialidad sobre archivos binarios.
+    \item Porque la clave pública de RSA no puede enviarse por Internet.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Combina lo mejor de ambos mundos: gestión sencilla de claves sin canal seguro (asimétrica) + velocidad masiva sobre los datos (simétrica).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} AES cifra gigabytes mediante modos de operación (CBC, OFB, etc.).
+  \textbf{C) y D)} Falsos: RSA sí cifra bloques binarios y la clave pública se difunde abiertamente.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Pasos del Intercambio de Clave Simétrica con RSA (\S4.4)}
+  Alicia quiere acordar con Benito una clave simétrica aleatoria $K_{\text{ses}}$ usando RSA para intercambiarla de forma confidencial. ¿Qué secuencia de operaciones es la correcta?
+  \begin{opciones}
+    \item Alicia cifra $K_{\text{ses}}$ con la \textbf{clave privada de Alicia} y Benito la descifra con la clave privada de Benito.
+    \item Alicia cifra $K_{\text{ses}}$ con la \textbf{clave pública de Benito} y Benito la descifra con la \textbf{clave privada de Benito}.
+    \item Alicia cifra $K_{\text{ses}}$ con la \textbf{clave pública de Alicia} y se la envía a Benito.
+    \item Benito cifra $K_{\text{ses}}$ con su propia clave privada y la publica en su web para que solo Alicia la lea.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Para que solo Benito pueda leer $K_{\text{ses}}$, Alicia debe cifrarla con $K_{\text{pub},B}$; únicamente Benito podrá invertir la operación con $K_{\text{priv},B}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Las claves de $A$ y $B$ son pares matemáticos independientes (no se invierten entre sí).
+  \textbf{C)} Benito no tiene $K_{\text{priv},A}$ y jamás podría descifrarla.
+  \textbf{D)} Cualquiera con $K_{\text{pub},B}$ podría descifrarla, destruyendo la confidencialidad.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Autenticación Informal y Firma Digital con RSA (\S4.4)}
+  En el esquema formal de \textbf{firma digital con RSA}, ¿qué operación realiza el emisor Alicia y qué operación realiza el receptor Benito para verificarla?
+  \begin{opciones}
+    \item Alicia calcula el hash $h(M)$ y lo cifra con su \textbf{clave privada} $K_{\text{priv},A}$; Benito descifra la firma con la \textbf{clave pública de Alicia} $K_{\text{pub},A}$ y compara el resultado con el hash $h'(M)$ recalculado sobre el mensaje recibido.
+    \item Alicia cifra el documento entero con $K_{\text{pub},B}$ y Benito comprueba que la longitud es par.
+    \item Alicia calcula el hash $h(M)$ y lo cifra con $K_{\text{pub},A}$; Benito lo descifra con $K_{\text{priv},B}$.
+    \item Para que la firma digital funcione, el mensaje $M$ debe enviarse siempre obligatoriamente cifrado, nunca en claro.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} La firma digital aplica RSA en sentido inverso sobre el resumen $h(M)$ (privada del emisor para firmar $\to$ pública del emisor para verificar frente a $h'(M)$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Eso es confidencialidad hacia $B$, no firma de $A$.
+  \textbf{C)} Mezcla pares de claves incompatibles.
+  \textbf{D)} Una firma garantiza autenticidad e integridad y puede acompañar tanto a un mensaje en claro (p.~ej., un boletín oficial o decreto público) como a un mensaje cifrado.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~4 · Cifrado Local con RSA (\S4.4)}
+  Un usuario propone cifrar los archivos de su propio disco duro usando su propia clave pública RSA $K_{\text{pub},A}$ para que solo él pueda abrirlos con $K_{\text{priv},A}$. ¿Por qué califican los apuntes esta aplicación como \textbf{inútil en la práctica}?
+  \begin{opciones}
+    \item Porque matemáticamente no es posible descifrar un archivo cifrado con la clave pública propia.
+    \item Porque para cifrado local (donde no existe intercambio de clave con terceros) los algoritmos simétricos como AES ofrecen la misma confidencialidad siendo entre \textbf{100 y 1\,000 veces más rápidos}.
+    \item Porque cualquier otra persona con $K_{\text{pub},A}$ podría descifrar los archivos locales.
+    \item Porque el estándar PKCS\#1 prohíbe usar claves privadas en ordenadores personales.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Cuando emisor y receptor son la misma persona desaparece el problema de distribución de claves simétricas, por lo que pagar una penalización de velocidad de $100\text{--}1\,000\times$ con RSA carece de sentido.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Matemáticamente sí funciona y solo $K_{\text{priv},A}$ lo descifra; el problema es estrictamente de rendimiento.
+  \textbf{D)} Falso.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Restricción de Tamaño de Bloque en RSA (\S4.3)}
+  Al agrupar caracteres numéricos en bloques para cifrarlos con RSA ($C = M^e \bmod n$), ¿qué restricción aritmética ineludible debe cumplir todo bloque claro $M$ respecto al módulo $n$?
+  \begin{opciones}
+    \item $M$ debe ser siempre estrictamente mayor que $n$ ($M > n$).
+    \item El módulo $n$ debe ser siempre estrictamente mayor que el mayor número $M$ a cifrar ($0 \le M < n$).
+    \item $M$ debe ser un número primo de Fermat.
+    \item $M$ debe ser múltiplo exacto de $\varphi(n)$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Como todas las operaciones se reducen módulo $n$, cualquier $M \ge n$ perdería información irremediablemente al tomar el resto $\bmod n$ y no podría recuperarse de forma unívoca al descifrar.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Si $M > n$, $C^d \bmod n$ devolvería $M \bmod n \neq M$.
+  \textbf{C) y D)} Restricciones falsas; de hecho, si $M$ fuera múltiplo de $p$ o $q$ se revelaría un factor de $n$.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~4 · Capacidad de Carga Útil de OAEP (\S4.3)}
+  Si se utiliza \textbf{RSA-2048} ($k = 256$ bytes) con relleno \textbf{OAEP} y función hash \textbf{SHA-256} ($h\text{Len} = 32$ bytes), ¿cuál es la longitud máxima de mensaje $\lvert M \rvert_{\max}$ que puede cifrarse en un único bloque RSA?
+  \begin{opciones}
+    \item $256$ bytes (todo el módulo).
+    \item $245$ bytes.
+    \item $190$ bytes ($k - 2\,h\text{Len} - 2 = 256 - 64 - 2$).
+    \item $32$ bytes (igual a $h\text{Len}$).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} En OAEP, $\mathrm{EM} = \hex{00}\|\mathrm{maskedSeed}\|\mathrm{maskedDB}$ reserva $1$ byte inicial + $h\text{Len}$ de semilla + $h\text{Len}$ de $\mathrm{lHash}$ + $1$ byte separador $\hex{01}$, dejando como máximo $256 - 2(32) - 2 = 190$ bytes para $M$ (verificado en el Ejercicio~4.3).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} No descuenta ninguna sobrecarga de relleno.
+  \textbf{B)} Corresponde al límite de PKCS\#1 v1.5 ($256 - 11 = 245$), no de OAEP.
+  \textbf{D)} $32$ bytes es la longitud de la semilla/hash, no el tope de carga útil.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~4 · Alternativa de Intercambio de Claves (\S4.4)}
+  Además de enviar una clave de sesión aleatoria cifrada con la clave pública RSA del destinatario, ¿qué algoritmo de clave pública creado en 1976 es el más utilizado específicamente para acordar una clave secreta compartida a través de un canal inseguro?
+  \begin{opciones}
+    \item AES-OFB.
+    \item Diffie-Hellman (DH, y su variante moderna ECDH sobre curvas elípticas).
+    \item PKCS\#1 v1.5.
+    \item RC4.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Diffie-Hellman (1976) nació precisamente para el acuerdo de clave secreta en canal abierto y sigue siendo (especialmente en su versión efímera sobre curvas elípticas) el protocolo dominante de intercambio de claves.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y D)} Son cifradores simétricos.
+  \textbf{C)} Es un esquema de relleno para RSA, no un algoritmo de acuerdo de claves.
+\end{soluciontest}
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t04-desarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Fundamentos Matemáticos, Ataques y Parámetros de RSA}
+  Exponga el algoritmo completo de generación de claves, cifrado y descifrado de \textbf{RSA}, explique en qué consiste el \textbf{ataque estándar} para romperlo y detalle los cinco criterios obligatorios para seleccionar de forma segura los parámetros $p, q, n, e$ y $d$ (incluyendo primos seguros, recomendación NIST SP 800-78 y ataque de Wiener).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Formular los 5 pasos de generación de claves $(n,e)$ y $(n,d)$ y las ecuaciones $C = M^e \bmod n$ y $M = C^d \bmod n$ ($M < n$).
+    \item Explicar el principio de función unidireccional con trampa y los 3 pasos del ataque estándar (factorizar $n \to \varphi(n) \to d$).
+    \item Detallar las reglas para $p, q$ y $n$ (longitud $\ge 2\,048$ bits tras RSA-250 de 829 bits, separación en dígitos, primos seguros $p=2R+1, q=2R'+1$ con $\gcd(p-1,q-1)=2$).
+    \item Especificar las reglas sobre $e$ (NIST: $e \ge F_4 = 65\,537$) y sobre $d$ (evitar cota de Wiener $d < n^{1/4}/3$ cuando $q<p<2q$).
+  }
+  El algoritmo \textbf{RSA} (Rivest, Shamir y Adleman, 1977; PKCS\#1 v2.2 / RFC~8017) genera un par de claves mediante cinco pasos: (1) elegir dos primos grandes y distintos $p, q$; (2) calcular el módulo $n = pq$; (3) calcular $\varphi(n) = (p-1)(q-1)$; (4) seleccionar un exponente público $1 < e < \varphi(n)$ con $\gcd(e, \varphi(n)) = 1$; y (5) hallar el exponente privado $d$ tal que $d\cdot e \equiv 1 \pmod{\varphi(n)}$ mediante el algoritmo de Euclides extendido. Con la clave pública $(n,e)$ se cifra $C = M^e \bmod n$ (para $0 \le M < n$) y con la privada $(n,d)$ se descifra $M = C^d \bmod n$.
+
+  RSA constituye una \emph{función unidireccional con trampa}: multiplicar $p\cdot q$ es trivial, pero factorizar un $n$ grande resulta intratable. Por ello el \textbf{ataque estándar} no prueba valores de $d$ por fuerza bruta, sino que intenta: (1) factorizar $n = pq$, (2) calcular $\varphi(n)$ y (3) despejar $d = e^{-1} \bmod \varphi(n)$. Para garantizar que el paso (1) sea inviable y cerrar atajos algebraicos deben imponerse cinco condiciones sobre los parámetros:
+  \begin{enumerate}
+    \item \emph{Longitud de $n$:} Tras la factorización de RSA-250 (829 bits) en 2020 —y sabiendo que $n < 300$ bits cae en horas en un PC—, se requieren módulos $n$ de al menos $1\,024$--$2\,048$ bits (idealmente $\ge 2\,048$).
+    \item \emph{Separación de $p$ y $q$:} Sus longitudes deben diferir en unos pocos dígitos ($\approx 3{,}3$ bits/dígito) y nunca ser primos cercanos (vulnerable a factorización de Fermat).
+    \item \emph{Primos seguros:} Elegir primos grandes $R, R'$ tales que $p = 2R+1$ y $q = 2R'+1$ sean primos asegura grandes factores primos en $p-1$ y $q-1$ y un $\gcd(p-1, q-1) = 2$ mínimo.
+    \item \emph{Exponente público $e$:} Debe ser relativamente pequeño para eficiencia pero nunca demasiado pequeño (como $e=3$). El NIST (SP~800-78 Rev.~4) exige $e \ge 65\,537 = 2^{2^4}+1$ (primo de Fermat $F_4$).
+    \item \emph{Exponente privado $d$:} Debe ser grande ($> 1\,000$ bits), pues el teorema de \textbf{Wiener} permite recuperar $d$ directamente desde $(n,e)$ sin factorizar $n$ si $q < p < 2q$ y $d < \frac{1}{3} n^{1/4}$.
+  \end{enumerate}
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque II · Relleno OAEP y Aplicaciones Reales de RSA}
+  Justifique por qué RSA nunca debe aplicarse sin relleno ni para cifrar archivos grandes, describa paso a paso el funcionamiento de \textbf{OAEP} frente a \textbf{PKCS\#1 v1.5}, y contraste las tres aplicaciones posibles de RSA (\textbf{criptosistema híbrido, firma digital y cifrado local}).
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Explicar por qué RSA determinista sin relleno cae ante análisis de frecuencias y ataques a mensajes repetidos.
+    \item Contrastar PKCS\#1 v1.5 ($\hex{00}\|\hex{02}\|\mathrm{PS}\neq 0\|\hex{00}\|M$, desaconsejado) frente a OAEP ($\mathrm{lHash}, \mathrm{PS}=0, \hex{01}, M$, semilla aleatoria y doble máscara MGF).
+    \item Analizar el problema de velocidad ($100\text{--}1\,000\times$ más lento que AES) y cómo lo resuelve el criptosistema híbrido.
+    \item Distinguir claramente las claves usadas en intercambio confidencial ($K_{\text{pub},B} / K_{\text{priv},B}$), en firma digital sobre hash ($K_{\text{priv},A} / K_{\text{pub},A}$) y por qué el cifrado local con $K_{\text{pub},A}$ es inútil.
+  }
+  Sin un esquema de relleno aleatorio, RSA es una función determinista: cifrar un mismo texto (o letra) bajo la misma clave produce siempre el mismo criptograma, exponiendo el sistema al análisis de frecuencias y a ataques de diccionario sobre mensajes previsibles. Para evitarlo, el estándar PKCS\#1 construye un bloque codificado $\mathrm{EM}$ de la misma longitud $k$ que el módulo $n$ incrustando aleatoriedad:
+  \begin{itemize}
+    \item \emph{PKCS\#1 v1.5} forma $\mathrm{EM} = \hex{00}\|\hex{02}\|\mathrm{PS}\|\hex{00}\|M$ con $\mathrm{PS}$ de bytes aleatorios no nulos ($\lvert \mathrm{PS}\rvert = k - \lvert M\rvert - 3$), pero hoy está desaconsejado por ataques de oráculo de relleno.
+    \item \emph{OAEP (PKCS\#1 v2.2)} concatena $\mathrm{DB} = H(L)\|\mathrm{PS}\text{ (ceros)}\|\hex{01}\|M$, genera una semilla aleatoria $\mathrm{seed}$ de longitud $h\text{Len}$ y aplica dos rondas cruzadas con una función generadora de máscaras: $\mathrm{maskedDB} = \mathrm{DB}\XOR\mathrm{MGF}(\mathrm{seed})$ y $\mathrm{maskedSeed} = \mathrm{seed}\XOR\mathrm{MGF}(\mathrm{maskedDB})$, formando $\mathrm{EM} = \hex{00}\|\mathrm{maskedSeed}\|\mathrm{maskedDB}$. Así cada cifrado del mismo $M$ resulta indistinguible del ruido aleatorio.
+  \end{itemize}
+
+  Respecto a su empleo práctico, la aritmética modular gigante vuelve a RSA entre $100$ y $1\,000$ veces más lento que AES, dividiendo sus tres usos posibles en dos imprescindibles y uno descartable: (1) \textbf{Criptosistema híbrido (intercambio de claves):} el emisor $A$ cifra únicamente una breve clave simétrica aleatoria $K_{\text{ses}}$ con $K_{\text{pub},B}$ (y $B$ la descifra con $K_{\text{priv},B}$), cifrando después el volumen real de datos con AES; (2) \textbf{Autenticación y firma digital:} operando a la inversa, $A$ cifra el resumen hash $h(M)$ con $K_{\text{priv},A}$ y cualquiera (en particular $B$) lo verifica descifrando con $K_{\text{pub},A}$ y cotejando con $h'(M)$; y (3) \textbf{Cifrado local propio (inútil):} cifrar archivos propios con $K_{\text{pub},A}$ no aporta ventaja alguna porque no hay intercambio con terceros y AES es órdenes de magnitud más rápido.
+\end{respuestadesarrollo}
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t04-casos}
+
+\begin{casoreal}[Examen]{Sector Banca Corporativa · Diseño de Sobre Digital Híbrido}{Intercambio de ficheros SEPA de 2\,GB con confidencialidad y autenticidad en BancoAstur}
+  \emph{BancoAstur} necesita intercambiar diariamente ficheros de transferencias SEPA de $2\,\text{GB}$ con $350$ empresas clientes a través de Internet, garantizando simultáneamente \textbf{confidencialidad} (nadie salvo el banco puede leer las nóminas), \textbf{integridad y autenticidad del origen} (ningún tercero puede alterar importes ni suplantar a la empresa) y tiempos de proceso inferiores a 30 segundos por fichero. Un proveedor externo entrega una propuesta defectuosa que plantea:
+  \begin{itemize}
+    \item Trocear los $2\,\text{GB}$ en bloques y cifrarlos íntegramente con \textbf{RSA-1024 con PKCS\#1 v1.5} y exponente público $e = 3$ para acelerar el proceso.
+    \item Para ahorrar tiempo de cómputo en los servidores del banco, elegir un exponente privado corto $d$ inferior a $n^{1/4}/3$.
+    \item Firmar el fichero completo cifrando los $2\,\text{GB}$ con la clave privada de la empresa.
+  \end{itemize}
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Enumere y justifique técnicamente los \textbf{cinco defectos críticos} presentes en la propuesta del proveedor.
+    \item Diseñe la arquitectura completa de \textbf{sobre digital híbrido} (especificando qué algoritmo y qué clave exacta interviene en cada paso de emisión y recepción) que satisface todos los requisitos de \emph{BancoAstur}.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Lista de Auditoría de Parámetros Seguros RSA (\cref{herr:auditoria-rsa}), Esquema OAEP (\cref{fig:t04-oaep}) y Arquitectura de Criptosistema Híbrido + Firma sobre Hash (\S\ref{sec:t04-aplicaciones}).}
+
+  \textbf{1. Los cinco defectos críticos detectados:}
+  \begin{enumerate}
+    \item \emph{Cifrado masivo de $2\,\text{GB}$ directamente con RSA:} Al ser RSA $100\text{--}1\,000$ veces más lento que AES, incumplirá drásticamente el límite de 30 segundos.
+    \item \emph{Módulo RSA-1024 obsoleto:} Tras la factorización de RSA-250 (829 bits), $1\,024$ bits carece del margen exigido para banca (debe ser $\ge 2\,048$ bits con primos seguros).
+    \item \emph{Relleno PKCS\#1 v1.5 y $e = 3$:} PKCS\#1 v1.5 está desaconsejado (debe sustituirse por OAEP) y $e = 3$ viola NIST SP~800-78 Rev.~4 (exige $e \ge F_4 = 65\,537$).
+    \item \emph{Exponente privado corto $d < n^{1/4}/3$:} Expone la clave privada del banco al \textbf{ataque de Wiener}, permitiendo recuperar $d$ sin factorizar $n$.
+    \item \emph{Firma del archivo completo de $2\,\text{GB}$:} La firma digital nunca se aplica al fichero íntegro, sino únicamente a su \textbf{resumen criptográfico (hash)} $h(M)$ de tamaño fijo (p.~ej., 32 bytes con SHA-256).
+  \end{enumerate}
+
+  \textbf{2. Diseño del sobre digital híbrido seguro (Empresa $A \longrightarrow$ Banco $B$):}
+  \begin{enumerate}
+    \item \emph{Parámetros RSA:} Módulos de $2\,048$ bits generados con primos seguros, $e = 65\,537$, $d$ de longitud completa ($\approx 2\,048$ bits).
+    \item \emph{Firma digital del origen:} La empresa $A$ calcula $h(M) = \mathrm{SHA\text{-}256}(M)$ sobre el fichero SEPA de $2\,\text{GB}$ y firma únicamente ese hash de 32 bytes con su clave privada $K_{\text{priv},A}$ (obteniendo la firma $S$).
+    \item \emph{Cifrado masivo simétrico:} $A$ genera una clave de sesión aleatoria fresca $K_{\text{ses}}$ de 256 bits y un IV único, y cifra $(M, S)$ con \textbf{AES-256-CBC} en pocos segundos.
+    \item \emph{Protección de la clave de sesión:} $A$ cifra únicamente los 32 bytes de $K_{\text{ses}}$ mediante \textbf{RSA-2048-OAEP} usando la \textbf{clave pública del banco} $K_{\text{pub},B}$ (caben holgadamente dentro del límite de 190 bytes de OAEP-SHA-256).
+    \item \emph{Recepción en BancoAstur:} $B$ descifra $K_{\text{ses}}$ con $K_{\text{priv},B}$, descifra el fichero $M$ y la firma $S$ con AES-256, y verifica la firma $S$ usando la \textbf{clave pública de la empresa} $K_{\text{pub},A}$ frente a $h'(M)$.
+  \end{enumerate}
+
+  \dictamencaso{Se rechaza la oferta del proveedor por cinco fallos graves (rendimiento, RSA-1024, PKCS\#1 v1.5/$e=3$, vulnerabilidad al ataque de Wiener y firma sin hash) y se prescribe un \textbf{sobre digital híbrido}: AES-256 para los $2\,\text{GB}$ + RSA-2048-OAEP ($e=65\,537$) con $K_{\text{pub},B}$ para $K_{\text{ses}}$ + firma RSA sobre SHA-256 con $K_{\text{priv},A}$.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Sanitario · Auditoría de Mensajería Interna}{Ataque de frecuencias sobre alertas clínicas cifradas con RSA determinista}
+  Una clínica privada implantó un bot interno que envía notificaciones de estado de pruebas diagnósticas (\texttt{"POSITIVO"}, \texttt{"NEGATIVO"}, \texttt{"PENDIENTE"}) cifrando directamente la cadena de texto con la clave pública RSA-2048 del médico destinatario, \textbf{sin esquema de relleno aleatorio} (RSA «de libro»). Al interceptar el tráfico durante una semana, un atacante pasivo en la red local no logra factorizar el módulo de 2\,048 bits, pero deduce con $100\%$ de acierto qué pacientes han dado positivo. Además, la clínica cifra las copias de seguridad locales del servidor con la clave pública RSA del propio servidor, tardando 19 horas cada noche.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Explique cómo logró el atacante identificar los resultados positivos sin factorizar el módulo RSA-2048 y qué control corrige el fallo de raíz.
+    \item Explique por qué las copias de seguridad locales tardan 19 horas y qué cambio arquitectónico reduce ese tiempo en dos o tres órdenes de magnitud.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Diagnóstico de RSA determinista frente a OAEP (\S\ref{sec:t04-relleno}) y Análisis de Aplicaciones de RSA (\S\ref{sec:t04-aplicaciones}).}
+
+  \textbf{1. Ataque sobre RSA sin relleno y corrección:}
+  El espacio de mensajes posibles tiene únicamente tres textos cortos conocidos (\texttt{"POSITIVO"}, \texttt{"NEGATIVO"}, \texttt{"PENDIENTE"}). Como la clave pública $(n,e)$ del médico es pública y RSA sin relleno es determinista, el atacante simplemente cifra localmente esas tres palabras con $(n,e)$ y construye una tabla de búsqueda exacta (y además observa sus frecuencias relativas en la red): cada vez que aparece el criptograma correspondiente a \texttt{"POSITIVO"}, lo identifica al instante sin factorizar $n$. Implantar \textbf{RSA-OAEP} inyecta una semilla aleatoria nueva en cada mensaje, haciendo que cien envíos de \texttt{"POSITIVO"} produzcan cien criptogramas totalmente distintos e imposibles de correlacionar.
+
+  \textbf{2. Cuello de botella del cifrado local con RSA:}
+  El servidor incurre en el \emph{Uso~3 inútil} descrito en la teoría: cifrar backups locales con la clave pública propia penaliza el rendimiento entre $100$ y $1\,000$ veces frente a un cifrador simétrico. Sustituirlo por \textbf{AES-256} (en modo CBC/GCM con IV único) reduce las 19 horas a unos pocos minutos manteniendo un nivel de confidencialidad superior.
+
+  \dictamencaso{1) Activar obligatoriamente relleno \textbf{RSA-OAEP (PKCS\#1 v2.2)} en la mensajería clínica para eliminar el determinismo. 2) Reemplazar el cifrado local RSA de los backups por \textbf{AES-256} simétrico (custodiando la clave simétrica en un gestor seguro/HSM), eliminando el cuello de botella de 19 horas.}
+\end{resolucioncaso}

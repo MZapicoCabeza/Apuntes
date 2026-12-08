@@ -481,9 +481,10 @@ En un grafo de dependencias (\cref{fig:t02-dependencias}), un activo inferior ap
   \begin{itemize}
     \item \emph{Análisis ingenuo sin dependencias:} Tomando solo $V_{\text{propio}}(\text{Red}) = 1\,500\,\text{\texteuro}$, el analista estimaría un riesgo anual de $1\,500 \cdot 1{,}0 \cdot 2 = \boxed{3\,000\,\text{\texteuro/año}}$ y rechazaría erróneamente gastar más o igual que el activo propio.
     \item \emph{Análisis real con grafo de dependencias (\cref{fig:t02-dependencias}):} Al caer al $100\%$ la \emph{Red}, quedan simultáneamente inaccesibles el \emph{Servidor}, la \emph{BD} y el \emph{Servicio Web}. El valor acumulado en disponibilidad que soporta el nodo \emph{Red} asciende a:
-    \[
-      V_{\text{acum}, A}(\text{Red}) = 1\,500 + 4\,500 + 8\,000 + 86\,000 = \boxed{100\,000\,\text{\texteuro}} \quad \implies \quad \text{Riesgo}_{\text{real}, A} = 100\,000 \cdot 1{,}0 \cdot 2 = \boxed{200\,000\,\text{\texteuro/año}}.
-    \]
+    \begin{align*}
+      V_{\text{acum}, A}(\text{Red}) &= 1\,500 + 4\,500 + 8\,000 + 86\,000 = \boxed{100\,000\,\text{\texteuro}}, \\
+      \text{Riesgo}_{\text{real}, A} &= 100\,000 \cdot 1{,}0 \cdot 2 = \boxed{200\,000\,\text{\texteuro/año}}.
+    \end{align*}
     \item \emph{Rentabilidad de la redundancia:} Con $\mathrm{RI}_A = 0{,}95$ y $\mathrm{RF} = 0{,}80$, el riesgo cae a:
     \[
       \text{Riesgo}_{\text{res}, A} = 100\,000 \cdot 1{,}0 \cdot (1 - 0{,}95) \cdot 2 \cdot (1 - 0{,}80) = 5\,000 \cdot 0{,}40 = \boxed{2\,000\,\text{\texteuro/año}}.
@@ -518,3 +519,546 @@ En un grafo de dependencias (\cref{fig:t02-dependencias}), un activo inferior ap
   \]
   Respecto a la modalidad operativa de la vigilancia 24$\times$7, externalizarla mediante un servicio de seguridad gestionado (\textbf{MSS}) supone un ahorro directo de $(110\,000 - 42\,000) = 68\,000\,\text{\texteuro/año}$, es decir, $\boxed{204\,000\,\text{\texteuro}}$ en tres años, permitiendo financiar holgadamente el HSM y cumplir las restricciones financieras de Fase~1.
 \end{solucion}
+
+% =====================================================================
+\section{Banco de Preguntas Tipo Test}
+\label{sec:t02-tests}
+
+% --- Bloque 1: Fases 1 a 5 (Tests 1 a 10) ----------------------------
+\begin{preguntatest}[Básico]{Cap.~2 · Fases del Análisis de Riesgos (\S2.1)}
+  Dentro del modelo estándar de ocho fases del análisis y gestión de riesgos, ¿qué fase se ejecuta inmediatamente \textbf{después} de identificar y valorar las amenazas (Fase~3) y \textbf{antes} de identificar las vulnerabilidades (Fase~5)?
+  \begin{opciones}
+    \item Selección e implantación de nuevas salvaguardas (Fase~8).
+    \item Identificación y evaluación de las medidas de seguridad ya existentes (Fase~4).
+    \item Cálculo definitivo del riesgo residual tras auditoría externa.
+    \item Contratación de un servicio de seguridad gestionado (MSS).
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La secuencia oficial es: F1 Objetivos/restricciones $\to$ F2 Activos $\to$ F3 Amenazas $\to$ \textbf{F4 Seguridad existente} $\to$ F5 Vulnerabilidades $\to$ F6 Impacto $\to$ F7 Riesgo $\to$ F8 Selección de medidas. Conocer primero qué controles ya existen permite evaluar después qué vulnerabilidades siguen abiertas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Pertenecen a la Fase~8 (gestión/tratamiento posterior al análisis) y requieren haber completado antes la evaluación de vulnerabilidades, impacto y riesgo.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 1: Restricciones (\S2.2)}
+  Respecto a las seis familias de restricciones analizadas en la Fase~1 del análisis de riesgos, señale la afirmación \textbf{correcta}:
+  \begin{opciones}
+    \item Las restricciones legales suelen actuar en la práctica como fuerzas impulsoras de la seguridad más que como meros obstáculos.
+    \item Resulta técnicamente más económico y sencillo añadir medidas de seguridad cuando el sistema ya está en explotación que durante la fase de diseño.
+    \item Si los empleados rechazan frontalmente un control por razones culturales o sociológicas, basta con aprobar una multa interna porque la aceptación organizativa no influye en su operatividad.
+    \item La restricción financiera permite gastar en salvaguardas el triple del valor del activo siempre que se compre hardware nuevo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Las exigencias legales (protección de datos, normativa sectorial, laboral o de edificación) suelen impulsar la adopción de controles que la dirección habría pospuesto por motivos de coste.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte la regla técnica: siempre es mejor y más barato diseñar la seguridad desde el origen que parchear en explotación.
+  \textbf{C)} Ante la negatividad o rechazo cultural de la plantilla (restricción sociológica), los controles acaban eludiéndose y resultan inoperativos.
+  \textbf{D)} Viola la restricción financiera básica: el coste de la salvaguarda no debe superar el valor del activo protegido.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Fase 1: Restricciones Técnicas (\S2.2)}
+  Cuando un sistema informático heredado en explotación no admite la instalación de una medida de seguridad técnica específica por incompatibilidad arquitectónica, ¿qué alternativa contempla la metodología en la Fase~1?
+  \begin{opciones}
+    \item Eliminar el activo del inventario de Fase~2 para que no genere riesgo en la tabla.
+    \item Compensar la carencia técnica implantando medidas basadas en procedimientos operativos o en seguridad física.
+    \item Ignorar la amenaza bajo la premisa de que un sistema antiguo no es objetivo de atacantes.
+    \item Reclasificar la vulnerabilidad como «restricción ambiental» para quedar exento de auditoría.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Si no existen o no son viables medidas técnicas sobre un equipo heredado, la metodología indica suplirlas mediante procedimientos operativos rigurosos o barreras de seguridad física.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Ocultar activos o ignorar sistemas obsoletos agrava el riesgo real y falsea por completo el análisis.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Fase 2: Activos Tangibles e Intangibles (\S2.2)}
+  ¿Cuál de los siguientes conjuntos está integrado \textbf{exclusivamente} por activos válidos que deben inventariarse y valorarse en la Fase~2?
+  \begin{opciones}
+    \item Solo servidores físicos y routers, ya que la documentación y el personal pertenecen a recursos humanos y no son activos de seguridad.
+    \item Bases de datos, planes de contingencia, imagen/reputación de la organización, confianza de los clientes, locales y personas.
+    \item Únicamente los equipos cuyo precio de compra en factura supere los $1\,000\,\text{\texteuro}$, porque el valor de un activo siempre debe ser estrictamente monetario.
+    \item Exclusivamente los ficheros cifrados en disco, dejando fuera el software comercial y las líneas de comunicación.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La Fase~2 abarca tanto activos tangibles (HW, SW, comunicaciones, locales, documentación, personas) como intangibles esenciales (información, imagen/reputación y confianza de los clientes).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y D)} Dejan fuera categorías enteras críticas del inventario oficial.
+  \textbf{C)} El valor de un activo no tiene por qué ser solo económico (p.~ej., la reputación), por lo que el método debe admitir tanto valoraciones cualitativas como cuantitativas.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 2: Valoración Integral de Activos (\S2.2)}
+  Al valorar económicamente un sistema de gestión desarrollado a medida en la tabla resumen de la Fase~2, ¿qué conceptos deben contemplarse en su valoración?
+  \begin{opciones}
+    \item Únicamente el coste de la licencia del sistema operativo donde se ejecuta.
+    \item Todos los aspectos de su ciclo de vida: adquisición, desarrollo, mantenimiento y sustitución/reposición, además de su criticidad en Confidencialidad, Integridad y Disponibilidad.
+    \item Exclusivamente el precio de venta de segunda mano del servidor físico tras cinco años de amortización.
+    \item Solo el salario del responsable de seguridad durante la semana del inventario.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La valoración integral incluye adquisición, desarrollo, mantenimiento y reposición/sustitución, y la tabla maestra registra además propietario, administrador, usuarios y valoración en las tres dimensiones \CIA.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Infravaloran drásticamente el activo al omitir desarrollo, mantenimiento, reposición y valor intangible de los datos que procesa.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Fase 3: Origen de Amenazas (\S2.2)}
+  Un empleado bienintencionado pero mal formado borra accidentalmente una tabla de facturación en producción al ejecutar un comando erróneo. ¿En qué categoría de amenazas de la Fase~3 (ISO/IEC 27005 Anexo~C) se encuadra?
+  \begin{opciones}
+    \item Desastres naturales.
+    \item Agentes externos cibercriminales.
+    \item Agentes internos (errores accidentales o derivados de mala formación en el uso de herramientas y recursos).
+    \item No se considera amenaza porque no hubo intención maliciosa.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Las amenazas comprenden tanto causas intencionadas como accidentales; el bloque de \emph{agentes internos} incluye explícitamente errores accidentales, actuaciones deliberadas y fallos por formación deficiente.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y B)} El origen es un trabajador interno, no un fenómeno meteorológico ni un atacante externo.
+  \textbf{D)} Error clásico: una amenaza no requiere intencionalidad para causar pérdidas graves.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 4: Seguridad Existente (\S2.2)}
+  Durante la Fase~4 se revisan las salvaguardas ya implantadas en la organización. ¿Qué cuatro grandes familias se auditan y en qué escala de estado suele evaluarse su eficacia?
+  \begin{opciones}
+    \item Organizativas, físicas, lógicas y legales; clasificadas habitualmente en estado \emph{Bueno, Mejorable o Malo}.
+    \item Solo cortafuegos y antivirus; clasificadas únicamente como \emph{Caro o Barato}.
+    \item Exclusivamente pólizas de seguro y contratos laborales; clasificadas como \emph{Firmado o Pendiente}.
+    \item Únicamente medidas de cifrado simétrico; clasificadas por longitud de clave en bits.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} En la Fase~4 se inventarían las medidas existentes en los cuatro ámbitos (organizativo, físico, lógico y legal), se vinculan a los activos que protegen y se valora su estado de efectividad (\emph{Bueno, Mejorable, Malo}).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Reducen la auditoría de controles existentes a un único subconjunto técnico o administrativo e inventan escalas ajenas a la metodología.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 5: Definición y Descubrimiento de Vulnerabilidades (\S2.2)}
+  Según UNE-ISO/IEC 27000 (\S2.89) y la Fase~5 del proceso, una vulnerabilidad se define como:
+  \begin{opciones}
+    \item La probabilidad anual de que ocurra una tormenta eléctrica en la región donde está el centro de datos.
+    \item Cualquier debilidad de un activo o de un control que puede ser explotada por una o más amenazas para causar daños y pérdidas, cuyo descubrimiento conviene complementar con tests de intrusión (\emph{hacking ético}) e ingeniería social.
+    \item El importe en euros de una sanción administrativa por incumplir el RGPD.
+    \item Exclusivamente un fallo de programación en el código fuente del navegador web, nunca un error de ubicación física o de mantenimiento.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Corresponde exactamente a \cref{def:vulnerabilidad} y a las prácticas recomendadas en Fase~5 (barrido general y por activo reforzado con \emph{pentesting} interno/externo y pruebas de ingeniería social).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Confunde vulnerabilidad con frecuencia de una amenaza natural.
+  \textbf{C)} Confunde vulnerabilidad con impacto económico/legal.
+  \textbf{D)} Las vulnerabilidades también nacen de deficiencias de ubicación, configuración y mantenimiento, no solo de \emph{bugs} de código.
+\end{soluciontest}
+
+% --- Bloque 2: Fases 6, 7 y 8 (Tests 9 a 18) -------------------------
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 6: Clasificación del Impacto (\S2.3)}
+  Un fallo de almacenamiento destruye un servidor crítico de negocio, pero la organización dispone de copias de respaldo válidas que permiten reconstruir el servicio sin pérdida definitiva de activos. En la escala cualitativa de tres niveles de la Fase~6, ¿cómo se clasifica este impacto?
+  \begin{opciones}
+    \item Impacto \textbf{ALTO (grave)}, porque el servidor afectado es un activo crítico independientemente de que existan respaldos.
+    \item Impacto \textbf{MEDIO (moderado)}, que comprende precisamente la pérdida o destrucción de activos críticos cuando sí se dispone de respaldos.
+    \item Impacto \textbf{BAJO (leve)}, reservado solo a activos críticos con copia de seguridad.
+    \item Impacto nulo, porque todo incidente recuperable con respaldo deja de considerarse incidente de seguridad.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En la tabla cualitativa de la Fase~6, el impacto \textbf{ALTO} se reserva a la pérdida de activos críticos \emph{no reparables} (o paralización de procesos/datos estratégicos), mientras que la pérdida de activos críticos \emph{disponiendo de respaldos} corresponde a impacto \textbf{MEDIO}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Ignora la distinción explícita entre activos críticos sin respaldo (Alto) y con respaldo (Medio).
+  \textbf{C)} El impacto Bajo corresponde a activos secundarios, merma moderada o información interna no publicada.
+  \textbf{D)} El tiempo de caída y coste de recuperación siguen constituyendo un incidente real con impacto moderado.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Fase 7: Leyes Lógicas de Existencia del Riesgo (\S2.3)}
+  Indique cuál de las siguientes afirmaciones sobre la relación entre amenaza, vulnerabilidad, impacto y riesgo es \textbf{FALSA}:
+  \begin{opciones}
+    \item Una amenaza sin una vulnerabilidad explotable asociada no implica riesgo.
+    \item Una vulnerabilidad sobre la que no actúa ninguna amenaza posible no implica riesgo.
+    \item Si una amenaza explota una vulnerabilidad pero no genera ningún impacto sobre la organización, no es necesario mejorar las medidas de seguridad.
+    \item Toda vulnerabilidad catalogada en un escáner automático obliga siempre a invertir presupuesto en nuevas salvaguardas aunque no exista amenaza ni impacto alguno.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{D}
+  \textbf{Justificación (D):} Es la afirmación \textbf{falsa} y contradice directamente las tres leyes de \cref{conc:leyes-riesgo}: sin amenaza o sin impacto el riesgo es nulo y resulta irracional gastar recursos en controles adicionales.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), B) y C)} Enuncian con exactitud las tres reglas fundamentales de la Fase~7.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Fase 7: Riesgo Inherente vs. Actual vs. Residual (\S2.3)}
+  Una auditoría presenta tres cifras de exposición anual sobre un mismo servidor: $R_1 = 80\,000\,\text{\texteuro/año}$ (calculado suponiendo ausencia total de defensas), $R_2 = 15\,000\,\text{\texteuro/año}$ (teniendo en cuenta el cortafuegos y los backups ya instalados) y $R_3 = 3\,500\,\text{\texteuro/año}$ (incluyendo además un sistema MFA y segmentación VLAN que se implantarán el próximo trimestre). ¿Cómo se denominan respectivamente $R_1, R_2$ y $R_3$?
+  \begin{opciones}
+    \item $R_1$ Actual · $R_2$ Residual · $R_3$ Inherente.
+    \item $R_1$ Inherente · $R_2$ Actual · $R_3$ Residual.
+    \item $R_1$ Residual · $R_2$ Inherente · $R_3$ Actual.
+    \item $R_1$ Inherente · $R_2$ Residual · $R_3$ Objetivo nulo.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Correspondencia exacta con \cref{conc:leyes-riesgo}: \emph{Inherente} = sin medidas existentes ($R_1$); \emph{Actual} = con medidas ya existentes ($R_2$); \emph{Residual} = con medidas existentes más nuevas medidas planificadas ($R_3$). Además, $R_1 - R_2$ y $R_2 - R_3$ cuantifican la efectividad de ambos bloques de controles.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Permutan los tres términos o confunden riesgo actual con residual.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Fase 7: Escalas de Probabilidad (\S2.3)}
+  Según las escalas cualitativo-cuantitativas de probabilidad de la Fase~7 (\cref{tab:t02-frecuencias}), ¿qué calificación recibe una frecuencia de \textbf{1 ocurrencia al año} si corresponde a un desastre natural frente a si corresponde a un ataque intencionado?
+  \begin{opciones}
+    \item En ambos casos se clasifica como \emph{Frecuencia Normal (FN)}.
+    \item \textbf{Alta (A)} en amenazas naturales, pero \textbf{Poco Frecuente (PF)} en amenazas accidentales o intencionadas.
+    \item \textbf{Muy Baja (MB)} en amenazas naturales y \textbf{Extremadamente Frecuente (EF)} en amenazas intencionadas.
+    \item \textbf{Media (M)} en amenazas naturales y \textbf{Frecuente (F)} en amenazas accidentales.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} En amenazas naturales (4 niveles), 1 vez/año es el máximo (\emph{Alta}); en amenazas accidentales o intencionadas (5 niveles), 1 vez/año es el escalón más bajo (\emph{Poco Frecuente}, frente a $4, 12, 54$ y $365/\text{año}$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Mezclan ambas tablas o invierten sus extremos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Fase 7: Metodologías de Evaluación de Riesgos (\S2.3)}
+  ¿Qué metodología de análisis y gestión de riesgos de los sistemas de información es el estándar de referencia utilizado en la Administración Pública española (soportado por la herramienta PILAR del CCN-CERT)?
+  \begin{opciones}
+    \item Risk IT (ISACA).
+    \item NIST SP 800-30.
+    \item MAGERIT.
+    \item ITIL Service Desk.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} \textbf{MAGERIT} (\emph{Metodología de Análisis y Gestión de Riesgos de los Sistemas de Información}) es la metodología oficial de la Administración Pública española, implementada con la herramienta \textbf{PILAR}.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Risk IT es el marco de riesgos de ISACA.
+  \textbf{B)} SP 800-30 es la guía estadounidense del NIST.
+  \textbf{D)} ITIL es una biblioteca de gestión de servicios TI (Cap.~1), no la metodología estatal española de riesgos.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Fase 8: Medidas Activas vs. Pasivas (\S2.3)}
+  En la clasificación de salvaguardas de la Fase~8 según su actuación frente al incidente, ¿cómo se encuadran respectivamente: (I) cifrado y formación de usuarios, (II) sistemas de detección de intrusiones (IDS) y antivirus, y (III) copias de seguridad y planes de continuidad de negocio?
+  \begin{opciones}
+    \item (I) Activa de prevención (antes) · (II) Activa de detección (durante) · (III) Pasiva de corrección (después).
+    \item (I) Pasiva de prevención · (II) Pasiva de detección · (III) Activa de corrección.
+    \item Las tres son medidas exclusivamente pasivas porque ninguna sustituye al seguro financiero.
+    \item (I) Detección · (II) Corrección · (III) Prevención.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Las medidas \textbf{activas} buscan anular o reducir el riesgo de la amenaza e incluyen \emph{prevención} (antes: cifrado, autenticación, control de accesos, formación) y \emph{detección} (durante: IDS, antivirus, cortafuegos); las medidas \textbf{pasivas} buscan reducir el impacto tras el percance y corresponden a \emph{corrección} (después: copias de seguridad, respuesta a incidentes y continuidad).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Confunden el eje activa/pasiva o desordenan el momento temporal antes/durante/después.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Fase 8: Convergencia del Riesgo Residual (\S2.3)}
+  Tras implantar un conjunto inicial de salvaguardas y reevaluar el sistema, el equipo comprueba que en el servidor de bases de datos el riesgo residual sigue siendo superior al objetivo de riesgo fijado por dirección ($\text{Riesgo residual} > \text{Objetivo}$). ¿Cómo debe proceder según la Fase~8 y qué ocurre tras sucesivas iteraciones?
+  \begin{opciones}
+    \item Debe seleccionar medidas de seguridad adicionales y repetir el proceso de evaluación hasta alcanzar el objetivo, sabiendo que siempre quedará un riesgo residual no nulo por el compromiso entre riesgo y esfuerzo técnico-económico.
+    \item Debe repetir iteraciones indefinidamente hasta demostrar matemáticamente que el riesgo residual es exactamente $0\,\text{\texteuro/año}$.
+    \item Debe detenerse en la primera iteración porque la metodología prohíbe reevaluar el riesgo después de elegir controles.
+    \item Debe subir artificialmente el objetivo de riesgo sin avisar a dirección para cerrar el expediente.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Como refleja la \cref{fig:t02-riesgo-residual}, mientras $\text{Riesgo residual} > \text{Objetivo}$ se seleccionan salvaguardas adicionales y se reevalúa; no obstante, el riesgo cero es técnica y económicamente inviable, por lo que siempre subsiste un riesgo residual aceptado.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} El riesgo nulo absoluto es inalcanzable en sistemas reales.
+  \textbf{C) y D)} Contradicen el bucle de convergencia y la gobernanza ética/profesional de la gestión de riesgos.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Fase 8: Reevaluación y Externalización MSS (\S2.3)}
+  ¿Qué significa la modalidad \textbf{MSS} (\emph{Managed Security Services}) mencionada al cierre de la Fase~8 y cuándo conviene contemplarla?
+  \begin{opciones}
+    \item Un protocolo criptográfico de cifrado de discos duros internos.
+    \item Externalizar servicios de seguridad informática en una empresa especializada —de forma análoga a subcontratar la vigilancia física de un edificio— cuando ello mejore la gestión de la seguridad y/o reduzca costes.
+    \item Un impuesto legal obligatorio para empresas que no tienen certificación ISO 27001.
+    \item Una herramienta que elimina la necesidad de hacer reevaluaciones periódicas cuando cambian las aplicaciones o aparecen nuevas vulnerabilidades.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los \emph{Servicios de Seguridad Gestionados} (MSS) permiten delegar la operación especializada de seguridad en un tercero experto si mejora la eficacia y/o abarata costes frente a un equipo interno.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y C)} Definiciones inventadas sin relación con MSS.
+  \textbf{D)} Incluso con MSS, la reevaluación periódica sigue siendo obligatoria ante cambios del sistema, nuevas vulnerabilidades o nuevas amenazas.
+\end{soluciontest}
+
+% --- Bloque 3: Modelado Cuantitativo RF/RI, Agregación y Dependencias (Tests 17 a 25) ---
+\begin{preguntatest}[Básico]{Cap.~2 · Fórmulas Cuantitativas (\S2.4)}
+  En el modelo cuantitativo del curso (\cref{herr:calculo-rf-ri}), un activo valorado en $V_I = 8\,000\,\text{\texteuro}$ sufre una degradación $D_I = 0{,}5$ por ataque, con frecuencia $F = 4\text{/año}$. Un control $C_1$ aporta $\mathrm{RF} = 0{,}75$ (con $\mathrm{RI}_I = 0$) y un respaldo $C_2$ aporta $\mathrm{RI}_I = 0{,}80$ (con $\mathrm{RF} = 0$). ¿Cuánto valen respectivamente el \textbf{Impacto} y el \textbf{Riesgo anualizado} en Integridad?
+  \begin{opciones}
+    \item $\text{Impacto}_I = 800\,\text{\texteuro}$ y $\text{Riesgo}_I = 800\,\text{\texteuro/año}$.
+    \item $\text{Impacto}_I = 1\,000\,\text{\texteuro}$ y $\text{Riesgo}_I = 3\,200\,\text{\texteuro/año}$.
+    \item $\text{Impacto}_I = 3\,200\,\text{\texteuro}$ y $\text{Riesgo}_I = 200\,\text{\texteuro/año}$.
+    \item $\text{Impacto}_I = 200\,\text{\texteuro}$ y $\text{Riesgo}_I = 800\,\text{\texteuro/año}$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} $\text{Impacto}_I = V_I \cdot D_I \cdot (1 - \mathrm{RI}_I) = 8\,000 \cdot 0{,}5 \cdot (1 - 0{,}80) = 4\,000 \cdot 0{,}20 = 800\,\text{\texteuro}$. Frecuencia efectiva $F_{\text{ef}} = 4 \cdot (1 - 0{,}75) = 1\text{/año}$, luego $\text{Riesgo}_I = 800 \cdot 1 = 800\,\text{\texteuro/año}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Multiplica $\mathrm{RF}$ en el impacto y usa $\mathrm{RI}$ sin restar a 1 en el riesgo.
+  \textbf{C)} Usa $\mathrm{RI}$ en lugar de $(1 - \mathrm{RI})$.
+  \textbf{D)} Aplica $(1 - \mathrm{RF})$ dentro de la fila de Impacto, error muy frecuente.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Eficacia del Backup sobre Confidencialidad (\S2.4)}
+  En la tabla del problema oficial sobre un servidor de ficheros (\texttt{Tema1-Problema.pdf}), la copia de respaldo ($C_2$) presenta eficacias $\mathrm{RI}_I = 0{,}8$ y $\mathrm{RI}_A = 0{,}9$, pero $\mathrm{RI}_C = 0{,}0$. ¿Cuál es la razón técnica de que $\mathrm{RI}_C$ sea cero?
+  \begin{opciones}
+    \item Porque las copias de seguridad son demasiado lentas para ejecutarse más de una vez al año.
+    \item Porque restaurar los ficheros desde una copia de respaldo recupera su integridad y disponibilidad tras un borrado o alteración, pero no puede deshacer ni revertir que el atacante ya haya leído o copiado información confidencial.
+    \item Porque el respaldo reduce la frecuencia $\mathrm{RF}$ de los ataques de hackers en un $90\%$.
+    \item Por un error tipográfico de la tabla, ya que un buen respaldo siempre aporta $\mathrm{RI}_C = 0{,}9$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} La pérdida de confidencialidad es irreversible: tener una copia limpia en cinta o nube permite recuperar el dato borrado/corrupto ($I$ y $A$), pero no borra la copia robada de la memoria o disco del atacante.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A) y D)} Desconocen la naturaleza física de la confidencialidad.
+  \textbf{C)} El respaldo es una medida pasiva/correctiva ($\mathrm{RF} = 0$): tener backups no impide que un hacker intente entrar al servidor.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Frecuencia Efectiva (\S2.4)}
+  Una amenaza con frecuencia base $F = 12\text{ ataques/año}$ se enfrenta a un control de acceso con eficacia preventiva $\mathrm{RF} = 0{,}85$. ¿Cuál es la \textbf{frecuencia efectiva} anual de incidentes exitosos?
+  \begin{opciones}
+    \item $10{,}2\text{ ataques/año}$.
+    \item $1{,}8\text{ ataques/año}$.
+    \item $0{,}85\text{ ataques/año}$.
+    \item $12\text{ ataques/año}$, porque $\mathrm{RF}$ solo modifica el impacto unitario.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} $F_{\text{ef}} = F \cdot (1 - \mathrm{RF}) = 12 \cdot (1 - 0{,}85) = 12 \cdot 0{,}15 = 1{,}8\text{ ataques/año}$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Calcula los ataques \emph{bloqueados} ($12 \cdot 0{,}85 = 10{,}2$) en lugar de los que logran atravesar el control.
+  \textbf{C)} Confunde frecuencia efectiva con la propia tasa $\mathrm{RF}$.
+  \textbf{D)} Confunde el papel de $\mathrm{RF}$ con el de $\mathrm{RI}$.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Agregación Multi-Amenaza (\S2.4)}
+  Un mismo activo sufre tres amenazas distintas durante el año cuyos riesgos en la dimensión de Integridad son $R_I(A_1) = 400\,\text{\texteuro/año}$, $R_I(A_2) = 2\,500\,\text{\texteuro/año}$ y $R_I(A_3) = 1\,100\,\text{\texteuro/año}$. ¿Qué resultados se obtienen en Integridad aplicando respectivamente la \textbf{Opción~1 (suma)} y la \textbf{Opción~2 (máximo)}?
+  \begin{opciones}
+    \item Opción~1: $4\,000\,\text{\texteuro/año}$ · Opción~2: $2\,500\,\text{\texteuro/año}$.
+    \item Opción~1: $2\,500\,\text{\texteuro/año}$ · Opción~2: $4\,000\,\text{\texteuro/año}$.
+    \item Opción~1: $1\,333\,\text{\texteuro/año}$ (media aritmética) · Opción~2: $400\,\text{\texteuro/año}$ (mínimo).
+    \item En ambos criterios el resultado obligatorio es $400 \cdot 2\,500 \cdot 1\,100$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} Según \eqref{eq:t02-agreg-suma} y \eqref{eq:t02-agreg-max}, la Opción~1 suma los riesgos por dimensión ($400 + 2\,500 + 1\,100 = 4\,000\,\text{\texteuro/año}$) y la Opción~2 toma el mayor riesgo de la columna ($\max\{400, 2\,500, 1\,100\} = 2\,500\,\text{\texteuro/año}$).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B)} Invierte el orden de las opciones.
+  \textbf{C) y D)} Aplican operaciones (media, mínimo o producto) que no corresponden a ninguno de los dos métodos de agregación.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Interpretación de la Degradación (\S2.4)}
+  Al analizar un ataque de robo y sabotaje sobre un servidor de ficheros se observan degradaciones $D_C = 0{,}8$, $D_I = 1{,}0$ y $D_A = 0{,}7$. ¿Qué conclusión cualitativa es coherente con dichos porcentajes?
+  \begin{opciones}
+    \item El atacante únicamente realiza un ataque DoS pasivo sin leer ni alterar ningún archivo.
+    \item El atacante daña deliberadamente la totalidad de la información ($100\%$ en $I$), deja el servicio temporalmente caído mientras se restaura desde backup ($70\%$ en $A$) y no difunde públicamente todo el botín, sino que intenta venderlo de forma acotada a competidores ($80\%$ en $C$).
+    \item La empresa no valora la integridad porque $D_I = 1{,}0$ significa «sin importancia».
+    \item El control de respaldo ha fallado por completo porque $D_A$ es inferior a $1{,}0$.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Reproduce exactamente la interpretación pericial de la fila de degradación de `Tema1-Problema.pdf` (Ejercicio~2.1).\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Un DoS puro tendría $D_C = 0$ y $D_I = 0$, no $0{,}8$ y $1{,}0$.
+  \textbf{C)} $D_I = 1{,}0$ significa degradación del $100\%$ (destrucción total del valor de integridad), no ausencia de valor.
+  \textbf{D)} La degradación $D_d$ mide el daño \emph{antes} de aplicar el factor $(1 - \mathrm{RI}_d)$ del respaldo.
+\end{soluciontest}
+
+\begin{preguntatest}[Examen]{Cap.~2 · Composición de Controles en Serie (\S2.4)}
+  Si sobre una amenaza se despliegan dos controles preventivos independientes en serie con eficacias $\mathrm{RF}_1 = 0{,}50$ y $\mathrm{RF}_2 = 0{,}80$, ¿cuál es la eficacia preventiva combinada $\mathrm{RF}_{\text{eq}}$?
+  \begin{opciones}
+    \item $1{,}30$ (suma directa, riesgo negativo).
+    \item $0{,}65$ (promedio aritmético).
+    \item $0{,}90$, ya que solo penetra la fracción $(1 - 0{,}50)(1 - 0{,}80) = 0{,}10$.
+    \item $0{,}40$, producto directo de ambas eficacias.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{C}
+  \textbf{Justificación (C):} Cada barrera independiente deja pasar $(1 - \mathrm{RF}_k)$ de los intentos que la alcanzan, luego la fracción residual que atraviesa ambas es $0{,}50 \cdot 0{,}20 = 0{,}10$, lo que equivale a $\mathrm{RF}_{\text{eq}} = 1 - 0{,}10 = 0{,}90$.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Sumar eficacias puede superar el $100\%$, lo cual es matemáticamente absurdo.
+  \textbf{B)} Promediar implicaría que añadir una segunda barrera empeora a la mejor individual ($0{,}65 < 0{,}80$).
+  \textbf{D)} Multiplicar eficacias daría menor protección al apilar defensas ($0{,}40 < 0{,}50$).
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Dependencias entre Activos (\S2.4)}
+  En una empresa, el \emph{Servicio de Facturación} depende de los \emph{Ficheros}, estos residen en un \emph{Servidor} y este se conecta mediante la \emph{Red}. ¿Qué consecuencia práctica tiene modelar estas relaciones mediante un \textbf{grafo de dependencias} frente al análisis elemental de activos aislados?
+  \begin{opciones}
+    \item Permite reducir a cero el valor de la Red porque los cables son más baratos que el servicio.
+    \item Revela que si un ataque deja inoperativo un activo de soporte inferior (como el Servidor o la Red), el Servicio superior queda igualmente inoperativo, por lo que el activo inferior debe protegerse acorde al valor acumulado que soporta.
+    \item Obliga a eliminar el inventario de activos de la Fase~2 y sustituirlo por una única fila global.
+    \item Solo afecta a la confidencialidad y nunca a la disponibilidad.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} Los grafos de dependencias (\cref{fig:t02-dependencias}) corrigen la ceguera del análisis aislado propagando el valor de negocio de los activos superiores hacia las infraestructuras inferiores de las que dependen.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A)} Hace exactamente lo contrario: eleva la criticidad efectiva de la red de soporte.
+  \textbf{C)} El grafo se construye \emph{sobre} el inventario de activos de la Fase~2, no lo elimina.
+  \textbf{D)} La disponibilidad en cascada es precisamente el ejemplo más claro de dependencia.
+\end{soluciontest}
+
+\begin{preguntatest}[Básico]{Cap.~2 · Evaluación del Impacto: Entrevistas (\S2.3)}
+  Durante la Fase~6 (\emph{Evaluación del impacto}), ¿a quiénes resulta imprescindible entrevistar para estimar con veracidad las consecuencias reales de los incidentes sobre la organización?
+  \begin{opciones}
+    \item Exclusivamente a los fabricantes comerciales de cortafuegos.
+    \item A los responsables de cada departamento, función y proceso de negocio de la organización.
+    \item Únicamente a los becarios de soporte técnico de primer nivel.
+    \item A nadie externo al departamento de informática, para evitar interferencias de negocio.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{B}
+  \textbf{Justificación (B):} El equipo de TI conoce el coste de reposición del hardware, pero solo los responsables de cada departamento, función y proceso conocen el perjuicio operativo, financiero y reputacional real si un proceso se detiene o se filtran sus datos.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{A), C) y D)} Ignoran la perspectiva de negocio y producen estimaciones de impacto desconectadas de la realidad económica de la empresa.
+\end{soluciontest}
+
+\begin{preguntatest}[Medio]{Cap.~2 · Selección de Medidas: Carácter Integral (\S2.3)}
+  Al ejecutar la Fase~8 (\emph{Selección de medidas}), tras listar las medidas posibles y filtrarlas frente a objetivos y restricciones, ¿qué dos acciones finales son indispensables para que el plan no quede en papel mojado?
+  \begin{opciones}
+    \item \textbf{Implantar} efectivamente las salvaguardas seleccionadas y \textbf{verificar} su eficacia real mediante una nueva evaluación de riesgos.
+    \item Archivar el informe de Fase~7 y esperar cinco años sin volver a revisar el sistema.
+    \item Borrar el riesgo inherente del registro para que los auditores no conozcan el estado previo.
+    \item Aplicar únicamente medidas lógicas descartando medidas organizativas, humanas y legislativas.
+  \end{opciones}
+\end{preguntatest}
+\begin{soluciontest}{A}
+  \textbf{Justificación (A):} La Fase~8 recalca que tras seleccionar las medidas (abarcando los cuatro ámbitos: organizativo, técnico, humano y legislativo) es obligatorio \emph{implantarlas} y \emph{verificar} el nuevo riesgo residual resultante, además de planificar reevaluaciones periódicas.\\[3pt]
+  \textbf{Por qué fallan las demás:}
+  \textbf{B), C) y D)} Incumplen la verificación, la trazabilidad de auditoría y el carácter integral en cuatro pilares.
+\end{soluciontest}
+
+% =====================================================================
+\section{Preguntas de Desarrollo}
+\label{sec:t02-desarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque I · Fases 1--8 y Triple Estimación del Riesgo}
+  Explique la secuencia completa de las \textbf{ocho fases} del proceso de análisis y gestión de riesgos, formule las tres leyes lógicas que determinan cuándo existe riesgo (y cuándo no procede mejorar controles) y diferencie con claridad los conceptos de \textbf{riesgo inherente, riesgo actual y riesgo residual}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Enumerar ordenadamente las 8 fases distinguiendo la parte de análisis (F1--F7) frente a la de gestión/selección de medidas (F8).
+    \item Explicar brevemente el entregable clave de cada fase (restricciones, inventario CIA, amenazas, controles existentes, vulnerabilidades, impacto, riesgo y salvaguardas).
+    \item Formular las tres condiciones lógicas de existencia del riesgo (Amenaza + Vulnerabilidad + Impacto).
+    \item Contrastar Riesgo Inherente, Actual y Residual e indicar qué miden las diferencias entre ellos y por qué siempre persiste un riesgo residual $> 0$.
+  }
+  El proceso sistemático de análisis y gestión de riesgos se organiza en \textbf{ocho fases consecutivas} que combinan diagnóstico (Fases~1 a~7) y tratamiento (Fase~8):
+  \begin{enumerate}
+    \item \emph{Objetivos y restricciones:} Alinea el Plan de Seguridad con la Política, fija niveles objetivo de \CIA{} y acota seis restricciones (financieras, temporales, técnicas, sociológicas, ambientales y legales —estas últimas habitualmente impulsoras—).
+    \item \emph{Inventariado y valoración de activos:} Cataloga activos tangibles e intangibles (HW, SW, comunicaciones, información, documentación, reputación, locales y personas) y los valora cualitativa y/o cuantitativamente cubriendo adquisición, desarrollo, mantenimiento y reposición.
+    \item \emph{Identificación y valoración de amenazas:} Inventaría causas potenciales accidentales o intencionadas (desastres naturales, infraestructuras, fallos propios del SI, agentes externos e internos), fijando actor y activo blanco.
+    \item \emph{Seguridad existente:} Audita controles organizativos, físicos, lógicos y legales ya en marcha, tasando su eficacia (\emph{Bueno, Mejorable, Malo}).
+    \item \emph{Vulnerabilidades:} Detecta debilidades generales y por activo crítico (de diseño, ubicación, configuración o mantenimiento), apoyándose en \emph{hacking ético} e ingeniería social.
+    \item \emph{Evaluación del impacto:} Mide las consecuencias tangibles e intangibles de los incidentes (Alto, Medio o Bajo, o euros) entrevistando a responsables de departamento y procesos.
+    \item \emph{Análisis de riesgos:} Cruza probabilidad/frecuencia, vulnerabilidad e impacto bajo marcos como ISO/IEC 27005, Risk IT, NIST SP 800-30 o MAGERIT.
+    \item \emph{Selección de medidas:} Elige, implanta y verifica salvaguardas activas y pasivas dentro de las restricciones hasta converger al objetivo de riesgo, planificando la reevaluación periódica y evaluando la externalización (MSS).
+  \end{enumerate}
+
+  La existencia real del riesgo obedece a tres reglas lógicas estrictas: (a) una \emph{amenaza sin vulnerabilidad} no genera riesgo; (b) una \emph{vulnerabilidad sin amenaza} tampoco genera riesgo; y (c) si una amenaza explota una vulnerabilidad pero \emph{no produce impacto}, no procede invertir en nuevas salvaguardas. Finalmente, el riesgo se estima en tres niveles sucesivos: el \textbf{riesgo inherente} refleja la exposición bruta sin considerar ningún control; el \textbf{riesgo actual} incorpora únicamente las medidas ya existentes de Fase~4; y el \textbf{riesgo residual} incorpora además las nuevas medidas planificadas en Fase~8. Las restas entre los tres niveles miden la efectividad real de los controles actuales y proyectados. Puesto que alcanzar riesgo nulo requeriría un esfuerzo técnico-económico infinito, siempre subsiste un \emph{riesgo residual aceptado} que debe mantenerse por debajo del objetivo fijado por la dirección.
+\end{respuestadesarrollo}
+
+\begin{preguntadesarrollo}[Examen]{Bloque I · Modelado Cuantitativo RF/RI, Salvaguardas y Dependencias}
+  Desarrolle la formulación matemática del análisis cuantitativo de riesgos por dimensiones \CIA{} con controles reductores de frecuencia (\textbf{RF}) y reductores de impacto (\textbf{RI}), explique cómo se conectan con la clasificación de medidas activas frente a pasivas, compare las dos opciones de agregación multi-amenaza y justifique la importancia de los \textbf{grafos de dependencias entre activos}.
+\end{preguntadesarrollo}
+\begin{respuestadesarrollo}
+  \guionrespuesta{
+    \item Escribir y explicar las dos ecuaciones clave ($\text{Impacto}_d$ y $\text{Riesgo}_d$) definiendo cada variable ($V_d, D_d, \mathrm{RI}_d, F, \mathrm{RF}$).
+    \item Relacionar $\mathrm{RF}$ con medidas activas (prevención/detección) y $\mathrm{RI}$ con medidas pasivas/correctivas (ejemplificando por qué un backup da $\mathrm{RI}_C = 0$).
+    \item Formular y contrastar Opción~1 (suma) y Opción~2 (máximo) cuando un activo sufre $N$ amenazas.
+    \item Explicar el grafo de dependencias (Red $\to$ Servidor $\to$ Ficheros $\to$ Servicio) y el sesgo grave de valorar activos de soporte de forma aislada.
+  }
+  En el modelado cuantitativo por dimensión $d \in \{C, I, A\}$, cada activo dispone de un valor $V_d$, sufre una fracción de degradación $D_d \in [0,1]$ ante una amenaza de frecuencia anual base $F$ (veces/año) y queda protegido por salvaguardas caracterizadas por su eficacia reductora de impacto $\mathrm{RI}_d \in [0,1]$ y su eficacia reductora de frecuencia $\mathrm{RF} \in [0,1]$. El impacto unitario mitigado y el riesgo anualizado resultan de:
+  \[
+    \text{Impacto}_d = V_d \cdot D_d \cdot (1 - \mathrm{RI}_d), \qquad
+    \text{Riesgo}_d = \text{Impacto}_d \cdot F \cdot (1 - \mathrm{RF}).
+  \]
+  Esta estructura enlaza directamente con la clasificación de salvaguardas de la Fase~8: las \textbf{medidas activas} (prevención antes del ataque —control de accesos, autenticación, formación— y detección durante el mismo —IDS, cortafuegos, antivirus—) actúan fundamentalmente reduciendo la frecuencia exitosa ($\mathrm{RF}$), mientras que las \textbf{medidas pasivas o correctivas} (aplicadas tras el incidente, como copias de respaldo y planes de continuidad) amortiguan el daño sufrido ($\mathrm{RI}_I, \mathrm{RI}_A > 0$, pero siempre $\mathrm{RI}_C = 0$ en un backup porque restaurar no revierte el robo de un secreto).
+
+  Cuando sobre un mismo activo inciden $N$ amenazas $A_1, \dots, A_N$, el riesgo consolidado por dimensión puede obtenerse mediante dos criterios: la \textbf{Opción~1 (Suma)}, $\sum_{k=1}^N \text{Riesgo}_d(A_k)$, que estima la pérdida anual acumulada esperada, o la \textbf{Opción~2 (Máximo)}, $\max_k \text{Riesgo}_d(A_k)$, que destaca la amenaza dominante en cada dimensión. Por último, el cálculo aislado por filas es insuficiente en sistemas complejos porque los activos mantienen relaciones de soporte modeladas mediante \textbf{grafos de dependencias} (por ejemplo, $\text{Red} \to \text{Servidor} \to \text{Ficheros} \to \text{Servicio}$). Si cae el servidor o la red, el servicio superior queda totalmente inoperativo aunque sus ficheros sigan íntegros; por consiguiente, el valor de los activos superiores repercute sobre los activos de soporte inferiores para evitar infraproteger nodos críticos aparentemente baratos.
+\end{respuestadesarrollo}
+
+% =====================================================================
+\section{Casos Prácticos Reales}
+\label{sec:t02-casos}
+
+\begin{casoreal}[Examen]{Sector Industrial · Análisis Cuantitativo Completo y Plan de Mitigación}{Ransomware con doble extorsión sobre el ERP de Industrias Nalón}
+  El sistema ERP central de \emph{Industrias Nalón S.A.} (valorado por los responsables de producción y finanzas en $V_C = 40\,000\,\text{\texteuro}$, $V_I = 100\,000\,\text{\texteuro}$ y $V_A = 50\,000\,\text{\texteuro}$) está expuesto a campañas de \emph{ransomware} con doble extorsión (exfiltración previa + cifrado malicioso de bases de datos) con una frecuencia histórica clasificada como \textbf{Frecuencia Normal (FN)} en la escala del curso y degradaciones $D = (0{,}6,\; 1{,}0,\; 1{,}0)$.
+  Actualmente la fábrica solo dispone de un antivirus básico ($\mathrm{RF} = 0{,}50$) y de copias de seguridad alojadas en una carpeta compartida de la misma red que suele resultar parcialmente cifrada por el propio \emph{ransomware}, ofreciendo apenas $\mathrm{RI} = (0{,}0,\; 0{,}20,\; 0{,}20)$. El director técnico propone un paquete integral por $38\,000\,\text{\texteuro/año}$ que combina controles activos (EDR + MFA + segmentación VLAN, elevando $\mathrm{RF}$ a $0{,}90$) con controles pasivos/paliativos (copias inmutables desconectadas + cifrado y DLP que elevan $\mathrm{RI}$ a $(0{,}75,\; 0{,}95,\; 0{,}90)$). El objetivo del consejo es que ninguna dimensión supere $5\,000\,\text{\texteuro/año}$ de riesgo residual.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Calcule el \textbf{riesgo actual} anualizado en \textbf{C, I, A} y diagnostique por qué el respaldo actual es un control en estado \emph{Malo} en la Fase~4.
+    \item Calcule el \textbf{impacto residual} y el \textbf{riesgo residual} anualizado con el paquete propuesto, verifique si se cumple el umbral del consejo y dictamine si la inversión de $38\,000\,\text{\texteuro/año}$ es económicamente racional.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Escala de frecuencias intencionadas (\cref{tab:t02-frecuencias}), Calculadora Cuantitativa RF/RI (\cref{herr:calculo-rf-ri}), Clasificación de controles existentes de Fase~4 y Regla de convergencia del Riesgo Residual de Fase~8 (\cref{fig:t02-riesgo-residual}).}
+
+  \textbf{1. Diagnóstico del estado actual (Frecuencia Normal $\implies F = 4\text{/año}$):}
+  \begin{itemize}
+    \item Impacto actual ($\mathrm{RI}_{\text{act}} = (0{,}0,\; 0{,}20,\; 0{,}20)$):
+    \[
+      \text{Impacto}_{\text{act}} = \bigl(40\,000\cdot 0{,}6\cdot 1{,}0,\;\; 100\,000\cdot 1{,}0\cdot 0{,}80,\;\; 50\,000\cdot 1{,}0\cdot 0{,}80\bigr) = (24\,000,\;\; 80\,000,\;\; 40\,000)\,\text{\texteuro}.
+    \]
+    \item Con frecuencia efectiva $F_{\text{ef,act}} = 4 \cdot (1 - 0{,}50) = 2\text{ ataques/año}$:
+    \[
+      \text{Riesgo}_{\text{act}} = (48\,000,\;\; 160\,000,\;\; 80\,000)\,\text{\texteuro/año} \quad (\text{exposición agregada} = 288\,000\,\text{\texteuro/año}).
+    \]
+    \item En la Fase~4, el respaldo compartido en la misma red debe calificarse en estado \textbf{Malo}: al ser alcanzable por el propio \emph{ransomware} solo mitiga un $20\%$ en $I$ y $A$ (frente al $80\%\text{--}95\%$ habitual de un respaldo inmutable aislado).
+  \end{itemize}
+
+  \textbf{2. Evaluación del escenario residual y rentabilidad económica:}
+  \begin{itemize}
+    \item Nuevo impacto residual ($\mathrm{RI}_{\text{res}} = (0{,}75,\; 0{,}95,\; 0{,}90)$):
+    \[
+      \text{Impacto}_{\text{res}} = \bigl(40\,000\cdot 0{,}6\cdot 0{,}25,\;\; 100\,000\cdot 1{,}0\cdot 0{,}05,\;\; 50\,000\cdot 1{,}0\cdot 0{,}10\bigr) = (6\,000,\;\; 5\,000,\;\; 5\,000)\,\text{\texteuro}.
+    \]
+    \item Nueva frecuencia efectiva $F_{\text{ef,res}} = 4 \cdot (1 - 0{,}90) = 0{,}4\text{ ataques/año}$:
+    \[
+      \text{Riesgo}_{\text{res}} = 0{,}4 \cdot (6\,000,\;\; 5\,000,\;\; 5\,000) = \boxed{(2\,400,\;\; 2\,000,\;\; 2\,000)\,\text{\texteuro/año}} \quad (\text{suma} = 6\,400\,\text{\texteuro/año}).
+    \]
+    \item Todas las dimensiones quedan muy por debajo del umbral de $5\,000\,\text{\texteuro/año}$. La reducción anual de riesgo alcanza $288\,000 - 6\,400 = 281\,600\,\text{\texteuro/año}$ frente a un coste de $38\,000\,\text{\texteuro/año}$ (beneficio neto esperado de $243\,600\,\text{\texteuro/año}$, cumpliendo holgadamente la restricción financiera de Fase~1).
+  \end{itemize}
+
+  \dictamencaso{Se aprueba íntegramente el paquete de $38\,000\,\text{\texteuro/año}$: reduce el riesgo anualizado desde $(48\,000, 160\,000, 80\,000)$ hasta $(2\,400, 2\,000, 2\,000)\,\text{\texteuro/año}$, cumple el umbral del consejo en las tres dimensiones y genera un ahorro neto esperado superior a $243\,000\,\text{\texteuro/año}$. Deberá programarse además una \textbf{reevaluación anual} y pruebas periódicas de restauración del respaldo inmutable.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Comercio Electrónico · Dependencias y Restricciones de Fase 1}{Punto único de fallo oculto en la arquitectura de TiendaNorte}
+  La tienda en línea \emph{TiendaNorte} realiza un análisis de riesgos elemental tratando cada activo como una entidad independiente. En su inventario de Fase~2 figuran: un encaminador de borde (\emph{Router}, coste de reposición $900\,\text{\texteuro}$), un servidor de aplicaciones ($6\,000\,\text{\texteuro}$), la base de datos de pedidos ($15\,000\,\text{\texteuro}$) y el servicio de comercio electrónico activo 24$\times$7 (pérdida por caída total estimada en $120\,000\,\text{\texteuro}$ de facturación e imagen). Al aplicar la regla financiera «no gastar más que el valor del activo», el responsable de compras rechaza adquirir un segundo encaminador redundante + doble línea de fibra por $4\,200\,\text{\texteuro/año}$ alegando que el router solo vale $900\,\text{\texteuro}$. Además, la empresa acaba de integrar una nueva pasarela de pagos y de incorporar a veinte empleados temporales sin haber revisado su evaluación de riesgos desde hace tres años.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Demuestre con un \textbf{grafo de dependencias} por qué la negativa del responsable de compras incurre en un error metodológico grave.
+    \item Indique qué disparadores de \textbf{reevaluación de la Fase~8} concurren simultáneamente en \emph{TiendaNorte} y qué acciones deben ejecutarse con el departamento de negocio.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Grafo de Dependencias entre Activos (\cref{fig:t02-dependencias}), Valoración Integral de Activos Tangibles/Intangibles de Fase~2 y Protocolo de Reevaluación de Fase~8 (\S\ref{sec:t02-fases6a8}).}
+
+  \textbf{1. Refutación del error mediante grafo de dependencias:}
+  La arquitectura operativa conforma la cadena $\text{Router/Enlace} \to \text{Servidor} \to \text{BD de Pedidos} \to \text{Servicio E-commerce}$. El error consiste en evaluar el router usando únicamente su coste de reposición hardware aislado ($900\,\text{\texteuro}$). Si el router o la línea única caen, todo el servicio de venta en línea queda inaccesible, arrastrando pérdidas directas y de reputación/confianza del cliente valoradas en $120\,000\,\text{\texteuro}$ (más los activos intermedios que quedan paralizados). Con el valor repercutido por el grafo, invertir $4\,200\,\text{\texteuro/año}$ en redundancia de enlace y router respeta sobradamente la restricción financiera ($4\,200 \ll 120\,000$).
+
+  \textbf{2. Disparadores obligatorios de reevaluación (Fase~8):}
+  Concurren al menos dos cambios estructurales expresamente contemplados en la Fase~8: (a) \emph{integración de nuevos servicios/aplicaciones} (nueva pasarela de pagos, que introduce además nuevas vulnerabilidades y requisitos legales/PCI-DSS), y (b) \emph{incorporación de nuevo personal} (veinte trabajadores temporales que requieren formación y controles de acceso para contener amenazas internas accidentales). Además, deberán realizarse entrevistas de Fase~6 con los responsables comerciales y financieros para actualizar el impacto reputacional intangible.
+
+  \dictamencaso{Se revoca el rechazo de compras y se autoriza la redundancia del encaminador y doble fibra ($4\,200\,\text{\texteuro/año}$) al quedar justificada por el \textbf{grafo de dependencias} que soporta $120\,000\,\text{\texteuro}$ de negocio. De forma inmediata se abre una \textbf{reevaluación completa del análisis de riesgos} que incorpore la nueva pasarela de pagos, los veinte contratos temporales y la formación obligatoria de acogida.}
+\end{resolucioncaso}
+
+\begin{casoreal}[Medio]{Sector Administración Local · Metodología MAGERIT y Restricciones Sociológicas}{Implantación de análisis de riesgos en un Ayuntamiento de 45\,000 habitantes}
+  Un Ayuntamiento de tamaño medio debe implantar un análisis de riesgos conforme a la normativa española de administración electrónica. Su plantilla de TI consta únicamente de dos técnicos saturados por el soporte diario, el presupuesto anual para nuevas licencias es limitado y, el año pasado, cuando se intentó obligar a los funcionarios a cambiar de contraseña cada 15 días sin formación previa, la mayoría pegó sus claves en notas adhesivas bajo el teclado. Asimismo, un consultor externo sugiere usar un cuestionario genérico que ignora el marco estatal español y propone contratar a seis analistas de seguridad en plantilla fija para vigilancia nocturna.
+  \textbf{Cuestiones a resolver:}
+  \begin{enumerate}
+    \item Seleccione y justifique la metodología oficial más adecuada de las estudiadas en la Fase~7 y explique qué herramienta pública la soporta.
+    \item Identifique qué \textbf{restricciones de Fase~1} provocaron el fracaso de la medida de contraseñas del año pasado y qué alternativa organizativa de la \textbf{Fase~8} resuelve la vigilancia continua sin contratar seis plazas fijas.
+  \end{enumerate}
+\end{casoreal}
+\begin{resolucioncaso}
+  \herramientasaplicadas{Catálogo de Metodologías de Fase~7 (MAGERIT/PILAR vs.\ ISO 27005/NIST/Risk IT), Análisis de las 6 Restricciones de Fase~1 (\S\ref{sec:t02-fases1a5}) y Estrategia de Externalización MSS de Fase~8 (\S\ref{sec:t02-fases6a8}).}
+
+  \textbf{1. Metodología oficial y herramienta:}
+  Al tratarse de una entidad de la Administración Pública española, la metodología de referencia obligatoria/recomendada es \textbf{MAGERIT} (\emph{Metodología de Análisis y Gestión de Riesgos de los Sistemas de Información}), apoyada en la herramienta \textbf{PILAR} del CCN-CERT, complementable con los catálogos de amenazas y vulnerabilidades de \textbf{ISO/IEC 27005} (Anexos C y D). Se descarta el cuestionario informal del consultor por carecer de trazabilidad y reconocimiento institucional.
+
+  \textbf{2. Diagnóstico de restricciones (Fase~1) y solución MSS (Fase~8):}
+  \begin{itemize}
+    \item El episodio de las notas adhesivas bajo el teclado ilustra un fallo clásico de \textbf{restricción sociológica}: se impuso un control incómodo sin concienciación ni aceptación cultural de la plantilla, provocando que la medida quedara totalmente inoperativa (e incluso empeorase la seguridad física).
+    \item Contratar seis analistas fijos 24$\times$7 choca frontalmente con las \textbf{restricciones financieras y temporales} del Ayuntamiento. La solución racional contemplada en la Fase~8 es la \textbf{externalización mediante un Servicio de Seguridad Gestionado (MSS)} (o adhesión a centros compartidos de operaciones de seguridad públicos), que aporta vigilancia experta continua a una fracción del coste salarial interno.
+  \end{itemize}
+
+  \dictamencaso{El Ayuntamiento debe adoptar \textbf{MAGERIT} (instrumentado con \textbf{PILAR}) como marco oficial, sustituir políticas punitivas sin formación por programas de concienciación alineados con la \textbf{restricción sociológica}, y cubrir la monitorización continua mediante externalización \textbf{MSS} en lugar de crear seis plazas internas inviables presupuestariamente.}
+\end{resolucioncaso}
